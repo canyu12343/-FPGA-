@@ -1,5 +1,6 @@
 ﻿param(
-    [switch]$SkipPDS
+    [switch]$SkipPDS,
+    [string[]]$OnlyStages = @()
 )
 
 # =============================================================================
@@ -30,14 +31,14 @@ $statusMd = Join-Path $resDir "MARATHON_STATUS.md"
 
 $tAll0 = Get-Date
 $stages = @(
-    @{ Id="A1"; Name="全量RTL回归(D32+D96非旁路 + 1000帧合同 + 01_code)"; Script="run_A1_rtl_full_regression.ps1"; Args=@() },
-    @{ Id="A3"; Name="Verilator真实1280x720连续3帧吞吐(II=1 & II=2)";   Script="run_A3_verilator_720p.ps1";       Args=@("-Frames", 3) },
-    @{ Id="A6"; Name="8配置算法消融实验(含Q4/Q6/ZNCC/8帧融合)";         Script="run_A6_algorithm_ablation.ps1";   Args=@("-PerDistLight", 3) },
-    @{ Id="A7"; Name="预编译双版板卡固件(live_uart_v5 + dual_uart_v6)";  Script="run_A7_board_bitstreams.ps1";     Args=@() },
-    @{ Id="A4"; Name="400场景冻结盲测 #1 (seed=20261217, 3模式对比)";    Script="run_A4_blind_400_benchmark.ps1";  Args=@() },
-    @{ Id="A5"; Name="400场景独立盲测 #2 (seed=20261219) + 标定扰动200"; Script="run_A5_second_unseen_400.ps1";    Args=@() },
-    @{ Id="A2"; Name="PDS 2025.2 10组全流程PnR矩阵(3种子+II=1+110MHz)"; Script="run_A2_pds_full_matrix.ps1";      Args=@() },
-    @{ Id="A8"; Name="01_code完整性与全部产物SHA-256封箱清单";           Script="run_A8_stress_and_manifest.ps1";  Args=@() }
+    @{ Id="A1"; Name="全量RTL回归(D32+D96非旁路 + 1000帧合同 + 01_code)"; Script="run_A1_rtl_full_regression.ps1"; Args=@{} },
+    @{ Id="A3"; Name="Verilator真实1280x720连续3帧吞吐(II=1 & II=2)";   Script="run_A3_verilator_720p.ps1";       Args=@{ Frames = 3 } },
+    @{ Id="A6"; Name="8配置算法消融实验(含Q4/Q6/ZNCC/8帧融合)";         Script="run_A6_algorithm_ablation.ps1";   Args=@{ PerDistLight = 3 } },
+    @{ Id="A7"; Name="预编译双版板卡固件(live_uart_v5 + dual_uart_v6)";  Script="run_A7_board_bitstreams.ps1";     Args=@{} },
+    @{ Id="A4"; Name="400场景冻结盲测 #1 (seed=20261217, 3模式对比)";    Script="run_A4_blind_400_benchmark.ps1";  Args=@{} },
+    @{ Id="A5"; Name="400场景独立盲测 #2 (seed=20261219) + 标定扰动200"; Script="run_A5_second_unseen_400.ps1";    Args=@{} },
+    @{ Id="A2"; Name="PDS 2025.2 10组全流程PnR矩阵(3种子+II=1+110MHz)"; Script="run_A2_pds_full_matrix.ps1";      Args=@{} },
+    @{ Id="A8"; Name="01_code完整性与全部产物SHA-256封箱清单";           Script="run_A8_stress_and_manifest.ps1";  Args=@{} }
 )
 
 $records = @()
@@ -71,7 +72,7 @@ Write-Host "====================================================================
 for ($i = 0; $i -lt $stages.Count; $i++) {
     $s = $stages[$i]
     $r = $records[$i]
-    if ($SkipPDS -and ($s.Id -eq "A2" -or $s.Id -eq "A7")) {
+    if (($SkipPDS -and ($s.Id -eq "A2" -or $s.Id -eq "A7")) -or ($OnlyStages.Count -gt 0 -and ($OnlyStages -notcontains $s.Id))) {
         $r.Status = "SKIPPED"
         Write-StatusBoard
         continue

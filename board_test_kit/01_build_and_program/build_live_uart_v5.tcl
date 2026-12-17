@@ -25,5 +25,6 @@ synthesize -ads
 dev_map
 place
 route
+route_optimize
 report_timing
 gen_bit_stream

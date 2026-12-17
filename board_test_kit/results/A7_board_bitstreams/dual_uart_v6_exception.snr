@@ -1,0 +1,2372 @@
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_max_delay(setup)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_max_delay(recovery)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_min_delay(hold)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_min_delay(removal)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_multicycle_path(setup)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_multicycle_path(hold)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_multicycle_path(recovery)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_multicycle_path(removal)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_false_path(setup)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[0]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[0]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[0]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[1]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[1]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[1]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[2]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[2]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[2]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : key (port)
+Endpoint    : key_d1/D (GTP_DFF_S)
+Path Group  : clk_27m
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 49
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ key                                                     0.000       0.000 r       key (port)       
+                                   net (fanout=1)        0.000       0.000         key              
+                                                                                   key_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       key_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_key           
+                                                                           r       key_d1/D (GTP_DFF_S)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       key_d1/CLK (GTP_DFF_S)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_scl[0] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N3_1/I1 (GTP_LUT6D)
+                                   td                    0.125       4.243 r       u_init/u_i2c/N3_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.563         u_init/u_i2c/scl_tri_enable_inv
+                                                                                   u_init.u_i2c.scl_tri[0]/T (GTP_IOBUF)
+                                   tse                   2.945       8.508 r       u_init.u_i2c.scl_tri[0]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.508         nt_i2c_scl[0]    
+ i2c_scl[0]                                                                r       i2c_scl[0] (port)
+
+ Data arrival time                                                   8.508         Logic Levels: 2  
+                                                                                   Logic: 3.273ns(64.404%), Route: 1.809ns(35.596%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.508                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_scl[1] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N3_1/I1 (GTP_LUT6D)
+                                   td                    0.240       4.358 r       u_init/u_i2c/N3_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.678         u_init/u_i2c/scl_tri_enable_1_inv
+                                                                                   u_init.u_i2c.scl_tri[1]/T (GTP_IOBUF)
+                                   tse                   2.945       8.623 r       u_init.u_i2c.scl_tri[1]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.623         nt_i2c_scl[1]    
+ i2c_scl[1]                                                                r       i2c_scl[1] (port)
+
+ Data arrival time                                                   8.623         Logic Levels: 2  
+                                                                                   Logic: 3.388ns(65.191%), Route: 1.809ns(34.809%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.623                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_scl[2] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N15_1/I2 (GTP_LUT6D)
+                                   td                    0.125       4.243 r       u_init/u_i2c/N15_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.563         u_init/u_i2c/scl_tri_enable_2_inv
+                                                                                   u_init.u_i2c.scl_tri[2]/T (GTP_IOBUF)
+                                   tse                   2.945       8.508 r       u_init.u_i2c.scl_tri[2]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.508         nt_i2c_scl[2]    
+ i2c_scl[2]                                                                r       i2c_scl[2] (port)
+
+ Data arrival time                                                   8.508         Logic Levels: 2  
+                                                                                   Logic: 3.273ns(64.404%), Route: 1.809ns(35.596%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.508                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_sda[0] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N15_1/I2 (GTP_LUT6D)
+                                   td                    0.240       4.358 r       u_init/u_i2c/N15_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.678         u_init/u_i2c/sda_tri_enable_inv
+                                                                                   u_init.u_i2c.sda_tri[0]/T (GTP_IOBUF)
+                                   tse                   2.945       8.623 r       u_init.u_i2c.sda_tri[0]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.623         nt_i2c_sda[0]    
+ i2c_sda[0]                                                                r       i2c_sda[0] (port)
+
+ Data arrival time                                                   8.623         Logic Levels: 2  
+                                                                                   Logic: 3.388ns(65.191%), Route: 1.809ns(34.809%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.623                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_sda[1] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N27_1/I1 (GTP_LUT6D)
+                                   td                    0.125       4.243 r       u_init/u_i2c/N27_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.563         u_init/u_i2c/sda_tri_enable_1_inv
+                                                                                   u_init.u_i2c.sda_tri[1]/T (GTP_IOBUF)
+                                   tse                   2.945       8.508 r       u_init.u_i2c.sda_tri[1]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.508         nt_i2c_sda[1]    
+ i2c_sda[1]                                                                r       i2c_sda[1] (port)
+
+ Data arrival time                                                   8.508         Logic Levels: 2  
+                                                                                   Logic: 3.273ns(64.404%), Route: 1.809ns(35.596%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.508                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+Endpoint    : i2c_sda[2] (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/bus_r[0]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       u_init/u_i2c/bus_r[0]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.489       4.118         u_init/u_i2c/bus_r[0]
+                                                                                   u_init/u_i2c/N27_1/I1 (GTP_LUT6D)
+                                   td                    0.240       4.358 r       u_init/u_i2c/N27_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.678         u_init/u_i2c/sda_tri_enable_2_inv
+                                                                                   u_init.u_i2c.sda_tri[2]/T (GTP_IOBUF)
+                                   tse                   2.945       8.623 r       u_init.u_i2c.sda_tri[2]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.623         nt_i2c_sda[2]    
+ i2c_sda[2]                                                                r       i2c_sda[2] (port)
+
+ Data arrival time                                                   8.623         Logic Levels: 2  
+                                                                                   Logic: 3.388ns(65.191%), Route: 1.809ns(34.809%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.623                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : i2c_sda[0] (port)
+Endpoint    : u_init/u_i2c/sda_sync[0]/D (GTP_DFF_S)
+Path Group  : clk_27m
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 55
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ i2c_sda[0]                                              0.000       0.000 r       i2c_sda[0] (port)
+                                   net (fanout=1)        0.000       0.000         nt_i2c_sda[0]    
+                                                                                   u_init.u_i2c.sda_tri[0]/IO (GTP_IOBUF)
+                                   td                    1.006       1.006 r       u_init.u_i2c.sda_tri[0]/O (GTP_IOBUF)
+                                   net (fanout=1)        1.320       2.326         _N24             
+                                                                                   u_init/u_i2c/N37_3/I2 (GTP_LUT5)
+                                   td                    0.170       2.496 r       u_init/u_i2c/N37_3/Z (GTP_LUT5)
+                                   net (fanout=1)        0.000       2.496         u_init/u_i2c/sda_raw
+                                                                           r       u_init/u_i2c/sda_sync[0]/D (GTP_DFF_S)
+
+ Data arrival time                                                   2.496         Logic Levels: 2  
+                                                                                   Logic: 1.176ns(47.115%), Route: 1.320ns(52.885%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/sda_sync[0]/CLK (GTP_DFF_S)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.496                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam_por[19]/CLK (GTP_DFF_RE)
+Endpoint    : cam1_reset (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 57
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       cam_por[19]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       cam_por[19]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.000       3.629         nt_cam2_reset    
+                                                                                   cam1_reset_obuf/I (GTP_OUTBUF)
+                                   td                    3.141       6.770 r       cam1_reset_obuf/O (GTP_OUTBUF)
+                                   net (fanout=1)        0.000       6.770         cam1_reset       
+ cam1_reset                                                                r       cam1_reset (port)
+
+ Data arrival time                                                   6.770         Logic Levels: 1  
+                                                                                   Logic: 3.344ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   6.770                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam_por[19]/CLK (GTP_DFF_RE)
+Endpoint    : cam2_reset (port)
+Path Group  : **default**
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 58
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       cam_por[19]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       cam_por[19]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.000       3.629         nt_cam2_reset    
+                                                                                   cam2_reset_obuf/I (GTP_OUTBUF)
+                                   td                    3.141       6.770 r       cam2_reset_obuf/O (GTP_OUTBUF)
+                                   net (fanout=1)        0.000       6.770         cam2_reset       
+ cam2_reset                                                                r       cam2_reset (port)
+
+ Data arrival time                                                   6.770         Logic Levels: 1  
+                                                                                   Logic: 3.344ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   6.770                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/vs_d/CLK (GTP_DFF_S)
+Endpoint    : u_cap_l/active/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/vs_d/CLK (GTP_DFF_S)
+
+                                   tco                   0.203       3.629 r       u_cap_l/vs_d/Q (GTP_DFF_S)
+                                   net (fanout=5)        0.505       4.134         u_cap_l/vs_d     
+                                                                                   u_cap_l/N60/I3 (GTP_LUT6D)
+                                   td                    0.096       4.230 r       u_cap_l/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       4.667         u_cap_l/N60      
+                                                                           r       u_cap_l/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.667         Logic Levels: 1  
+                                                                                   Logic: 0.299ns(24.093%), Route: 0.942ns(75.907%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.667                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/rst_s[1]/CLK (GTP_DFF_P)
+Endpoint    : u_cap_l/active/R (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/rst_s[1]/CLK (GTP_DFF_P)
+
+                                   tco                   0.203       3.629 r       u_cap_l/rst_s[1]/Q (GTP_DFF_P)
+                                   net (fanout=63)       0.601       4.230         u_cap_l/rst_s[1] 
+                                                                           r       u_cap_l/active/R (GTP_DFF_RE)
+
+ Data arrival time                                                   4.230         Logic Levels: 0  
+                                                                                   Logic: 0.203ns(25.249%), Route: 0.601ns(74.751%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.230                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/vs_d/CLK (GTP_DFF_S)
+Endpoint    : u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/vs_d/CLK (GTP_DFF_S)
+
+                                   tco                   0.203       3.629 r       u_cap_l/vs_d/Q (GTP_DFF_S)
+                                   net (fanout=5)        0.505       4.134         u_cap_l/vs_d     
+                                                                                   u_cap_l/N284/I4 (GTP_LUT6D)
+                                   td                    0.179       4.313 r       u_cap_l/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       4.750         u_cap_l/N284     
+                                                                           r       u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.750         Logic Levels: 1  
+                                                                                   Logic: 0.382ns(28.852%), Route: 0.942ns(71.148%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.750                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_vsync (port)
+Endpoint    : u_cap_l/active/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_vsync                                              0.000       0.000 r       cam1_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam1_vsync       
+                                                                                   cam1_vsync_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.460         nt_cam1_vsync    
+                                                                                   u_cap_l/N60/I1 (GTP_LUT6D)
+                                   td                    0.108       2.568 r       u_cap_l/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       3.005         u_cap_l/N60      
+                                                                           r       u_cap_l/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.005         Logic Levels: 2  
+                                                                                   Logic: 1.114ns(37.072%), Route: 1.891ns(62.928%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.005                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_href (port)
+Endpoint    : u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_href                                               0.000       0.000 r       cam1_href (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_href        
+                                                                                   cam1_href_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_href_ibuf/O (GTP_INBUF)
+                                   net (fanout=7)        1.466       2.472         nt_cam1_href     
+                                                                                   u_cap_l/N284/I0 (GTP_LUT6D)
+                                   td                    0.224       2.696 r       u_cap_l/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       3.133         u_cap_l/N284     
+                                                                           r       u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.133         Logic Levels: 2  
+                                                                                   Logic: 1.230ns(39.259%), Route: 1.903ns(60.741%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.133                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_data[0] (port)
+Endpoint    : u_cap_l/byte0[0]/D (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_data[0]                                            0.000       0.000 r       cam1_data[0] (port)
+                                   net (fanout=1)        0.000       0.000         cam1_data[0]     
+                                                                                   cam1_data_ibuf[0]/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_data_ibuf[0]/O (GTP_INBUF)
+                                   net (fanout=3)        0.000       1.006         nt_cam1_data[0]  
+                                                                           r       u_cap_l/byte0[0]/D (GTP_DFF_RE)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/vs_d/CLK (GTP_DFF_S)
+Endpoint    : u_cap_r/active/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/vs_d/CLK (GTP_DFF_S)
+
+                                   tco                   0.203       3.629 r       u_cap_r/vs_d/Q (GTP_DFF_S)
+                                   net (fanout=5)        0.505       4.134         u_cap_r/vs_d     
+                                                                                   u_cap_r/N60/I3 (GTP_LUT6D)
+                                   td                    0.096       4.230 r       u_cap_r/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       4.667         u_cap_r/N60      
+                                                                           r       u_cap_r/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.667         Logic Levels: 1  
+                                                                                   Logic: 0.299ns(24.093%), Route: 0.942ns(75.907%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.667                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/rst_s[1]/CLK (GTP_DFF_P)
+Endpoint    : u_cap_r/active/R (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/rst_s[1]/CLK (GTP_DFF_P)
+
+                                   tco                   0.203       3.629 r       u_cap_r/rst_s[1]/Q (GTP_DFF_P)
+                                   net (fanout=63)       0.601       4.230         u_cap_r/rst_s[1] 
+                                                                           r       u_cap_r/active/R (GTP_DFF_RE)
+
+ Data arrival time                                                   4.230         Logic Levels: 0  
+                                                                                   Logic: 0.203ns(25.249%), Route: 0.601ns(74.751%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.230                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/half/CLK (GTP_DFF)
+Endpoint    : u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/half/CLK (GTP_DFF)
+
+                                   tco                   0.203       3.629 r       u_cap_r/half/Q (GTP_DFF)
+                                   net (fanout=5)        0.505       4.134         u_cap_r/half     
+                                                                                   u_cap_r/N284/I3 (GTP_LUT6D)
+                                   td                    0.143       4.277 r       u_cap_r/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       4.714         u_cap_r/N284     
+                                                                           r       u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.714         Logic Levels: 1  
+                                                                                   Logic: 0.346ns(26.863%), Route: 0.942ns(73.137%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.714                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_vsync (port)
+Endpoint    : u_cap_r/active/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_vsync                                              0.000       0.000 r       cam2_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam2_vsync       
+                                                                                   cam2_vsync_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.460         nt_cam2_vsync    
+                                                                                   u_cap_r/N60/I1 (GTP_LUT6D)
+                                   td                    0.108       2.568 r       u_cap_r/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       3.005         u_cap_r/N60      
+                                                                           r       u_cap_r/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.005         Logic Levels: 2  
+                                                                                   Logic: 1.114ns(37.072%), Route: 1.891ns(62.928%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.005                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_href (port)
+Endpoint    : u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_href                                               0.000       0.000 r       cam2_href (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_href        
+                                                                                   cam2_href_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_href_ibuf/O (GTP_INBUF)
+                                   net (fanout=7)        1.466       2.472         nt_cam2_href     
+                                                                                   u_cap_r/N284/I0 (GTP_LUT6D)
+                                   td                    0.224       2.696 r       u_cap_r/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       3.133         u_cap_r/N284     
+                                                                           r       u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.133         Logic Levels: 2  
+                                                                                   Logic: 1.230ns(39.259%), Route: 1.903ns(60.741%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.133                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_data[0] (port)
+Endpoint    : u_cap_r/byte0[0]/D (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : max (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_data[0]                                            0.000       0.000 r       cam2_data[0] (port)
+                                   net (fanout=1)        0.000       0.000         cam2_data[0]     
+                                                                                   cam2_data_ibuf[0]/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_data_ibuf[0]/O (GTP_INBUF)
+                                   net (fanout=3)        0.000       1.006         nt_cam2_data[0]  
+                                                                           r       u_cap_r/byte0[0]/D (GTP_DFF_RE)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_false_path(hold)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[0]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[0]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[0]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[1]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[1]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[1]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : rstn (port)
+Endpoint    : rst_sync[2]/P (GTP_DFF_P)
+Path Group  : clk_27m
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 48
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ rstn                                                    0.000       0.000 r       rstn (port)      
+                                   net (fanout=1)        0.000       0.000         rstn             
+                                                                                   rstn_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       rstn_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_rstn          
+                                                                                   rstn_inv/I (GTP_INV)
+                                   td                    0.000       1.006 f       rstn_inv/Z (GTP_INV)
+                                   net (fanout=19)       1.440       2.446         rstn_inv         
+                                                                           f       rst_sync[2]/P (GTP_DFF_P)
+
+ Data arrival time                                                   2.446         Logic Levels: 2  
+                                                                                   Logic: 1.006ns(41.128%), Route: 1.440ns(58.872%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       rst_sync[2]/CLK (GTP_DFF_P)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.446                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : key (port)
+Endpoint    : key_d1/D (GTP_DFF_S)
+Path Group  : clk_27m
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 49
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ key                                                     0.000       0.000 r       key (port)       
+                                   net (fanout=1)        0.000       0.000         key              
+                                                                                   key_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       key_ibuf/O (GTP_INBUF)
+                                   net (fanout=1)        0.000       1.006         nt_key           
+                                                                           r       key_d1/D (GTP_DFF_S)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       key_d1/CLK (GTP_DFF_S)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/scl_h/CLK (GTP_DFF)
+Endpoint    : i2c_scl[0] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/scl_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/scl_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/scl_h
+                                                                                   u_init/u_i2c/N3_1/I0 (GTP_LUT6D)
+                                   td                    0.119       4.197 f       u_init/u_i2c/N3_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.517         u_init/u_i2c/scl_tri_enable_inv
+                                                                                   u_init.u_i2c.scl_tri[0]/T (GTP_IOBUF)
+                                   tse                   2.945       8.462 r       u_init.u_i2c.scl_tri[0]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.462         nt_i2c_scl[0]    
+ i2c_scl[0]                                                                r       i2c_scl[0] (port)
+
+ Data arrival time                                                   8.462         Logic Levels: 2  
+                                                                                   Logic: 3.249ns(64.515%), Route: 1.787ns(35.485%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.462                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/scl_h/CLK (GTP_DFF)
+Endpoint    : i2c_scl[1] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/scl_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/scl_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/scl_h
+                                                                                   u_init/u_i2c/N3_1/I0 (GTP_LUT6D)
+                                   td                    0.225       4.303 f       u_init/u_i2c/N3_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.623         u_init/u_i2c/scl_tri_enable_1_inv
+                                                                                   u_init.u_i2c.scl_tri[1]/T (GTP_IOBUF)
+                                   tse                   2.945       8.568 r       u_init.u_i2c.scl_tri[1]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.568         nt_i2c_scl[1]    
+ i2c_scl[1]                                                                r       i2c_scl[1] (port)
+
+ Data arrival time                                                   8.568         Logic Levels: 2  
+                                                                                   Logic: 3.355ns(65.247%), Route: 1.787ns(34.753%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.568                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/scl_h/CLK (GTP_DFF)
+Endpoint    : i2c_scl[2] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 53
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/scl_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/scl_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/scl_h
+                                                                                   u_init/u_i2c/N15_1/I0 (GTP_LUT6D)
+                                   td                    0.119       4.197 f       u_init/u_i2c/N15_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.517         u_init/u_i2c/scl_tri_enable_2_inv
+                                                                                   u_init.u_i2c.scl_tri[2]/T (GTP_IOBUF)
+                                   tse                   2.945       8.462 r       u_init.u_i2c.scl_tri[2]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.462         nt_i2c_scl[2]    
+ i2c_scl[2]                                                                r       i2c_scl[2] (port)
+
+ Data arrival time                                                   8.462         Logic Levels: 2  
+                                                                                   Logic: 3.249ns(64.515%), Route: 1.787ns(35.485%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.462                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/sda_h/CLK (GTP_DFF)
+Endpoint    : i2c_sda[0] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/sda_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/sda_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/sda_h
+                                                                                   u_init/u_i2c/N15_1/I1 (GTP_LUT6D)
+                                   td                    0.225       4.303 f       u_init/u_i2c/N15_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.623         u_init/u_i2c/sda_tri_enable_inv
+                                                                                   u_init.u_i2c.sda_tri[0]/T (GTP_IOBUF)
+                                   tse                   2.945       8.568 r       u_init.u_i2c.sda_tri[0]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.568         nt_i2c_sda[0]    
+ i2c_sda[0]                                                                r       i2c_sda[0] (port)
+
+ Data arrival time                                                   8.568         Logic Levels: 2  
+                                                                                   Logic: 3.355ns(65.247%), Route: 1.787ns(34.753%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.568                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/sda_h/CLK (GTP_DFF)
+Endpoint    : i2c_sda[1] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/sda_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/sda_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/sda_h
+                                                                                   u_init/u_i2c/N27_1/I0 (GTP_LUT6D)
+                                   td                    0.119       4.197 f       u_init/u_i2c/N27_1/Z (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.517         u_init/u_i2c/sda_tri_enable_1_inv
+                                                                                   u_init.u_i2c.sda_tri[1]/T (GTP_IOBUF)
+                                   tse                   2.945       8.462 r       u_init.u_i2c.sda_tri[1]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.462         nt_i2c_sda[1]    
+ i2c_sda[1]                                                                r       i2c_sda[1] (port)
+
+ Data arrival time                                                   8.462         Logic Levels: 2  
+                                                                                   Logic: 3.249ns(64.515%), Route: 1.787ns(35.485%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.462                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_init/u_i2c/sda_h/CLK (GTP_DFF)
+Endpoint    : i2c_sda[2] (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 54
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/sda_h/CLK (GTP_DFF)
+
+                                   tco                   0.185       3.611 f       u_init/u_i2c/sda_h/Q (GTP_DFF)
+                                   net (fanout=3)        0.467       4.078         u_init/u_i2c/sda_h
+                                                                                   u_init/u_i2c/N27_1/I0 (GTP_LUT6D)
+                                   td                    0.225       4.303 f       u_init/u_i2c/N27_1/Z5 (GTP_LUT6D)
+                                   net (fanout=1)        1.320       5.623         u_init/u_i2c/sda_tri_enable_2_inv
+                                                                                   u_init.u_i2c.sda_tri[2]/T (GTP_IOBUF)
+                                   tse                   2.945       8.568 r       u_init.u_i2c.sda_tri[2]/IO (GTP_IOBUF)
+                                   net (fanout=1)        0.000       8.568         nt_i2c_sda[2]    
+ i2c_sda[2]                                                                r       i2c_sda[2] (port)
+
+ Data arrival time                                                   8.568         Logic Levels: 2  
+                                                                                   Logic: 3.355ns(65.247%), Route: 1.787ns(34.753%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   8.568                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : i2c_sda[0] (port)
+Endpoint    : u_init/u_i2c/sda_sync[0]/D (GTP_DFF_S)
+Path Group  : clk_27m
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 55
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ i2c_sda[0]                                              0.000       0.000 f       i2c_sda[0] (port)
+                                   net (fanout=1)        0.000       0.000         nt_i2c_sda[0]    
+                                                                                   u_init.u_i2c.sda_tri[0]/IO (GTP_IOBUF)
+                                   td                    0.904       0.904 f       u_init.u_i2c.sda_tri[0]/O (GTP_IOBUF)
+                                   net (fanout=1)        1.320       2.224         _N24             
+                                                                                   u_init/u_i2c/N37_3/I2 (GTP_LUT5)
+                                   td                    0.170       2.394 r       u_init/u_i2c/N37_3/Z (GTP_LUT5)
+                                   net (fanout=1)        0.000       2.394         u_init/u_i2c/sda_raw
+                                                                           r       u_init/u_i2c/sda_sync[0]/D (GTP_DFF_S)
+
+ Data arrival time                                                   2.394         Logic Levels: 2  
+                                                                                   Logic: 1.074ns(44.862%), Route: 1.320ns(55.138%)
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       u_init/u_i2c/sda_sync[0]/CLK (GTP_DFF_S)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.394                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam_por[19]/CLK (GTP_DFF_RE)
+Endpoint    : cam1_reset (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 57
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       cam_por[19]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       cam_por[19]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.000       3.629         nt_cam2_reset    
+                                                                                   cam1_reset_obuf/I (GTP_OUTBUF)
+                                   td                    3.141       6.770 r       cam1_reset_obuf/O (GTP_OUTBUF)
+                                   net (fanout=1)        0.000       6.770         cam1_reset       
+ cam1_reset                                                                r       cam1_reset (port)
+
+ Data arrival time                                                   6.770         Logic Levels: 1  
+                                                                                   Logic: 3.344ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   6.770                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam_por[19]/CLK (GTP_DFF_RE)
+Endpoint    : cam2_reset (port)
+Path Group  : **default**
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 58
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock clk_27m (rising edge)                             0.000       0.000 r                        
+ clk                                                     0.000       0.000 r       clk (port)       
+                                   net (fanout=1)        0.000       0.000         clk              
+                                                                                   clk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       clk_ibuf/O (GTP_INBUF)
+                                   net (fanout=21475)
+                                                         2.420       3.426         nt_clk           
+                                                                           r       cam_por[19]/CLK (GTP_DFF_RE)
+
+                                   tco                   0.203       3.629 r       cam_por[19]/Q (GTP_DFF_RE)
+                                   net (fanout=4)        0.000       3.629         nt_cam2_reset    
+                                                                                   cam2_reset_obuf/I (GTP_OUTBUF)
+                                   td                    3.141       6.770 r       cam2_reset_obuf/O (GTP_OUTBUF)
+                                   net (fanout=1)        0.000       6.770         cam2_reset       
+ cam2_reset                                                                r       cam2_reset (port)
+
+ Data arrival time                                                   6.770         Logic Levels: 1  
+                                                                                   Logic: 3.344ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   6.770                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/vs_d/CLK (GTP_DFF_S)
+Endpoint    : u_cap_l/active/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/vs_d/CLK (GTP_DFF_S)
+
+                                   tco                   0.185       3.611 f       u_cap_l/vs_d/Q (GTP_DFF_S)
+                                   net (fanout=5)        0.505       4.116         u_cap_l/vs_d     
+                                                                                   u_cap_l/N60/I3 (GTP_LUT6D)
+                                   td                    0.096       4.212 r       u_cap_l/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       4.649         u_cap_l/N60      
+                                                                           r       u_cap_l/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.649         Logic Levels: 1  
+                                                                                   Logic: 0.281ns(22.976%), Route: 0.942ns(77.024%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.649                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/rst_s[1]/CLK (GTP_DFF_P)
+Endpoint    : u_cap_l/active/R (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/rst_s[1]/CLK (GTP_DFF_P)
+
+                                   tco                   0.203       3.629 r       u_cap_l/rst_s[1]/Q (GTP_DFF_P)
+                                   net (fanout=63)       0.601       4.230         u_cap_l/rst_s[1] 
+                                                                           r       u_cap_l/active/R (GTP_DFF_RE)
+
+ Data arrival time                                                   4.230         Logic Levels: 0  
+                                                                                   Logic: 0.203ns(25.249%), Route: 0.601ns(74.751%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.230                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_l/active/CLK (GTP_DFF_RE)
+Endpoint    : u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 67
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+                                   tco                   0.185       3.611 f       u_cap_l/active/Q (GTP_DFF_RE)
+                                   net (fanout=6)        0.519       4.130         u_cap_l/active   
+                                                                                   u_cap_l/N284/I2 (GTP_LUT6D)
+                                   td                    0.102       4.232 r       u_cap_l/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       4.669         u_cap_l/N284     
+                                                                           r       u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.669         Logic Levels: 1  
+                                                                                   Logic: 0.287ns(23.089%), Route: 0.956ns(76.911%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.669                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_vsync (port)
+Endpoint    : u_cap_l/active/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_vsync                                              0.000       0.000 f       cam1_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam1_vsync       
+                                                                                   cam1_vsync_ibuf/I (GTP_INBUF)
+                                   td                    0.904       0.904 f       cam1_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.358         nt_cam1_vsync    
+                                                                                   u_cap_l/N60/I1 (GTP_LUT6D)
+                                   td                    0.108       2.466 r       u_cap_l/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       2.903         u_cap_l/N60      
+                                                                           r       u_cap_l/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   2.903         Logic Levels: 2  
+                                                                                   Logic: 1.012ns(34.860%), Route: 1.891ns(65.140%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.903                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_vsync (port)
+Endpoint    : u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_vsync                                              0.000       0.000 f       cam1_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam1_vsync       
+                                                                                   cam1_vsync_ibuf/I (GTP_INBUF)
+                                   td                    0.904       0.904 f       cam1_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.358         nt_cam1_vsync    
+                                                                                   u_cap_l/N284/I1 (GTP_LUT6D)
+                                   td                    0.229       2.587 r       u_cap_l/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       3.024         u_cap_l/N284     
+                                                                           r       u_cap_l/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.024         Logic Levels: 2  
+                                                                                   Logic: 1.133ns(37.467%), Route: 1.891ns(62.533%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.024                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam1_data[0] (port)
+Endpoint    : u_cap_l/byte0[0]/D (GTP_DFF_RE)
+Path Group  : cam1_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 68
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam1_data[0]                                            0.000       0.000 r       cam1_data[0] (port)
+                                   net (fanout=1)        0.000       0.000         cam1_data[0]     
+                                                                                   cam1_data_ibuf[0]/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_data_ibuf[0]/O (GTP_INBUF)
+                                   net (fanout=3)        0.000       1.006         nt_cam1_data[0]  
+                                                                           r       u_cap_l/byte0[0]/D (GTP_DFF_RE)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam1_pclk (rising edge)                           0.000       0.000 r                        
+ cam1_pclk                                               0.000       0.000 r       cam1_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam1_pclk        
+                                                                                   cam1_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam1_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam1_pclk     
+                                                                           r       u_cap_l/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/vs_d/CLK (GTP_DFF_S)
+Endpoint    : u_cap_r/active/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/vs_d/CLK (GTP_DFF_S)
+
+                                   tco                   0.185       3.611 f       u_cap_r/vs_d/Q (GTP_DFF_S)
+                                   net (fanout=5)        0.505       4.116         u_cap_r/vs_d     
+                                                                                   u_cap_r/N60/I3 (GTP_LUT6D)
+                                   td                    0.096       4.212 r       u_cap_r/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       4.649         u_cap_r/N60      
+                                                                           r       u_cap_r/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.649         Logic Levels: 1  
+                                                                                   Logic: 0.281ns(22.976%), Route: 0.942ns(77.024%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.649                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/rst_s[1]/CLK (GTP_DFF_P)
+Endpoint    : u_cap_r/active/R (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/rst_s[1]/CLK (GTP_DFF_P)
+
+                                   tco                   0.203       3.629 r       u_cap_r/rst_s[1]/Q (GTP_DFF_P)
+                                   net (fanout=63)       0.601       4.230         u_cap_r/rst_s[1] 
+                                                                           r       u_cap_r/active/R (GTP_DFF_RE)
+
+ Data arrival time                                                   4.230         Logic Levels: 0  
+                                                                                   Logic: 0.203ns(25.249%), Route: 0.601ns(74.751%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.230                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : u_cap_r/active/CLK (GTP_DFF_RE)
+Endpoint    : u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 69
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+                                   tco                   0.185       3.611 f       u_cap_r/active/Q (GTP_DFF_RE)
+                                   net (fanout=6)        0.519       4.130         u_cap_r/active   
+                                                                                   u_cap_r/N284/I2 (GTP_LUT6D)
+                                   td                    0.096       4.226 r       u_cap_r/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       4.663         u_cap_r/N284     
+                                                                           r       u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   4.663         Logic Levels: 1  
+                                                                                   Logic: 0.281ns(22.716%), Route: 0.956ns(77.284%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   4.663                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_vsync (port)
+Endpoint    : u_cap_r/active/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_vsync                                              0.000       0.000 f       cam2_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam2_vsync       
+                                                                                   cam2_vsync_ibuf/I (GTP_INBUF)
+                                   td                    0.904       0.904 f       cam2_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.358         nt_cam2_vsync    
+                                                                                   u_cap_r/N60/I1 (GTP_LUT6D)
+                                   td                    0.108       2.466 r       u_cap_r/N60/Z (GTP_LUT6D)
+                                   net (fanout=4)        0.437       2.903         u_cap_r/N60      
+                                                                           r       u_cap_r/active/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   2.903         Logic Levels: 2  
+                                                                                   Logic: 1.012ns(34.860%), Route: 1.891ns(65.140%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/active/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   2.903                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_vsync (port)
+Endpoint    : u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_vsync                                              0.000       0.000 f       cam2_vsync (port)
+                                   net (fanout=1)        0.000       0.000         cam2_vsync       
+                                                                                   cam2_vsync_ibuf/I (GTP_INBUF)
+                                   td                    0.904       0.904 f       cam2_vsync_ibuf/O (GTP_INBUF)
+                                   net (fanout=6)        1.454       2.358         nt_cam2_vsync    
+                                                                                   u_cap_r/N284/I1 (GTP_LUT6D)
+                                   td                    0.229       2.587 r       u_cap_r/N284/Z (GTP_LUT6D)
+                                   net (fanout=8)        0.437       3.024         u_cap_r/N284     
+                                                                           r       u_cap_r/byte0[0]/CE (GTP_DFF_RE)
+
+ Data arrival time                                                   3.024         Logic Levels: 2  
+                                                                                   Logic: 1.133ns(37.467%), Route: 1.891ns(62.533%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   3.024                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+====================================================================================================
+
+Startpoint  : cam2_data[0] (port)
+Endpoint    : u_cap_r/byte0[0]/D (GTP_DFF_RE)
+Path Group  : cam2_pclk
+Path Type   : min (slow corner)
+Path Class  : false timing path
+Timing Exception  :  False Path
+Exception constraint line number: 70
+
+ Location                          Delay Type             Incr        Path         Logical Resource 
+----------------------------------------------------------------------------------------------------
+
+
+ cam2_data[0]                                            0.000       0.000 r       cam2_data[0] (port)
+                                   net (fanout=1)        0.000       0.000         cam2_data[0]     
+                                                                                   cam2_data_ibuf[0]/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_data_ibuf[0]/O (GTP_INBUF)
+                                   net (fanout=3)        0.000       1.006         nt_cam2_data[0]  
+                                                                           r       u_cap_r/byte0[0]/D (GTP_DFF_RE)
+
+ Data arrival time                                                   1.006         Logic Levels: 1  
+                                                                                   Logic: 1.006ns(100.000%), Route: 0.000ns(0.000%)
+----------------------------------------------------------------------------------------------------
+
+ Clock cam2_pclk (rising edge)                           0.000       0.000 r                        
+ cam2_pclk                                               0.000       0.000 r       cam2_pclk (port) 
+                                   net (fanout=1)        0.000       0.000         cam2_pclk        
+                                                                                   cam2_pclk_ibuf/I (GTP_INBUF)
+                                   td                    1.006       1.006 r       cam2_pclk_ibuf/O (GTP_INBUF)
+                                   net (fanout=134)      2.420       3.426         nt_cam2_pclk     
+                                                                           r       u_cap_r/byte0[0]/CLK (GTP_DFF_RE)
+
+
+ Data required time                                                  0.000                          
+----------------------------------------------------------------------------------------------------
+ Data required time                                                  0.000                          
+ Data arrival time                                                   1.006                          
+----------------------------------------------------------------------------------------------------
+ Slack (MET)                                                            ¡Þ                          
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_false_path(recovery)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------
+| Exception type  : set_false_path(removal)
+| Slow Corner
+----------------------------------------------------------------------------------------------------
+
+No such exception path.
+----------------------------------------------------------------------------------------------------
+

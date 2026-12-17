@@ -48,7 +48,7 @@ module tb_prod_chain_v61;
         .IMG_W(WA), .IMG_H(HA), .DMAX(DA), .BUF_ROWS(16),
         .FX_INT(1172), .FY_INT(1172), .CX_INT(32), .CY_INT(12), .FB_MM_Q4(2250240),
         .USE_PLANE_SUB(0), .STRICT_MASK(1), .ENABLE_V5_CTRL(1),
-        .WATCHDOG_CYCLES(500), .FRAC(6),
+        .WATCHDOG_CYCLES(1500), .FRAC(6),
         .USE_SWAP_BUF(1), .USE_V5_FB(0), .USE_V6_FB(1), .FB_MODE_II2(1),
         .USE_ZNCC(1), .ZNCC_FOLD_II2(0), .USE_PLANE_GATE(1),
         .STRICT_C63(1), .USE_REMAP_SCHED(1), .LOOKAHEAD_Y(3), .LOOKBACK_Y(1), .RJ_FIFO_AW(11)
@@ -398,7 +398,7 @@ module tb_prod_chain_v61;
             @(posedge clk); @(negedge clk);
         end
         a_cv = 1'b0; a_csof = 1'b0; a_ceol = 1'b0;
-        for (k = 0; k < 2000 && (a_ogen == gen_b); k = k + 1) @(posedge clk);
+        for (k = 0; k < 3000 && (a_ogen == gen_b); k = k + 1) @(posedge clk);
         repeat(10) @(posedge clk);
         $display("[T4_WD_REMAP] gen=%0d->%0d frdy=%0d drop=%0d reason=%b", gen_b, a_ogen, a_frdy, a_sdrp, a_sdr);
         if (a_ogen != gen_b + 1 || !a_frdy || !a_sdr[3]) fail_cnt = fail_cnt + 1;

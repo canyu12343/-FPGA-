@@ -450,7 +450,7 @@ module stereo_vision_top #(
     localparam integer EFF_DEADLINE = (FRAME_DEADLINE_CYC > 0) ? FRAME_DEADLINE_CYC : (IMG_W * IMG_H * 6 + WATCHDOG_CYCLES);
     wire wd_expired = frame_admit_busy && ((wd_cnt >= WATCHDOG_CYCLES) || (frame_age_cnt >= EFF_DEADLINE));
 
-    assign frame_ready = (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (wd_lut_mask_cnt == 3'd0);
+    assign frame_ready = (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (cfg_bypass_remap || (wd_lut_mask_cnt == 3'd0));
     assign frame_valid = frame_admit_busy;
     assign pix_ready   = (USE_REMAP_SCHED != 0 && !cfg_bypass_remap) ?
                          (sched_wr_win_ok && (!cam_in_sof || (sched_can_wr_u && frame_ready))) :

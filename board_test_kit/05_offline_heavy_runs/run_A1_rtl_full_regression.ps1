@@ -30,6 +30,9 @@ if (-not $SkipProdChain) {
     if ($rc1 -eq 0) {
         vvp "$outDir\tb_prod_chain_v61.vvp" *>&1 | Tee-Object -FilePath "$resDir\tb_prod_chain_v61.log"
         $rc1 = $LASTEXITCODE
+        if (-not (Select-String -Path "$resDir\tb_prod_chain_v61.log" -Pattern "ALL_PASS" -Quiet)) {
+            $rc1 = 2
+        }
     }
     Pop-Location
     "tb_prod_chain_v61 rc=$rc1" | Tee-Object -FilePath $summaryLog -Append
