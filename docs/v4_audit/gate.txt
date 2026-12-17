@@ -1,0 +1,5 @@
+[tb_sgm_5path_wta_fused] checked=3072/3072 raw_err=0 med_err=0 raw_inv=324 med_inv=210
+sof/eol/luma/final counters errors=0
+PASS
+D:\FPGA\.sim_out\v4_audit\gate.v:119: $finish called at 41695000 (1ps)
+

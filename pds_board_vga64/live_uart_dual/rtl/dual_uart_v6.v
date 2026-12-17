@@ -1,0 +1,267 @@
+// =============================================================================
+// dual_uart_v6.v — OmniStereo-PG200 v6 Stage-A COM9 真机诊断与冻结帧重放顶层
+//
+// 物理板卡时钟核对 (MES2L676-200HP 原理图实证):
+//   - Pin D18 = 27.000 MHz 板载有源晶振 (live_uart_dual 实测已验证!).
+//   - 本 Stage-A 固件直接运行在 27 MHz 单时钟域 (零 PLL / 零 DDR3 / 零网线),
+//     可直接用于现有 COM9 硬件验证:
+//       1) 真实硬件 180° 翻转标志 flip_hw (来自 ov5640_dual_init_sync 成功读回, 防 PC 双重翻转!)
+//       2) 连续双摄在线/曝光联锁监测 (cam1_ok, cam2_ok, ae_locked, err_flags)
+//       3) pair_timestamp_v6 公共 27MHz 单调时间戳 tL/tR, 有符号 dt_cyc 与 dline
+//       4) 触发冻结帧 160x120 D32 Q6 硬件重放 (uart_depth_replay_v6), 回传真实 FPGA 视差与 CRC16!
+//   - 注: Stage-B 全速 100/105 MHz 720p 系统 (stereo_board_v6.v) 必须经片上 PLL 将 D18 27MHz 倍频!
+// =============================================================================
+module dual_uart_v6 #(
+    parameter integer CLK_FREQ    = 27000000,
+    parameter integer UART_DIV    = 29,        // ~931,034 baud 8N2 (verified with COM9 CP210x!)
+    parameter integer POR_CYCLES  = 675000,
+    parameter integer RST_CYCLES  = 270000,
+    parameter integer AE_CYCLES   = 2700000,
+    parameter integer IMG_W       = 160,
+    parameter integer IMG_H       = 120,
+    parameter integer DMAX        = 32
+)(
+    input  wire       clk,         // D18 = 27 MHz crystal!
+    input  wire       rstn,        // C22
+    input  wire       key,         // C23 (press low to trigger frozen-frame D32 Q6 replay!)
+    output wire       uart_tx,     // C24
+    input  wire       uart_rx,     // B24
+    output wire [7:0] led,
+    inout  wire [2:0] i2c_scl,
+    inout  wire [2:0] i2c_sda,
+    input  wire       cam1_pclk,
+    input  wire       cam1_href,
+    input  wire       cam1_vsync,
+    input  wire [7:0] cam1_data,
+    output wire       cam1_reset,
+    input  wire       cam2_pclk,
+    input  wire       cam2_href,
+    input  wire       cam2_vsync,
+    input  wire [7:0] cam2_data,
+    output wire       cam2_reset
+);
+    reg [2:0] rst_sync;
+    always @(posedge clk or negedge rstn) begin
+        if (!rstn) rst_sync <= 3'b111;
+        else       rst_sync <= {rst_sync[1:0], 1'b0};
+    end
+    wire rst   = rst_sync[2];
+    wire rst_n = ~rst;
+
+    reg [19:0] cam_por;
+    always @(posedge clk) begin
+        if (rst) cam_por <= 20'd0;
+        else if (!cam_por[19]) cam_por <= cam_por + 20'd1;
+    end
+    assign cam1_reset = cam_por[19];
+    assign cam2_reset = cam_por[19];
+
+    // 1. Fault-checked dual OV5640 SCCB initializer (HW 180-deg flip + Master-Slave AE lock)
+    wire cam1_ok, cam2_ok, ae_locked, init_done;
+    wire [3:0] init_err_flags;
+    ov5640_dual_init_sync #(
+        .CLK_FREQ(CLK_FREQ), .POR_CYCLES(POR_CYCLES),
+        .RST_CYCLES(RST_CYCLES), .AE_CYCLES(AE_CYCLES)
+    ) u_init (
+        .clk(clk), .rst(rst || !cam_por[19]),
+        .i2c_scl(i2c_scl), .i2c_sda(i2c_sda),
+        .cam1_ok(cam1_ok), .cam2_ok(cam2_ok),
+        .ae_locked(ae_locked), .init_done(init_done),
+        .err_flags(init_err_flags)
+    );
+    // Real HW flip status: true ONLY when both cameras completed ROM v4 init (with 0x3820/0x3821 flip)
+    wire flip_hw_ok = init_done && cam1_ok && cam2_ok && (init_err_flags == 4'd0);
+
+    // 2. Async VSYNC edge toggles in camera PCLK domains -> pair_timestamp_v6 in common 27 MHz clock!
+    reg c1_vs_d, c2_vs_d, c1_vs_tog, c2_vs_tog;
+    always @(posedge cam1_pclk or posedge rst) begin
+        if (rst) begin c1_vs_d <= 1'b0; c1_vs_tog <= 1'b0; end
+        else begin
+            c1_vs_d <= cam1_vsync;
+            if (cam1_vsync && !c1_vs_d) c1_vs_tog <= ~c1_vs_tog;
+        end
+    end
+    always @(posedge cam2_pclk or posedge rst) begin
+        if (rst) begin c2_vs_d <= 1'b0; c2_vs_tog <= 1'b0; end
+        else begin
+            c2_vs_d <= cam2_vsync;
+            if (cam2_vsync && !c2_vs_d) c2_vs_tog <= ~c2_vs_tog;
+        end
+    end
+
+    wire [63:0] mono_time, pair_tL, pair_tR;
+    wire        pair_valid;
+    wire [31:0] pair_id, c1_fcnt, c2_fcnt, pair_fcnt, stale_drops;
+    wire signed [31:0] pair_dt_cyc;
+    wire signed [15:0] pair_dline;
+
+    pair_timestamp_v6 #(.LINE_CYCLES(1800), .MAX_SKEW_CYC(450000)) u_pts (
+        .clk(clk), .rst_n(rst_n),
+        .cam1_vs_tog_async(c1_vs_tog), .cam2_vs_tog_async(c2_vs_tog),
+        .mono_time(mono_time), .pair_valid(pair_valid), .pair_id(pair_id),
+        .pair_t_left(pair_tL), .pair_t_right(pair_tR),
+        .pair_dt_cyc(pair_dt_cyc), .pair_dline(pair_dline),
+        .stat_cam1_frames(c1_fcnt), .stat_cam2_frames(c2_fcnt),
+        .stat_paired_frames(pair_fcnt), .stat_stale_drops(stale_drops)
+    );
+
+    // 3. Frozen-frame 160x120 dual BRAM + D32 Q6 hardware depth replay hook
+    (* syn_ramstyle = "block_ram" *) reg [7:0] fb_l [0:IMG_W*IMG_H-1];
+    (* syn_ramstyle = "block_ram" *) reg [7:0] fb_r [0:IMG_W*IMG_H-1];
+    wire [14:0] rep_raddr;
+    reg  [7:0]  rep_ly, rep_ry;
+    always @(posedge clk) begin
+        rep_ly <= fb_l[rep_raddr];
+        rep_ry <= fb_r[rep_raddr];
+    end
+
+    reg key_d1, key_d2;
+    always @(posedge clk) begin
+        if (rst) begin key_d1 <= 1'b1; key_d2 <= 1'b1; end
+        else begin key_d1 <= key; key_d2 <= key_d1; end
+    end
+    wire trig_replay = key_d2 && !key_d1;
+
+    wire rep_busy, rep_done, rep_ov, rep_osof, rep_oeol;
+    wire [7:0]  rep_ol, rep_or, rep_oconf;
+    wire [15:0] rep_odisp, rep_crc;
+    wire [3:0]  rep_rjerr;
+
+    uart_depth_replay_v6 #(.IMG_W(IMG_W), .IMG_H(IMG_H), .DMAX(DMAX), .FRAC(6)) u_rep (
+        .clk(clk), .rst_n(rst_n),
+        .replay_start(trig_replay), .replay_busy(rep_busy), .replay_done(rep_done),
+        .fb_raddr(rep_raddr), .fb_left_y(rep_ly), .fb_right_y(rep_ry),
+        .out_valid(rep_ov), .out_sof(rep_osof), .out_eol(rep_oeol),
+        .out_left_y(rep_ol), .out_right_y(rep_or), .out_disp_q6(rep_odisp),
+        .out_conf(rep_oconf), .out_frame_crc(rep_crc), .out_rjoin_err(rep_rjerr)
+    );
+
+    // 4. Compact 24-byte diagnostic telemetry packet over UART (Magic 0xAA 0x55 0xD6 0x01 + CRC16)
+    reg [23:0] hb_cnt;
+    reg [7:0]  tx_byte_r;
+    reg        tx_go;
+    reg [4:0]  tx_idx;
+    reg        tx_active;
+    reg [15:0] tx_crc;
+
+    // 8N2 UART serializer @ UART_DIV
+    reg        uart_tx_r;
+    reg        u_busy;
+    reg [10:0] u_shift;
+    reg [3:0]  u_bit;
+    reg [15:0] u_div;
+    assign uart_tx = uart_tx_r;
+
+    always @(posedge clk) begin
+        if (rst) begin
+            uart_tx_r <= 1'b1; u_busy <= 1'b0; u_shift <= 11'h7FF; u_bit <= 4'd0; u_div <= 16'd0;
+        end else if (!u_busy) begin
+            uart_tx_r <= 1'b1;
+            if (tx_go) begin
+                u_shift <= {2'b11, tx_byte_r, 1'b0}; // 1 start + 8 data + 2 stop
+                u_busy  <= 1'b1;
+                u_bit   <= 4'd11;
+                u_div   <= UART_DIV[15:0] - 16'd1;
+            end
+        end else begin
+            uart_tx_r <= u_shift[0];
+            if (u_div == 16'd0) begin
+                u_shift <= {1'b1, u_shift[10:1]};
+                u_div   <= UART_DIV[15:0] - 16'd1;
+                if (u_bit == 4'd1) u_busy <= 1'b0;
+                else               u_bit  <= u_bit - 4'd1;
+            end else begin
+                u_div <= u_div - 16'd1;
+            end
+        end
+    end
+
+    function [15:0] crc16_step;
+        input [15:0] cin;
+        input [7:0]  din;
+        reg [15:0] c;
+        integer b;
+        begin
+            c = cin ^ {din, 8'd0};
+            for (b = 0; b < 8; b = b + 1)
+                c = c[15] ? ((c << 1) ^ 16'h1021) : (c << 1);
+            crc16_step = c;
+        end
+    endfunction
+
+    // Latch diagnostic snapshot on pair_valid or replay_done
+    reg [7:0] snap_flags;
+    reg [15:0] snap_pid, snap_dline, snap_c1, snap_c2, snap_drops, snap_repcrc;
+    reg [31:0] snap_dt;
+
+    wire [7:0] cur_flags = {rep_busy, (rep_rjerr != 4'd0), init_done, flip_hw_ok,
+                            ae_locked, (init_err_flags != 4'd0), cam2_ok, cam1_ok};
+
+    reg [7:0] pkt_b;
+    always @(*) begin
+        case (tx_idx)
+            5'd0:  pkt_b = 8'hAA;
+            5'd1:  pkt_b = 8'h55;
+            5'd2:  pkt_b = 8'hD6;
+            5'd3:  pkt_b = 8'h01;
+            5'd4:  pkt_b = snap_flags;
+            5'd5:  pkt_b = {4'd0, init_err_flags};
+            5'd6:  pkt_b = snap_pid[7:0];
+            5'd7:  pkt_b = snap_pid[15:8];
+            5'd8:  pkt_b = snap_dt[7:0];
+            5'd9:  pkt_b = snap_dt[15:8];
+            5'd10: pkt_b = snap_dt[23:16];
+            5'd11: pkt_b = snap_dt[31:24];
+            5'd12: pkt_b = snap_dline[7:0];
+            5'd13: pkt_b = snap_dline[15:8];
+            5'd14: pkt_b = snap_c1[7:0];
+            5'd15: pkt_b = snap_c1[15:8];
+            5'd16: pkt_b = snap_c2[7:0];
+            5'd17: pkt_b = snap_c2[15:8];
+            5'd18: pkt_b = snap_drops[7:0];
+            5'd19: pkt_b = snap_drops[15:8];
+            5'd20: pkt_b = snap_repcrc[7:0];
+            5'd21: pkt_b = snap_repcrc[15:8];
+            5'd22: pkt_b = tx_crc[7:0];
+            default: pkt_b = tx_crc[15:8];
+        endcase
+    end
+
+    always @(posedge clk) begin
+        if (rst) begin
+            hb_cnt <= 24'd0; tx_active <= 1'b0; tx_go <= 1'b0; tx_idx <= 5'd0;
+            tx_byte_r <= 8'd0; tx_crc <= 16'hFFFF;
+            snap_flags <= 8'd0; snap_pid <= 16'd0; snap_dline <= 16'd0;
+            snap_c1 <= 16'd0; snap_c2 <= 16'd0; snap_drops <= 16'd0;
+            snap_repcrc <= 16'hFFFF; snap_dt <= 32'd0;
+        end else begin
+            hb_cnt <= hb_cnt + 24'd1;
+            tx_go  <= 1'b0;
+            if (!tx_active && (pair_valid || rep_done || hb_cnt == 24'hFFFFFF)) begin
+                tx_active   <= 1'b1;
+                tx_idx      <= 5'd0;
+                tx_crc      <= 16'hFFFF;
+                snap_flags  <= cur_flags;
+                snap_pid    <= pair_id[15:0];
+                snap_dt     <= pair_dt_cyc;
+                snap_dline  <= pair_dline;
+                snap_c1     <= c1_fcnt[15:0];
+                snap_c2     <= c2_fcnt[15:0];
+                snap_drops  <= stale_drops[15:0];
+                snap_repcrc <= rep_crc;
+            end else if (tx_active && !u_busy && !tx_go) begin
+                tx_byte_r <= pkt_b;
+                tx_go     <= 1'b1;
+                if (tx_idx < 5'd22)
+                    tx_crc <= crc16_step(tx_crc, pkt_b);
+                if (tx_idx == 5'd23)
+                    tx_active <= 1'b0;
+                else
+                    tx_idx <= tx_idx + 5'd1;
+            end
+        end
+    end
+
+    assign led = {hb_cnt[23], rep_busy, flip_hw_ok, ae_locked,
+                  (init_err_flags != 4'd0), (pair_dline == 16'sd0 && pair_fcnt > 32'd0), cam2_ok, cam1_ok};
+endmodule

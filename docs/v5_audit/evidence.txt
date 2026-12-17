@@ -1,0 +1,213 @@
+D:\FPGA\01_code\pds\sCPU.fdc True
+D:\FPGA\01_code\sim\ov5640_regs.h True
+D:\FPGA\01_code\vsrc\dvp_rx.v True
+D:\FPGA\01_code\vsrc\stereo_front.v True
+D:\FPGA\01_code\vsrc\ddr3_axi_master.v True
+01_code files currently present=615
+.sim_out/pds_v3_verify/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr AAE10134B05EA1D26E61E444FD95B546698856A09C7FA021C8B4C1D1E9E2B7B6
+97 | championship_synth_wrap                  | 66938     | 25016     | 0                   | 44      | 136     | 0    
+99 |   + u_ad(ad_census7_omni)                | 8851      | 7519      | 0                   | 0       | 3       | 0    
+100 |   + u_ccl(ccl_3d_locator)                | 11471     | 6845      | 0                   | 5       | 0.5     | 0    
+101 |   + u_fill(hole_fill_guided)             | 251       | 258       | 0                   | 0       | 4.5     | 0    
+102 |   + u_hud(hdmi_hud_quad)                 | 1223      | 103       | 0                   | 0       | 0.5     | 0    
+104 |   + u_lut_l(grid_lut_interp)             | 385       | 84        | 0                   | 13      | 2       | 0    
+105 |   + u_lut_r(grid_lut_interp)             | 72        | 32        | 0                   | 12      | 2       | 0    
+106 |   + u_obs(obstacle_5sector)              | 1218      | 513       | 0                   | 0       | 0       | 0    
+107 |   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0       | 0    
+108 |   + u_remap_l(remap_bilinear)            | 450       | 585       | 0                   | 7       | 16      | 0    
+109 |   + u_remap_r(remap_bilinear)            | 445       | 578       | 0                   | 7       | 16      | 0    
+110 |   + u_sgm_fused(sgm_5path_wta_fused)     | 41987     | 7876      | 0                   | 0       | 91      | 0    
+111 |   + u_sync(stereo_sync_align)            | 152       | 136       | 0                   | 0       | 0       | 0    
+112 |   + u_udp(udp_packet_framer)             | 245       | 264       | 0                   | 0       | 0.5     | 0    
+125  clk_core                 10.0000      {0.0000 5.0000}     Declared      25339           0  {clk}   
+139  clk_core                  100.0000 MHz     52.7844 MHz        10.0000        18.9450         -8.945
+142 Design Summary : Some Constraints Violated.
+149  clk_core               clk_core                    -8.945  -14999.924          11061          78765
+157  clk_core               clk_core                     0.619       0.000              0          78765
+186  clk_core                                            4.040       0.000              0          25339
+235 Startpoint  : u_soc/u_sgm_fused/mlb_pack_0/CLKB (GTP_DRM36K_E1)
+236 Endpoint    : u_soc/u_sgm_fused/p1_vec[240]/D (GTP_DFF_R)
+546 Startpoint  : u_soc/u_sgm_fused/mlb_pack_0/CLKB (GTP_DRM36K_E1)
+547 Endpoint    : u_soc/u_sgm_fused/p1_vec[241]/D (GTP_DFF_R)
+857 Startpoint  : u_soc/u_sgm_fused/mlb_pack_0/CLKB (GTP_DRM36K_E1)
+858 Endpoint    : u_soc/u_sgm_fused/p1_vec[242]/D (GTP_DFF_R)
+1168 Startpoint  : u_soc/u_obs/out_led_ryg[0]/CLK (GTP_DFF_SE)
+.sim_out/pds_v3_verify/prj_tasks/pnr_1/place_route/championship_synth_wrap.ror 17DC486C6616886798ADBECFB612DA21DCFC2C6B2263A42AF901BC13C37F5039
+30 | + FF                             | 19295     | 240600        | 9           
+31 | + LUT                            | 54343     | 120300        | 46          
+36 | + FF                             | 6071      | 79000         | 8           
+37 | + LUT                            | 17001     | 39500         | 44          
+39 |   + LUT as Memory                | 0         |               |             
+49 | + APM                            | 44        | 740           | 6           
+55 | DRM(grid)                        | 137       | 415           | 34          
+56 | + DRM18K                         | 14        | 830           | 2           
+57 | + DRM36K                         | 129       | 415           | 32          
+94 | championship_synth_wrap                  | 70142     | 25016     | 0                   | 44      | 136     | 0    
+96 |   + u_ad(ad_census7_omni)                | 8664      | 7519      | 0                   | 0       | 3       | 0    
+97 |   + u_ccl(ccl_3d_locator)                | 11559     | 6845      | 0                   | 5       | 0.5     | 0    
+98 |   + u_fill(hole_fill_guided)             | 252       | 258       | 0                   | 0       | 4.5     | 0    
+99 |   + u_hud(hdmi_hud_quad)                 | 1209      | 103       | 0                   | 0       | 0.5     | 0    
+101 |   + u_lut_l(grid_lut_interp)             | 381       | 81        | 0                   | 13      | 2       | 0    
+102 |   + u_lut_r(grid_lut_interp)             | 66        | 28        | 0                   | 12      | 2       | 0    
+103 |   + u_obs(obstacle_5sector)              | 1209      | 513       | 0                   | 0       | 0       | 0    
+104 |   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0       | 0    
+105 |   + u_remap_l(remap_bilinear)            | 446       | 588       | 0                   | 7       | 16      | 0    
+106 |   + u_remap_r(remap_bilinear)            | 453       | 582       | 0                   | 7       | 16      | 0    
+107 |   + u_sgm_fused(sgm_5path_wta_fused)     | 45346     | 7876      | 0                   | 0       | 91      | 0    
+108 |   + u_sync(stereo_sync_align)            | 153       | 138       | 0                   | 0       | 0       | 0    
+109 |   + u_udp(udp_packet_framer)             | 246       | 264       | 0                   | 0       | 0.5     | 0    
+.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr 3BFFC96A8F33D79D9CD520D6D700A7E3E5B96363A7A614A4B5B6B173DA5638D3
+23  clk_core                 10.0000      {0.0000 5.0000}     Declared      19555           0  {clk}   
+37  clk_core                  100.0000 MHz     58.0788 MHz        10.0000        17.2180         -7.218
+40 Design Summary : Some Constraints Violated.
+47  clk_core               clk_core                    -7.218  -45483.723          18160         103636
+55  clk_core               clk_core                     0.108       0.000              0         103636
+84  clk_core                                            4.040       0.000              0          17421
+92  clk_core               clk_core                    -0.117      -4.255             87         103636
+100  clk_core               clk_core                     0.094       0.000              0         103636
+129  clk_core                                            4.345       0.000              0          17421
+136 Startpoint  : u_soc/u_sgm_fused/m1_cy[4]/opit_0/CLK
+137 Endpoint    : u_soc/u_sgm_fused/p1_vec[112]/opit_0_inv_L6Q_perm/I4
+255 Startpoint  : u_soc/u_sgm_fused/m1_cy[4]/opit_0/CLK
+256 Endpoint    : u_soc/u_sgm_fused/p1_vec[145]/opit_0_inv_L6Q_perm/I4
+376 Startpoint  : u_soc/u_sgm_fused/m1_cy[4]/opit_0/CLK
+377 Endpoint    : u_soc/u_sgm_fused/p1_vec[117]/opit_0_inv_L6Q_perm/I5
+495 Startpoint  : u_soc/u_ad/a1_x[6]/opit_0/CLK
+496 Endpoint    : u_soc/u_ad/lb_l_1_bwe_2/gopdrm_36k_inv/ADA0[10]
+554 Startpoint  : u_soc/u_ad/a1_x[0]/opit_0/CLK
+555 Endpoint    : u_soc/u_ad/lb_l_1_bwe_2/gopdrm_36k_inv/ADA0[4]
+613 Startpoint  : u_soc/u_ad/cr_shift[36][39]/opit_0_inv_srl/CLK
+614 Endpoint    : u_soc/u_ad/p1_pc_grp[932]/opit_0_inv_L6Q_perm/I5
+684 Startpoint  : u_soc/u_sgm_fused/m1_cx[6]/opit_0/CLK
+685 Endpoint    : u_soc/u_sgm_fused/p1_vec[17]/opit_0_inv_L6Q_perm/I4
+809 Startpoint  : u_soc/u_sgm_fused/m1_cx[6]/opit_0/CLK
+810 Endpoint    : u_soc/u_sgm_fused/p1_vec[66]/opit_0_inv_L6Q_perm/I2
+934 Startpoint  : u_soc/u_sgm_fused/m1_cx[6]/opit_0/CLK
+935 Endpoint    : u_soc/u_sgm_fused/p1_vec[49]/opit_0_inv_L6Q_perm/I2
+Adm-4096 0
+Adm-4097 29
+Sdm-2010 0
+.sim_out/pds_v4_verify/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr F7E27D26EEF158DE3D5551CBC25FDD49CC883D97935F1662A56798B57790F4C5
+97 | championship_synth_wrap                  | 48600     | 23981     | 0                   | 47      | 140.5     | 0  
+99 |   + u_ad(ad_census7_omni)                | 8843      | 7519      | 0                   | 0       | 3         | 0  
+100 |   + u_ccl(ccl_3d_locator)                | 3187      | 2647      | 0                   | 8       | 5.5       | 0  
+101 |   + u_fill(hole_fill_guided)             | 259       | 253       | 0                   | 0       | 4         | 0  
+102 |   + u_hud(hdmi_hud_quad)                 | 1228      | 103       | 0                   | 0       | 0.5       | 0  
+104 |   + u_lut_l(grid_lut_interp)             | 386       | 84        | 0                   | 13      | 2         | 0  
+105 |   + u_lut_r(grid_lut_interp)             | 72        | 32        | 0                   | 12      | 2         | 0  
+106 |   + u_obs(obstacle_5sector)              | 1262      | 513       | 0                   | 0       | 0         | 0  
+107 |   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0         | 0  
+108 |   + u_remap_l(remap_bilinear)            | 836       | 888       | 0                   | 7       | 16        | 0  
+109 |   + u_remap_r(remap_bilinear)            | 807       | 882       | 0                   | 7       | 16        | 0  
+110 |   + u_sgm_fused(sgm_5path_wta_fused)     | 31094     | 10412     | 0                   | 0       | 91        | 0  
+111 |   + u_sync(stereo_sync_align)            | 152       | 136       | 0                   | 0       | 0         | 0  
+112 |   + u_udp(udp_packet_framer)             | 244       | 264       | 0                   | 0       | 0.5       | 0  
+125  clk_core                 10.0000      {0.0000 5.0000}     Declared      24322           0  {clk}   
+139  clk_core                  100.0000 MHz     79.8594 MHz        10.0000        12.5220         -2.522
+142 Design Summary : Some Constraints Violated.
+149  clk_core               clk_core                    -2.522    -768.116           1339          69934
+157  clk_core               clk_core                     0.619       0.000              0          69934
+186  clk_core                                            4.040       0.000              0          24322
+235 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+236 Endpoint    : u_soc/u_sgm_fused/r_min_reg[0]/D (GTP_DFF_RE)
+393 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+394 Endpoint    : u_soc/u_sgm_fused/r_min_reg[1]/D (GTP_DFF_RE)
+551 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+552 Endpoint    : u_soc/u_sgm_fused/r_min_reg[2]/D (GTP_DFF_RE)
+709 Startpoint  : u_soc/u_obs/out_led_ryg[0]/CLK (GTP_DFF_SE)
+.sim_out/pds_v4_verify/prj_tasks/pnr_1/place_route/championship_synth_wrap.ror 75D49A6AB6159AD58C6442B5CAF65C82DDCB3E64F7ABDFB21F5C796D06216BAF
+30 | + FF                             | 18130     | 240600        | 8           
+31 | + LUT                            | 38331     | 120300        | 32          
+36 | + FF                             | 6154      | 79000         | 8           
+37 | + LUT                            | 11865     | 39500         | 31          
+39 |   + LUT as Memory                | 0         |               |             
+49 | + APM                            | 47        | 740           | 7           
+55 | DRM(grid)                        | 142       | 415           | 35          
+56 | + DRM18K                         | 19        | 830           | 3           
+57 | + DRM36K                         | 131       | 415           | 32          
+94 | championship_synth_wrap                  | 48746     | 23981     | 0                   | 47      | 140.5     | 0  
+96 |   + u_ad(ad_census7_omni)                | 8648      | 7519      | 0                   | 0       | 3         | 0  
+97 |   + u_ccl(ccl_3d_locator)                | 3203      | 2647      | 0                   | 8       | 5.5       | 0  
+98 |   + u_fill(hole_fill_guided)             | 258       | 253       | 0                   | 0       | 4         | 0  
+99 |   + u_hud(hdmi_hud_quad)                 | 1217      | 103       | 0                   | 0       | 0.5       | 0  
+101 |   + u_lut_l(grid_lut_interp)             | 382       | 82        | 0                   | 13      | 2         | 0  
+102 |   + u_lut_r(grid_lut_interp)             | 66        | 28        | 0                   | 12      | 2         | 0  
+103 |   + u_obs(obstacle_5sector)              | 1233      | 513       | 0                   | 0       | 0         | 0  
+104 |   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0         | 0  
+105 |   + u_remap_l(remap_bilinear)            | 831       | 890       | 0                   | 7       | 16        | 0  
+106 |   + u_remap_r(remap_bilinear)            | 807       | 886       | 0                   | 7       | 16        | 0  
+107 |   + u_sgm_fused(sgm_5path_wta_fused)     | 31503     | 10412     | 0                   | 0       | 91        | 0  
+108 |   + u_sync(stereo_sync_align)            | 151       | 137       | 0                   | 0       | 0         | 0  
+109 |   + u_udp(udp_packet_framer)             | 245       | 264       | 0                   | 0       | 0.5       | 0  
+.sim_out/pds_v4_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr F67CFE4531406110A4617BB2893B852312C67A9FC5DA70E306F7CDECA41DA847
+23  clk_core                 10.0000      {0.0000 5.0000}     Declared      19260           0  {clk}   
+37  clk_core                  100.0000 MHz     78.7030 MHz        10.0000        12.7060         -2.706
+40 Design Summary : Some Constraints Violated.
+47  clk_core               clk_core                    -2.706    -979.645           1969          91627
+55  clk_core               clk_core                     0.101       0.000              0          91627
+84  clk_core                                            4.040       0.000              0          16522
+92  clk_core               clk_core                     2.497       0.000              0          91627
+100  clk_core               clk_core                     0.065       0.000              0          91627
+129  clk_core                                            4.345       0.000              0          16522
+136 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+137 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[0]/opit_0_inv_L6Q_LUT6DL5Q_perm/I0
+231 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+232 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[0]_1/opit_0_inv_L6Q_LUT6DL5Q_perm/I0
+326 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+327 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[6]_1/opit_0_inv_L6Q/I0
+421 Startpoint  : u_soc/u_ad/wl[379]/opit_0_L6Q_LUT6DQL5Q_perm/CLK
+422 Endpoint    : u_soc/u_ad/wl[387]/opit_0_L6Q_LUT6DQL5Q_perm/I4
+480 Startpoint  : u_soc/u_ad/wl[381]/opit_0_L6Q_LUT6DQL5Q_perm/CLK
+481 Endpoint    : u_soc/u_ad/wl[389]/opit_0_L6Q_LUT6DQL5Q_perm/I3
+539 Startpoint  : u_soc/u_fill/out_x[0]/opit_0_L6Q_LUT6DL5Q_perm/CLK
+540 Endpoint    : u_soc/u_fill/out_buf_0/gopdrm_36k_inv/ADB0[4]
+610 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+611 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[6]_1/opit_0_inv_L6Q/I0
+705 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+706 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[0]/opit_0_inv_L6Q_LUT6DL5Q_perm/I0
+800 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/gopdrm_36k_inv/CLKB[0]
+801 Endpoint    : u_soc/u_sgm_fused/r_min_reg_copy[0]_1/opit_0_inv_L6Q_LUT6DL5Q_perm/I0
+Adm-4096 0
+Adm-4097 33
+Sdm-2010 1
+.sim_out/v5_audit/scale720/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr BBA601CF34133693BB52D9F3B8CCA3A83D52D416738C5890C9AF7502C8662EAD
+97 | championship_synth_wrap                  | 65248     | 30509     | 0                   | 47      | 359       | 0  
+99 |   + u_ad(ad_census7_omni)                | 12704     | 10811     | 0                   | 0       | 6         | 0  
+100 |   + u_ccl(ccl_3d_locator)                | 3149      | 2619      | 0                   | 8       | 5.5       | 0  
+101 |   + u_fill(hole_fill_guided)             | 262       | 254       | 0                   | 0       | 8         | 0  
+102 |   + u_hud(hdmi_hud_quad)                 | 1220      | 99        | 0                   | 0       | 0.5       | 0  
+104 |   + u_lut_l(grid_lut_interp)             | 387       | 84        | 0                   | 13      | 4         | 0  
+105 |   + u_lut_r(grid_lut_interp)             | 76        | 32        | 0                   | 12      | 4         | 0  
+106 |   + u_obs(obstacle_5sector)              | 1267      | 513       | 0                   | 0       | 0         | 0  
+107 |   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0         | 0  
+108 |   + u_remap_l(remap_bilinear)            | 847       | 888       | 0                   | 7       | 32        | 0  
+109 |   + u_remap_r(remap_bilinear)            | 834       | 883       | 0                   | 7       | 32        | 0  
+110 |   + u_sgm_fused(sgm_5path_wta_fused)     | 43847     | 13664     | 0                   | 0       | 266.5     | 0  
+111 |   + u_sync(stereo_sync_align)            | 151       | 136       | 0                   | 0       | 0         | 0  
+112 |   + u_udp(udp_packet_framer)             | 270       | 267       | 0                   | 0       | 0.5       | 0  
+125  clk_core                 10.0000      {0.0000 5.0000}     Declared      31278           0  {clk}   
+139  clk_core                  100.0000 MHz     77.7001 MHz        10.0000        12.8700         -2.870
+142 Design Summary : Some Constraints Violated.
+149  clk_core               clk_core                    -2.870    -737.468           1927          96244
+157  clk_core               clk_core                     0.619       0.000              0          96244
+186  clk_core                                            4.040       0.000              0          31278
+235 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+236 Endpoint    : u_soc/u_sgm_fused/r_min_reg[0]/D (GTP_DFF_RE)
+390 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+391 Endpoint    : u_soc/u_sgm_fused/r_min_reg[1]/D (GTP_DFF_RE)
+545 Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+546 Endpoint    : u_soc/u_sgm_fused/r_min_reg[2]/D (GTP_DFF_RE)
+700 Startpoint  : u_soc/u_obs/out_led_ryg[0]/CLK (GTP_DFF_SE)
+Adm-4096 0
+Adm-4097 35
+Sdm-2010 1
+88E535B8B1FA0D6FB74A57810174DFB02B03B4DCFCB26B67C99749E73813A3DA  D:\FPGA\docs\v4_audit\oracle_probe.py
+4CE1A9785E5AF4C09503E7A24F3A1CA3920155113EC6531791A6E6914A32772B  D:\FPGA\docs\v4_audit\blind_probe.py
+0018DDA002B0A39CBF32C1EA68EBBEA6EB6C9AAEBF5BED6FD3E52F14F767A6BC  D:\FPGA\docs\arch_review\short_baseline.py
+01124A1F5B300108740F73AC58B64BA03A23B8FB2B1A05651AFB2E999BB61A07  D:\FPGA\docs\arch_review\run_rtl.ps1
+104DB3C4038F5E62318530648B7286D72BFA2D967E989F37DA44B153C82883AF  D:\FPGA\fpga_core\sgm_5path_wta_fused.v
+39994987C9B79C657A0E59B308783C660D0D02339D223D95AD8904F5B61DBEDF  D:\FPGA\fpga_core\ccl_3d_locator.v
+F85A175FC04DF2F8F9ADB6D52ED5B52F1FB6C60A4D451870C67BC77F4A2C02A1  D:\FPGA\fpga_core\remap_bilinear.v
+393CE26A7FFDF6631EC1E90CD85BF3399B10317CD5FF927CA2A300F5EC9461D6  D:\FPGA\fpga_sys\stereo_vision_top.v
+8FCA52CF533B4723C3B61D027BFBD25DB308FB333FA17119A1B5F91545A3F53E  D:\FPGA\pds_championship\championship_synth_wrap.v
+BEFD79D7579210CDAC37A9E063B1A3406365DDB8ED93B87E765D6984E6317162  D:\FPGA\host_pc\workstation_3d.py

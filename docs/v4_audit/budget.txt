@@ -1,0 +1,42 @@
+640 480 30 f 586.0 d .25/.4/.5/3 70.32 43.95 35.16 5.86 Mbps gray+16/rgb565+16/rgb888+16/4gray+16 241.92 315.648 399.744 494.208
+64 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 279.05 589.824 53.61 35.69
+96 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 185.05 884.736 80.28 53.47
+128 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 138.43 1179.648 106.94 71.25
+identity v3
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.0 0.0 0.0 0.0
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.091417 0.083782 0.07735 0.108637
+S,F 16 6 max|x|,max|y|,p99 L2,max L2 0.056366 0.048655 0.047951 0.061511
+S,F 8 4 max|x|,max|y|,p99 L2,max L2 0.067862 0.067217 0.060852 0.082469
+S,F 8 6 max|x|,max|y|,p99 L2,max L2 0.024177 0.022132 0.019514 0.025914
+640 480 60 f 586.0 d .25/.4/.5/3 70.32 43.95 35.16 5.86 Mbps gray+16/rgb565+16/rgb888+16/4gray+16 483.84 631.296 799.488 988.416
+64 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 279.05 1179.648 53.61 35.69
+96 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 185.05 1769.472 80.28 53.47
+128 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 138.43 2359.296 106.94 71.25
+960 540 30 f 879.0 d .25/.4/.5/3 105.48 65.925 52.74 8.79 Mbps gray+16/rgb565+16/rgb888+16/4gray+16 408.24 544.32 680.4 816.48
+64 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 418.57 995.328 80.42 53.54
+96 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 277.58 1492.992 120.42 80.21
+128 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 207.64 1990.656 160.42 106.88
+identity v3
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.0 0.0 0.0 0.0
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.083269 0.074218 0.066771 0.093889
+S,F 16 6 max|x|,max|y|,p99 L2,max L2 0.041568 0.034937 0.033907 0.044943
+S,F 8 4 max|x|,max|y|,p99 L2,max L2 0.066738 0.064721 0.060306 0.085311
+S,F 8 6 max|x|,max|y|,p99 L2,max L2 0.021061 0.018662 0.016993 0.0233
+1280 720 30 f 1172.0 d .25/.4/.5/3 140.64 87.9 70.32 11.72 Mbps gray+16/rgb565+16/rgb888+16/4gray+16 710.208 946.944 1183.68 1420.416
+64 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 558.1 1769.472 107.22 71.39
+96 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 370.11 2654.208 160.56 106.94
+128 Zmin mm, Mcand/s, major DRM36 lower bounds before/after, grid-independent 276.85 3538.944 213.89 142.5
+identity v3
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.0 0.0 0.0 0.0
+S,F 16 4 max|x|,max|y|,p99 L2,max L2 0.076565 0.0715 0.063592 0.088206
+S,F 16 6 max|x|,max|y|,p99 L2,max L2 0.034154 0.026865 0.027581 0.037401
+S,F 8 4 max|x|,max|y|,p99 L2,max L2 0.065001 0.06382 0.059919 0.085475
+S,F 8 6 max|x|,max|y|,p99 L2,max L2 0.019259 0.017783 0.016161 0.022632
+250 slope, Q4/Q6 RMS, px scale 3.55518 0.06414 0.01604 0.42662
+400 slope, Q4/Q6 RMS, px scale 9.10125 0.16421 0.04105 0.68259
+500 slope, Q4/Q6 RMS, px scale 14.22071 0.25657 0.06414 0.85324
+1000 slope, Q4/Q6 RMS, px scale 56.88282 1.02629 0.25657 1.70648
+2000 slope, Q4/Q6 RMS, px scale 227.53129 4.10516 1.02629 3.41297
+3000 slope, Q4/Q6 RMS, px scale 511.94539 9.23662 2.30915 5.11945
+scale 8 checks 143915 PASS
+scale 32 checks 143915 PASS

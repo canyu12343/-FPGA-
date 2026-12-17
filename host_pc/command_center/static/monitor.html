@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMNISTEREO-PG200 // FPGA REAL-TIME STEREO DEPTH ENGINE (/monitor)</title>
+  <link rel="stylesheet" href="/static/monitor.css" />
+</head>
+<body>
+<div class="mon-shell">
+  <div class="scanlines" aria-hidden="true"></div>
+  <!-- 顶部赛博朋克硬件状态条 (未来接 HDMI 线后直接由便携副屏显示) -->
+  <header class="mon-bar">
+    <div class="mon-title-wrap">
+      <span class="mon-led" id="monLed"></span>
+      <span class="mon-chip">PG2L200H // V3 FUSED-WTA</span>
+      <span class="mon-title" id="monTitle">FPGA REAL-TIME STEREO DEPTH ENGINE - 640×480 @ SNAPSHOT</span>
+    </div>
+    <div class="mon-right">
+      <span class="mode-watermark" id="monBadge">SIM</span>
+      <span class="mon-meta" id="monSrc">INITIALIZING...</span>
+      <a class="mon-link" href="/" target="_blank">3D STUDIO // MAIN ↗</a>
+    </div>
+  </header>
+
+  <!-- 2x2 赛博朋克战术四分屏 (零多余页签，全屏高对比度 HUD) -->
+  <main class="quad-grid">
+    <!-- Q0 (左上): 真实左目 RGB + TOP-4 赛博四角锁定框 -->
+    <section class="quad q0" title="点击任意像素锁定激光准星测距">
+      <div class="q-tag"><span class="q-idx">Q0 // CAM-L</span><span class="q-sub" id="q0Meta">TOP-4 LOCK</span></div>
+      <canvas id="q0Canvas"></canvas>
+    </section>
+
+    <!-- Q1 (右上): 伪彩色实时深度热力图 + 右侧全息深度标尺 -->
+    <section class="quad q1" title="点击任意像素锁定激光准星测距">
+      <div class="q-tag"><span class="q-idx">Q1 // DEPTH-Q4</span><span class="q-sub" id="q1Meta">TURBO · INV --%</span></div>
+      <canvas id="q1Canvas"></canvas>
+    </section>
+
+    <!-- Q2 (左下): 赛博全息激光准星测距 (Distance: xxxx mm) -->
+    <section class="quad q2">
+      <div class="q-tag"><span class="q-idx">Q2 // LASER PROBE</span><span class="q-sub" id="q2Meta">SINGLE-PIXEL LOCK</span></div>
+      <canvas id="q2Canvas"></canvas>
+    </section>
+
+    <!-- Q3 (右下): 极坐标半圆弧 5 扇区动态扫描避障雷达 -->
+    <section class="quad q3">
+      <div class="q-tag"><span class="q-idx">Q3 // 5-SEC RADAR</span><span class="q-sub" id="q3Meta">CLEAR</span></div>
+      <canvas id="q3Canvas"></canvas>
+    </section>
+  </main>
+</div>
+
+<script src="/static/monitor.js"></script>
+</body>
+</html>

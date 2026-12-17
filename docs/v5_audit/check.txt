@@ -1,0 +1,4 @@
+bit-exact S5/raw/med D 32 elements 78880 PASS
+bit-exact S5/raw/med D 64 elements 157760 PASS
+bit-exact S5/raw/med D 96 elements 236640 PASS
+bit-exact S5/raw/med D 128 elements 315520 PASS

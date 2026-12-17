@@ -1,0 +1,33 @@
+expected=254 stored=254
+labels=254 rows=1 done=1 mst= 0 wraps=0 max=254 cycles=1271 full_cycles=0 ov=0 found=1 area=1 area_4=1
+expected=255 stored=255
+labels=255 rows=1 done=0 mst=13 wraps=45 max=255 cycles=12000 full_cycles=0 ov=0 found=0 area=0 area_4=0
+expected=256 stored=255
+labels=256 rows=1 done=0 mst=13 wraps=45 max=255 cycles=12000 full_cycles=0 ov=0 found=0 area=0 area_4=0
+expected=3840 stored=2547
+labels=240 rows=16 done=1 mst= 0 wraps=0 max=240 cycles=3242 full_cycles=2586 ov=0 found=1 area=16 area_4=16
+docs/v5_audit/tb_ccl_limits.v:29: $finish called at 612970 (1s)
+pds_board_vga64/live_uart_dual/sim/tb_ov5640_dual_init_sync.v
+[TB_SYNC] cam1_ok=1 cam2_ok=1 ae_locked=1
+[TB_SYNC] CAM1: 3820=47 3821=01 3503=03 3501=5a 350B=3c grp_writes=3 last3212=a0
+[TB_SYNC] CAM2: 3820=47 3821=01 3503=03 3501=5a 350B=3c grp_writes=3 last3212=a0
+PASS tb_ov5640_dual_init_sync: HW 180-deg flip + Group-0 Master-Slave AE/AGC Lock VERIFIED!
+pds_board_vga64/live_uart_dual/sim/tb_ov5640_dual_init_sync.v:125: $finish called at 7846549500 (1ps)
+D:\FPGA\.sim_out\v5_audit/nack.v
+[TB_SYNC] cam1_ok=1 cam2_ok=0 ae_locked=1
+[TB_SYNC] CAM1: 3820=47 3821=01 3503=03 3501=5a 350B=3c grp_writes=3 last3212=a0
+[TB_SYNC] CAM2: 3820=00 3821=00 3503=00 3501=00 350B=00 grp_writes=0 last3212=00
+FAIL tb_ov5640_dual_init_sync!
+D:\FPGA\.sim_out\v5_audit/nack.v:125: $finish called at 5101852500 (1ps)
+short row: x5 y0 had no current sample, rect_valid=1 data=55 old=55
+docs/v5_audit/tb_shortrow.v:11: $finish called at 560 (1s)
+Only widen pick counter in temporary copy (not the active RTL)
+expected=254 stored=254
+labels=254 rows=1 done=1 mst= 0 wraps=0 max=254 cycles=1271 full_cycles=0 ov=0 found=1 area=1 area_4=1
+expected=255 stored=255
+labels=255 rows=1 done=1 mst= 0 wraps=0 max=255 cycles=1273 full_cycles=0 ov=0 found=1 area=1 area_4=1
+expected=256 stored=255
+labels=256 rows=1 done=1 mst= 0 wraps=0 max=255 cycles=1273 full_cycles=0 ov=1 found=1 area=1 area_4=1
+expected=3840 stored=2547
+labels=240 rows=16 done=1 mst= 0 wraps=0 max=240 cycles=3242 full_cycles=2586 ov=0 found=1 area=16 area_4=16
+docs/v5_audit/tb_ccl_limits.v:29: $finish called at 398430 (1s)

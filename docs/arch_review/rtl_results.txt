@@ -1,0 +1,8 @@
+WTA tie d=1,2 expected=1 got=2
+VSYNC separated by 100 cycles in blanking, HREF absent: zero_lock=1 (cannot establish zero)
+Bad LUT CRC: errors=1 writes=8 (expected 1 and 0 active writes)
+CCL 15 specks followed by 8px bar: expected area=8 x=32..39, got found=1 area=8 x=0..39
+CCL four targets valid=1111 EOF to valid cycles=892
+AD two gapless 16x8 frames expected=256 got=205
+720p 65536 danger pixels sector 0: expected=2 got=0 valid=1
+docs/arch_review/tb_review.v:72: $finish called at 9234530000 (1ps)

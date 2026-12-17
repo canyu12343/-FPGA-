@@ -1,0 +1,26 @@
+WTA tie d=1,2 expected=1 got=1
+VSYNC separated by 100 cycles in blanking, HREF absent: zero_lock=0 (cannot establish zero)
+Bad LUT CRC: errors=1 writes=0 (expected 1 and 0 active writes)
+CCL 15 specks followed by 8px bar: expected area=8 x=32..39, got found=1 area=8 x=32..39
+CCL four targets valid=1111 EOF to valid cycles=771
+AD two gapless 16x8 frames expected=256 got=256
+720p 65536 danger pixels sector 0: expected=2 got=2 valid=1
+docs/arch_review/tb_review.v:72: $finish called at 9232800000 (1ps)
+Testing tb_sgm_5path_wta_fused
+[tb_sgm_5path_wta_fused] checked=1536/1536 raw_err=0 med_err=0 raw_inv=324 med_inv=210
+PASS
+fpga_core/tb_sgm_5path_wta_fused.v:111: $finish called at 22435000 (1ps)
+Testing tb_frame_admit_v4
+[TEST1 GAPLESS REJECT] rx_cnt=1536 (exp 1536) errs=0
+[TEST2 HANDSHAKE 2ND FRAME] rx_cnt=3072 (exp 3072) errs=0
+PASS tb_frame_admit_v4: P0.2 frame-admission guard 3072/3072 0-ERROR!
+fpga_sys/tb_frame_admit_v4.v:101: $finish called at 64445000 (1ps)
+Testing tb_stereo_vision_top
+PASS tb_stereo_vision_top: FULL 11-MODULE SOC VERIFIED! sync=0L, 0x10 ACK=1, depth=1536/1536 0-err, OBS=DANGER, CCL bbox=(27,6)-(48,17) Z=1378mm, HUD=128px!
+fpga_sys/tb_stereo_vision_top.v:202: $finish called at 35755000 (1ps)
+Testing tb_ov5640_dual_init_sync
+[TB_SYNC] cam1_ok=1 cam2_ok=1 ae_locked=1
+[TB_SYNC] CAM1: 3820=47 3821=01 3503=03 3501=5a 350B=3c grp_writes=3 last3212=a0
+[TB_SYNC] CAM2: 3820=47 3821=01 3503=03 3501=5a 350B=3c grp_writes=3 last3212=a0
+PASS tb_ov5640_dual_init_sync: HW 180-deg flip + Group-0 Master-Slave AE/AGC Lock VERIFIED!
+pds_board_vga64/live_uart_dual/sim/tb_ov5640_dual_init_sync.v:125: $finish called at 7846549500 (1ps)

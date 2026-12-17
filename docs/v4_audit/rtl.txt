@@ -1,0 +1,59 @@
+comparators full32 / pad-pruned / rank-pruned 191 140 128
+CEs by stage [12, 12, 12, 9, 7, 9, 8, 6, 10, 7, 8, 7, 7, 7, 7] registered words M1..M15 316
+rank test 20000 PASS
+gold [tb_sgm_5path_wta_fused] checked=1536/1536 raw_err=0 med_err=0 raw_inv=324 med_inv=210
+PASS
+D:\FPGA\.sim_out\v4_audit\gold.v:111: $finish called at 22435000 (1ps)
+v30 [RAW ERR] idx=1406 (y=21,x=62) got=0xffff exp=0x005f
+[MED ERR] idx=1406 (y=21,x=62) got=0xffff exp=0x0061
+[RAW ERR] idx=1407 (y=21,x=63) got=0xffff exp=0x0061
+[MED ERR] idx=1407 (y=21,x=63) got=0xffff exp=0x0061
+[MED ERR] idx=1414 (y=22,x=6) got=0x0061 exp=0xffff
+[RAW ERR] idx=1415 (y=22,x=7) got=0x0060 exp=0xffff
+[MED ERR] idx=1415 (y=22,x=7) got=0x0060 exp=0xffff
+[RAW ERR] idx=1416 (y=22,x=8) got=0x005f exp=0xffff
+[RAW ERR] idx=1417 (y=22,x=9) got=0x005f exp=0xffff
+[MED ERR] idx=1417 (y=22,x=9) got=0x0060 exp=0x005f
+[MED ERR] idx=1418 (y=22,x=10) got=0x005f exp=0x0060
+[RAW ERR] idx=1419 (y=22,x=11) got=0x005f exp=0x005d
+[RAW ERR] idx=1420 (y=22,x=12) got=0x005e exp=0x0063
+[RAW ERR] idx=1421 (y=22,x=13) got=0x0064 exp=0x0062
+[MED ERR] idx=1421 (y=22,x=13) got=0x005f exp=0x0060
+[RAW ERR] idx=1422 (y=22,x=14) got=0x0061 exp=0x0060
+[MED ERR] idx=1423 (y=22,x=15) got=0x0061 exp=0x0060
+[RAW ERR] idx=1424 (y=22,x=16) got=0x005c exp=0x0060
+[MED ERR] idx=1424 (y=22,x=16) got=0x005f exp=0x0060
+[MED ERR] idx=1425 (y=22,x=17) got=0x005f exp=0x0060
+[tb_sgm_5path_wta_fused] checked=2942/3072 raw_err=1105 med_err=634 raw_inv=324 med_inv=210
+FAIL
+D:\FPGA\.sim_out\v4_audit\v30.v:113: $finish called at 36845000 (1ps)
+new0 [RAW ERR] idx=1406 (y=21,x=62) got=0xffff exp=0x005f
+[MED ERR] idx=1406 (y=21,x=62) got=0xffff exp=0x0061
+[RAW ERR] idx=1407 (y=21,x=63) got=0xffff exp=0x0061
+[MED ERR] idx=1407 (y=21,x=63) got=0xffff exp=0x0061
+[MED ERR] idx=1414 (y=22,x=6) got=0x0061 exp=0xffff
+[RAW ERR] idx=1415 (y=22,x=7) got=0x0060 exp=0xffff
+[MED ERR] idx=1415 (y=22,x=7) got=0x0060 exp=0xffff
+[RAW ERR] idx=1416 (y=22,x=8) got=0x005f exp=0xffff
+[RAW ERR] idx=1417 (y=22,x=9) got=0x005f exp=0xffff
+[MED ERR] idx=1417 (y=22,x=9) got=0x0060 exp=0x005f
+[MED ERR] idx=1418 (y=22,x=10) got=0x005f exp=0x0060
+[RAW ERR] idx=1419 (y=22,x=11) got=0x005f exp=0x005d
+[RAW ERR] idx=1420 (y=22,x=12) got=0x005e exp=0x0063
+[RAW ERR] idx=1421 (y=22,x=13) got=0x0064 exp=0x0062
+[MED ERR] idx=1421 (y=22,x=13) got=0x005f exp=0x0060
+[RAW ERR] idx=1422 (y=22,x=14) got=0x0061 exp=0x0060
+[MED ERR] idx=1423 (y=22,x=15) got=0x0061 exp=0x0060
+[RAW ERR] idx=1424 (y=22,x=16) got=0x005c exp=0x0060
+[MED ERR] idx=1424 (y=22,x=16) got=0x005f exp=0x0060
+[MED ERR] idx=1425 (y=22,x=17) got=0x005f exp=0x0060
+[tb_sgm_5path_wta_fused] checked=2942/3072 raw_err=1105 med_err=634 raw_inv=324 med_inv=210
+FAIL
+D:\FPGA\.sim_out\v4_audit\new0.v:113: $finish called at 36845000 (1ps)
+v3256 [tb_sgm_5path_wta_fused] checked=3072/3072 raw_err=0 med_err=0 raw_inv=324 med_inv=210
+PASS
+D:\FPGA\.sim_out\v4_audit\v3256.v:113: $finish called at 41965000 (1ps)
+new256 [tb_sgm_5path_wta_fused] checked=3072/3072 raw_err=0 med_err=0 raw_inv=324 med_inv=210
+PASS
+D:\FPGA\.sim_out\v4_audit\new256.v:113: $finish called at 41965000 (1ps)
+

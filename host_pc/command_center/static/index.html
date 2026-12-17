@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMNISTEREO-PG200 // 赛博朋克 3D 点云建模与三维精密测量工作站</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="studio-shell">
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- 顶部赛博朋克战术指挥条 (单页零切换 + 直达副屏 /monitor) -->
+  <header class="menu-bar">
+    <div class="menu-left">
+      <span class="app-icon">PG200</span>
+      <span class="app-name">OMNISTEREO-PG200 // 3D 建模精测工作站</span>
+      <span class="mode-badge" id="modeBadge">SIM</span>
+      <span class="src-pill" id="srcPill">离线双箱样张</span>
+    </div>
+    <div class="menu-right">
+      <span class="status-text" id="fpsStatus">0 PTS · RENDER 60 FPS</span>
+      <button id="btnRec" class="btn-tool rec" title="录制当前会话真实帧至环形缓存">● REC</button>
+      <button id="btnReplay" class="btn-tool" title="回放录制帧 (REPLAY 模式)">▶ REPLAY</button>
+      <button id="btnExportCsv" class="btn-tool" title="导出本会话真实计量 CSV 报表">导出 CSV</button>
+      <button id="btnExportPly" class="btn-tool" title="导出真彩 3D 点云 .PLY 模型">导出 .PLY</button>
+      <a class="btn-tool primary" href="/monitor" target="_blank" title="打开副屏 2x2 赛博深度监控（未来直接切换至 HDMI 便携屏）">副屏监控 /MONITOR ↗</a>
+    </div>
+  </header>
+
+  <!-- 主工作区: 左侧 292px 赛博全息控制舱 + 右侧全屏 WebGL2 3D 点云建模视口 -->
+  <main class="studio-main">
+    <aside class="sidebar">
+      <!-- 区块 1: 拍照扫描 & 真板数据源 -->
+      <section class="sb-section">
+        <div class="sb-hdr"><span class="hdr-tag">01</span> 拍照扫描 // DATA SOURCE</div>
+        <div class="sb-body">
+          <div class="btn-row">
+            <button id="btnCom9Live" class="btn-action accent" title="连接盘古 200 双目 OV5640 921600 高速串口实时流，连续真双目 3D 重建与物体移动追踪">盘古200 双目实时3D</button>
+          </div>
+          <div class="btn-row" style="margin-top:4px;">
+            <button id="btnDualAuto" class="btn-action" title="重新自动检测双目左右眼极性与垂直极线偏差 dy">自动极线校准</button>
+            <button id="btnDualSwap" class="btn-action" title="手动交换 CAM1/CAM2 左右眼顺序">交换左右眼</button>
+            <button id="btnDualDyM" class="btn-action" style="flex:0.45;" title="右眼垂直偏移 -1px">dy-</button>
+            <button id="btnDualDyP" class="btn-action" style="flex:0.45;" title="右眼垂直偏移 +1px">dy+</button>
+          </div>
+          <div id="dualPairWrap" style="display:none;margin-top:5px;border:1px solid rgba(0,240,255,0.35);border-radius:4px;overflow:hidden;background:#050810;">
+            <img id="dualPairImg" alt="Dual OV5640 L|R" style="width:100%;display:block;" />
+            <div id="dualPairMeta" style="font-size:10px;color:#00f0ff;padding:2px 6px;font-family:monospace;">L|R READY</div>
+          </div>
+          <div class="btn-row" style="margin-top:4px;">
+            <button id="btnBoardCached" class="btn-action" title="加载历史真板 COM9 抓包">载入缓存</button>
+            <button id="btnDemoBoxes" class="btn-action">离线双箱样张</button>
+            <button id="btnFpgaUdp" class="btn-action">UDP :5005</button>
+          </div>
+          <div class="divider"></div>
+          <div class="field-lbl">上传真实双目左右图 → 深度解算 &amp; 3D 建模</div>
+          <div class="file-grid">
+            <label class="file-btn"><span>LEFT 左目</span><input id="fileLeft" type="file" accept="image/*" /></label>
+            <label class="file-btn"><span>RIGHT 右目</span><input id="fileRight" type="file" accept="image/*" /></label>
+          </div>
+          <div class="file-names" id="fileNames">未选择图片 (支持任意真实双目拍照)</div>
+          <div class="param-row">
+            <label>焦距 f<input id="inFx" type="number" value="640" step="10" /></label>
+            <label>基线 b(mm)<input id="inBl" type="number" value="60" step="5" /></label>
+            <label>引擎
+              <select id="inEngine">
+                <option value="omnistereo">OmniStereo</option>
+                <option value="sgbm">SGBM高清</option>
+              </select>
+            </label>
+          </div>
+          <button id="btnScanUpload" class="btn-action full primary-solid">启动深度解算 &amp; 3D 重建</button>
+          <div class="scan-msg" id="scanMsg">SYSTEM READY // 主屏与 /monitor 实时同步</div>
+        </div>
+      </section>
+
+      <!-- 区块 2: 3D 渲染与对象树 -->
+      <section class="sb-section">
+        <div class="sb-hdr"><span class="hdr-tag">02</span> 3D RENDER // SCENE TREE</div>
+        <div class="sb-body tree-list">
+          <div class="chk-grid">
+            <label class="tree-item"><input id="chkCloud" type="checkbox" checked /><span>真彩点云</span></label>
+            <label class="tree-item"><input id="chkBBox" type="checkbox" checked /><span>3D OBB框</span></label>
+            <label class="tree-item"><input id="chkGrid" type="checkbox" checked /><span>桌面网格</span></label>
+          </div>
+
+          <div class="field-lbl" style="margin-top:5px;">点云着色通道</div>
+          <div class="seg-group">
+            <button class="seg-btn active" data-cmode="0">真彩 RGB</button>
+            <button class="seg-btn" data-cmode="1">赛博深度</button>
+            <button class="seg-btn" data-cmode="2">高度热力</button>
+          </div>
+
+          <div class="slider-row">
+            <span>点径</span>
+            <input id="slPtSize" type="range" min="1.5" max="6.5" step="0.2" value="3.2" />
+            <span id="lblPtSize">3.2</span>
+          </div>
+          <div class="slider-row">
+            <span>切片</span>
+            <input id="slSlice" type="range" min="0.15" max="1.0" step="0.05" value="1.0" />
+            <span id="lblSlice">100%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 区块 3: 精密三维计量 + 多目标 + 可靠性遥测 -->
+      <section class="sb-section grow">
+        <div class="sb-hdr">
+          <span><span class="hdr-tag">03</span> METROLOGY // 三维精测</span>
+          <span class="rel-pill" id="relPill">RELIABLE</span>
+        </div>
+        <div class="sb-body">
+          <div class="kpi-strip">
+            <div class="kpi-box"><span class="k-lbl">LENGTH (L)</span><span class="k-val cyan" id="mL">-- mm</span></div>
+            <div class="kpi-box"><span class="k-lbl">WIDTH (W)</span><span class="k-val cyan" id="mW">-- mm</span></div>
+            <div class="kpi-box"><span class="k-lbl">HEIGHT (H)</span><span class="k-val mag" id="mH">-- mm</span></div>
+          </div>
+          <table class="kv-table">
+            <tr><td>估算体积 Volume</td><td class="val amber" id="mVol">-- cm³</td></tr>
+            <tr><td>目标距离 Z / 偏航 Yaw</td><td class="val" id="mZ">-- mm / --°</td></tr>
+            <tr><td>视差平面残差 σd / 内点</td><td class="val green" id="mPlane">--</td></tr>
+            <tr><td>有效点云 / 传感器无效</td><td class="val muted" id="mPts">--</td></tr>
+            <tr><td>物体移动追踪 // 速度</td><td class="val" id="mMotion">STATIONARY</td></tr>
+            <tr><td>多目标检出 / 避障状态</td><td class="val" id="mMulti">--</td></tr>
+          </table>
+          <div class="btn-row" style="margin-top:7px;">
+            <button id="btnRecalib" class="btn-action">0x10 标定自检</button>
+            <button id="btnSnapshot" class="btn-action">保存 3D 截图</button>
+          </div>
+          <div class="calib-out" id="calibOut"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右侧全屏赛博朋克 WebGL2 3D 点云建模主视口 -->
+    <section class="viewport-wrap">
+      <div class="hud-corner tl"></div>
+      <div class="hud-corner tr"></div>
+      <div class="hud-corner bl"></div>
+      <div class="hud-corner br"></div>
+      <canvas id="glCanvas"></canvas>
+      <div id="glOverlay" class="gl-overlay"></div>
+      <div class="vp-top-hud">
+        <span class="vp-chip" id="vpChipRes">RES: --</span>
+        <span class="vp-chip mag" id="vpChipAlert">RADAR: CLEAR</span>
+        <span class="vp-chip" id="vpChipMotion">MOTION: ARMED</span>
+        <span class="vp-chip" id="vpChipPlane">FPGA PLANE: Q16 READY</span>
+      </div>
+      <div class="vp-hint">LMB 旋转 · RMB/SHIFT 平移 · SCROLL 缩放 · 双屏实时联动</div>
+      <div class="vp-views">
+        <button class="vp-btn active" data-preset="iso">ISO 等轴</button>
+        <button class="vp-btn" data-preset="top">TOP 俯视</button>
+        <button class="vp-btn" data-preset="front">FRONT 正视</button>
+        <button class="vp-btn" data-preset="side">SIDE 侧视</button>
+        <button class="vp-btn" data-preset="spin" id="btnSpin">ORBIT 旋转</button>
+        <button class="vp-btn" data-preset="reset">RESET</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/static/webgl_cloud.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

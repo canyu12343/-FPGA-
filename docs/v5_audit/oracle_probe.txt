@@ -1,0 +1,13 @@
+oracle disparity => default Q4-unit projector (float input), v3 plane + measurement
+500 frac 4 thresholds [ 5.5 12.   3.5] LWHV errors % [0.195 0.258 0.006 0.056]
+500 frac 6 thresholds [ 5.5 12.   3.5] LWHV errors % [0.199 0.245 0.005 0.04 ]
+500 frac None thresholds [ 5.5 12.   3.5] LWHV errors % [0.204 0.243 0.004 0.034]
+1000 frac 4 thresholds [17.41 21.43  3.5 ] LWHV errors % [0.035 0.469 0.037 0.397]
+1000 frac 6 thresholds [17.47 21.5   3.5 ] LWHV errors % [0.04  0.272 0.007 0.225]
+1000 frac None thresholds [17.47 21.5   3.5 ] LWHV errors % [0.01  0.302 0.012 0.28 ]
+2000 frac 4 thresholds [35.   45.    4.94] LWHV errors % [0.353 1.929 0.183 2.102]
+2000 frac 6 thresholds [35.   45.    4.94] LWHV errors % [0.106 0.629 0.024 0.498]
+2000 frac None thresholds [35.   45.    4.94] LWHV errors % [0.09  0.357 0.013 0.253]
+3000 frac 4 thresholds [35.   45.    7.25] LWHV errors % [0.76  5.809 0.249 6.879]
+3000 frac 6 thresholds [35.   45.    7.25] LWHV errors % [0.032 1.444 0.242 1.166]
+3000 frac None thresholds [35.   45.    7.24] LWHV errors % [0.159 0.252 0.007 0.085]

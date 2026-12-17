@@ -1,0 +1,6 @@
+(130, 85, 60) raw valid%, MAE px, plane inlier% [96.1071  0.1255 95.944 ] estimated [172.28 119.09  59.05] err% [32.52 40.11  1.59]
+(130, 85, 60) med valid%, MAE px, plane inlier% [97.0304  0.0981 93.0071] estimated [126.53  51.68  42.86] err% [ 2.67 39.2  28.57]
+(130, 85, 60) fill valid%, MAE px, plane inlier% [100.       0.1215  91.9604] estimated [126.53  51.68  42.99] err% [ 2.67 39.21 28.34]
+(380, 250, 180) raw valid%, MAE px, plane inlier% [95.7054  0.139  78.0055] estimated [348.8  244.44 220.41] err% [ 8.21  2.22 22.45]
+(380, 250, 180) med valid%, MAE px, plane inlier% [96.9821  0.1146 74.8187] estimated [339.85 235.81 224.78] err% [10.57  5.68 24.88]
+(380, 250, 180) fill valid%, MAE px, plane inlier% [100.       0.1356  74.5274] estimated [340.6  235.73 225.03] err% [10.37  5.71 25.02]

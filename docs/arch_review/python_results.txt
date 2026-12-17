@@ -1,0 +1,15 @@
+Z=500, offset=109, GT range=121.536..140.036, ROI GT>127: 63.742%
+Z=1000, offset=48, GT range=60.768..70.156, ROI GT>127: 0.000%
+Z=2000, offset=18, GT range=30.384..34.961, ROI GT>127: 0.000%
+Z=3000, offset=8, GT range=20.256..23.397, ROI GT>127: 0.000%
+Identity LUT max abs x,y px: 0.9375 0.9375 at (1278,718): 1277.125 717.125
+SGM d, bits, ideal DRM36K, saving if omit wide output: 64 5894400 159.89583333333334 45.0
+SGM d, bits, ideal DRM36K, saving if omit wide output: 96 8802560 238.78472222222223 67.22222222222223
+SGM d, bits, ideal DRM36K, saving if omit wide output: 128 11710720 317.6736111111111 89.44444444444444
+Clipped state mismatches over 2560000 lanes: 0
+Only duplicate row 0 of 2: packets, completed, missing depth row invalid: 4 1 True
+crc16_ccitt_false: 1.01 MB/s (1280 B payload only)
+<lambda>: 414.92 MB/s (1280 B payload only)
+320x240, median of 5 after warm-up: analyze ms, incl PNG+JSON ms [26.51 31.61] bytes 901844 measurement True
+640x480, median of 5 after warm-up: analyze ms, incl PNG+JSON ms [54.08 69.77] bytes 1570817 measurement True
+1280x720: Payload exceeds MTU safe budget: 2560

@@ -1,0 +1,5 @@
+VGA D64 B30 fx586 no offset 180x120x80 yaw28 normal seed2026, v3 med measurement
+500 mm raw coverage/MAE/Bad1% [93.6146  0.1631  0.2671] med coverage/MAE/Bad1% [94.4645  0.145   0.4318] LWHV errors % [0.455 0.695 0.013 0.223] PASS
+1000 mm raw coverage/MAE/Bad1% [9.69382e+01 1.26500e-01 9.67000e-02] med coverage/MAE/Bad1% [9.73597e+01 9.56000e-02 8.53000e-02] LWHV errors % [0.468 3.346 1.275 1.55 ] FAIL
+2000 mm raw coverage/MAE/Bad1% [9.82803e+01 1.41400e-01 7.45000e-02] med coverage/MAE/Bad1% [9.87132e+01 1.14500e-01 8.05000e-02] LWHV errors % [ 2.745  0.642 14.599 16.41 ] FAIL
+3000 mm raw coverage/MAE/Bad1% [98.5169  0.1814  0.2072] med coverage/MAE/Bad1% [99.2383  0.1554  0.1722] LWHV errors % [ 59.283  77.753 234.743  69.678] FAIL

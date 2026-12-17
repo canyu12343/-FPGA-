@@ -1,0 +1,132 @@
+#Build: Fabric Compiler 2025.2, Build 211867, Jan 16 16:10 2026
+C: Verilog-3001: [D:/FPGA/fpga_sys/turbo_cmap_lut.v(line number: 22)] Cannot open specified data file 'sim_python/vectors/turbo_lut_256.hex'.
+Executing : mod-gen successfully. Time elapsed: 218.043s wall, 185.406s user + 35.516s system = 220.922s CPU (101.3%). Peak memory used: 1641 MB.
+W: Adm-4096: [D:/FPGA/fpga_core/sgm_5path_omni.v(line number: 269)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_sgm/fwd_buf_0_0' into block ram with async read.
+W: Adm-4096: [D:/FPGA/fpga_core/sgm_5path_omni.v(line number: 161)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_sgm/u_row_0_0' into block ram with async read.
+W: Adm-4096: [D:/FPGA/fpga_core/sgm_5path_omni.v(line number: 161)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_sgm/ur_row_0_0' into block ram with async read.
+W: Adm-4096: [D:/FPGA/fpga_core/ad_census7_omni.v(line number: 104)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_ad/lb_l1_0_0' into block ram with async read.
+W: Adm-4096: [D:/FPGA/fpga_core/subpixel_lrc_med_omni.v(line number: 179)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_post/l_disp_buf_0_0' into block ram with async read.
+W: Adm-4096: [D:/FPGA/fpga_core/hole_fill_guided.v(line number: 120)] Ignore the attribute 'block_ram' because unable to decompose ram 'u_soc/u_fill/fwd_buf_0_0' into block ram with async read.
+W: Adm-4083: [D:/FPGA/fpga_sys/stereo_sync_align.v(line number: 62)] Removed bmsWIDEDFFRSE inst u_soc/u_sync/skew_cnt[15:0] at 0 that is stuck at constant 0.
+Adm-4096 lines in flow.log = 27066
+Mapping Summary:
+Total LUTs: 99925 of 159800 (62.53%)
+	LUTs as dram: 32411 of 39500 (82.05%)
+	LUTs as logic: 67514
+Total Registers: 24149 of 319600 (7.56%)
+Total Latches: 0
+
+DRM36K/FIFO:
+Total DRMs = 89.0 of 415 (21.45%)
+
+APM:
+Total APMs = 42.00 of 740 (5.68%)
+
+Total I/O ports = 13 of 400 (3.25%)
+
+Device Utilization Summary Of Each Module:
++-------------------------------------------------------------------------------------------------------------------
+| Module Inst Name                      | LUT        | FF        | Distributed RAM     | APM     | DRM     | ADC    
++-------------------------------------------------------------------------------------------------------------------
+| championship_synth_wrap               | 100042     | 24149     | 32411               | 42      | 89      | 0      
+| + u_soc(stereo_vision_top)            | 99950      | 24076     | 32411               | 42      | 89      | 0      
+|   + u_ad(ad_census7_omni)             | 9977       | 6839      | 960                 | 0       | 0.5     | 0      
+|   + u_ccl(ccl_3d_locator)             | 7207       | 6282      | 0                   | 3       | 0       | 0      
+|   + u_fill(hole_fill_guided)          | 1702       | 358       | 980                 | 0       | 1.5     | 0      
+|   + u_hud(hdmi_hud_quad)              | 1167       | 101       | 0                   | 0       | 0       | 0      
+|     + u_turbo(turbo_cmap_lut)         | 5          | 1         | 0                   | 0       | 0       | 0      
+|   + u_lut_l(grid_lut_interp)          | 386        | 84        | 0                   | 13      | 2       | 0      
+|   + u_lut_r(grid_lut_interp)          | 72         | 32        | 0                   | 12      | 2       | 0      
+|   + u_obs(obstacle_5sector)           | 761        | 343       | 0                   | 0       | 0       | 0      
+|   + u_pacer(udp_ipg_pacer)            | 20         | 16        | 0                   | 0       | 0       | 0      
+|   + u_post(subpixel_lrc_med_omni)     | 13027      | 5170      | 939                 | 0       | 2       | 0      
+|   + u_remap_l(remap_bilinear)         | 186        | 55        | 0                   | 7       | 16      | 0      
+|   + u_remap_r(remap_bilinear)         | 141        | 20        | 0                   | 7       | 16      | 0      
+|   + u_sgm(sgm_5path_omni)             | 64954      | 4355      | 29532               | 0       | 49      | 0      
+|   + u_sync(stereo_sync_align)         | 77         | 62        | 0                   | 0       | 0       | 0      
+|   + u_udp(udp_packet_framer)          | 247        | 222       | 0                   | 0       | 0       | 0      
+|     + u_rx_crc(crc16_ccitt)           | 34         | 16        | 0                   | 0       | 0       | 0      
+|     + u_tx_crc(crc16_ccitt)           | 27         | 16        | 0                   | 0       | 0       | 0      
+Timing analysis mode : single corner
+
+ Clock Summary:                                                                                     
+****************************************************************************************************
+                                                                         Clock   Non-clock          
+ Clock                    Period       Waveform            Type          Loads       Loads  Sources 
+----------------------------------------------------------------------------------------------------
+ clk_core                 10.0000      {0.0000 5.0000}     Declared      34612           0  {clk}   
+====================================================================================================
+
+ Clock Groups:                                                                                      
+****************************************************************************************************
+ Clock Group                   Group Type                 Clocks                                    
+----------------------------------------------------------------------------------------------------
+====================================================================================================
+
+ Performance Summary:                                                                               
+****************************************************************************************************
+                              Requested       Estimated      Requested      Estimated               
+ Clock                        Frequency       Frequency      Period         Period             Slack
+----------------------------------------------------------------------------------------------------
+ clk_core                  100.0000 MHz     52.4797 MHz        10.0000        19.0550         -9.055
+====================================================================================================
+
+Design Summary : Some Constraints Violated.
+
+Setup Summary(Slow Corner):
+****************************************************************************************************
+                                                                          TNS Failing      TNS Total
+ Launch Clock           Capture Clock              WNS(ns)     TNS(ns)      Endpoints      Endpoints
+----------------------------------------------------------------------------------------------------
+ clk_core               clk_core                    -9.055  -43163.597          15177         173601
+====================================================================================================
+
+Hold Summary(Slow Corner):
+****************************************************************************************************
+                                                                          THS Failing      THS Total
+ Launch Clock           Capture Clock              WHS(ns)     THS(ns)      Endpoints      Endpoints
+----------------------------------------------------------------------------------------------------
+ clk_core               clk_core                     0.376       0.000              0         173601
+====================================================================================================
+
+Startpoint  : u_soc/u_sgm/out_buf_30/CLKB (GTP_DRM36K_E1)
+Endpoint    : u_soc/u_post/l_uniq_buf_0/DI (GTP_RAM128X1DP)
+Path Group  : clk_core
+Path Type   : max (slow corner)
+Path Class  : sequential timing path
+Clock Skew  :    0.000  (Capture Clock Delay - Launch Clock Delay + Clock Pessimism Removal)
+  Capture Clock Delay     :  3.426
+  Launch Clock Delay      :  3.426
+  Clock Pessimism Removal :  0.000
+
+Stage 1 EP_INIT start.
+Stage: after EP_INIT | Time (s): real = 0h:0m:31s ; cpu = 0h:0m:23s ; process = 0h:0m:30s | Memory (MB): curr = 1623.816406 ; peak = 1664.843750 | Checksum: 196EC2BAD36A6442
+
+Design Layer Utilization:
+	LUT: 76.170%
+	LUTM: 103.501%
+	FF: 14.912%
+	DRM: 21.446%
+	APM: 5.676%
+	IO: 2.889%
+
+Stage 2 EP_DL start.
+build place dedicate switch graph takes 4.97 sec
+I: Loading Timing Delay Info...
+I: Load Timing Delay Info successfully.
+Init coarse delay table.
+Read place coarse delay table takes 2.62 sec.
+First map gop timing takes 0.03 sec
+PLP done, creating 471 groups, takes 31.52 sec.
+The total number of packing LUT6D is 12734.
+Packing LUT6D takes 1.91 sec.
+
+C: Place-2019: Total resource of LUTM is 39500, but there are 40883 in the design.
+E: DRC-0018: The resource of LUTM is not enough, please reduce it.
+Program Error Out.
+Action place: Real time elapsed is 0h:1m:30s
+Action place: CPU time elapsed is 0h:1m:3s
+Action place: Process CPU time elapsed is 0h:1m:20s
+Action place: Peak memory pool usage is 4,979 MB
+
+Current time: Wed Dec 16 13:07:56 2026

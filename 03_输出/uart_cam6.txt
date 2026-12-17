@@ -1,0 +1,28 @@
+Camera live report (J2, 2.5V), COM14 115200
+bring-up: SCCB bus1=ACK bus2=ACK  id1=0x00005640 id2=0x00005640  cfg errs=0/0
+
+===================================
+ Vision path (P0-2 window + P1-1 DVP)
+ base 0x10006000
+===================================
+ID          = 0x56495331
+power-on cfg: disp=63 win=7 thresh=0x00000800 img=640x480
+scratch     : 0xa5a55a5a 0x12345678  ok
+cfg written : disp=48 win=11 thresh=0x00000f00 roi=(16,8)-(624,472)
+start count = 76 (+2 this pass)
+status      = 0x00000103  (vision front end present)
+cam frames  : cam1=639 cam2=635 lines=480 pixels=307200 sync_err=638
+frame grab  : sum=34953181 bytes=307200 beats=24138173
+DDR3        : id=0x44445233 init=1 xact=38776
+matcher     : disp0=0 depth0=0 invalid=0
+DDR3 self-test: 4 writes / 4 reads PASS (xact=38784)
+matcher self-test: disparity 5 -> 11/16 correct
+RESULT=FAIL
+bring-up: SCCB bus1=ACK bus2=ACK  id1=0x00005640 id2=0x00005640  cfg errs=0/0
+
+===================================
+ Vision path (P0-2 window + P1-1 DVP)
+ base 0x10006000
+===================================
+ID          = 0x56495331
+power-on cfg: disp=63 win=7 thresh=0x

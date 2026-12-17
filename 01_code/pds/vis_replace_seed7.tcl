@@ -1,0 +1,9 @@
+# timing-close experiment for the P0-2 design: another placement seed
+open_project D:/scpu_d1/sCPU_vis.pds
+
+place -force_to_run -gplace_seed 7
+route -force_to_run
+route_optimize -force_to_run
+
+report_timing
+gen_bit_stream

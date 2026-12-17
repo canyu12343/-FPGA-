@@ -1,0 +1,1 @@
+PASS: reverse WTA and top-four uniqueness vs independent direct indexing, 75 rows, 32040 pixels

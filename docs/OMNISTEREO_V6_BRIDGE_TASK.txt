@@ -1,0 +1,6 @@
+﻿TITLE: OmniStereo-PG200 v6 5h
+[OS6-91A4-5H] 请在本会话立即继续执行 OmniStereo-PG200 v6 五小时优化冲刺。先完整读取 D:\FPGA\docs\OMNISTEREO_V6_ARCH_REVIEW.md，按第6节自收到本消息起安排300分钟，在 D:\FPGA 落实代码、短测和证据，先简短确认接收再连续执行。保护 01_code、原审计探针、v5 原始证据和用户未提交工作。严禁运行 PDS 综合/布局布线、Icarus 长仿真和 400 场景基准，禁止自动烧录。只做针对新改动的短测，所有长验收仅准备脚本，未测如实标注。
+P0 0–100分钟。先复现生产顶层反例。tb_stereo_v5 用 mem_l/r 绕过错位。用 rect_join 同源 FIFO 配对 st_in 与 post，亮度/置信随 ZNCC 和平面推送。C=63 禁赢左右 WTA、second 和插值。修复 PlaneGate 斜率跳行和 CCL 二次门限 8320>6144，q=768 必能成目标。修 II2 ready 丢拍、Remap 行水位、watchdog flush、静态 SAD u17 和 EOF 整帧提交。真实顶层两帧短图逐点对拍。
+P1 100–165分钟。分别切 seed1 右 LUT→Remap、seed3 反扫 P2→H0、board 平面→obs 三处，II1/II2 等价。保留 D96 三候选。按额外 32850 LUT、28 grid、87 APM 规划。三种子 >105 MHz、720p60 需后续实测。
+P2 165–285分钟。3m 有11例高度越线，仅修轮廓上限89%。统一 d_cx，联合平行面稳健估高、双眼分段多峰四边联合拟合、拒测计失败。建新开发小集和冻结评估入口，逐距离目标≥95%。COM9 从 live_uart_dual 做翻转透传、公共时间戳、冻结帧 D32 Q6 重放，核 D18 时钟。现有 board 是测试壳。
+最后15分钟写 docs/V6_SPRINT_EVIDENCE.md，逐项给真实日志、命令、失败和未测项。若运行环境限制连续时长，记录中断点与未完成项，禁止虚报达标。

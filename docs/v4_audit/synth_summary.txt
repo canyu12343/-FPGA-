@@ -1,0 +1,52 @@
+.sim_out/pds_v3_verify
+Total LUTs: 66882 of 159800 (41.85%)
+	LUTs as dram: 0 of 39500 (0.00%)
+Total Registers: 25016 of 319600 (7.83%)
+Total DRMs = 136.0 of 415 (32.77%)
+Total APMs = 44.00 of 740 (5.95%)
+| championship_synth_wrap                  | 66938     | 25016     | 0                   | 44      | 136     | 0     
+| + u_soc(stereo_vision_top)               | 66805     | 24946     | 0                   | 44      | 136     | 0     
+|   + u_ad(ad_census7_omni)                | 8851      | 7519      | 0                   | 0       | 3       | 0     
+|   + u_ccl(ccl_3d_locator)                | 11471     | 6845      | 0                   | 5       | 0.5     | 0     
+|   + u_fill(hole_fill_guided)             | 251       | 258       | 0                   | 0       | 4.5     | 0     
+|   + u_hud(hdmi_hud_quad)                 | 1223      | 103       | 0                   | 0       | 0.5     | 0     
+|     + u_turbo(turbo_cmap_lut)            | 20        | 0         | 0                   | 0       | 0.5     | 0     
+|   + u_lut_l(grid_lut_interp)             | 385       | 84        | 0                   | 13      | 2       | 0     
+|   + u_lut_r(grid_lut_interp)             | 72        | 32        | 0                   | 12      | 2       | 0     
+|   + u_obs(obstacle_5sector)              | 1218      | 513       | 0                   | 0       | 0       | 0     
+|   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0       | 0     
+|   + u_remap_l(remap_bilinear)            | 450       | 585       | 0                   | 7       | 16      | 0     
+|   + u_remap_r(remap_bilinear)            | 445       | 578       | 0                   | 7       | 16      | 0     
+|   + u_sgm_fused(sgm_5path_wta_fused)     | 41987     | 7876      | 0                   | 0       | 91      | 0     
+|   + u_sync(stereo_sync_align)            | 152       | 136       | 0                   | 0       | 0       | 0     
+|   + u_udp(udp_packet_framer)             | 245       | 264       | 0                   | 0       | 0.5     | 0     
+ clk_core                  100.0000 MHz     52.7844 MHz        10.0000        18.9450         -8.945
+ clk_core               clk_core                    -8.945  -14999.924          11061          78765
+Startpoint  : u_soc/u_sgm_fused/mlb_pack_0/CLKB (GTP_DRM36K_E1)
+Endpoint    : u_soc/u_sgm_fused/p1_vec[240]/D (GTP_DFF_R)
+.sim_out/v4_audit
+Total LUTs: 56253 of 159800 (35.20%)
+	LUTs as dram: 0 of 39500 (0.00%)
+Total Registers: 27526 of 319600 (8.61%)
+Total DRMs = 135.5 of 415 (32.65%)
+Total APMs = 44.00 of 740 (5.95%)
+| championship_synth_wrap                  | 56305     | 27526     | 0                   | 44      | 135.5     | 0   
+| + u_soc(stereo_vision_top)               | 56177     | 27456     | 0                   | 44      | 135.5     | 0   
+|   + u_ad(ad_census7_omni)                | 8851      | 7519      | 0                   | 0       | 3         | 0   
+|   + u_ccl(ccl_3d_locator)                | 11400     | 6837      | 0                   | 5       | 0.5       | 0   
+|   + u_fill(hole_fill_guided)             | 259       | 253       | 0                   | 0       | 4         | 0   
+|   + u_hud(hdmi_hud_quad)                 | 1226      | 102       | 0                   | 0       | 0.5       | 0   
+|     + u_turbo(turbo_cmap_lut)            | 20        | 0         | 0                   | 0       | 0.5       | 0   
+|   + u_lut_l(grid_lut_interp)             | 385       | 84        | 0                   | 13      | 2         | 0   
+|   + u_lut_r(grid_lut_interp)             | 72        | 32        | 0                   | 12      | 2         | 0   
+|   + u_obs(obstacle_5sector)              | 1278      | 513       | 0                   | 0       | 0         | 0   
+|   + u_pacer(udp_ipg_pacer)               | 20        | 16        | 0                   | 0       | 0         | 0   
+|   + u_remap_l(remap_bilinear)            | 450       | 585       | 0                   | 7       | 16        | 0   
+|   + u_remap_r(remap_bilinear)            | 445       | 578       | 0                   | 7       | 16        | 0   
+|   + u_sgm_fused(sgm_5path_wta_fused)     | 31360     | 10400     | 0                   | 0       | 91        | 0   
+|   + u_sync(stereo_sync_align)            | 151       | 136       | 0                   | 0       | 0         | 0   
+|   + u_udp(udp_packet_framer)             | 245       | 264       | 0                   | 0       | 0.5       | 0   
+ clk_core                  100.0000 MHz     68.6201 MHz        10.0000        14.5730         -4.573
+ clk_core               clk_core                    -4.573   -7992.367          11347          79685
+Startpoint  : u_soc/u_sgm_fused/fwd_buf_0/CLKB (GTP_DRM36K_E1)
+Endpoint    : u_soc/u_sgm_fused/r_min_reg[0]/D (GTP_DFF_RE)
