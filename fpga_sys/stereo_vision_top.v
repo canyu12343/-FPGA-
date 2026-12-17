@@ -299,7 +299,9 @@ module stereo_vision_top #(
     wire        eff_out_ready = (ENABLE_V5_CTRL != 0) ? in_out_ready : 1'b1;
     wire        is_ii2_mode   = ((USE_V5_FB != 0 || USE_V6_FB != 0) && (FB_MODE_II2 != 0));
     wire        ii2_pace_ok   = !(is_ii2_mode && ii2_cooldown);
-    wire        sched_ii2_ok  = !(is_ii2_mode && sched_ii2_cooldown);
+    // sched_qry_v is already registered inside remap_scheduler_v6 (qry_valid <= fire_qry),
+    // so gating fire_qry directly with !sched_qry_v produces exact 1-on/1-off II=2 pacing!
+    wire        sched_ii2_ok  = !(is_ii2_mode && sched_qry_v);
     // Bypass mode paces directly at st_in_v; non-bypass USE_REMAP_SCHED=1 paces at u_rsched so
     // the 9 in-flight tokens in u_lut+u_remap are NEVER dropped on random eff_out_ready deassertion!
     wire        sched_qry_rdy = eff_out_ready && sched_ii2_ok && !rj_wr_near_full && !sgm_swap_busy && !wd_flush_pulse && (wd_lut_mask_cnt == 3'd0);

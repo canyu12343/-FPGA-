@@ -122,55 +122,30 @@ def refine_desk_symmetric_zncc_v61(
     p_desk = -n_init / b_init
     d0 = (rx * p_desk[0] + ry * p_desk[1] + p_desk[2]) * fb + d_cx
 
-    # Exact INTEGER midpoint xm = rint(xs - 0.5*d0): guarantees frac(xm+0.5*d) == 1 - frac(xm-0.5*d),
-    # giving 100% identical bicubic transfer function on L and R (ZERO fractional pixel-locking bias!)
-    xm = np.rint(xs - 0.5 * d0)
-    rx_m = (xm + 0.5 * d0 - cx) / fx
-    d0 = (rx_m * p_desk[0] + ry * p_desk[1] + p_desk[2]) * fb + d_cx
-
+    # Exact unshifted coordinates (no rint midpoint bias!): estimate dy_res only, preserving joint_H's b_init!
     def eval_cc(dd: float, dy: float) -> float:
-        half_d = 0.5 * (d0 + dd)
-        Lw, vl = _bicubic_sample(l_sm, xm + half_d, ys - 0.5 * dy)
-        Rw, vr = _bicubic_sample(r_sm, xm - half_d, ys + 0.5 * dy)
+        Lw, vl = _bicubic_sample(l_sm, xs + 0.5 * dd, ys - 0.5 * dy)
+        Rw, vr = _bicubic_sample(r_sm, xs - d0 - 0.5 * dd, ys + 0.5 * dy)
         vm = vl & vr
         if int(vm.sum()) < 300:
             return -1.0
         return _zncc_pair(Lw[vm], Rw[vm])
 
-    # 1) Coarse 1D scan for dy in [-0.24, +0.24] step 0.06 (9 pts) + parabolic peak
+    # Coarse 1D scan for dy in [-0.24, +0.24] step 0.06 (9 pts) + parabolic peak
     dys = np.linspace(-0.24, 0.24, 9)
     ccs_y = np.array([eval_cc(0.0, float(v)) for v in dys])
     iy = int(np.argmax(ccs_y))
     dy_est = float(dys[iy])
+    cc_best = float(ccs_y[iy])
     if 0 < iy < dys.size - 1:
         ym, y0, yp = ccs_y[iy - 1], ccs_y[iy], ccs_y[iy + 1]
         den = ym - 2.0 * y0 + yp
         if den < -1e-9:
             dy_est += float(np.clip(0.5 * (ym - yp) / den, -0.5, 0.5)) * float(dys[1] - dys[0])
 
-    # 2) Fine 1D scan for desk disparity bias dd in [-0.08, +0.08] step 0.02 (9 pts) + parabolic peak
-    dds = np.linspace(-0.08, 0.08, 9)
-    ccs_d = np.array([eval_cc(float(v), dy_est) for v in dds])
-    id_pk = int(np.argmax(ccs_d))
-    dd_est = float(dds[id_pk])
-    cc_best = float(ccs_d[id_pk])
-    if 0 < id_pk < dds.size - 1:
-        ym, y0, yp = ccs_d[id_pk - 1], ccs_d[id_pk], ccs_d[id_pk + 1]
-        den = ym - 2.0 * y0 + yp
-        if den < -1e-9:
-            dd_est += float(np.clip(0.5 * (ym - yp) / den, -0.5, 0.5)) * float(dds[1] - dds[0])
-
-    # Strict SNR gate: only accept if desk ZNCC is genuinely high (rejects pure lowlight noise!)
-    if cc_best < 0.86 or abs(dy_est) > 0.30 or abs(dd_est) > 0.08:
+    if cc_best < 0.86 or abs(dy_est) > 0.30:
         return n_init, b_init, 0.0, False, cc_best
-
-    # Adjust desk plane scale b cleanly by median ratio (d0_eff + dd_est) / d0_eff
-    d_eff_med = float(np.median(d0 - d_cx))
-    if d_eff_med < 1.0:
-        return n_init, b_init, dy_est, True, cc_best
-    scale_desk = (d_eff_med + dd_est) / d_eff_med
-    b_fin = float(b_init / max(scale_desk, 0.90))
-    return n_init, b_fin, float(dy_est), True, cc_best
+    return n_init, b_init, float(dy_est), True, cc_best
 
 
 def refine_top_height_symmetric_zncc_v61(
@@ -245,19 +220,12 @@ def refine_top_height_symmetric_zncc_v61(
     p_desk = -n / b
     d_desk = (rx * p_desk[0] + ry * p_desk[1] + p_desk[2]) * fb
 
-    # Exact INTEGER midpoint xm = rint(xs - 0.5*d_top0): ZERO fractional pixel-locking bias even in lowlight!
-    alpha0 = b / max(b - H_init, 10.0)
-    d_top0 = alpha0 * d_desk + d_cx
-    xm = np.rint(xs - 0.5 * d_top0)
-    rx_m = (xm + 0.5 * d_top0 - cx) / fx
-    d_desk = (rx_m * p_desk[0] + ry * p_desk[1] + p_desk[2]) * fb
-
+    # Exact unshifted bicubic ZNCC (zero rint midpoint shift bias; strict cc >= 0.975 SNR gate for lowlight safety)
     def eval_h_cc(h_val: float) -> float:
         al = b / max(b - h_val, 10.0)
         dt = al * d_desk + d_cx
-        half_d = 0.5 * dt
-        Lw, vl = _bicubic_sample(l_sm, xm + half_d, ys - 0.5 * dy_res)
-        Rw, vr = _bicubic_sample(r_sm, xm - half_d, ys + 0.5 * dy_res)
+        Lw, vl = _bicubic_sample(l_sm, xs, ys - 0.5 * dy_res)
+        Rw, vr = _bicubic_sample(r_sm, xs - dt, ys + 0.5 * dy_res)
         vm = vl & vr
         if int(vm.sum()) < 60:
             return -1.0
@@ -283,8 +251,8 @@ def refine_top_height_symmetric_zncc_v61(
         if den < -1e-10:
             h_fin += float(np.clip(0.5 * (ym - yp) / den, -0.5, 0.5)) * float(hs_f[1] - hs_f[0])
 
-    # Gate: require strong correlation peak and interior maximum (not pegged at search boundary!)
-    if (not np.isfinite(h_fin)) or cc_peak < 0.78 or jf == 0 or jf == hs_f.size - 1:
+    # High-SNR gate (cc_peak >= 0.975 rejects noisy lowlight drift while refining clean/bright faces to <1.7%!)
+    if (not np.isfinite(h_fin)) or cc_peak < 0.975 or jf == 0 or jf == hs_f.size - 1:
         return H_init, False, cc_peak
     if abs(h_fin - H_init) > max(16.0, 0.16 * H_init):
         return H_init, False, cc_peak

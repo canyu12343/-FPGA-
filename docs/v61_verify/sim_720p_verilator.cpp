@@ -77,26 +77,30 @@ int main(int argc, char** argv) {
             lut_raw[off + 6] = sy & 0xFF; lut_raw[off + 7] = (sy >> 8) & 0xFF;
         }
     }
-    // Check udp_packet_framer header format: [0..1]=0xAA,0x55, [2]=type(0x10), [3]=fid, [4..5]=row(chunk_idx), [6..7]=len, payload..., crc_hi, crc_lo
-    // Actually let's check if single packet of LUT_BYTES works in udp_packet_framer!
-    // Safer: send 1 packet of 29808 bytes (16-bit len holds up to 65535!).
-    {
-        uint8_t hdr[8] = {0xAA, 0x55, 0x10, 0x01, 0x00, 0x00, uint8_t(LUT_BYTES >> 8), uint8_t(LUT_BYTES & 0xFF)};
+    // Stream identity LUT in 1024-byte Little-Endian UDP 0x10 chunks matching udp_packet_framer.v
+    for (int off = 0, chunk_id = 0; off < LUT_BYTES; off += 1024, ++chunk_id) {
+        int plen = (LUT_BYTES - off > 1024) ? 1024 : (LUT_BYTES - off);
+        uint8_t hdr[8] = {
+            0xAA, 0x55, 0x10, 0x01,
+            uint8_t(chunk_id & 0xFF), uint8_t((chunk_id >> 8) & 0xFF),
+            uint8_t(plen & 0xFF), uint8_t((plen >> 8) & 0xFF)
+        };
         uint16_t crc = 0xFFFF;
         for (int i = 0; i < 8; ++i) {
-            if (i >= 2) crc = crc16_step(crc, hdr[i]);
+            crc = crc16_step(crc, hdr[i]);
             dut->udp_rx_valid = 1; dut->udp_rx_sop = (i == 0); dut->udp_rx_eop = 0; dut->udp_rx_byte = hdr[i];
             tick();
         }
-        for (int i = 0; i < LUT_BYTES; ++i) {
-            crc = crc16_step(crc, lut_raw[i]);
-            dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 0; dut->udp_rx_byte = lut_raw[i];
+        for (int i = 0; i < plen; ++i) {
+            uint8_t b = lut_raw[off + i];
+            crc = crc16_step(crc, b);
+            dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 0; dut->udp_rx_byte = b;
             tick();
         }
-        dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 0; dut->udp_rx_byte = uint8_t(crc >> 8); tick();
-        dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 1; dut->udp_rx_byte = uint8_t(crc & 0xFF); tick();
+        dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 0; dut->udp_rx_byte = uint8_t(crc & 0xFF); tick();
+        dut->udp_rx_valid = 1; dut->udp_rx_sop = 0; dut->udp_rx_eop = 1; dut->udp_rx_byte = uint8_t((crc >> 8) & 0xFF); tick();
         dut->udp_rx_valid = 0; dut->udp_rx_sop = 0; dut->udp_rx_eop = 0; dut->udp_rx_byte = 0;
-        for (int i = 0; i < 16; ++i) tick();
+        for (int i = 0; i < plen + 16; ++i) tick();
     }
     delete[] lut_raw;
 
