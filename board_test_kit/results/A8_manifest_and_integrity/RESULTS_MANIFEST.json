@@ -1,5 +1,5 @@
 ﻿{
-    "generated_at":  "2026-12-17T21:45:16+08:00",
+    "generated_at":  "2026-12-17T22:48:50+08:00",
     "code01_count":  615,
     "code01_sha256":  {
                           "sim/check_s3.sh":  "f6393c831736bbc36bf1786be943d1d860a4c0e1d3778826dc897d8ce4aa3cc3",
@@ -618,7 +618,7 @@
                           "sim/patch_trapcsr2.py":  "28326b1262910d1655ba1b9ae6997653009051a04b6f60340cc5bc852c563f0b",
                           "vsrc/ddr3_ip/ips2l_ddrphy_cpd_ctrl_v1_3.vp":  "56f52683adbe720c7d43da1a9f199f4ab3add3f3b5960e3f687f87f60267c161"
                       },
-    "result_count":  76,
+    "result_count":  84,
     "result_files":  [
                          {
                              "rel_path":  "A1_rtl_regression/A1_summary.log",
@@ -825,16 +825,40 @@
                              "mtime":  "2026-12-17 20:19:17"
                          },
                          {
+                             "rel_path":  "A3_verilator_720p/720p96_II1_gpp.log",
+                             "bytes":  4752,
+                             "sha256":  "fdc782588dd551772058982b242ae20d58458db4d446c4055ecfd1375a78586d",
+                             "mtime":  "2026-12-17 22:15:39"
+                         },
+                         {
+                             "rel_path":  "A3_verilator_720p/720p96_II1_run.log",
+                             "bytes":  1148,
+                             "sha256":  "931703cbd24ed4cf1fbc01b70c42c18fcfd49d2557fa55330c471d675a1d60bd",
+                             "mtime":  "2026-12-17 22:18:39"
+                         },
+                         {
                              "rel_path":  "A3_verilator_720p/720p96_II1_verilate.log",
-                             "bytes":  3156,
-                             "sha256":  "4c59f00820484d83b0e3ad0b5de676d79e13b00919cd3cd5d5887c55144172e6",
-                             "mtime":  "2026-12-17 21:29:24"
+                             "bytes":  614,
+                             "sha256":  "e6ac3187c88392fbaef7fa1c3699786d22f63e81783e50c59788ab664ae75be3",
+                             "mtime":  "2026-12-17 22:15:38"
+                         },
+                         {
+                             "rel_path":  "A3_verilator_720p/720p96_II2_gpp.log",
+                             "bytes":  4752,
+                             "sha256":  "fdc782588dd551772058982b242ae20d58458db4d446c4055ecfd1375a78586d",
+                             "mtime":  "2026-12-17 22:18:42"
+                         },
+                         {
+                             "rel_path":  "A3_verilator_720p/720p96_II2_run.log",
+                             "bytes":  970,
+                             "sha256":  "08bfb5ba11f428623960c912f0bb2dd5c6ea28843859a164041eb4d2ce8c7a4c",
+                             "mtime":  "2026-12-17 22:21:38"
                          },
                          {
                              "rel_path":  "A3_verilator_720p/720p96_II2_verilate.log",
-                             "bytes":  3156,
-                             "sha256":  "12a434f464e66a4a46b57a831af2c2f95a61acf82eb867a0a16c705459fc6772",
-                             "mtime":  "2026-12-17 21:29:24"
+                             "bytes":  622,
+                             "sha256":  "ae5c985a78250710fb9821276e783c5c986f32f9828d1caa3c860515c1ac2332",
+                             "mtime":  "2026-12-17 22:18:41"
                          },
                          {
                              "rel_path":  "A4_blind_400_seed20261217/unseen400_joint_H_s20261217.log",
@@ -1017,10 +1041,34 @@
                              "mtime":  "2026-12-17 15:18:51"
                          },
                          {
+                             "rel_path":  "A6_algorithm_ablation/ablation_details.csv",
+                             "bytes":  22404,
+                             "sha256":  "448fc32f00946b42e51f4af75f18845ee73e351bd7a7a81af87f95d9bc13e2c5",
+                             "mtime":  "2026-12-17 22:48:47"
+                         },
+                         {
+                             "rel_path":  "A6_algorithm_ablation/ablation_report.md",
+                             "bytes":  1547,
+                             "sha256":  "65d8806b6e64a3313ad81f56553890539977f0bc84983e2691e23ca6737d3ea1",
+                             "mtime":  "2026-12-17 22:48:47"
+                         },
+                         {
                              "rel_path":  "A6_algorithm_ablation/ablation_run.log",
-                             "bytes":  2120,
-                             "sha256":  "63486fd3a35d83ec1b2ad47ea1288124d31e19fd03a937a4323d7a12e3adb69a",
-                             "mtime":  "2026-12-17 21:29:33"
+                             "bytes":  2446,
+                             "sha256":  "cfe0602861428971fc13c965a1d5a2d4f5bb0939be7667e7aabb0100f5bd9b48",
+                             "mtime":  "2026-12-17 22:48:47"
+                         },
+                         {
+                             "rel_path":  "A6_algorithm_ablation/ablation_summary.csv",
+                             "bytes":  960,
+                             "sha256":  "2e90aefff16075e2ac9547f8760c875b87af50a7b47c0333dcb4f3fae5517e15",
+                             "mtime":  "2026-12-17 22:48:47"
+                         },
+                         {
+                             "rel_path":  "A6_algorithm_ablation/ablation_summary.json",
+                             "bytes":  3417,
+                             "sha256":  "b00eabfb8adabfb38da5a9f8ef625222f20d8adc4e625e3cb31df04afe30591d",
+                             "mtime":  "2026-12-17 22:48:47"
                          },
                          {
                              "rel_path":  "A7_board_bitstreams/build_dual_uart_v6.log",
@@ -1072,9 +1120,9 @@
                          },
                          {
                              "rel_path":  "MARATHON_STATUS.md",
-                             "bytes":  1139,
-                             "sha256":  "92f907e0ec161d8a180b55588279522ed9713120763ba42c5c4145bb57a0ade6",
-                             "mtime":  "2026-12-17 21:45:14"
+                             "bytes":  1098,
+                             "sha256":  "09dbe3b1f6333677638b66de4b16bdf1b991fffa476d81771875963126c6803e",
+                             "mtime":  "2026-12-17 22:48:47"
                          }
                      ]
 }
