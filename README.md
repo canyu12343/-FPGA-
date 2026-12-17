@@ -1,1 +1,34 @@
-# -
+# OmniStereo-PG200 — 双目立体视觉与三维实时测量系统
+
+第十一届全国大学生集成电路创新创业大赛（集创赛）· 紫光同创杯 · 方向一  
+目标平台：**紫光同创盘古 200（PG2L200H-6 FBB676）+ 双目 OV5640 + PC 三维计量工作站**
+
+---
+
+## 目录结构导航
+
+| 目录 | 定位与职责 | 修改边界 |
+|---|---|---|
+| `board_test_kit/` | **【独立上板实测套件】** 一键编译烧录、COM9 串口验收、双目标定拍摄、四距离实物拍摄脚本与结果目录 | 上板实测主入口 |
+| `fpga_core/` | 纯 Verilog-2001 核心算法 IP（Remap、AD-Census、5 路径 SGM、ZNCC11 Q6、平面扣桌、CCL 3D 定位） | 成员 B |
+| `fpga_sys/` | 系统级流水线顶层（`stereo_vision_top`、`remap_scheduler_v6`、`rect_join_v6`、避障、UDP、HDMI HUD）与仿真 TB | 成员 A |
+| `pds_championship/` | PDS 2025.2 全流程综合/布局布线/多角时序验证脚本（720p D96 Q6 已达 **109.29 MHz Post-PnR**） | 硅片时序收敛 |
+| `pds_board_vga64/` | 开发板级 RTL 与约束（含 `live_uart_dual` COM9 实时双目传图与 `stereo_board_v6`） | 板级联调 |
+| `sim_python/` | Python 定点黄金模型、RTL 向量生成器、冻结未见盲测基准套件 | 成员 C |
+| `host_pc/` | PC 上位机：高精度三维计量（`metrology_v5/v6/v61`）、WebGL2 双屏指挥中心、串口/UDP 接收验收工具 | 成员 C |
+| `docs/` | 项目目标/计划、架构评审报告、v4/v5/v6/v6.1 实测证据与进度日志（当前断点见 `docs/V61_PROGRESS.md`） | 项目基准文档 |
+| `01_code/` | 原始交接参考基线工程（615 个文件） | **严格只读保护** |
+| `04_硬件资料/` | 盘古 200 硬件手册（`MES2L676-200HP`）与 OV5640 数据手册 | 只读参考 |
+| `05_厂家参考/` | 紫光同创官方参考例程 | 只读参考 |
+| `02_归档/` & `03_输出/` | 历史归档文件与早期演示输出 | 归档备份 |
+
+---
+
+## 当前最新里程碑（2026-12-17 暂停保存点）
+
+- **PDS 2025.2 真实 Post-PnR（`720p96_full_v6`, seed=2, 9.500 ns）**：
+  - Slow Setup **`WNS = +0.350 ns`（`TNS = 0`）**，实测 Post-PnR **Fmax = 109.29 MHz**
+  - Slow/Fast Hold、MPW 全部零违例；`Adm-4096 = 0`；`LUT = 49.99%`、`DRM(grid) = 75.18%`、`APM = 58.38%`、`LUTM = 0`
+- **真实 D96 非旁路生产链（`II=1`, `USE_REMAP_SCHED=1`, `cfg_bypass_remap=0`）**：`3456/3456` 像素逐点 0 误差通过
+- **离线板级 `dual_uart_v6` + `dvp_down4_fb_v61`**：双目采集 + 原子冻结 + D32 Q6 重放 + 24B CRC16 全链路 `ALL_PASS`
+- **下阶段恢复入口**：详见 [docs/V61_PROGRESS.md](docs/V61_PROGRESS.md)；上板实测请直接进入 [board_test_kit/README_上板实测指南.md](board_test_kit/README_上板实测指南.md)

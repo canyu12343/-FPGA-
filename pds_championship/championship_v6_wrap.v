@@ -172,8 +172,13 @@ module championship_v6_wrap #(
         .cfg_ccl_d_min(16'd192), .cfg_ccl_d_max(16'd6144),
         .cfg_ccl_min_area(16'd128), .cfg_ccl_iir_en(key), .cfg_ipg_cycles(16'd16),
         .in_frame_id(fid_cnt), .in_cfg_epoch(16'd1), .in_calib_id(32'h0600_0001), .in_timestamp({32'd0, fid_cnt}),
-        .in_plane_en(1'b1), .in_plane_a_q16(24'sd0), .in_plane_b_q16(24'sd0),
-        .in_plane_c_q16(32'sd512 <<< 16), .in_plane_margin_q4(16'd64), .in_out_ready(1'b1),
+        // v6.1 anti-constant-folding: drive dynamic non-constant plane coefficients latched on SOF
+        // so plane_gate_v5 s48 slope accumulators are 100% preserved in synthesis/PnR!
+        .in_plane_en(1'b1),
+        .in_plane_a_q16({{8{lfsr[15]}}, lfsr}),
+        .in_plane_b_q16({{8{lfsr[7]}}, lfsr[7:0], lfsr[15:8]}),
+        .in_plane_c_q16({{16{lfsr[15]}}, lfsr[15:8], 8'h00}),
+        .in_plane_margin_q4({8'd0, lfsr[7:0]}), .in_out_ready(1'b1),
         .frame_ready(frame_rdy), .frame_valid(frame_val),
         .out_frame_id(out_fid), .out_cfg_epoch(out_ep), .out_calib_id(out_cal), .out_timestamp(out_ts),
         .stat_admit_cnt(st_adm), .stat_done_cnt(st_don), .stat_drop_cnt(st_drp), .stat_drop_reason(st_dr),

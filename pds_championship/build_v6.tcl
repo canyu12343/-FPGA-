@@ -41,8 +41,14 @@ switch -exact -- $mode {
     }
 }
 
+set out_root "D:/FPGA/.sim_out/pds_v6"
+if {[info exists ::env(V6_OUT_ROOT)] && $::env(V6_OUT_ROOT) ne ""} { set out_root $::env(V6_OUT_ROOT) }
+
+set run_tag ""
+if {[info exists ::env(V6_TAG)] && $::env(V6_TAG) ne ""} { set run_tag "_$::env(V6_TAG)" }
+
 set clk_tag [string map {. p} $clk_ns]
-set run_dir "D:/FPGA/.sim_out/pds_v6/${mode}_s${seed}_${clk_tag}ns"
+set run_dir "${out_root}/${mode}${run_tag}_s${seed}_${clk_tag}ns"
 file mkdir $run_dir
 cd $run_dir
 

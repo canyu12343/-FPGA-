@@ -170,14 +170,16 @@ module remap_bilinear #(
     wire [11:0] y_even_mod_w = y_even_raw_w % BUF_ROWS;
     wire [11:0] y_odd_mod_w  = y_odd_raw_w  % BUF_ROWS;
 
-    reg        q0_valid, q0_sof, q0_eol, q0_ib, q0_ix0, q0_iy0;
+    wire q0_coll_in = in_valid && (in_sof || (wr_y_mod == y_even_mod_w) || (wr_y_mod == y_odd_mod_w));
+
+    reg        q0_valid, q0_sof, q0_eol, q0_ib, q0_ix0, q0_iy0, q0_coll;
     reg [3:0]  q0_ax, q0_ay;
     reg [11:0] q0_x_even, q0_x_odd, q0_y_even_raw, q0_y_odd_raw, q0_y_even_mod, q0_y_odd_mod;
 
     always @(posedge clk) begin
         if (!rst_n) begin
             q0_valid <= 1'b0; q0_sof <= 1'b0; q0_eol <= 1'b0;
-            q0_ib <= 1'b0; q0_ix0 <= 1'b0; q0_iy0 <= 1'b0;
+            q0_ib <= 1'b0; q0_ix0 <= 1'b0; q0_iy0 <= 1'b0; q0_coll <= 1'b0;
             q0_ax <= 4'd0; q0_ay <= 4'd0;
             q0_x_even <= 12'd0; q0_x_odd <= 12'd0;
             q0_y_even_raw <= 12'd0; q0_y_odd_raw <= 12'd0;
@@ -189,6 +191,7 @@ module remap_bilinear #(
             q0_ib         <= in_bounds_w;
             q0_ix0        <= ix_c[0];
             q0_iy0        <= iy_c[0];
+            q0_coll       <= q0_coll_in;
             q0_ax         <= ax_s;
             q0_ay         <= ay_s;
             q0_x_even     <= x_even_w;
@@ -201,8 +204,9 @@ module remap_bilinear #(
     end
 
     // ---- Stage 1: 纯本地寄存地址 -> Epoch/Poison/同槽碰撞校验 + 同步读 4 Bank ----
-    // 同槽读写碰撞检测 (包含新帧 in_sof 同拍清空或写同一物理槽!)
-    wire slot_coll_w = in_valid && (in_sof || (wr_y_mod == q0_y_even_mod) || (wr_y_mod == q0_y_odd_mod));
+    // 同槽读写碰撞检测 (覆盖 Q0 同拍查询碰撞 + S1 BRAM 实读碰撞 + 新帧 in_sof 清空!)
+    wire slot_coll_s1 = in_valid && (in_sof || (wr_y_mod == q0_y_even_mod) || (wr_y_mod == q0_y_odd_mod));
+    wire slot_coll_w  = q0_coll || slot_coll_s1;
 
     wire cov_even_ok = slot_valid[q0_y_even_mod] && !slot_poison[q0_y_even_mod] &&
                        (slot_epoch[q0_y_even_mod] == cur_epoch) &&

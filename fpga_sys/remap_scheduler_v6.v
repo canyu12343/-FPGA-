@@ -13,7 +13,8 @@ module remap_scheduler_v6 #(
     parameter IMG_W        = 1280,
     parameter IMG_H        = 720,
     parameter BUF_ROWS     = 64,
-    parameter LOOKAHEAD_Y  = 1     // 恒等表双线性需要 y+1 -> 1; 含垂直畸变 LUT 可设为 ceil(|dy_max|)+1
+    parameter LOOKAHEAD_Y  = 1,    // 恒等表双线性需要 y+1 -> 1; 含垂直畸变 LUT 可设为 ceil(|dy_max|)+1
+    parameter LOOKBACK_Y   = 0     // 负垂直畸变回看行数 (防止环形 BUF_ROWS 提前覆写仍需读的旧行!)
 )(
     input  wire        clk,
     input  wire        rst_n,
@@ -37,12 +38,13 @@ module remap_scheduler_v6 #(
     output reg  [11:0] qry_x,
     output reg  [11:0] qry_y,
     output wire        sched_busy,
-    output wire        sched_can_admit_wr
+    output wire        sched_can_admit_wr,
+    output wire        wr_window_ok
 );
     reg        frame_act;
     reg        wr_done;
     reg [11:0] wr_col_cnt;
-    reg [12:0] wr_rows_committed; // 0..IMG_H (number of full committed rows)
+    reg [12:0] wr_rows_committed; // 0..IMG_H (number of completed rows incl. poisoned so drain never hangs)
     reg [12:0] wr_row_cur;        // 0..IMG_H
 
     reg [11:0] qx, qy;
@@ -51,13 +53,17 @@ module remap_scheduler_v6 #(
     wire [11:0] eff_la = (cfg_lookahead_y != 12'd0) ? cfg_lookahead_y : LOOKAHEAD_Y[11:0];
     wire [12:0] qy_plus_la = {1'b0, qy} + {1'b0, eff_la};
     wire [12:0] need_row   = (qy_plus_la >= IMG_H[12:0]) ? (IMG_H[12:0] - 13'd1) : qy_plus_la;
-    // Committed count must be strictly > need_row (i.e. rows 0..need_row are all committed!)
+    // Committed count must be strictly > need_row (i.e. rows 0..need_row have finished writing!)
     wire        row_ready_w = wr_done || (wr_rows_committed > need_row);
     wire        fire_qry    = frame_act && !q_done && row_ready_w && qry_ready;
 
+    // Circular buffer overwrite protection: ensure wr_row_cur stays < (qy - LOOKBACK_Y) + BUF_ROWS - 2
+    wire [12:0] min_keep_y  = ({1'b0, qy} > LOOKBACK_Y[12:0]) ? ({1'b0, qy} - LOOKBACK_Y[12:0]) : 13'd0;
+    wire [12:0] max_wr_row  = min_keep_y + BUF_ROWS[12:0] - 13'd2;
+    assign wr_window_ok     = !frame_act || q_done || (wr_row_cur < max_wr_row);
+
     assign sched_busy = frame_act && !q_done;
     // Allow new write SOF only when previous frame finished draining all query rows
-    // (or within BUF_ROWS-2 window if streaming)
     assign sched_can_admit_wr = !sched_busy;
 
     always @(posedge clk) begin
@@ -76,7 +82,7 @@ module remap_scheduler_v6 #(
             qry_x             <= 12'd0;
             qry_y             <= 12'd0;
         end else begin
-            // ---- Track write-side committed full rows ----
+            // ---- Track write-side rows (100% synced with remap_bilinear on normal/short/missing-EOL!) ----
             if (wr_valid) begin
                 if (wr_sof && !sched_busy) begin
                     frame_act         <= 1'b1;
@@ -88,15 +94,12 @@ module remap_scheduler_v6 #(
                     qy                <= 12'd0;
                     q_done            <= 1'b0;
                 end else if (frame_act && !wr_done) begin
-                    if (wr_eol && (wr_col_cnt == IMG_W - 1)) begin
+                    if (wr_eol || (wr_col_cnt == IMG_W - 1)) begin
                         wr_col_cnt        <= 12'd0;
                         wr_rows_committed <= wr_rows_committed + 13'd1;
                         wr_row_cur        <= wr_row_cur + 13'd1;
                         if (wr_row_cur == IMG_H - 1)
                             wr_done <= 1'b1;
-                    end else if (wr_eol) begin
-                        // Short row: reset col counter without advancing committed count
-                        wr_col_cnt <= 12'd0;
                     end else begin
                         wr_col_cnt <= wr_col_cnt + 12'd1;
                     end

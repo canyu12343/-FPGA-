@@ -1,4 +1,4 @@
-# Simulation & PDS temporary build outputs (3GB+ generated netlists/logs)
+# Simulation & PDS temporary build outputs (generated netlists/logs/bitstreams)
 .sim_out/
 **/prj_tasks/
 **/__pycache__/
@@ -9,6 +9,7 @@
 *.fst
 *.tmp
 *.bak
+/*.pds
 
 # Root & PDS runtime logs / stray tool outputs
 /log/
@@ -25,6 +26,8 @@
 
 # Runtime UART capture dumps
 host_pc/uart_out/
+board_test_kit/results/*.sbit
+board_test_kit/results/*.bin
 
 # OS / Editor files
 .DS_Store

@@ -151,6 +151,52 @@ module stereo_board_v6 #(
         .stat_vts_applied(vts_app), .stat_vts_errs(vts_err)
     );
 
+    // Real output raster coordinate trackers for HDMI HUD & UDP v5 row tagging (zero placeholder 0s!)
+    reg [11:0] ref_x_cnt, ref_y_cnt, d_x_cnt, d_y_cnt;
+    always @(posedge clk) begin
+        if (rst) begin
+            ref_x_cnt <= 12'd0; ref_y_cnt <= 12'd0;
+            d_x_cnt   <= 12'd0; d_y_cnt   <= 12'd0;
+        end else begin
+            if (ref_v) begin
+                if (ref_sof) begin
+                    ref_x_cnt <= 12'd1; ref_y_cnt <= 12'd0;
+                end else if (ref_eol || ref_x_cnt == IMG_W - 1) begin
+                    ref_x_cnt <= 12'd0;
+                    ref_y_cnt <= (ref_y_cnt == IMG_H - 1) ? 12'd0 : (ref_y_cnt + 12'd1);
+                end else begin
+                    ref_x_cnt <= ref_x_cnt + 12'd1;
+                end
+            end
+            if (d_v) begin
+                if (d_sof) begin
+                    d_x_cnt <= 12'd1; d_y_cnt <= 12'd0;
+                end else if (d_eol || d_x_cnt == IMG_W - 1) begin
+                    d_x_cnt <= 12'd0;
+                    d_y_cnt <= (d_y_cnt == IMG_H - 1) ? 12'd0 : (d_y_cnt + 12'd1);
+                end else begin
+                    d_x_cnt <= d_x_cnt + 12'd1;
+                end
+            end
+        end
+    end
+
+    // Dynamic plane coefficient register interface (prevent constant-folding of plane_gate_v5)
+    reg signed [23:0] cfg_pa_r, cfg_pb_r;
+    reg signed [31:0] cfg_pc_r;
+    reg [15:0]        cfg_pm_r;
+    always @(posedge clk) begin
+        if (rst) begin
+            cfg_pa_r <= 24'sd0; cfg_pb_r <= 24'sd0;
+            cfg_pc_r <= 32'sd512 <<< 16; cfg_pm_r <= 16'd64;
+        end else if (pair_valid) begin
+            cfg_pa_r <= {{8{pair_dline[15]}}, pair_dline};
+            cfg_pb_r <= {{8{pair_dt[15]}}, pair_dt[15:0]};
+            cfg_pc_r <= {pair_dt[15:0], 16'd0};
+            cfg_pm_r <= {8'd0, c1_y};
+        end
+    end
+
     stereo_vision_top #(
         .IMG_W(IMG_W), .IMG_H(IMG_H), .DMAX(DMAX), .BUF_ROWS(BUF_ROWS),
         .FX_INT(1172), .FY_INT(1172), .CX_INT(640), .CY_INT(360), .FB_MM_Q4(2250240),
@@ -169,8 +215,8 @@ module stereo_board_v6 #(
         .cfg_ccl_d_min(16'd192), .cfg_ccl_d_max(16'd6144),
         .cfg_ccl_min_area(16'd128), .cfg_ccl_iir_en(key), .cfg_ipg_cycles(16'd16),
         .in_frame_id(rd_pid), .in_cfg_epoch(rd_ep), .in_calib_id(rd_cal), .in_timestamp(rd_ts),
-        .in_plane_en(1'b1), .in_plane_a_q16(24'sd0), .in_plane_b_q16(24'sd0),
-        .in_plane_c_q16(32'sd512 <<< 16), .in_plane_margin_q4(16'd64), .in_out_ready(1'b1),
+        .in_plane_en(1'b1), .in_plane_a_q16(cfg_pa_r), .in_plane_b_q16(cfg_pb_r),
+        .in_plane_c_q16(cfg_pc_r), .in_plane_margin_q4(cfg_pm_r), .in_out_ready(1'b1),
         .frame_ready(frame_rdy), .frame_valid(frame_val),
         .out_frame_id(out_fid), .out_cfg_epoch(out_ep), .out_calib_id(out_cal), .out_timestamp(out_ts),
         .stat_admit_cnt(st_adm), .stat_done_cnt(st_don), .stat_drop_cnt(st_drp), .stat_drop_reason(st_dr),
@@ -184,11 +230,11 @@ module stereo_board_v6 #(
         .loc_valid(loc_v), .loc_obj_valid(loc_ov),
         .loc_x0(lx0), .loc_y0(ly0), .loc_x1(lx1), .loc_y1(ly1),
         .loc_x_mm(lxm), .loc_y_mm(lym), .loc_z_mm(lzm),
-        .hdmi_in_de(d_v), .hdmi_in_x(12'd0), .hdmi_in_y(12'd0),
+        .hdmi_in_de(d_v), .hdmi_in_x(d_x_cnt), .hdmi_in_y(d_y_cnt),
         .hdmi_in_left(d_lum), .hdmi_in_right(c2_y), .hdmi_in_disp_q4(d_q),
         .hdmi_out_de(h_ode), .hdmi_out_rgb888(h_rgb),
         .udp_tx_req(d_eol), .udp_tx_msg_type(8'h03), .udp_tx_frame_id(out_fid[7:0]),
-        .udp_tx_row_id(16'd0), .udp_tx_plen(16'd64), .udp_tx_pay_req(u_preq),
+        .udp_tx_row_id({4'd0, d_y_cnt}), .udp_tx_plen(16'd64), .udp_tx_pay_req(u_preq),
         .udp_tx_pay_byte(d_q[7:0]), .udp_tx_valid(u_tv), .udp_tx_sop(u_tsop),
         .udp_tx_eop(u_teop), .udp_tx_byte(u_tb),
         .udp_rx_valid(uart_rx), .udp_rx_sop(1'b0), .udp_rx_eop(1'b0), .udp_rx_byte(8'd0),
@@ -208,7 +254,7 @@ module stereo_board_v6 #(
         .tx_start(ref_eol), .tx_type(8'h03),
         .tx_flags({1'b0, (init_done && cam1_ok && cam2_ok), ae_locked, 1'b1, 4'd0}),
         .tx_frame_id(out_fid), .tx_cfg_epoch(out_ep),
-        .tx_row_id(16'd0), .tx_offset(16'd0),
+        .tx_row_id({4'd0, ref_y_cnt}), .tx_offset(16'd0),
         .tx_len(16'd1280), .tx_width(IMG_W[15:0]), .tx_height(IMG_H[15:0]),
         .tx_frac(FRAC[7:0]), .tx_pay_req(u5_preq), .tx_pay_byte(ref_disp[7:0]),
         .udp_tx_valid(u5_v), .udp_tx_sop(u5_sop), .udp_tx_eop(u5_eop),

@@ -19,7 +19,8 @@ module dual_uart_v6 #(
     parameter integer AE_CYCLES   = 2700000,
     parameter integer IMG_W       = 160,
     parameter integer IMG_H       = 120,
-    parameter integer DMAX        = 32
+    parameter integer DMAX        = 32,
+    parameter integer DOWN_FACTOR = 4          // 4: real 640x480->160x120; 1: fast 1:1 sim mode
 )(
     input  wire       clk,         // D18 = 27 MHz crystal!
     input  wire       rstn,        // C22
@@ -72,22 +73,34 @@ module dual_uart_v6 #(
     // Real HW flip status: true ONLY when both cameras completed ROM v4 init (with 0x3820/0x3821 flip)
     wire flip_hw_ok = init_done && cam1_ok && cam2_ok && (init_err_flags == 4'd0);
 
-    // 2. Async VSYNC edge toggles in camera PCLK domains -> pair_timestamp_v6 in common 27 MHz clock!
-    reg c1_vs_d, c2_vs_d, c1_vs_tog, c2_vs_tog;
-    always @(posedge cam1_pclk or posedge rst) begin
-        if (rst) begin c1_vs_d <= 1'b0; c1_vs_tog <= 1'b0; end
-        else begin
-            c1_vs_d <= cam1_vsync;
-            if (cam1_vsync && !c1_vs_d) c1_vs_tog <= ~c1_vs_tog;
-        end
-    end
-    always @(posedge cam2_pclk or posedge rst) begin
-        if (rst) begin c2_vs_d <= 1'b0; c2_vs_tog <= 1'b0; end
-        else begin
-            c2_vs_d <= cam2_vsync;
-            if (cam2_vsync && !c2_vs_d) c2_vs_tog <= ~c2_vs_tog;
-        end
-    end
+    // 2. Dual independent PCLK RGB565->Luma->4x4 Box-Avg Capture BRAMs + Toggle CDC (P3 complete write loop!)
+    reg        cap_req_tog;
+    wire       c1_cap_done_async, c2_cap_done_async;
+    wire       c1_cap_err_async,  c2_cap_err_async;
+    wire       c1_vs_tog,         c2_vs_tog;
+    wire [15:0] c1_raw_fcnt,      c2_raw_fcnt;
+    wire [14:0] rep_raddr;
+    wire [7:0]  rep_ly, rep_ry;
+
+    dvp_down4_fb_v61 #(
+        .OUT_W(IMG_W), .OUT_H(IMG_H), .DOWN_FACTOR(DOWN_FACTOR)
+    ) u_cap_l (
+        .pclk(cam1_pclk), .rst_async(rst),
+        .vsync(cam1_vsync), .href(cam1_href), .din(cam1_data),
+        .cap_req_tog(cap_req_tog), .cap_done_tog(c1_cap_done_async),
+        .cap_err_flag(c1_cap_err_async), .vsync_tog(c1_vs_tog), .frame_cnt(c1_raw_fcnt),
+        .rd_clk(clk), .rd_addr(rep_raddr), .rd_dout(rep_ly)
+    );
+
+    dvp_down4_fb_v61 #(
+        .OUT_W(IMG_W), .OUT_H(IMG_H), .DOWN_FACTOR(DOWN_FACTOR)
+    ) u_cap_r (
+        .pclk(cam2_pclk), .rst_async(rst),
+        .vsync(cam2_vsync), .href(cam2_href), .din(cam2_data),
+        .cap_req_tog(cap_req_tog), .cap_done_tog(c2_cap_done_async),
+        .cap_err_flag(c2_cap_err_async), .vsync_tog(c2_vs_tog), .frame_cnt(c2_raw_fcnt),
+        .rd_clk(clk), .rd_addr(rep_raddr), .rd_dout(rep_ry)
+    );
 
     wire [63:0] mono_time, pair_tL, pair_tR;
     wire        pair_valid;
@@ -105,31 +118,78 @@ module dual_uart_v6 #(
         .stat_paired_frames(pair_fcnt), .stat_stale_drops(stale_drops)
     );
 
-    // 3. Frozen-frame 160x120 dual BRAM + D32 Q6 hardware depth replay hook
-    (* syn_ramstyle = "block_ram" *) reg [7:0] fb_l [0:IMG_W*IMG_H-1];
-    (* syn_ramstyle = "block_ram" *) reg [7:0] fb_r [0:IMG_W*IMG_H-1];
-    wire [14:0] rep_raddr;
-    reg  [7:0]  rep_ly, rep_ry;
-    always @(posedge clk) begin
-        rep_ly <= fb_l[rep_raddr];
-        rep_ry <= fb_r[rep_raddr];
-    end
+    // 3. Synchronized dual-eye atomic freeze-commit FSM + repeated D32 Q6 hardware depth replay!
+    reg [2:0] c1_dn_s, c2_dn_s;
+    reg [1:0] c1_er_s, c2_er_s;
+    reg       cap_in_flight, c1_got, c2_got, frozen_valid, frozen_err;
+    reg [31:0] frozen_pair_id;
+    reg [15:0] replay_cnt;
+    reg       key_d1, key_d2;
+    reg       rep_start_r;
 
-    reg key_d1, key_d2;
-    always @(posedge clk) begin
-        if (rst) begin key_d1 <= 1'b1; key_d2 <= 1'b1; end
-        else begin key_d1 <= key; key_d2 <= key_d1; end
-    end
-    wire trig_replay = key_d2 && !key_d1;
+    wire c1_dn_pulse = c1_dn_s[2] ^ c1_dn_s[1];
+    wire c2_dn_pulse = c2_dn_s[2] ^ c2_dn_s[1];
+    wire key_fall    = key_d2 && !key_d1;
 
     wire rep_busy, rep_done, rep_ov, rep_osof, rep_oeol;
     wire [7:0]  rep_ol, rep_or, rep_oconf;
     wire [15:0] rep_odisp, rep_crc;
     wire [3:0]  rep_rjerr;
 
+    always @(posedge clk) begin
+        if (rst) begin
+            c1_dn_s <= 3'd0; c2_dn_s <= 3'd0;
+            c1_er_s <= 2'd0; c2_er_s <= 2'd0;
+            cap_req_tog <= 1'b0; cap_in_flight <= 1'b0;
+            c1_got <= 1'b0; c2_got <= 1'b0;
+            frozen_valid <= 1'b0; frozen_err <= 1'b0;
+            frozen_pair_id <= 32'd0; replay_cnt <= 16'd0;
+            key_d1 <= 1'b1; key_d2 <= 1'b1;
+            rep_start_r <= 1'b0;
+        end else begin
+            c1_dn_s <= {c1_dn_s[1:0], c1_cap_done_async};
+            c2_dn_s <= {c2_dn_s[1:0], c2_cap_done_async};
+            c1_er_s <= {c1_er_s[0],   c1_cap_err_async};
+            c2_er_s <= {c2_er_s[0],   c2_cap_err_async};
+            key_d1  <= key;
+            key_d2  <= key_d1;
+            rep_start_r <= 1'b0;
+
+            if (!cap_in_flight && !rep_busy) begin
+                // Capture a fresh stereo pair when unfrozen (after pair_valid) or re-freeze on key+uart_rx
+                if (!frozen_valid && pair_valid) begin
+                    cap_req_tog   <= ~cap_req_tog;
+                    cap_in_flight <= 1'b1;
+                    c1_got        <= 1'b0;
+                    c2_got        <= 1'b0;
+                end else if (frozen_valid && key_fall) begin
+                    // Repeatedly replay the atomically frozen BRAM pair on key press!
+                    rep_start_r <= 1'b1;
+                    replay_cnt  <= replay_cnt + 16'd1;
+                end
+            end else if (cap_in_flight) begin
+                if (c1_dn_pulse) c1_got <= 1'b1;
+                if (c2_dn_pulse) c2_got <= 1'b1;
+                if ((c1_got || c1_dn_pulse) && (c2_got || c2_dn_pulse)) begin
+                    cap_in_flight <= 1'b0;
+                    if (!c1_er_s[1] && !c2_er_s[1]) begin
+                        frozen_valid   <= 1'b1;
+                        frozen_err     <= 1'b0;
+                        frozen_pair_id <= pair_id;
+                        rep_start_r    <= 1'b1; // Auto-run first hardware depth replay immediately upon commit!
+                        replay_cnt     <= replay_cnt + 16'd1;
+                    end else begin
+                        frozen_valid <= 1'b0;
+                        frozen_err   <= 1'b1;
+                    end
+                end
+            end
+        end
+    end
+
     uart_depth_replay_v6 #(.IMG_W(IMG_W), .IMG_H(IMG_H), .DMAX(DMAX), .FRAC(6)) u_rep (
         .clk(clk), .rst_n(rst_n),
-        .replay_start(trig_replay), .replay_busy(rep_busy), .replay_done(rep_done),
+        .replay_start(rep_start_r), .replay_busy(rep_busy), .replay_done(rep_done),
         .fb_raddr(rep_raddr), .fb_left_y(rep_ly), .fb_right_y(rep_ry),
         .out_valid(rep_ov), .out_sof(rep_osof), .out_eol(rep_oeol),
         .out_left_y(rep_ol), .out_right_y(rep_or), .out_disp_q6(rep_odisp),
