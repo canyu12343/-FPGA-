@@ -1,8 +1,16 @@
 ﻿param(
-    [switch]$KeepHeavyBinaries,
     [string[]]$OnlyJobs = @()
 )
 
+# =============================================================================
+# A2: PDS 2025.2 10 组全流程硅片矩阵 (完全保留 .sim_out 所有产物不删除!)
+#   1-3 : 720p96_full_v6  seed=1/2/3 @ 9.500ns  (三随机种子 >105 MHz 铁证)
+#   4-5 : 720p96_full_v6  seed=1/2   @ 9.090ns  (110.01 MHz 频率上限冲刺)
+#   6   : 720p96_full_v6  seed=2     @ 8.700ns  (114.94 MHz 硅片极限摸底)
+#   7-8 : 720p96_ii1_v6   seed=1/2   @ 10.000ns (独立 II=1 100MHz 真 720p60 冲刺)
+#   9   : 720p96_ii1_v6   seed=2     @ 9.500ns  (独立 II=1 105MHz 冲刺)
+#   10  : 720p96_board_v6 seed=2     @ 9.500ns  (板级外设顶层全流程)
+# =============================================================================
 $ErrorActionPreference = "Continue"
 $pdsShell = "D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe"
 $buildTcl = "D:\FPGA\pds_championship\build_v6.tcl"
@@ -16,23 +24,28 @@ if (-not (Test-Path $csvPath)) {
 }
 
 $jobs = @(
-    @{ Name="s1_9p5ns";    Mode="720p96_full_v6";  Tag="v61"; Seed="1"; Clk="9.500"  },
-    @{ Name="s2_9p5ns";    Mode="720p96_full_v6";  Tag="v61"; Seed="2"; Clk="9.500"  },
-    @{ Name="s3_9p5ns";    Mode="720p96_full_v6";  Tag="v61"; Seed="3"; Clk="9.500"  },
-    @{ Name="ii1_10p0ns";  Mode="720p96_ii1_v6";   Tag="v61"; Seed="2"; Clk="10.000" },
-    @{ Name="board_9p5ns"; Mode="720p96_board_v6"; Tag="v61"; Seed="2"; Clk="9.500"  },
-    @{ Name="s2_9p09ns";   Mode="720p96_full_v6";  Tag="v61"; Seed="2"; Clk="9.090"  }
+    @{ Name="01_full_s1_9p5ns";   Mode="720p96_full_v6";  Tag="v61"; Seed="1"; Clk="9.500"  },
+    @{ Name="02_full_s2_9p5ns";   Mode="720p96_full_v6";  Tag="v61"; Seed="2"; Clk="9.500"  },
+    @{ Name="03_full_s3_9p5ns";   Mode="720p96_full_v6";  Tag="v61"; Seed="3"; Clk="9.500"  },
+    @{ Name="04_full_s1_9p09ns";  Mode="720p96_full_v6";  Tag="v61"; Seed="1"; Clk="9.090"  },
+    @{ Name="05_full_s2_9p09ns";  Mode="720p96_full_v6";  Tag="v61"; Seed="2"; Clk="9.090"  },
+    @{ Name="06_full_s2_8p70ns";  Mode="720p96_full_v6";  Tag="v61"; Seed="2"; Clk="8.700"  },
+    @{ Name="07_ii1_s1_10p0ns";   Mode="720p96_ii1_v6";   Tag="v61"; Seed="1"; Clk="10.000" },
+    @{ Name="08_ii1_s2_10p0ns";   Mode="720p96_ii1_v6";   Tag="v61"; Seed="2"; Clk="10.000" },
+    @{ Name="09_ii1_s2_9p5ns";    Mode="720p96_ii1_v6";   Tag="v61"; Seed="2"; Clk="9.500"  },
+    @{ Name="10_board_s2_9p5ns";  Mode="720p96_board_v6"; Tag="v61"; Seed="2"; Clk="9.500"  }
 )
 
+$fail = 0
 foreach ($j in $jobs) {
     if ($OnlyJobs.Count -gt 0 -and ($OnlyJobs -notcontains $j.Name)) { continue }
     $clkTag = $j.Clk.Replace(".", "p")
     $runDir = "D:\FPGA\.sim_out\pds_v61\$($j.Mode)_$($j.Tag)_s$($j.Seed)_${clkTag}ns"
-    $dstDir = Join-Path $resDir "$($j.Name)_$($j.Mode)_s$($j.Seed)_${clkTag}ns"
+    $dstDir = Join-Path $resDir "$($j.Name)"
     New-Item -ItemType Directory -Force -Path $runDir, $dstDir | Out-Null
 
     Write-Host "`n================================================================" -ForegroundColor Cyan
-    Write-Host "[A2-PDS] START $($j.Name): mode=$($j.Mode) seed=$($j.Seed) clk=$($j.Clk)ns  ($(Get-Date -Format 'HH:mm:ss'))" -ForegroundColor Cyan
+    Write-Host "[A2-PDS] START $($j.Name): mode=$($j.Mode) seed=$($j.Seed) clk=$($j.Clk)ns  ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))" -ForegroundColor Cyan
     Write-Host "================================================================" -ForegroundColor Cyan
 
     $env:V6_MODE     = $j.Mode
@@ -49,7 +62,6 @@ foreach ($j in $jobs) {
     Pop-Location
     $mins = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
 
-    # Extract key reports & copy into board_test_kit/results/A2_pds_matrix
     $adm = 0
     if (Test-Path "$runDir\pds_stdout.log") {
         $adm = (Select-String -Path "$runDir\pds_stdout.log" -Pattern "Adm-4096").Count
@@ -80,12 +92,9 @@ foreach ($j in $jobs) {
     $line = "$($j.Name),$($j.Mode),$($j.Tag),$($j.Seed),$($j.Clk),$rc,$mins,$adm,$fmax,$wns,$tns,$whs,$lut,$lutm,$ff,$drm,$apm"
     $line | Out-File -FilePath $csvPath -Append -Encoding utf8
     Write-Host "[A2-PDS] DONE $($j.Name): rc=$rc (${mins}min) Fmax=${fmax}MHz WNS=${wns}ns WHS=${whs}ns LUT=$lut DRM=$drm APM=$apm Adm4096=$adm" -ForegroundColor Green
-
-    # Auto-clean multi-hundred-MB intermediate PDS binaries while keeping 100% of reports!
-    if (-not $KeepHeavyBinaries) {
-        Get-ChildItem -Path $runDir -Recurse -File -Include *.vm,*.netlist,*.db,*.adf -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    }
+    if ($rc -ne 0) { $fail++ }
 }
 
-Write-Host "`n[A2-PDS] 全部任务完成！汇总表: $csvPath" -ForegroundColor Green
+Write-Host "`n[A2-PDS] 10 组全流程矩阵完成！汇总表: $csvPath" -ForegroundColor Green
 Get-Content $csvPath
+exit $fail
