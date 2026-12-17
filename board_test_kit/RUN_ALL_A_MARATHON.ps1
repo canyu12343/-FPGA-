@@ -2,6 +2,7 @@
     [switch]$SkipPDS,
     [string[]]$OnlyStages = @()
 )
+$OnlyStages = @($OnlyStages | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToUpper() } | Where-Object { $_ -ne '' })
 
 # =============================================================================
 # RUN_ALL_A_MARATHON.ps1 — OmniStereo-PG200 v6.1 一键无人值守长程挂机总控
