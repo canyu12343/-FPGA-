@@ -74,7 +74,7 @@ def eval_config(name: str, W: int, H: int, D: int, frac: int, use_zncc: bool,
 
         st = sv6.run_stereo_v6(l, r, dmax=D, frac=frac, strict_mask=True, strict_c63=True, use_zncc=use_zncc)
         q = st["ref_q"] if use_zncc else st["med_q"]
-        conf = st["ref_conf"] if use_zncc else st["conf"]
+        conf = st["ref_conf"] if use_zncc else st["sgm_conf"]
         vm = (q > 0) & (q != 65535) & np.isfinite(gt) & (gt > 0)
         mae = float(np.mean(np.abs(q[vm].astype(np.float64) / (1 << frac) - gt[vm]))) if int(vm.sum()) > 0 else float("nan")
 

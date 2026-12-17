@@ -12,6 +12,8 @@
 #include <verilated.h>
 #include "Vstereo_vision_top.h"
 
+double sc_time_stamp() { return 0.0; }
+
 static constexpr int W = 1280;
 static constexpr int H = 720;
 static constexpr int NPIX = W * H;

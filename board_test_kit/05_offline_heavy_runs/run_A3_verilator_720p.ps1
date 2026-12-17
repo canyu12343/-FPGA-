@@ -7,6 +7,7 @@ $veril = "D:\cerc01\oss-cad-suite\bin\verilator_bin.exe"
 $vinc  = "D:\cerc01\oss-cad-suite\share\verilator\include"
 $gpp   = "D:\computer\mingw64\bin\g++.exe"
 $env:PATH = "D:\computer\mingw64\bin;D:\cerc01\oss-cad-suite\bin;" + $env:PATH
+$env:VERILATOR_ROOT = "D:\cerc01\oss-cad-suite\share\verilator"
 
 $resDir = "D:\FPGA\board_test_kit\results\A3_verilator_720p"
 New-Item -ItemType Directory -Force -Path $resDir | Out-Null
@@ -36,8 +37,8 @@ foreach ($m in $modes) {
 
     & $veril --cc --Mdir $objDir --top-module stereo_vision_top `
         -Wno-WIDTH -Wno-CASEINCOMPLETE -Wno-UNSIGNED -Wno-CMPCONST -Wno-UNUSED -Wno-UNOPTFLAT -Wno-DECLFILENAME -Wno-BLKSEQ -Wno-LATCH `
-        -GIMG_W=1280 -GIMG_H=720 -GDMAX=96 -GFRAC=6 -GUSE_REMAP_SCHED=1 -GUSE_V6_FB=1 -GUSE_ZNCC=1 -GUSE_PLANE_GATE=1 `
-        -GSTRICT_C63=1 -GSTRICT_MASK=1 -GENABLE_V5_CTRL=1 -GFB_MODE_II2=$($m.II2) `
+        "-GIMG_W=1280" "-GIMG_H=720" "-GDMAX=96" "-GFRAC=6" "-GUSE_REMAP_SCHED=1" "-GUSE_V6_FB=1" "-GUSE_ZNCC=1" "-GUSE_PLANE_GATE=1" `
+        "-GSTRICT_C63=1" "-GSTRICT_MASK=1" "-GENABLE_V5_CTRL=1" "-GFB_MODE_II2=$($m.II2)" `
         $rtlFiles *>&1 | Tee-Object -FilePath "$resDir\$($m.Name)_verilate.log"
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] Verilate $($m.Name)" -ForegroundColor Red; $fail++; continue }
 
@@ -46,7 +47,7 @@ foreach ($m in $modes) {
     Write-Host "[A3-Verilator] g++ 编译仿真可执行文件 (约 1-2 分钟)..." -ForegroundColor Cyan
     & $gpp -O2 -std=c++17 -I"$objDir" -I"$vinc" -I"$vinc\vltstd" `
         "D:\FPGA\docs\v61_verify\sim_720p_verilator.cpp" "$vinc\verilated.cpp" "$vinc\verilated_threads.cpp" $cppFiles `
-        -o $exePath *>&1 | Tee-Object -FilePath "$resDir\$($m.Name)_gpp.log"
+        -lpsapi -o $exePath *>&1 | Tee-Object -FilePath "$resDir\$($m.Name)_gpp.log"
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] g++ $($m.Name)" -ForegroundColor Red; $fail++; continue }
 
     Write-Host "[A3-Verilator] 运行真实 1280x720 连续 $Frames 帧全像素仿真..." -ForegroundColor Cyan

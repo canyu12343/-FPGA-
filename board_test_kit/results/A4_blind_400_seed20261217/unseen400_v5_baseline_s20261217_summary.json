@@ -1,0 +1,117 @@
+{
+  "manifest": {
+    "timestamp": "2026-12-17T13:39:36+0800",
+    "suite": "unseen_frozen",
+    "mode": "v5_baseline",
+    "width": 1280,
+    "height": 720,
+    "dmax": 96,
+    "frac": 6,
+    "unseen_count_per_dist": 100,
+    "unseen_seed": 20261217,
+    "dy_range_px": [
+      -0.15,
+      0.15
+    ],
+    "source_sha256": {
+      "sim_python/stereo_v6_golden.py": "77284f749c29e3af0c345e88a75a062d2c35be7763f631b89c85161bae5c0d11",
+      "sim_python/honest_blind_benchmark.py": "eb6b885aaa578105c8a58ef04a5c3892bd1dfd380da8b86e7efbf96035ab8a43",
+      "sim_python/contest_v6.py": "a81213fa93bdf7abe7efc742391b6aab4e03590a1e36c08a728001765be3d834",
+      "sim_python/contest_v61.py": "046a417e95c9e3b4a628aab53bd33621fc23e959cb8076b40d6246a8e8968e01",
+      "host_pc/metrology_v5.py": "1b82e265d5b30a1fc320624f34eb2bf82009d625ed87a214a7ae93dd72ee6a36",
+      "host_pc/metrology_v6.py": "de06735dd90815cf4f187d97f21ee229f927c828ac0f91ca5456dfb6686484b7",
+      "host_pc/metrology_v61.py": "e147a201a18ea68f9ea314f3931700bcb8347dea411c6f97f41fa24eab3bccae",
+      "host_pc/workstation_3d.py": "772d9a5b4cbc39af7f61b4aba5388c723330f65b65b790073e9e46a61879df29"
+    }
+  },
+  "elapsed_s": 2355.6,
+  "all_dist_ge_95pct": false,
+  "distances": {
+    "500": {
+      "n": 100,
+      "pass": 98,
+      "rate_pct": 98.0,
+      "wilson_ci95": [
+        93.0,
+        99.45
+      ],
+      "reject": 0,
+      "med_mae_px": 0.24817,
+      "p50_max_err_pct": 0.104,
+      "p90_max_err_pct": 0.382,
+      "p95_max_err_pct": 0.59,
+      "fail_counts": {
+        "L": 1,
+        "W": 2,
+        "H": 0,
+        "V": 2,
+        "reject": 0
+      }
+    },
+    "1000": {
+      "n": 100,
+      "pass": 92,
+      "rate_pct": 92.0,
+      "wilson_ci95": [
+        85.0,
+        95.89
+      ],
+      "reject": 0,
+      "med_mae_px": 0.07567,
+      "p50_max_err_pct": 0.184,
+      "p90_max_err_pct": 1.129,
+      "p95_max_err_pct": 1.905,
+      "fail_counts": {
+        "L": 3,
+        "W": 5,
+        "H": 0,
+        "V": 7,
+        "reject": 0
+      }
+    },
+    "2000": {
+      "n": 100,
+      "pass": 74,
+      "rate_pct": 74.0,
+      "wilson_ci95": [
+        64.63,
+        81.6
+      ],
+      "reject": 0,
+      "med_mae_px": 0.03748,
+      "p50_max_err_pct": 0.96,
+      "p90_max_err_pct": 4.129,
+      "p95_max_err_pct": 4.46,
+      "fail_counts": {
+        "L": 8,
+        "W": 15,
+        "H": 3,
+        "V": 21,
+        "reject": 0
+      }
+    },
+    "3000": {
+      "n": 100,
+      "pass": 51,
+      "rate_pct": 51.0,
+      "wilson_ci95": [
+        41.35,
+        60.58
+      ],
+      "reject": 0,
+      "med_mae_px": 0.03608,
+      "p50_max_err_pct": 2.923,
+      "p90_max_err_pct": 7.044,
+      "p95_max_err_pct": 10.392,
+      "fail_counts": {
+        "L": 18,
+        "W": 16,
+        "H": 22,
+        "V": 36,
+        "reject": 0
+      }
+    }
+  },
+  "jsonl": "D:\\FPGA\\board_test_kit\\results\\A4_blind_400_seed20261217\\unseen400_v5_baseline_s20261217_scenes.jsonl",
+  "csv": "D:\\FPGA\\board_test_kit\\results\\A4_blind_400_seed20261217\\unseen400_v5_baseline_s20261217_scenes.csv"
+}

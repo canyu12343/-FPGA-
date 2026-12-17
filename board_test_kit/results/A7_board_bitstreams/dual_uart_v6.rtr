@@ -1,7 +1,7 @@
 
 ----------------------------------------------------------------------------------------------------
 | Tool Version : Fabric Compiler (version 2025.2 <build 211867>)
-| Date         : Thu Dec 17 11:52:49 2026
+| Date         : Thu Dec 17 21:44:08 2026
 | Design       : dual_uart_v6
 | Device       : PG2L200H
 | Speed Grade  : -6
@@ -1337,7 +1337,7 @@ Inputs and Outputs :
 
 Flow Command: launch_tasks [get_tasks {pnr_1}] -to_action report_timing
 wait_on_tasks [get_tasks {pnr_1}] -to_action report_timing
-Peak memory: 2,218 MB
-Total CPU time to report_timing completion : 0h:0m:29s
-Process Total CPU time to report_timing completion : 0h:0m:50s
-Total real time to report_timing completion : 0h:0m:36s
+Peak memory: 2,198 MB
+Total CPU time to report_timing completion : 0h:0m:33s
+Process Total CPU time to report_timing completion : 0h:0m:58s
+Total real time to report_timing completion : 0h:0m:40s
