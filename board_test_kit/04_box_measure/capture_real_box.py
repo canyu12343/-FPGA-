@@ -40,15 +40,30 @@ def main():
     try:
         case_idx = 0
         while True:
-            dist_s = input("\n输入距离 mm (宿舍桌面先测 350/500/650 即可，2000/3000 后续去走廊/实验室补拍；输入 q 退出) > ").strip()
+            dist_s = input("\n输入距离 mm (宿舍桌面先测 350/500/650 即可，输入 q 退出) > ").strip()
             if dist_s.lower() == "q":
                 break
-            light = input("光照条件 (normal / bright / lowlight，回车默认 normal) > ").strip() or "normal"
-            lwh = input("卷尺实测纸箱 L W H (mm，空格分隔，如 180 120 80) > ").strip().split()
-            if len(lwh) != 3:
-                print("请输入 3 个数字（L W H），重试。")
+            dist_clean = dist_s.lower().replace("mm", "").strip()
+            try:
+                if dist_clean.endswith("cm"):
+                    dist_val = float(dist_clean[:-2].strip()) * 10.0
+                else:
+                    dist_val = float(dist_clean)
+                dist_tag = str(int(round(dist_val)))
+            except ValueError:
+                print(f"[WARN] 距离格式无效 '{dist_s}'（请输入数字如 500 或 50cm），重试。")
                 continue
-            gt_l, gt_w, gt_h = [float(x) for x in lwh]
+
+            light = input("光照条件 (normal / bright / lowlight，回车默认 normal) > ").strip() or "normal"
+            lwh_raw = input("卷尺实测纸箱 L W H (mm，空格或逗号分隔，如 125 45 80) > ").strip()
+            lwh = lwh_raw.replace(",", " ").replace("，", " ").split()
+            try:
+                if len(lwh) != 3:
+                    raise ValueError("need 3 numbers")
+                gt_l, gt_w, gt_h = [float(x) for x in lwh]
+            except ValueError:
+                print(f"[WARN] 尺寸格式无效 '{lwh_raw}'（请输入 3 个数字如 125 45 80），重试。")
+                continue
             note = input("备注（如 yaw角度/物体名称，可留空）> ").strip()
             input("摆稳纸箱并保持静止，按 [Enter] 开始 8 帧连拍...")
 
@@ -74,7 +89,7 @@ def main():
                 continue
 
             ts = time.strftime("%H%M%S")
-            cdir = out_root / f"case{case_idx:02d}_z{dist_s}_{light}_{ts}"
+            cdir = out_root / f"case{case_idx:02d}_z{dist_tag}_{light}_{ts}"
             cdir.mkdir(parents=True, exist_ok=True)
             l_stack = np.stack([f["cam1"] for f in frames], axis=0)
             r_stack = np.stack([f["cam2"] for f in frames], axis=0)
@@ -90,7 +105,7 @@ def main():
 
             meta = {
                 "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                "dist_mm_nominal": float(dist_s),
+                "dist_mm_nominal": float(dist_val),
                 "light": light,
                 "ruler_gt_mm": {"L": gt_l, "W": gt_w, "H": gt_h},
                 "note": note,
