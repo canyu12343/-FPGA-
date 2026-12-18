@@ -18,3 +18,4 @@
 - [ ] `02_com9_acceptance/com9_acceptance_normal.json` & `sample_pair_normal.png`
 - [ ] `03_calib_pairs/calib_real.json` + 至少 15 组 `raw_XX_L/R.png`
 - [ ] `04_real_boxes/case*/meta.json` + `L_mean8.png` / `R_mean8.png` + 8 帧原图
+- [ ] `06_dual_uart_v6_diag/dual_uart_v6_diag_report.json` & `com9_verify_v6_live.log`（片内 D32 Q6 重放 + `dline` 诊断）

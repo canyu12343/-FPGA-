@@ -9,8 +9,10 @@ Features:
   - Supports --self-test (zero hardware needed!) and --port COM9 (live board bring-up when ready)
 """
 import argparse
+import json
 import struct
 import sys
+import time
 from pathlib import Path
 import numpy as np
 
@@ -103,16 +105,87 @@ def run_self_test():
     return 0
 
 
+def run_live_port(port: str, baud: int, count: int, timeout_s: float, out_dir: str):
+    import dual_ov5640_serial as dos
+
+    ser = dos.Win32Serial(port, baud, timeout_ms=200)
+    buf = bytearray()
+    pkts = []
+    crc_errs = 0
+    t0 = time.monotonic()
+    print(f"[com9_verify_v6] Listening on {port} @ {baud} for {count} diagnostic packets (press KEY C23 on board anytime for replay)...", flush=True)
+    try:
+        while len(pkts) < count and (time.monotonic() - t0) < timeout_s:
+            chunk = ser.read(4096)
+            if not chunk:
+                continue
+            buf.extend(chunk)
+            while True:
+                idx = buf.find(MAGIC_DIAG_V6)
+                if idx < 0:
+                    if len(buf) > 3:
+                        del buf[:-3]
+                    break
+                if idx > 0:
+                    del buf[:idx]
+                if len(buf) < 24:
+                    break
+                raw = bytes(buf[:24])
+                info, err = unpack_diag_v6(raw)
+                if err is not None:
+                    crc_errs += 1
+                    del buf[:4]
+                    continue
+                del buf[:24]
+                pkts.append(info)
+                print(
+                    f"  [P{len(pkts):02d}/{count}] pid={info['pair_id']} c1_ok={int(info['cam1_ok'])} c2_ok={int(info['cam2_ok'])} "
+                    f"ae={int(info['ae_locked'])} flip={int(info['flip_hw'])} dline={info['dline']} dt_cyc={info['dt_cyc']} "
+                    f"c1_fr={info['cam1_frames']} c2_fr={info['cam2_frames']} drops={info['stale_drops']} "
+                    f"rj_err={int(info['rjoin_err'])} rep_crc=0x{info['replay_crc']:04X}",
+                    flush=True,
+                )
+                if len(pkts) >= count:
+                    break
+    finally:
+        ser.close()
+
+    rep = {
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "port": port,
+        "baud": baud,
+        "packets_received": len(pkts),
+        "crc_errors": crc_errs,
+        "last_packet": pkts[-1] if pkts else None,
+        "all_packets": pkts,
+    }
+    if out_dir:
+        op = Path(out_dir)
+        op.mkdir(parents=True, exist_ok=True)
+        (op / "dual_uart_v6_diag_report.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
+    if not pkts:
+        print("[FAIL] No valid dual_uart_v6 24B packets received.")
+        return 1
+    ok = (
+        crc_errs == 0
+        and any(p["cam1_ok"] and p["cam2_ok"] and p["ae_locked"] and p["flip_hw"] and not p["rjoin_err"] for p in pkts)
+    )
+    print(f"[com9_verify_v6] SUMMARY: pkts={len(pkts)} crc_err={crc_errs} status={'PASS' if ok else 'CHECK_FLAGS'}")
+    return 0 if ok else 2
+
+
 def main():
     p = argparse.ArgumentParser(description="OmniStereo-PG200 v6 COM9 Verifier")
     p.add_argument("--self-test", action="store_true")
     p.add_argument("--port", type=str, default="")
     p.add_argument("--baud", type=int, default=921600)
+    p.add_argument("--count", type=int, default=15)
+    p.add_argument("--timeout", type=float, default=20.0)
+    p.add_argument("--out-dir", type=str, default="")
     args = p.parse_args()
     if args.self_test or not args.port:
         sys.exit(run_self_test())
-    print(f"[com9_verify_v6] Live port mode ({args.port}@{args.baud}) ready for board bring-up.")
-    sys.exit(0)
+    sys.exit(run_live_port(args.port, args.baud, args.count, args.timeout, args.out_dir))
 
 
 if __name__ == "__main__":

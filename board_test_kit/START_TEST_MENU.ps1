@@ -18,10 +18,12 @@ function Show-Menu {
     Write-Host "    A8  - 生成 01_code 615文件完整性 & 全部 results/ SHA-256 封箱清单 (~1分)"
     Write-Host ""
     Write-Host "  [B 组 · 需要连接盘古 200 开发板 · 实物上板实测]" -ForegroundColor Green
-    Write-Host "    B1  - 编译并烧录最新 v5/v6.1 实时双目正像+曝光联锁固件 (~3分钟)"
+    Write-Host "    B0  - 上板前自检 (查 .sbit / PDS Programmer 65510 / 串口 COM9 / Python 依赖)"
+    Write-Host "    B1  - 烧录最新实时双目正像+曝光联锁固件 (live_uart_v5，已预编好秒烧!)"
     Write-Host "    B2  - COM9 串口实板验收 (CRC/正像/曝光锁/噪声/同步偏差, ~1分钟)"
     Write-Host "    B3  - 亚光棋盘格双目实拍 + OpenCV 真实内外参标定 (~5分钟)"
     Write-Host "    B4  - 四距离 (0.5/1/2/3m) 实物纸箱 8 帧静态拍摄"
+    Write-Host "    B5  - 烧录进阶版片内 D32 Q6 视差重放固件 (dual_uart_v6) + 24B 硬件诊断验收"
     Write-Host ""
     Write-Host "    Q   - 退出菜单"
     Write-Host "======================================================================" -ForegroundColor Cyan
@@ -29,7 +31,7 @@ function Show-Menu {
 
 while ($true) {
     Show-Menu
-    $choice = (Read-Host "请输入编号并回车 (直接输入 A 启动通宵挂机马拉松 / A1~A8 / B1~B4 / Q)").Trim().ToUpper()
+    $choice = (Read-Host "请输入编号并回车 (如 B0 / B1 / B2 / B3 / B4 / B5 / Q)").Trim().ToUpper()
     switch ($choice) {
         "A"  { & "$kit\RUN_ALL_A_MARATHON.ps1"; Read-Host "按回车返回菜单" }
         "A1" { & "$kit\05_offline_heavy_runs\run_A1_rtl_full_regression.ps1"; Read-Host "按回车返回菜单" }
@@ -40,6 +42,7 @@ while ($true) {
         "A6" { & "$kit\05_offline_heavy_runs\run_A6_algorithm_ablation.ps1"; Read-Host "按回车返回菜单" }
         "A7" { & "$kit\05_offline_heavy_runs\run_A7_board_bitstreams.ps1"; Read-Host "按回车返回菜单" }
         "A8" { & "$kit\05_offline_heavy_runs\run_A8_stress_and_manifest.ps1"; Read-Host "按回车返回菜单" }
+        "B0" { & "$kit\CHECK_BOARD_READY.ps1"; Read-Host "按回车返回菜单" }
         "B1" { & "$kit\01_build_and_program\run_build_and_prog.ps1"; Read-Host "按回车返回菜单" }
         "B2" {
             $p = Read-Host "串口号 (直接回车默认 COM9)"; if (-not $p) { $p = "COM9" }
@@ -57,6 +60,11 @@ while ($true) {
         "B4" {
             $p = Read-Host "串口号 (回车默认 COM9)"; if (-not $p) { $p = "COM9" }
             & "$kit\04_box_measure\run_B4_box_capture.ps1" -Port $p
+            Read-Host "按回车返回菜单"
+        }
+        "B5" {
+            $p = Read-Host "串口号 (回车默认 COM9)"; if (-not $p) { $p = "COM9" }
+            & "$kit\06_dual_uart_v6_diag\run_B5_dual_uart_v6.ps1" -Port $p
             Read-Host "按回车返回菜单"
         }
         "Q" { break }
