@@ -24,7 +24,14 @@ sys.path.insert(0, str(ROOT / "host_pc"))
 import dual_ov5640_serial as dos
 
 
+def flush_serial_rx(ser, parser):
+    parser.buf.clear()
+    if getattr(ser, "handle", None):
+        dos._k32.PurgeComm(ser.handle, dos.PURGE_RXABORT | dos.PURGE_RXCLEAR)
+
+
 def grab_avg_pair(ser, parser, n_avg: int = 4, timeout_s: float = 8.0):
+    flush_serial_rx(ser, parser)
     frames = []
     t0 = time.monotonic()
     while len(frames) < n_avg and (time.monotonic() - t0) < timeout_s:
@@ -116,9 +123,20 @@ def main():
                 print("抓取超时，请重试。")
                 continue
             ok_l, c_l = cv2.findChessboardCorners(l_img, pattern, cv2.CALIB_CB_ADAPTIVE_THRESH + cv2.CALIB_CB_NORMALIZE_IMAGE)
+            if not ok_l:
+                ok_l, c_l = cv2.findChessboardCornersSB(l_img, pattern, cv2.CALIB_CB_NORMALIZE_IMAGE)
             ok_r, c_r = cv2.findChessboardCorners(r_img, pattern, cv2.CALIB_CB_ADAPTIVE_THRESH + cv2.CALIB_CB_NORMALIZE_IMAGE)
+            if not ok_r:
+                ok_r, c_r = cv2.findChessboardCornersSB(r_img, pattern, cv2.CALIB_CB_NORMALIZE_IMAGE)
             cv2.imwrite(str(out_dir / f"raw_{idx:02d}_L.png"), l_img)
             cv2.imwrite(str(out_dir / f"raw_{idx:02d}_R.png"), r_img)
+            vis_l = cv2.cvtColor(l_img, cv2.COLOR_GRAY2BGR)
+            vis_r = cv2.cvtColor(r_img, cv2.COLOR_GRAY2BGR)
+            if ok_l:
+                cv2.drawChessboardCorners(vis_l, pattern, c_l, True)
+            if ok_r:
+                cv2.drawChessboardCorners(vis_r, pattern, c_r, True)
+            cv2.imwrite(str(out_dir / "latest_calib_preview.png"), np.hstack([vis_l, vis_r]))
             idx += 1
             if ok_l and ok_r:
                 c_l = cv2.cornerSubPix(l_img, c_l, (5, 5), (-1, -1), criteria)
