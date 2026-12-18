@@ -70,7 +70,7 @@ def main():
             # 清空串口旧缓冲 (同时清 Win32 内核串口队列)
             parser.buf.clear()
             if getattr(ser, "handle", None):
-                dos._k32.PurgeComm(ser.handle, dos.PURGE_RXABORT | dos.PURGE_RXCLEAR)
+                dos._k32.PurgeComm(ser.handle, dos.PURGE_RXCLEAR)
             parser.buf.clear()
             frames = []
             t0 = time.monotonic()

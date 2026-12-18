@@ -27,7 +27,7 @@ import dual_ov5640_serial as dos
 def flush_serial_rx(ser, parser):
     parser.buf.clear()
     if getattr(ser, "handle", None):
-        dos._k32.PurgeComm(ser.handle, dos.PURGE_RXABORT | dos.PURGE_RXCLEAR)
+        dos._k32.PurgeComm(ser.handle, dos.PURGE_RXCLEAR)
 
 
 def grab_avg_pair(ser, parser, n_avg: int = 4, timeout_s: float = 8.0):
