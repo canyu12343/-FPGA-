@@ -10,11 +10,14 @@ Features:
 """
 import argparse
 import json
+import site
 import struct
 import sys
 import time
 from pathlib import Path
 import numpy as np
+if site.getusersitepackages() not in sys.path:
+    sys.path.append(site.getusersitepackages())
 
 ROOT = Path(__file__).resolve().parents[1]
 for _p in (ROOT / "sim_python", ROOT / "host_pc"):

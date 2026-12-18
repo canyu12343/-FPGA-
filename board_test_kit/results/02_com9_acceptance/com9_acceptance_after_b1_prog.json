@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-18T22:32:34+0800",
+  "tag": "after_b1_prog",
+  "status": "CHECK_FLAGS",
+  "port": "COM9",
+  "baud": 921600,
+  "frames_captured": 8,
+  "fps_measured": 1.903,
+  "crc_errors": 0,
+  "cam1_ok_all": true,
+  "cam2_ok_all": true,
+  "ae_locked_all": false,
+  "flip_hw_all": true,
+  "mean_luma_cam1": 25.754,
+  "mean_luma_cam2": 29.484,
+  "abs_luma_diff_lr": 3.73,
+  "static_temporal_std_cam1": 0.6474,
+  "static_temporal_std_cam2": 1.0104,
+  "skew_ms_median": 7.3,
+  "skew_ms_max": 7.3,
+  "frame_cnt_diff_range": [
+    3,
+    3
+  ],
+  "sample_png": "D:\\FPGA\\board_test_kit\\results\\02_com9_acceptance\\sample_pair_after_b1_prog.png"
+}
