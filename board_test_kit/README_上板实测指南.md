@@ -39,5 +39,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\board_test_kit\STAR
 
 - **B1** (`01_build_and_program\run_build_and_prog.ps1`)：一键烧录正像 + 曝光联锁双目固件（若已跑完 `A7`，免编译直接秒烧！）
 - **B2** (`02_com9_acceptance\run_B2_com9_accept.ps1`)：COM9 抓 20 帧基础体检（CRC/正像/曝光锁/噪声/亮度差/同步偏差）
-- **B3** (`03_calibration\run_B3_calib_capture.ps1`)：亚光棋盘格双目实拍 + OpenCV 计算真实 `fx/fy/cx/cy/B/d_cx`
-- **B4** (`04_box_measure\run_B4_box_capture.ps1`)：四距离（0.5/1/2/3m）实物纸箱 8 帧静态拍摄 + 卷尺真值记录
+- **B3** (`03_calibration\run_B3_calib_capture.ps1`)：亚光棋盘格双目实拍（**宿舍桌面 35cm–70cm 内多倾斜角度即可**，共 15–25 组）+ OpenCV 计算真实 `fx/fy/cx/cy/B/d_cx`
+- **B4** (`04_box_measure\run_B4_box_capture.ps1`)：实物纸箱 8 帧静态拍摄 + 卷尺真值记录（**宿舍空间有限时先拍 50cm 左右 3–4 组就足够：** 正放 50cm 正常光 / 斜放 35°~60° 50cm 正常光 / 50cm 关灯弱光 / 可选桌面最远 ~65cm；**2m/3m 后续去走廊或实验室再补拍**）

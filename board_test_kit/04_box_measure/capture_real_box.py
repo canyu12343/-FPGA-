@@ -40,7 +40,7 @@ def main():
     try:
         case_idx = 0
         while True:
-            dist_s = input("\n输入距离 mm (如 500/1000/2000/3000，直接输入 q 退出) > ").strip()
+            dist_s = input("\n输入距离 mm (宿舍桌面先测 350/500/650 即可，2000/3000 后续去走廊/实验室补拍；输入 q 退出) > ").strip()
             if dist_s.lower() == "q":
                 break
             light = input("光照条件 (normal / bright / lowlight，回车默认 normal) > ").strip() or "normal"
