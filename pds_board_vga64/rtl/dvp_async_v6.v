@@ -92,7 +92,9 @@ module dvp_async_v6 #(
 
             if (wr_en) begin
                 if (!fifo_full_pclk) begin
-                    mem[wr_bin[FIFO_AW-1:0]] <= wr_word;
+                    // wr_en trails the low byte by one PCLK. HREF on this
+                    // edge tells us whether another pixel follows.
+                    mem[wr_bin[FIFO_AW-1:0]] <= {wr_word[9],!cam_href,wr_word[7:0]};
                     wr_bin  <= wr_bin_nxt;
                     wr_gray <= wr_gray_nxt;
                 end else begin
@@ -104,29 +106,27 @@ module dvp_async_v6 #(
 
     // ---- Core sys_clk domain: sync FIFO read ----
     wire fifo_empty_sys = (rd_gray == wr_gray_s2);
-    wire do_rd = !fifo_empty_sys && out_ready;
+    wire can_load = !out_valid || out_ready;
+    wire do_rd = !fifo_empty_sys && can_load;
     wire [FIFO_AW:0] rd_bin_nxt  = rd_bin + {{FIFO_AW{1'b0}}, 1'b1};
     wire [FIFO_AW:0] rd_gray_nxt = bin2gray(rd_bin_nxt);
 
-    reg [9:0] rd_word_r;
+
     always @(posedge sys_clk) begin
         if (!sys_rst_n) begin
             wr_gray_s1 <= 0; wr_gray_s2 <= 0;
             rd_bin <= 0; rd_gray <= 0;
-            rd_word_r <= 10'd0;
+
             out_valid <= 1'b0; out_sof <= 1'b0; out_eol <= 1'b0; out_y8 <= 8'd0;
         end else begin
             wr_gray_s1 <= wr_gray;
             wr_gray_s2 <= wr_gray_s1;
-            out_valid  <= do_rd;
+            if (can_load) out_valid <= do_rd;
             if (do_rd) begin
-                rd_word_r <= mem[rd_bin[FIFO_AW-1:0]];
+                {out_sof,out_eol,out_y8} <= mem[rd_bin[FIFO_AW-1:0]];
                 rd_bin    <= rd_bin_nxt;
                 rd_gray   <= rd_gray_nxt;
             end
-            out_sof <= rd_word_r[9];
-            out_eol <= rd_word_r[8];
-            out_y8  <= rd_word_r[7:0];
         end
     end
 endmodule

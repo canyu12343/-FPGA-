@@ -12,6 +12,7 @@
 //   - Any NACK, timeout, or readback mismatch on EITHER eye forces ae_locked=0!
 //=============================================================================
 module ov5640_dual_init_sync #(
+    parameter integer FRAME_SYNC  = 0, // legacy bench only when zero
     parameter integer CLK_FREQ    = 27000000,
     parameter integer POR_CYCLES  = 675000,    // 25 ms @ 27 MHz
     parameter integer RST_CYCLES  = 270000,    // 10 ms @ 27 MHz after 0x3008=0x82
@@ -26,6 +27,17 @@ module ov5640_dual_init_sync #(
     output reg        cam2_ok,
     output reg        ae_locked,
     output reg        init_done,
+    input wire vsync1, vsync2,
+    output reg flip_verified,
+    output reg [1:0] first_bad_bus,
+    output reg [15:0] first_bad_addr,
+    output reg [7:0] first_expected, first_actual,
+    output reg [1:0] retry_count,
+    // The same physical SCCB master owns the bus during runtime VTS updates.
+    input wire vts_valid, vts_eye,
+    input wire [15:0] vts_value,
+    output wire vts_ready,
+    output reg vts_done, vts_failed,
     output reg  [3:0] err_flags   // [3]=rb_mismatch, [2]=timeout, [1]=cam2_nack, [0]=cam1_nack
 );
     localparam [8:0] ROM_LEN = 9'd260;
@@ -71,7 +83,19 @@ module ov5640_dual_init_sync #(
         S_NEXT_CAM   = 5'd19,
         S_AE_SETTLE  = 5'd20,
         S_SYNC_LOAD  = 5'd21,
-        S_DONE       = 5'd22;
+        S_DONE       = 5'd22,
+        S_WAIT_FRAME = 5'd23,
+        S_VTS_WAIT   = 5'd24;
+    reg [2:0] vs1, vs2;
+    reg [1:0] frames1, frames2;
+    reg [15:0] vts_latched;
+    reg flip_error;
+    wire edge1 = vs1[1] && !vs1[2];
+    wire edge2 = vs2[1] && !vs2[2];
+    always @(posedge clk) begin
+        if (rst) begin vs1<=0; vs2<=0; end
+        else begin vs1<={vs1[1:0],vsync1}; vs2<={vs2[1:0],vsync2}; end
+    end
 
     // Phases:
     //   0: IDH read
@@ -83,6 +107,7 @@ module ov5640_dual_init_sync #(
     //   6: Coordinated Group-0 launch (step 0 -> Bus 1 0xA0, step 1 -> Bus 2 0xA0)
     //   7: Readback verify 5 regs on Bus 1 (steps 0..4) then Bus 2 (steps 5..9)
     reg [4:0]  st;
+    assign vts_ready = (st==S_DONE) && init_done && ae_locked && !vts_failed;
     reg [25:0] delay_cnt;
     reg [23:0] to_cnt;
     reg [1:0]  cur_bus;
@@ -110,9 +135,13 @@ module ov5640_dual_init_sync #(
             ae_e0 <= 8'h00; ae_e1 <= 8'h18; ae_e2 <= 8'h00; ae_g0 <= 8'h00; ae_g1 <= 8'h20;
             cam1_ok <= 1'b0; cam2_ok <= 1'b0; ae_locked <= 1'b0; init_done <= 1'b0;
             err_flags <= 4'd0;
+            frames1<=0; frames2<=0; retry_count<=0;
+            first_bad_bus<=0; first_bad_addr<=0; first_expected<=0; first_actual<=0;
+            flip_error<=0; flip_verified<=0; vts_done<=0; vts_failed<=0; vts_latched<=0;
         end else begin
             req_valid <= 1'b0;
             req_we    <= 1'b0;
+            vts_done <= 0;
 
             case (st)
                 S_POR_WAIT: begin
@@ -186,18 +215,31 @@ module ov5640_dual_init_sync #(
                         endcase
                     end else if (phase == 4'd7) begin
                         // Readback verification of all 5 exposure/gain bytes!
-                        case (sync_step % 5)
+                        case (FRAME_SYNC ? {1'b0,sync_step[2:0]} : sync_step % 5)
                             0: begin got_rb = rsp_rdata[7:0] & 8'h0F; exp_rb = ae_e0; end
                             1: begin got_rb = rsp_rdata[7:0];         exp_rb = ae_e1; end
                             2: begin got_rb = rsp_rdata[7:0];         exp_rb = ae_e2; end
                             3: begin got_rb = rsp_rdata[7:0] & 8'h03; exp_rb = ae_g0; end
+                            5: begin got_rb=rsp_rdata[7:0]&8'h03; exp_rb=8'h03; end
+                            6: begin got_rb=rsp_rdata[7:0]&8'h06; exp_rb=8'h06; end
+                            7: begin got_rb=rsp_rdata[7:0]&8'h06; exp_rb=8'h00; end
                             default: begin got_rb = rsp_rdata[7:0];   exp_rb = ae_g1; end
                         endcase
                         if (got_rb != exp_rb) begin
+                            if (first_bad_bus==0) begin
+                                first_bad_bus<=cur_bus; first_bad_addr<=xfer_sub;
+                                first_expected<=exp_rb; first_actual<=got_rb;
+                            end
+                            if (FRAME_SYNC && sync_step[2:0]>=6) flip_error<=1;
+                            else begin
                             rb_err       <= 1'b1;
                             sync_err     <= 1'b1;
+                            end
                             err_flags[3] <= 1'b1;
                         end
+                    end else if (phase==8 && rsp_rdata[7:0] !=
+                        ((sync_step==5) ? vts_latched[15:8] : vts_latched[7:0])) begin
+                        vts_failed<=1; err_flags[3]<=1;
                     end
                     st <= S_AFTER_XFER;
                 end
@@ -270,24 +312,59 @@ module ov5640_dual_init_sync #(
                         if (sync_step == 4'd0) begin
                             cur_bus <= 2'd2; sync_step <= 4'd1; st <= S_SYNC_LOAD;
                         end else begin
-                            phase <= 4'd7; cur_bus <= 2'd1; sync_step <= 4'd0; st <= S_SYNC_LOAD;
+                            phase <= 7; cur_bus <= 1; sync_step <= 0;
+                            frames1<=0; frames2<=0; delay_cnt<=0;
+                            st <= FRAME_SYNC ? S_WAIT_FRAME : S_SYNC_LOAD;
+                        end
+                    end else if (phase==8) begin
+                        if (last_nack || last_to || vts_failed) begin
+                            vts_failed<=1; ae_locked<=0; vts_done<=1; st<=S_DONE;
+                        end else if (sync_step==6) begin
+                            vts_done<=1; st<=S_DONE;
+                        end else begin
+                            sync_step<=sync_step+1'b1;
+                            delay_cnt<=0;
+                            st<=(sync_step==4) ? S_VTS_WAIT : S_SYNC_LOAD;
                         end
                     end else begin
-                        // Phase 7: 10-step readback (0..4 Bus 1, 5..9 Bus 2)
                         if (last_nack || last_to) begin
-                            sync_err <= 1'b1;
-                            if (cur_bus == 2'd1) cam1_ok <= 1'b0;
-                            else                 cam2_ok <= 1'b0;
+                            sync_err<=1;
+                            if (cur_bus==1) cam1_ok<=0; else cam2_ok<=0;
                         end
-                        if (sync_step < 4'd9) begin
-                            sync_step <= sync_step + 4'd1;
-                            cur_bus   <= (sync_step == 4'd4) ? 2'd2 : cur_bus;
-                            st        <= S_SYNC_LOAD;
+                        if (sync_step < (FRAME_SYNC ? 15 : 9)) begin
+                            sync_step<=sync_step+1'b1;
+                            if (sync_step==(FRAME_SYNC ? 7 : 4)) cur_bus<=2;
+                            st<=S_SYNC_LOAD;
+                        end else if (FRAME_SYNC && rb_err && retry_count<2 &&
+                                     !bus1_err && !bus2_err && !last_nack && !last_to && !err_flags[2]) begin
+                            // Retry the whole held group using the original master settings.
+                            retry_count<=retry_count+1'b1;
+                            phase<=4; sync_step<=0; cur_bus<=1; rb_err<=0; sync_err<=0;
+                            flip_error<=0; err_flags[3]<=0; st<=S_SYNC_LOAD;
                         end else begin
-                            ae_locked <= cam1_ok && cam2_ok && !bus1_err && !bus2_err && !sync_err && !rb_err && !last_nack && !last_to;
-                            init_done <= 1'b1;
-                            st        <= S_DONE;
+                            flip_verified<=FRAME_SYNC && !flip_error && !bus1_err && !bus2_err &&
+                                           !err_flags[2] && !last_nack && !last_to;
+                            ae_locked<=cam1_ok && cam2_ok && !bus1_err && !bus2_err && !sync_err &&
+                                       !rb_err && !last_nack && !last_to;
+                            init_done<=1; st<=S_DONE;
                         end
+                    end
+                end
+
+                S_WAIT_FRAME: begin
+                    if (edge1 && frames1!=2) frames1<=frames1+1'b1;
+                    if (edge2 && frames2!=2) frames2<=frames2+1'b1;
+                    delay_cnt<=delay_cnt+1'b1;
+                    if (frames1==2 && frames2==2) st<=S_SYNC_LOAD;
+                    else if (delay_cnt>=CLK_FREQ/3) begin
+                        err_flags[2]<=1; ae_locked<=0; init_done<=1; st<=S_DONE;
+                    end
+                end
+                S_VTS_WAIT: begin
+                    delay_cnt<=delay_cnt+1'b1;
+                    if ((cur_bus==1 && edge1)||(cur_bus==2 && edge2)) st<=S_SYNC_LOAD;
+                    else if (delay_cnt>=CLK_FREQ/3) begin
+                        vts_done<=1; vts_failed<=1; ae_locked<=0; err_flags[2]<=1; st<=S_DONE;
                     end
                 end
 
@@ -347,22 +424,44 @@ module ov5640_dual_init_sync #(
                         xfer_rd   <= 1'b0;
                         xfer_sub  <= 16'h3212;
                         xfer_wdat <= 8'hA0;
+                    end else if (phase==8) begin
+                        xfer_rd<=sync_step>=5;
+                        case(sync_step)
+                            0: begin xfer_sub<=16'h3212; xfer_wdat<=0; end
+                            1,5: begin xfer_sub<=16'h380E; xfer_wdat<=vts_latched[15:8]; end
+                            2,6: begin xfer_sub<=16'h380F; xfer_wdat<=vts_latched[7:0]; end
+                            3: begin xfer_sub<=16'h3212; xfer_wdat<=8'h10; end
+                            default: begin xfer_sub<=16'h3212; xfer_wdat<=8'hA0; end
+                        endcase
                     end else begin
                         // Phase 7: Readback verify 5 bytes on Bus 1 (0..4) and Bus 2 (5..9)
                         xfer_rd   <= 1'b1;
                         xfer_wdat <= 8'h00;
-                        case (sync_step % 5)
+                        case (FRAME_SYNC ? {1'b0,sync_step[2:0]} : sync_step % 5)
                             0: xfer_sub <= 16'h3500;
                             1: xfer_sub <= 16'h3501;
                             2: xfer_sub <= 16'h3502;
                             3: xfer_sub <= 16'h350A;
+                            5: xfer_sub <= 16'h3503;
+                            6: xfer_sub <= 16'h3820;
+                            7: xfer_sub <= 16'h3821;
                             default: xfer_sub <= 16'h350B;
                         endcase
                     end
                     st <= S_XFER_STAT;
                 end
 
-                S_DONE: init_done <= 1'b1;
+                S_DONE: begin
+                    init_done<=1;
+                    if (FRAME_SYNC && vts_valid && vts_ready) begin
+                        if ({ae_e0[3:0],ae_e1,ae_e2}>={vts_value,4'd0}) begin
+                            vts_failed<=1; vts_done<=1; ae_locked<=0;
+                        end else begin
+                            phase<=8; sync_step<=0; vts_latched<=vts_value;
+                            cur_bus<=vts_eye ? 2 : 1; st<=S_SYNC_LOAD;
+                        end
+                    end
+                end
                 default: st <= S_DONE;
             endcase
         end

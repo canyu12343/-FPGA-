@@ -1,0 +1,4 @@
+# Preserve exact bytes for published artifacts and hash-based receipts.
+board_test_kit/results_v9/** -text linguist-generated=true
+teammate_field_kit/*.zip binary
+teammate_field_kit/*.png binary

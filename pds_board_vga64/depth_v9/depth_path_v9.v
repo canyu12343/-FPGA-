@@ -1,0 +1,89 @@
+// Streaming on-chip stereo, with real PCLK FIFOs and real grid verification.
+// No shortcut, memory replay or external pixel source. Sensor order is fixed
+// by the calibration pack before the raw pixels enter rectification.
+module depth_path_v9(
+    input clk,rst,allow,pair_valid,input [31:0] lseq,rseq,pair_id,
+    input [63:0] stamp,input signed [15:0] dline,
+    input pc1,pc2,vs1,vs2,h1,h2,input [7:0] din1,din2,
+    output tv1,tv2,output [1:0] overflow,
+    output [31:0] ok,lost,output [7:0] faults,output booted,boot_failure,
+    input tx,trst,link,output tx_en,output [7:0] octet,
+    input pix,prst,bars,output [23:0] rgb,output de,hs,vs,live,
+    output [31:0] published,skipped,output [3:0] join_errors
+);
+    `include "depth_profile.vh"
+    localparam W=V9_IMG_W,H=V9_IMG_H;
+    wire cr1,cr2,lv,rv,le,re,lb,rb,lp,rp;
+    wire [9:0] ly,ry,rd;
+    wire [31:0] lf,rf,current_id;
+    wire [7:0] a,b;
+    reset_v8 rc1(pc1,rst,cr1);
+    reset_v8 rc2(pc2,rst,cr2);
+    camera_lines_v9 cam_a(pc1,cr1,vs1,h1,din1,tv1,overflow[0],clk,rst,lp,rd,lv,lf,ly,le,lb,a);
+    camera_lines_v9 cam_b(pc2,cr2,vs2,h2,din2,tv2,overflow[1],clk,rst,rp,rd,rv,rf,ry,re,rb,b);
+    wire [7:0] raw_l=V9_SWAP ? b:a,raw_r=V9_SWAP ? a:b;
+    wire rx_valid,rx_sop,rx_eop,ack,installed,grid_error;
+    wire [7:0] rx_data,received;
+    grid_boot_v9 #(.ROM_FILE(V9_BOOT_PATH),.BYTES(V9_BYTES)) boot(
+        clk,rst,ack,installed,grid_error,rx_valid,rx_sop,rx_eop,rx_data,booted,boot_failure,received);
+
+    wire launch,fire,sof,eol,commit,cancel,active;
+    wire ready,frame_ready,v,first,last;
+    wire [15:0] q,epoch;
+    wire [7:0] l,r,confidence;
+    wire [31:0] ofid,ocal,admitted,done,drops;
+    wire [3:0] reason;
+    reg [31:0] count_at_start,drops_at_start;
+    reg [63:0] tick;
+    wire complete,failed,sending;
+    wire [31:0] commits,rejects,overruns;
+    always @(posedge clk) begin
+        if(rst)begin count_at_start<=0;drops_at_start<=0;tick<=0;end
+        else if(launch)begin count_at_start<=done;drops_at_start<=drops;tick<=stamp;end
+    end
+    wire identity_ok=(ofid==current_id && ocal==V9_CALIB_ID && epoch==V9_CFG_EPOCH);
+    wire core_done=(done!=count_at_start) && identity_ok && complete;
+    wire core_error=drops!=drops_at_start || failed || (|join_errors) ||
+                    (v && (!identity_ok || (q>=6144 && q!=16'hffff))) ||
+                    (done!=count_at_start && !identity_ok);
+    wire free_slot=booted && !boot_failure && frame_ready && !sending && !(|join_errors);
+    line_pair_v9 rows(
+        clk,rst,allow && booted && !boot_failure,pair_valid,lseq,rseq,pair_id,dline,
+        lv,rv,lf,rf,ly,ry,le,re,lb,rb,lp,rp,rd,
+        free_slot,ready,core_done,core_error,launch,fire,sof,eol,commit,cancel,
+        current_id,ok,lost,active,faults);
+
+    stereo_vision_top #(.IMG_W(W),.IMG_H(H),.DMAX(V9_DMAX),.BUF_ROWS(V9_BUF_ROWS),
+        .CLK_HZ(27000000),.FRAC(V9_FRAC),.FX_INT(V9_FX_INT),.FY_INT(V9_FY_INT),
+        .CX_INT(V9_CX_INT),.CY_INT(V9_CY_INT),.FB_MM_Q4(V9_FB_MM_Q4),
+        .ENABLE_V5_CTRL(1),.STRICT_MASK(1),.STRICT_C63(1),
+        .WATCHDOG_CYCLES(54000),.FRAME_DEADLINE_CYC(1500000),
+        .USE_REMAP_SCHED(1),.LOOKAHEAD_Y(V9_LOOKAHEAD_Y),.LOOKBACK_Y(V9_LOOKBACK_Y),
+        .GRID_VERIFY_V9(1),.GRID_CRC32_V9(V9_GRID_CRC32),
+        .GRID_ID_V9(V9_CALIB_ID),.GRID_EPOCH_V9(V9_CFG_EPOCH),
+        .USE_PLANE_SUB(0),.USE_SWAP_BUF(1),.USE_V6_FB(1),.FB_MODE_II2(0),.USE_ZNCC(1),
+        .RJ_FIFO_AW(14)) vision(
+        .clk(clk),.rst_n(~rst),.cfg_bypass_remap(1'b0),
+        .cam1_vsync(1'b0),.cam1_href(1'b0),.cam2_vsync(1'b0),.cam2_href(1'b0),
+        .cam_in_valid(fire),.cam_in_sof(sof),.cam_in_eol(eol),.cam_left_raw(raw_l),.cam_right_raw(raw_r),
+        .cfg_warn_q4(16'd640),.cfg_danger_q4(16'd1280),.cfg_min_hits(16'd8),
+        .cfg_ccl_d_min(16'd64),.cfg_ccl_d_max(16'd6080),.cfg_ccl_min_area(16'd16),
+        .cfg_ccl_iir_en(1'b0),.cfg_ipg_cycles(16'd0),
+        .in_frame_id(current_id),.in_cfg_epoch(V9_CFG_EPOCH),.in_calib_id(V9_CALIB_ID),.in_timestamp(tick),
+        .in_plane_en(1'b0),.in_plane_a_q16(24'sd0),.in_plane_b_q16(24'sd0),.in_plane_c_q16(32'sd0),
+        .in_plane_margin_q4(16'd0),.in_out_ready(1'b1),
+        .udp_rx_valid(rx_valid),.udp_rx_sop(rx_sop),.udp_rx_eop(rx_eop),.udp_rx_byte(rx_data),
+        .udp_tx_req(1'b0),.udp_lut_ack_req(ack),.frame_ready(frame_ready),.pix_ready(ready),
+        .grid_installed_v9(installed),.grid_fault_v9(grid_error),
+        .out_frame_id(ofid),.out_calib_id(ocal),.out_cfg_epoch(epoch),.stat_admit_cnt(admitted),
+        .stat_drop_cnt(drops),.stat_drop_reason(reason),.stat_done_cnt(done),
+        .out_ref_valid(v),.out_ref_sof(first),.out_ref_eol(last),.out_ref_disp_q6(q),
+        .out_ref_luma(l),.out_ref_right_luma(r),.out_ref_conf(confidence),.rj_err_flags(join_errors));
+
+    depth_queue_v9 #(.W(W),.H(H),.EPOCH(V9_CFG_EPOCH),.CAL_ID(V9_WIRE_ID),
+        .CALIBRATED(V9_WIRE_ID!=0),.SWAP(V9_SWAP)) outq(
+        clk,rst,launch,commit,cancel,pair_id,dline,v,first,last,{confidence,q,r,l},
+        sending,complete,failed,commits,rejects,overruns,tx,trst,link,tx_en,octet);
+    depth_view_v9 preview(clk,rst,launch,commit,cancel,v,l,q,published,skipped,
+        pix,prst,bars,rgb,de,hs,vs,live);
+endmodule

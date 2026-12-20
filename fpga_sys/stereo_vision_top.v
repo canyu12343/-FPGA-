@@ -45,7 +45,11 @@ module stereo_vision_top #(
     parameter USE_REMAP_SCHED     = 0,          // 1: v6 internal EOL-watermark remap_scheduler_v6
     parameter LOOKAHEAD_Y         = 1,          // remap_scheduler_v6 forward lookahead rows
     parameter LOOKBACK_Y          = 0,          // remap_scheduler_v6 backward lookback rows
-    parameter RJ_FIFO_AW          = 14          // v6 rect_join_v6 FIFO_AW (14 -> 16384x18b = 8 DRM36K)
+    parameter RJ_FIFO_AW          = 14,         // v6 rect_join_v6 FIFO_AW (14 -> 16384x18b = 8 DRM36K)
+    parameter GRID_VERIFY_V9      = 0,          // 1: require a verified grid and matching descriptor
+    parameter [31:0] GRID_CRC32_V9= 32'd0,
+    parameter [31:0] GRID_ID_V9   = 32'd0,
+    parameter [15:0] GRID_EPOCH_V9= 16'd0
 )(
     input  wire        clk,
     input  wire        rst_n,
@@ -184,10 +188,16 @@ module stereo_vision_top #(
     output wire        out_ref_eol,
     output wire [15:0] out_ref_disp_q6,
     output wire [7:0]  out_ref_luma,
+    output wire [7:0]  out_ref_right_luma,
     output wire [7:0]  out_ref_conf,
     output wire        out_ref_refined,
-    output wire        out_pg_fg_valid
+    output wire        out_pg_fg_valid,
+    output wire        grid_installed_v9,
+    output wire        grid_fault_v9,
+    output wire        grid_committed_v9
 );
+    // A live change to bypass must never reroute an in-flight calibrated frame.
+    wire bypass_i = (GRID_VERIFY_V9 != 0) ? 1'b0 : cfg_bypass_remap;
     localparam GW = (IMG_W + 15) / 16 + 1;
 
     // -------------------------------------------------------------------------
@@ -220,7 +230,7 @@ module stereo_vision_top #(
         .out_tx_grant(tx_grant), .out_pacer_wait(pacer_wait_unused)
     );
 
-    udp_packet_framer u_udp (
+    udp_packet_framer #(.STRICT_LUT_V9(GRID_VERIFY_V9), .LUT_EPOCH_V9(GRID_EPOCH_V9[7:0])) u_udp (
         .clk(clk), .rst_n(rst_n),
         .tx_start(tx_grant),
         .tx_msg_type(udp_tx_msg_type), .tx_frame_id(udp_tx_frame_id),
@@ -305,10 +315,39 @@ module stereo_vision_top #(
     // Bypass mode paces directly at st_in_v; non-bypass USE_REMAP_SCHED=1 paces at u_rsched so
     // the 9 in-flight tokens in u_lut+u_remap are NEVER dropped on random eff_out_ready deassertion!
     wire        sched_qry_rdy = eff_out_ready && sched_ii2_ok && !rj_wr_near_full && !sgm_swap_busy && !wd_flush_pulse && (wd_lut_mask_cnt == 3'd0);
-    wire        entry_ready_w = (cfg_bypass_remap || (USE_REMAP_SCHED == 0)) ?
+    wire        entry_ready_w = (bypass_i || (USE_REMAP_SCHED == 0)) ?
                                 (eff_out_ready && ii2_pace_ok && !rj_wr_near_full && !wd_flush_pulse) :
                                 (!wd_flush_pulse);
-    wire        cam_wr_accept = cam_in_valid && !cfg_bypass_remap && sched_wr_win_ok && (!cam_in_sof || (sched_can_wr_u && frame_ready));
+    wire        grid_node_wr, grid_safe_idle, grid_admit;
+    wire [7:0]  grid_x, grid_y;
+    wire [63:0] grid_word;
+    // Also reserve the interval between accepted camera SOF and rectified SOF.
+    reg         awaiting_rect_sof;
+    reg [31:0]  prep_stall, prep_age;
+    reg         cam_open;
+    reg [11:0]  cam_col, cam_row;
+    wire        cam_slot_ok = cam_in_sof ? (sched_can_wr_u && frame_ready) :
+                                ((GRID_VERIFY_V9 == 0) || (cam_open && !wd_flush_pulse));
+    wire        cam_wr_accept = cam_in_valid && !bypass_i && sched_wr_win_ok && cam_slot_ok;
+    generate
+        if (GRID_VERIFY_V9 != 0) begin : gen_grid_v9
+            grid_commit_v9 #(.IMG_W(IMG_W), .IMG_H(IMG_H), .EXPECT_CRC(GRID_CRC32_V9)) u_grid (
+                .clk(clk),.rst_n(rst_n),.byte_valid(lut_wr_en_b),.chunk_last(udp_lut_ack_req),
+                .packet_bad(rx_pkt_err_unused),.byte_address(lut_wr_addr_b),.byte_data(lut_wr_data_b),
+                .idle(grid_safe_idle),.admit(grid_admit),.installed(grid_installed_v9),
+                .fault(grid_fault_v9),.commit_pulse(grid_committed_v9),
+                .node_valid(grid_node_wr),.node_x(grid_x),.node_y(grid_y),.node_data(grid_word));
+        end else begin : gen_legacy_grid
+            assign grid_node_wr = lut_node_wr;
+            assign grid_x = lut_node_gx;
+            assign grid_y = lut_node_gy;
+            assign grid_word = {lut_ry_q4,lut_rx_q4,lut_ly_q4,lut_lx_q4};
+            assign grid_admit = 1'b1;
+            assign grid_installed_v9 = 1'b0;
+            assign grid_fault_v9 = 1'b0;
+            assign grid_committed_v9 = 1'b0;
+        end
+    endgenerate
 
     generate
         if (USE_REMAP_SCHED != 0) begin : gen_rsched_v6
@@ -343,8 +382,8 @@ module stereo_vision_top #(
 
     grid_lut_interp #(.IMG_W(IMG_W), .IMG_H(IMG_H)) u_lut_l (
         .clk(clk), .rst_n(rst_n),
-        .lut_wr_en(lut_node_wr), .lut_wr_gx(lut_node_gx), .lut_wr_gy(lut_node_gy),
-        .lut_wr_sx_q4(lut_lx_q4), .lut_wr_sy_q4(lut_ly_q4),
+        .lut_wr_en(grid_node_wr), .lut_wr_gx(grid_x), .lut_wr_gy(grid_y),
+        .lut_wr_sx_q4(grid_word[15:0]), .lut_wr_sy_q4(grid_word[31:16]),
         .in_valid(sched_qry_v), .in_sof(sched_qry_sof), .in_eol(sched_qry_eol),
         .out_valid(c_lv), .out_sof(c_lsof), .out_eol(c_leol),
         .out_px_q4(c_lpx), .out_py_q4(c_lpy)
@@ -352,8 +391,8 @@ module stereo_vision_top #(
 
     grid_lut_interp #(.IMG_W(IMG_W), .IMG_H(IMG_H)) u_lut_r (
         .clk(clk), .rst_n(rst_n),
-        .lut_wr_en(lut_node_wr), .lut_wr_gx(lut_node_gx), .lut_wr_gy(lut_node_gy),
-        .lut_wr_sx_q4(lut_rx_q4), .lut_wr_sy_q4(lut_ry_q4),
+        .lut_wr_en(grid_node_wr), .lut_wr_gx(grid_x), .lut_wr_gy(grid_y),
+        .lut_wr_sx_q4(grid_word[47:32]), .lut_wr_sy_q4(grid_word[63:48]),
         .in_valid(sched_qry_v), .in_sof(sched_qry_sof), .in_eol(sched_qry_eol),
         .out_valid(c_rv), .out_sof(c_rsof), .out_eol(c_reol),
         .out_px_q4(c_rpx), .out_py_q4(c_rpy)
@@ -369,7 +408,7 @@ module stereo_vision_top #(
 
     remap_bilinear #(.IMG_W(IMG_W), .IMG_H(IMG_H), .BUF_ROWS(BUF_ROWS)) u_remap_l (
         .clk(clk), .rst_n(pipe_rst_n),
-        .in_valid((USE_REMAP_SCHED != 0 && !cfg_bypass_remap) ? cam_wr_accept : cam_in_valid),
+        .in_valid((USE_REMAP_SCHED != 0 && !bypass_i) ? cam_wr_accept : cam_in_valid),
         .in_sof(cam_in_sof), .in_eol(cam_in_eol), .in_data(cam_left_raw),
         .qry_valid(c_lv_ok), .qry_sof(c_lsof), .qry_eol(c_leol), .qry_px_q4(c_lpx), .qry_py_q4(c_lpy),
         .out_valid(rm_lv), .out_sof(rm_lsof), .out_eol(rm_leol), .out_data(rm_ldata),
@@ -379,7 +418,7 @@ module stereo_vision_top #(
 
     remap_bilinear #(.IMG_W(IMG_W), .IMG_H(IMG_H), .BUF_ROWS(BUF_ROWS)) u_remap_r (
         .clk(clk), .rst_n(pipe_rst_n),
-        .in_valid((USE_REMAP_SCHED != 0 && !cfg_bypass_remap) ? cam_wr_accept : cam_in_valid),
+        .in_valid((USE_REMAP_SCHED != 0 && !bypass_i) ? cam_wr_accept : cam_in_valid),
         .in_sof(cam_in_sof), .in_eol(cam_in_eol), .in_data(cam_right_raw),
         .qry_valid(c_rv_ok), .qry_sof(c_rsof), .qry_eol(c_reol), .qry_px_q4(c_rpx), .qry_py_q4(c_rpy),
         .out_valid(rm_rv), .out_sof(rm_rsof), .out_eol(rm_reol), .out_data(rm_rdata),
@@ -399,13 +438,13 @@ module stereo_vision_top #(
     wire [1:0]         fill_src_tag_u;
     wire [19:0]        fill_inv_cnt_u;
 
-    wire        raw_st_v   = cfg_bypass_remap ? cam_in_valid  : (rm_lv && rm_rv);
-    wire        raw_st_sof = cfg_bypass_remap ? cam_in_sof    : (rm_lsof && rm_rsof);
-    wire        raw_st_eol = cfg_bypass_remap ? cam_in_eol    : (rm_leol && rm_reol);
-    wire [7:0]  st_in_l    = cfg_bypass_remap ? cam_left_raw  : (rm_l_rect_v ? rm_ldata : 8'd0);
-    wire [7:0]  st_in_r    = cfg_bypass_remap ? cam_right_raw : (rm_r_rect_v ? rm_rdata : 8'd0);
-    wire        st_in_l_ok = cfg_bypass_remap ? 1'b1          : rm_l_rect_v;
-    wire        st_in_r_ok = cfg_bypass_remap ? 1'b1          : rm_r_rect_v;
+    wire        raw_st_v   = bypass_i ? cam_in_valid  : (rm_lv && rm_rv);
+    wire        raw_st_sof = bypass_i ? cam_in_sof    : (rm_lsof && rm_rsof);
+    wire        raw_st_eol = bypass_i ? cam_in_eol    : (rm_leol && rm_reol);
+    wire [7:0]  st_in_l    = bypass_i ? cam_left_raw  : (rm_l_rect_v ? rm_ldata : 8'd0);
+    wire [7:0]  st_in_r    = bypass_i ? cam_right_raw : (rm_r_rect_v ? rm_rdata : 8'd0);
+    wire        st_in_l_ok = bypass_i ? 1'b1          : rm_l_rect_v;
+    wire        st_in_r_ok = bypass_i ? 1'b1          : rm_r_rect_v;
 
     // -------------------------------------------------------------------------
     // P0.3 v6 完整帧协议控制: cam_in_sof 描述符锁存 + swap_busy 互斥 + II=2 节拍 + Watchdog 同步 Flush
@@ -448,33 +487,71 @@ module stereo_vision_top #(
         (cr_post_done || post_frame_done_now);
 
     localparam integer EFF_DEADLINE = (FRAME_DEADLINE_CYC > 0) ? FRAME_DEADLINE_CYC : (IMG_W * IMG_H * 6 + WATCHDOG_CYCLES);
-    wire wd_expired = frame_admit_busy && ((wd_cnt >= WATCHDOG_CYCLES) || (frame_age_cnt >= EFF_DEADLINE));
+    wire prep_expired = (GRID_VERIFY_V9 != 0) && !wd_flush_pulse && awaiting_rect_sof &&
+                        ((prep_stall >= WATCHDOG_CYCLES) || (prep_age >= EFF_DEADLINE));
+    wire wd_expired = prep_expired || (frame_admit_busy &&
+                        ((wd_cnt >= WATCHDOG_CYCLES) || (frame_age_cnt >= EFF_DEADLINE)));
+    assign grid_safe_idle = !frame_admit_busy && !sched_busy_u && !awaiting_rect_sof &&
+                            !wd_flush_pulse && (wd_lut_mask_cnt==0) && !sched_qry_v && !cam_open;
+    wire grid_descriptor_ok = (GRID_VERIFY_V9 == 0) ||
+        (rst_n && (USE_REMAP_SCHED != 0) && (ENABLE_V5_CTRL != 0) &&
+         !cfg_bypass_remap && grid_admit && !awaiting_rect_sof && !sched_busy_u && !cam_open &&
+         (GRID_ID_V9 != 0) && (GRID_EPOCH_V9 != 0) &&
+         in_calib_id==GRID_ID_V9 && in_cfg_epoch==GRID_EPOCH_V9);
 
-    assign frame_ready = (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (cfg_bypass_remap || (wd_lut_mask_cnt == 3'd0));
+    assign frame_ready = grid_descriptor_ok && (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (bypass_i || (wd_lut_mask_cnt == 3'd0));
     assign frame_valid = frame_admit_busy;
-    assign pix_ready   = (USE_REMAP_SCHED != 0 && !cfg_bypass_remap) ?
-                         (sched_wr_win_ok && (!cam_in_sof || (sched_can_wr_u && frame_ready))) :
+    assign pix_ready   = (USE_REMAP_SCHED != 0 && !bypass_i) ?
+                         (sched_wr_win_ok && cam_slot_ok) :
                          (entry_ready_w && (raw_st_sof ? frame_ready : frame_accept_cur));
 
-    wire sof_fire_ok = raw_st_v && raw_st_sof && frame_ready && entry_ready_w;
-    wire sof_drop    = raw_st_v && raw_st_sof && !(frame_ready && entry_ready_w);
-    wire st_in_v     = raw_st_v && entry_ready_w && (raw_st_sof ? frame_ready : frame_accept_cur);
+    // In guarded mode the descriptor and credit belong to the original write
+    // SOF. A new profile request or late backpressure only stops future work.
+    wire rect_sof_ready = (GRID_VERIFY_V9 == 0) ? frame_ready :
+                          (awaiting_rect_sof && pend_desc_v && !frame_admit_busy && !wd_flush_pulse);
+    wire sof_fire_ok = raw_st_v && raw_st_sof && rect_sof_ready && entry_ready_w;
+    wire sof_drop    = raw_st_v && raw_st_sof && !(rect_sof_ready && entry_ready_w);
+    wire st_in_v     = raw_st_v && entry_ready_w && (raw_st_sof ? rect_sof_ready : frame_accept_cur);
     wire st_in_sof   = sof_fire_ok;
     wire st_in_eol   = raw_st_eol && st_in_v;
+    always @(posedge clk) begin
+        if (!rst_n || wd_flush_pulse || (GRID_VERIFY_V9 == 0)) begin
+            awaiting_rect_sof <= 0; prep_age <= 0; prep_stall <= 0;
+            cam_open <= 0; cam_row <= 0; cam_col <= 0;
+        end else begin
+            if (cam_wr_accept && cam_in_sof) begin
+                awaiting_rect_sof <= 1; prep_age <= 0; prep_stall <= 0;
+                cam_open <= 1; cam_col <= 1; cam_row <= 0;
+            end else begin
+                if (awaiting_rect_sof) begin
+                    prep_age <= prep_age+1'b1;
+                    prep_stall <= (cam_wr_accept || sched_qry_v) ? 0 : prep_stall+1'b1;
+                end
+                if (sof_fire_ok) awaiting_rect_sof <= 0;
+                if (cam_wr_accept) begin
+                    if (cam_in_eol || (cam_col == IMG_W-1)) begin
+                        cam_col <= 0;
+                        cam_row <= cam_row+1'b1;
+                        if (cam_row == IMG_H-1) cam_open <= 0;
+                    end else cam_col <= cam_col+1'b1;
+                end
+            end
+        end
+    end
 
     // 前向声明 ref_v / pg_v 用于真实进度喂狗
     wire        ref_v, ref_sof, ref_eol;
     wire        pg_v, pg_sof, pg_eol, pg_fg_u;
 
-    wire [31:0]        use_fid_w     = (!cfg_bypass_remap && pend_desc_v) ? pend_frame_id     : in_frame_id;
-    wire [15:0]        use_ep_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_cfg_epoch    : in_cfg_epoch;
-    wire [31:0]        use_cal_w     = (!cfg_bypass_remap && pend_desc_v) ? pend_calib_id     : in_calib_id;
-    wire [63:0]        use_ts_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_timestamp    : in_timestamp;
-    wire               use_pen_w     = (!cfg_bypass_remap && pend_desc_v) ? pend_plane_en     : in_plane_en;
-    wire signed [23:0] use_pa_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_plane_a      : in_plane_a_q16;
-    wire signed [23:0] use_pb_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_plane_b      : in_plane_b_q16;
-    wire signed [31:0] use_pc_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_plane_c      : in_plane_c_q16;
-    wire [15:0]        use_pm_w      = (!cfg_bypass_remap && pend_desc_v) ? pend_plane_margin : in_plane_margin_q4;
+    wire [31:0]        use_fid_w     = (!bypass_i && pend_desc_v) ? pend_frame_id     : in_frame_id;
+    wire [15:0]        use_ep_w      = (!bypass_i && pend_desc_v) ? pend_cfg_epoch    : in_cfg_epoch;
+    wire [31:0]        use_cal_w     = (!bypass_i && pend_desc_v) ? pend_calib_id     : in_calib_id;
+    wire [63:0]        use_ts_w      = (!bypass_i && pend_desc_v) ? pend_timestamp    : in_timestamp;
+    wire               use_pen_w     = (!bypass_i && pend_desc_v) ? pend_plane_en     : in_plane_en;
+    wire signed [23:0] use_pa_w      = (!bypass_i && pend_desc_v) ? pend_plane_a      : in_plane_a_q16;
+    wire signed [23:0] use_pb_w      = (!bypass_i && pend_desc_v) ? pend_plane_b      : in_plane_b_q16;
+    wire signed [31:0] use_pc_w      = (!bypass_i && pend_desc_v) ? pend_plane_c      : in_plane_c_q16;
+    wire [15:0]        use_pm_w      = (!bypass_i && pend_desc_v) ? pend_plane_margin : in_plane_margin_q4;
     wire [31:0]        next_fid_w    = (ENABLE_V5_CTRL != 0) ? use_fid_w : (stat_admit_cnt + 32'd1);
     wire [15:0]        next_ep_w     = (ENABLE_V5_CTRL != 0) ? use_ep_w  : 16'd0;
 
@@ -507,7 +584,8 @@ module stereo_vision_top #(
             sched_ii2_cooldown <= sched_qry_v;
 
             // 输入端 cam_in_sof 捕获最新帧描述符与平面系数 (服务非旁路 Remap 场景, 仅在接纳帧首时更新)
-            if (cam_in_valid && cam_in_sof && (cfg_bypass_remap || (USE_REMAP_SCHED == 0) || (sched_can_wr_u && frame_ready))) begin
+            if (cam_in_valid && cam_in_sof && ((GRID_VERIFY_V9 != 0) ? cam_wr_accept :
+                              (bypass_i || (USE_REMAP_SCHED == 0) || (sched_can_wr_u && frame_ready)))) begin
                 pend_desc_v       <= 1'b1;
                 pend_frame_id     <= in_frame_id;
                 pend_cfg_epoch    <= in_cfg_epoch;
@@ -577,7 +655,7 @@ module stereo_vision_top #(
                 out_generation_id   <= out_generation_id + 16'd1;
                 stat_drop_cnt       <= stat_drop_cnt + 32'd1;
                 stat_drop_reason[3] <= 1'b1;
-                if (in_pix_cnt < (IMG_W * IMG_H))
+                if (prep_expired || (in_pix_cnt < (IMG_W * IMG_H)))
                     stat_drop_reason[2] <= 1'b1;
             end
 
@@ -693,7 +771,7 @@ module stereo_vision_top #(
                 .in_left(rj_ol), .in_right(rj_or), .in_left_ok(rj_ok_l), .in_right_ok(rj_ok_r),
                 .in_med_q6(rj_odisp), .in_conf(rj_oconf),
                 .out_valid(ref_v), .out_sof(ref_sof), .out_eol(ref_eol),
-                .out_disp_q6(ref_disp), .out_luma(ref_luma), .out_conf(ref_conf),
+                .out_disp_q6(ref_disp), .out_luma(ref_luma), .out_right_luma(out_ref_right_luma), .out_conf(ref_conf),
                 .out_refined(ref_did_u), .out_tex_ok(ref_tex_u),
                 .out_curv_ok(ref_curv_u), .out_border(ref_brd_u), .out_rect_invalid(ref_rinv_u)
             );
@@ -709,6 +787,7 @@ module stereo_vision_top #(
             assign ref_eol         = post_eol;
             assign ref_disp        = post_med_q4;
             assign ref_luma        = post_luma;
+            assign out_ref_right_luma = 0; // unavailable in bypass
             assign ref_conf        = post_conf_u;
             assign ref_did_u       = 1'b0;
             assign ref_tex_u       = 1'b0;
@@ -839,4 +918,15 @@ module stereo_vision_top #(
         .in_obj0_z_mm(loc_z_mm),
         .out_de(hdmi_out_de), .out_rgb888(hdmi_out_rgb888)
     );
+`ifdef VERILATOR
+    // Pre-edge events for cycle accounting. No synthesis ports or logic.
+    wire [11:0] v7_events /* verilator public_flat_rd */ = {
+        u_sgm_fused.lrc_rd_act, u_sgm_fused.sw_busy_u,
+        u_sgm_fused.med_drain != 0, rj_wr_near_full, !sched_ii2_ok,
+        sched_busy_u && !sched_qry_v, !sched_wr_win_ok,
+        u_sgm_fused.rp_v && !u_sgm_fused.fb_bwd_rdy_u,
+        u_sgm_fused.rp_v && u_sgm_fused.fb_bwd_rdy_u,
+        u_sgm_fused.fp_v && u_sgm_fused.fb_fwd_rdy_u,
+        st_in_v, cam_wr_accept};
+`endif
 endmodule

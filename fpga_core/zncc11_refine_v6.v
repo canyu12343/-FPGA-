@@ -33,6 +33,7 @@ module zncc11_refine_v6 #(
     output reg         out_sof,
     output reg         out_eol,
     output reg  [7:0]  out_luma,
+    output reg  [7:0]  out_right_luma,
     output reg  [7:0]  out_conf,
     output reg  [15:0] out_disp_q6,
     output reg         out_refined,
@@ -240,6 +241,12 @@ module zncc11_refine_v6 #(
         end
     end
 
+    // Same raster coordinate as left; independent of the disparity candidate.
+    reg [47:0] right_center;
+    always @(posedge clk) begin
+        if (!rst_n || flush) right_center<=0;
+        else if (a1b_step) right_center<={right_center[39:0],a1b_col_r[5]};
+    end
     reg [7:0]   win_l     [0:10][0:10];
     reg [11:0]  cl_sum_sh [0:10];
     reg [19:0]  cl_sq_sh  [0:10];
@@ -324,7 +331,7 @@ module zncc11_refine_v6 #(
 
     reg         r1_v, r1_sof, r1_eol, r1_do_ref, r1_border, r1_l_ok;
     reg [15:0]  r1_q;
-    reg [7:0]   r1_d, r1_luma, r1_conf;
+    reg [7:0]   r1_d, r1_conf; reg [15:0] r1_luma;
     reg [3:0]   r1_rot;
     reg [14:0]  r1_sumL;
     reg [22:0]  r1_sumL2;
@@ -347,7 +354,7 @@ module zncc11_refine_v6 #(
             r1_l_ok   <= win_l_ok;
             r1_q      <= a2_q;
             r1_d      <= d_cand_w[7:0];
-            r1_luma   <= win_l[5][5]; // EXACT center pixel of 11x11 left window!
+            r1_luma   <= {right_center[47:40],win_l[5][5]}; // EXACT center pixel of 11x11 left window!
             r1_conf   <= a2_conf;
             r1_rot    <= base_addr[3:0];
             r1_sumL   <= sumL_comb;
@@ -367,7 +374,7 @@ module zncc11_refine_v6 #(
     // =========================================================================
     reg         r2_v, r2_sof, r2_eol, r2_do_ref, r2_border, r2_rect_inv;
     reg [15:0]  r2_q;
-    reg [7:0]   r2_d, r2_luma, r2_conf;
+    reg [7:0]   r2_d, r2_conf; reg [15:0] r2_luma;
     reg [14:0]  r2_sumL;
     reg [22:0]  r2_sumL2;
     reg [7:0]   r2_win_l [0:10][0:10];
@@ -411,7 +418,7 @@ module zncc11_refine_v6 #(
     // =========================================================================
     reg         m0_v, m0_sof, m0_eol, m0_do_ref, m0_border, m0_rect_inv;
     reg [15:0]  m0_q;
-    reg [7:0]   m0_d, m0_luma, m0_conf;
+    reg [7:0]   m0_d, m0_conf; reg [15:0] m0_luma;
     reg [14:0]  m0_sumL;
     reg [22:0]  m0_sumL2;
     reg [14:0]  m0_sumR  [0:2];
@@ -455,19 +462,19 @@ module zncc11_refine_v6 #(
     // Stages M1 -> M2 -> M3: Balanced Adder Tree + Variance/Covariance APMs
     // =========================================================================
     reg        m1_v, m1_sof, m1_eol, m1_do_ref, m1_border, m1_rinv;
-    reg [15:0] m1_q; reg [7:0] m1_d, m1_luma, m1_conf;
+    reg [15:0] m1_q; reg [7:0] m1_d, m1_conf; reg [15:0] m1_luma;
     reg [14:0] m1_sumL, m1_sumR [0:2];
     reg [22:0] m1_sumL2, m1_sumR2 [0:2];
     reg [19:0] m1_rsum [0:2][0:10];
 
     reg        m2_v, m2_sof, m2_eol, m2_do_ref, m2_border, m2_rinv;
-    reg [15:0] m2_q; reg [7:0] m2_d, m2_luma, m2_conf;
+    reg [15:0] m2_q; reg [7:0] m2_d, m2_conf; reg [15:0] m2_luma;
     reg [14:0] m2_sumL, m2_sumR [0:2];
     reg [22:0] m2_sumL2, m2_sumR2 [0:2];
     reg [21:0] m2_gsum [0:2][0:2];
 
     reg        m3_v, m3_sof, m3_eol, m3_do_ref, m3_border, m3_rinv;
-    reg [15:0] m3_q; reg [7:0] m3_d, m3_luma, m3_conf;
+    reg [15:0] m3_q; reg [7:0] m3_d, m3_conf; reg [15:0] m3_luma;
     reg [29:0] m3_121_l2, m3_ll;
     reg [29:0] m3_121_r2 [0:2], m3_rr [0:2];
     reg [29:0] m3_121_lr [0:2], m3_lr [0:2];
@@ -537,7 +544,7 @@ module zncc11_refine_v6 #(
     // Stage V0 -> 7 Parallel log2_q16_v5 -> T0 -> 6-Stage Divider -> Output
     // =========================================================================
     reg        v0_v, v0_sof, v0_eol, v0_do_ref, v0_border, v0_rinv;
-    reg [15:0] v0_q; reg [7:0] v0_d, v0_luma, v0_conf;
+    reg [15:0] v0_q; reg [7:0] v0_d, v0_conf; reg [15:0] v0_luma;
     reg [30:0] v0_vl, v0_vr [0:2], v0_k [0:2];
 
     wire signed [31:0] vl_diff = $signed({2'b0, m3_121_l2}) - $signed({2'b0, m3_ll});
@@ -581,7 +588,7 @@ module zncc11_refine_v6 #(
 
     reg [2:0]  lm_v, lm_sof, lm_eol, lm_ref, lm_brd, lm_rinv;
     reg [15:0] lm_q [0:2];
-    reg [7:0]  lm_d [0:2], lm_luma [0:2], lm_conf [0:2];
+    reg [7:0]  lm_d [0:2], lm_conf [0:2]; reg [15:0] lm_luma [0:2];
     always @(posedge clk) begin
         if (!rst_n || flush) begin
             lm_v <= 3'd0; lm_sof <= 3'd0; lm_eol <= 3'd0; lm_ref <= 3'd0; lm_brd <= 3'd0; lm_rinv <= 3'd0;
@@ -603,7 +610,7 @@ module zncc11_refine_v6 #(
     end
 
     reg        t0_v, t0_sof, t0_eol, t0_ref, t0_brd, t0_rinv;
-    reg [15:0] t0_q; reg [7:0] t0_d, t0_luma, t0_conf;
+    reg [15:0] t0_q; reg [7:0] t0_d, t0_conf; reg [15:0] t0_luma;
     reg signed [23:0] t0_t [0:2];
     reg signed [23:0] raw_tk;
 
@@ -643,7 +650,7 @@ module zncc11_refine_v6 #(
     reg        dv_v    [0:6], dv_sof  [0:6], dv_eol  [0:6];
     reg        dv_en   [0:6], dv_tex  [0:6], dv_brd  [0:6], dv_rinv [0:6], dv_neg [0:6];
     reg [15:0] dv_q    [0:6];
-    reg [7:0]  dv_d    [0:6], dv_luma [0:6], dv_conf [0:6];
+    reg [7:0]  dv_d    [0:6], dv_conf [0:6]; reg [15:0] dv_luma [0:6];
     reg [31:0] dv_rem  [0:6], dv_den  [0:6];
     reg [5:0]  dv_quot [0:6];
 
@@ -658,7 +665,7 @@ module zncc11_refine_v6 #(
                 dv_rem[si] <= 32'd0; dv_den[si] <= 32'd1; dv_quot[si] <= 6'd0;
             end
             out_valid <= 1'b0; out_sof <= 1'b0; out_eol <= 1'b0;
-            out_luma <= 8'd0; out_conf <= 8'd0; out_disp_q6 <= 16'hFFFF;
+            out_luma <= 8'd0; out_right_luma<=0; out_conf <= 8'd0; out_disp_q6 <= 16'hFFFF;
             out_refined <= 1'b0; out_tex_ok <= 1'b0; out_curv_ok <= 1'b0;
             out_border <= 1'b0; out_rect_invalid <= 1'b0;
         end else begin
@@ -688,7 +695,7 @@ module zncc11_refine_v6 #(
             out_valid        <= dv_v[6];
             out_sof          <= dv_sof[6];
             out_eol          <= dv_eol[6];
-            out_luma         <= dv_luma[6];
+            {out_right_luma,out_luma} <= dv_luma[6];
             // Embed ZNCC refined/tex_ok status into confidence bits [7:6] while preserving SGM bits [5:0]!
             out_conf         <= {dv_en[6], dv_tex[6], dv_conf[6][5:0]};
             out_refined      <= dv_en[6];

@@ -46,22 +46,29 @@ module championship_v6_wrap #(
     reg [31:0] fid_cnt;
     reg [15:0] lfsr;
     reg        ii2_tog;
+    // Hold markers with the source word across the ready/valid boundary.
+    // Do not decode a 24-bit SOF comparison on the remap BRAM write path.
+    (* syn_preserve = 1 *) reg source_sof, source_eol;
     reg        vsync_r, href_r, vsync2_r, href2_r;
 
+    wire pix_rdy;
     wire pix_ce = (USE_V6_FB != 0 && FB_MODE_II2 != 0) ? ii2_tog : 1'b1;
 
     always @(posedge clk) begin
         if (!rst_n) begin
             px_x <= 12'd0; px_y <= 12'd0; fid_cnt <= 32'd1; lfsr <= 16'hACE1;
+            source_sof<=1'b1; source_eol<=1'b0;
             ii2_tog <= 1'b0; vsync_r <= 1'b0; href_r <= 1'b0; vsync2_r <= 1'b0; href2_r <= 1'b0;
         end else begin
             ii2_tog  <= ~ii2_tog;
-            lfsr     <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10] ^ uart_rx};
+            if (pix_ce && pix_rdy) lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10] ^ uart_rx};
             href_r   <= (px_x < IMG_W[11:0] - 12'd8);
             vsync_r  <= (px_y == 12'd0) && (px_x < 12'd16);
             href2_r  <= key ? href_r  : (px_x >= 12'd4 && px_x < IMG_W[11:0] - 12'd4);
             vsync2_r <= key ? vsync_r : ((px_y == 12'd1) && (px_x < 12'd16));
-            if (pix_ce) begin
+            if (pix_ce && pix_rdy) begin
+                source_sof<=(px_x==IMG_W-1 && px_y==IMG_H-1);
+                source_eol<=(px_x==IMG_W-2);
                 if (px_x == IMG_W - 1) begin
                     px_x <= 12'd0;
                     if (px_y == IMG_H - 1) begin
@@ -77,8 +84,8 @@ module championship_v6_wrap #(
         end
     end
 
-    wire cam_sof = pix_ce && (px_x == 12'd0) && (px_y == 12'd0);
-    wire cam_eol = pix_ce && (px_x == IMG_W - 1);
+    wire cam_sof = pix_ce && source_sof;
+    wire cam_eol = pix_ce && source_eol;
     wire [7:0] sim_l = lfsr[7:0];
     wire [7:0] sim_r = lfsr[15:8];
 
@@ -108,7 +115,7 @@ module championship_v6_wrap #(
                 .clk(clk), .rst_n(rst_n),
                 .cfg_static_en(key), .cfg_blk_sad_thresh(17'd4096), .cfg_exp_delta_max(16'd16),
                 .in_frame_id(fid_cnt), .in_cfg_epoch(16'd1), .in_calib_id(32'h0600_0001), .in_exposure(20'd512),
-                .in_valid(pix_ce), .in_sof(cam_sof), .in_eol(cam_eol),
+                .in_valid(pix_ce && pix_rdy), .in_sof(cam_sof), .in_eol(cam_eol),
                 .in_left_y(sim_l), .in_right_y(sim_r),
                 .ddr_rd_req(sa_rd_req), .ddr_rd_addr(sa_rd_addr),
                 .ddr_rd_valid(ddr_rv_r), .ddr_rd_acc_l(ddr_al_r), .ddr_rd_acc_r(ddr_ar_r),
@@ -132,7 +139,7 @@ module championship_v6_wrap #(
         end
     endgenerate
 
-    wire        frame_rdy, frame_val, pix_rdy;
+    wire        frame_rdy, frame_val;
     wire [31:0] out_fid, out_cal, st_adm, st_don, st_drp;
     wire [15:0] out_ep, out_gen, rj_pk;
     wire [63:0] out_ts;

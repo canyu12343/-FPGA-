@@ -1,0 +1,55 @@
+// Register values from 05_厂家参考/hdmi_out/hdmi/ms7210_ctl.v
+module ms7210_rom_v8(input [5:0] index,output reg [23:0] cmd);
+always @* case(index)
+ 6'd0:cmd=24'h128104;
+ 6'd1:cmd=24'h001604;
+ 6'd2:cmd=24'h000901;
+ 6'd3:cmd=24'h000709;
+ 6'd4:cmd=24'h0008F0;
+ 6'd5:cmd=24'h000AF0;
+ 6'd6:cmd=24'h000611;
+ 6'd7:cmd=24'h053184;
+ 6'd8:cmd=24'h090020;
+ 6'd9:cmd=24'h090147;
+ 6'd10:cmd=24'h090409;
+ 6'd11:cmd=24'h092307;
+ 6'd12:cmd=24'h092444;
+ 6'd13:cmd=24'h092544;
+ 6'd14:cmd=24'h090F80;
+ 6'd15:cmd=24'h091F07;
+ 6'd16:cmd=24'h09201E;
+ 6'd17:cmd=24'h001820;
+ 6'd18:cmd=24'h05c0FE;
+ 6'd19:cmd=24'h000B00;
+ 6'd20:cmd=24'h050706;
+ 6'd21:cmd=24'h090604;
+ 6'd22:cmd=24'h09205E;
+ 6'd23:cmd=24'h0926DD;
+ 6'd24:cmd=24'h09270D;
+ 6'd25:cmd=24'h092888;
+ 6'd26:cmd=24'h092908;
+ 6'd27:cmd=24'h091001;
+ 6'd28:cmd=24'h000B11;
+ 6'd29:cmd=24'h050E00;
+ 6'd30:cmd=24'h050A82;
+ 6'd31:cmd=24'h050902;
+ 6'd32:cmd=24'h050B0D;
+ 6'd33:cmd=24'h050D06;
+ 6'd34:cmd=24'h050D11;
+ 6'd35:cmd=24'h050D58;
+ 6'd36:cmd=24'h050D00;
+ 6'd37:cmd=24'h050D00;
+ 6'd38:cmd=24'h050D00;
+ 6'd39:cmd=24'h050D00;
+ 6'd40:cmd=24'h050D00;
+ 6'd41:cmd=24'h050D00;
+ 6'd42:cmd=24'h050D00;
+ 6'd43:cmd=24'h050D00;
+ 6'd44:cmd=24'h050D00;
+ 6'd45:cmd=24'h050D00;
+ 6'd46:cmd=24'h050D00;
+ 6'd47:cmd=24'h050E40;
+ 6'd48:cmd=24'h050700;
+ default:cmd=0;
+endcase
+endmodule

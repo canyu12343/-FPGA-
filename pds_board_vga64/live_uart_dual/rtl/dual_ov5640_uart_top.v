@@ -69,7 +69,8 @@ module dual_ov5640_uart_top #(
     // Dual OV5640 SCCB initializer v5 (HW 180-deg flip + fault-checked Master-Slave AE lock!)
     wire cam1_ok, cam2_ok, ae_locked, init_done;
     wire [3:0] init_err_flags;
-    ov5640_dual_init_sync #(
+    wire flip_hw_ok;
+    ov5640_dual_init_sync #(.FRAME_SYNC(1),
         .CLK_FREQ    (CLK_FREQ),
         .POR_CYCLES  (POR_CYCLES),
         .RST_CYCLES  (RST_CYCLES),
@@ -81,6 +82,8 @@ module dual_ov5640_uart_top #(
         .i2c_sda   (i2c_sda),
         .cam1_ok   (cam1_ok),
         .cam2_ok   (cam2_ok),
+        .vsync1(cam1_vsync),.vsync2(cam2_vsync),.flip_verified(flip_hw_ok),
+        .vts_valid(1'b0),.vts_eye(1'b0),.vts_value(16'd0),
         .ae_locked (ae_locked),
         .init_done (init_done),
         .err_flags (init_err_flags)
@@ -210,7 +213,7 @@ module dual_ov5640_uart_top #(
                 4'd7:  cur_byte = 8'd0;
                 4'd8:  cur_byte = 8'd120;
                 4'd9:  cur_byte = 8'd0;
-                4'd10: cur_byte = {2'b00, 1'b1, ae_locked, c2_to, c1_to, cam2_ok, cam1_ok}; // bit5=flip_hw, bit4=ae_locked
+                4'd10: cur_byte = {2'b00, flip_hw_ok, ae_locked, c2_to, c1_to, cam2_ok, cam1_ok}; // bit5=flip_hw, bit4=ae_locked
                 4'd11: cur_byte = skew_ms;
                 4'd12: cur_byte = cam1_fr_lat[7:0];
                 4'd13: cur_byte = cam1_fr_lat[15:8];

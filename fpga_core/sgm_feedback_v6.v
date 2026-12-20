@@ -17,7 +17,11 @@ module sgm_feedback_v6 #(
     parameter P1       = 8,
     parameter P2_BASE  = 44,
     parameter P2_MIN   = 12,
-    parameter MODE_II2 = 1
+    parameter MODE_II2 = 1,
+    parameter PARALLEL_CAP = 1,
+    parameter ONEHOT_MIN = 1,
+    parameter FAST96 = 1,
+    parameter MIN_CACHE = 0
 )(
     input  wire                        clk,
     input  wire                        rst_n,
@@ -52,7 +56,14 @@ module sgm_feedback_v6 #(
         begin
             ab = (a <= b); ac = (a <= c); ad = (a <= d);
             bc = (b <= c); bd = (b <= d); cd = (c <= d);
-            if      (ab && ac && ad)  min4_t = a;
+            // Equal elements use the lower index. Independent selects let
+            // the mapper combine terms without a priority mux chain.
+            if (ONEHOT_MIN && !MODE_II2)
+                min4_t = ({7{ab && ac && ad}} & a) |
+                         ({7{!ab && bc && bd}} & b) |
+                         ({7{!ac && !bc && cd}} & c) |
+                         ({7{!ad && !bd && !cd}} & d);
+            else if (ab && ac && ad)  min4_t = a;
             else if (!ab && bc && bd) min4_t = b;
             else if (!ac && !bc && cd) min4_t = c;
             else                      min4_t = d;
@@ -77,6 +88,35 @@ module sgm_feedback_v6 #(
             for (i = 0; i < 4; i = i + 1)
                 s2[i] = min4_t(s1[i*4+0], s1[i*4+1], s1[i*4+2], s1[i*4+3]);
             pair_min_3lvl = min4_t(s2[0], s2[1], s2[2], s2[3]);
+        end
+    endfunction
+
+    // V8 D96: 96 -> 24 -> 6 -> 1. Last six compare simultaneously.
+    // The previous winner has zero penalty, so min(next) <= max(C)=63.
+    // Saturating only subtree minima preserves the global minimum exactly.
+    function [6:0] min96;
+        input [671:0] v;
+        reg [6:0] t [0:23];
+        reg [5:0] u [0:5];
+        reg [6:0] m;
+        reg [5:0] y;
+        reg win;
+        integer i,j;
+        begin
+            for(i=0;i<24;i=i+1)
+                t[i]=min4_t(v[28*i+:7],v[28*i+7+:7],v[28*i+14+:7],v[28*i+21+:7]);
+            for(i=0;i<6;i=i+1) begin
+                m=min4_t(t[4*i],t[4*i+1],t[4*i+2],t[4*i+3]);
+                u[i]=m[6] ? 6'd63 : m[5:0];
+            end
+            y=0;
+            for(i=0;i<6;i=i+1) begin
+                win=1;
+                for(j=0;j<6;j=j+1)
+                    if(i!=j) win=win && (u[i]<=u[j]);
+                y=y | ({6{win}} & u[i]);
+            end
+            min96={1'b0,y};
         end
     endfunction
 
@@ -148,10 +188,12 @@ module sgm_feedback_v6 #(
         input [6:0]             m_v;
         input [N_CLUST*7-1:0]   p2_rep;
         integer cl, ln, d;
-        reg [6:0] mp2, best, diff_m, cv_d, hd;
+        reg [6:0] cv_d;
+        reg [7:0] sum_h, sum_cap, normalized, threshold;
+        reg cap;
         begin
             for (cl = 0; cl < N_CLUST; cl = cl + 1) begin
-                mp2 = m_v + p2_rep[cl*7 +: 7];
+
                 for (ln = 0; ln < 8; ln = ln + 1) begin
                     d = cl * 8 + ln;
                     if (d < DMAX) begin
@@ -159,10 +201,18 @@ module sgm_feedback_v6 #(
                         if (row_start) begin
                             merge_par_hm_p2rep[d*PW +: PW] = cv_d;
                         end else begin
-                            hd     = h_v[d*PW +: PW];
-                            best   = (hd < mp2) ? hd : mp2;
-                            diff_m = best - m_v;
-                            merge_par_hm_p2rep[d*PW +: PW] = cv_d + diff_m;
+                            // h >= m. C+h needs eight bits. The cap is
+                            // at most 63+44, so only the selected result narrows.
+                            sum_h = {1'b0,cv_d} + {1'b0,h_v[d*PW +: PW]};
+                            sum_cap = {1'b0,cv_d} + {1'b0,p2_rep[cl*7 +: 7]};
+                            normalized = sum_h - {1'b0,m_v};
+                            // Compare h-P2 to m in parallel with the final
+                            // subtraction. Underflow in h-P2 disables the cap.
+                            threshold = {1'b0,h_v[d*PW +: PW]} - {1'b0,p2_rep[cl*7 +: 7]};
+                            cap = PARALLEL_CAP ? (!threshold[7] && threshold[6:0]>=m_v)
+                                               : (normalized >= sum_cap);
+                            merge_par_hm_p2rep[d*PW +: PW] =
+                                cap ? sum_cap[6:0] : normalized[6:0];
                         end
                     end
                 end
@@ -214,22 +264,26 @@ module sgm_feedback_v6 #(
         end else begin : gen_ii1
             assign in_ready = 1'b1;
 
-            (* syn_preserve = 1 *) reg [DMAX*PW-1:0] l_reg;
+            wire [DMAX*PW-1:0] l_reg = out_path_vec;
 
             wire [DMAX*PW-1:0]  h_vec_w  = neighbor_min3(l_reg);
             wire [N_PAIR*7-1:0] l_pair_w = vec_to_pairs(l_reg);
-            wire [6:0]          m_par_w  = pair_min_3lvl(l_pair_w);
+            wire [6:0] m_par_w;
+            if (MIN_CACHE && DMAX==96 && P1==8 && P2_BASE<=44) begin : cache
+                sgm_min_cache_v9 aux(clk,rst_n,in_valid,in_row_start,
+                    in_cost_vec,h_vec_w,in_p2_rep,m_par_w);
+            end else begin : original
+                assign m_par_w=(FAST96 && DMAX==96) ? min96(l_reg) : pair_min_3lvl(l_pair_w);
+            end
             wire [DMAX*PW-1:0]  next_l_w = merge_par_hm_p2rep(in_row_start, in_cost_vec, h_vec_w, m_par_w, in_p2_rep);
 
             always @(posedge clk) begin
                 if (!rst_n) begin
-                    l_reg        <= {DMAX*PW{1'b0}};
                     out_valid    <= 1'b0;
                     out_path_vec <= {DMAX*PW{1'b0}};
                 end else begin
                     out_valid <= in_valid;
                     if (in_valid) begin
-                        l_reg        <= next_l_w;
                         out_path_vec <= next_l_w;
                     end
                 end

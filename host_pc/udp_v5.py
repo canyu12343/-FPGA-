@@ -18,6 +18,7 @@ udp_v5.py — OmniStereo-PG200 v5 千兆网 22B 头行切片协议与零错配�
   [22..22+len-1]    = payload
   [22+len..23+len]  = CRC-16/CCITT (poly 0x1021, init 0xFFFF, uint16 LE) over [0..22+len-1]
 """
+import binascii
 import struct
 import time
 import numpy as np
@@ -38,25 +39,8 @@ MAX_SLICE_BYTES = 1280
 WIRE_OVERHEAD_PER_PKT = 90  # 22B app hdr + 2B CRC + 66B Eth/IP/UDP
 
 
-def _build_crc16_table():
-    tbl = []
-    for i in range(256):
-        c = i << 8
-        for _ in range(8):
-            c = ((c << 1) ^ 0x1021) & 0xFFFF if (c & 0x8000) else ((c << 1) & 0xFFFF)
-        tbl.append(c)
-    return tuple(tbl)
-
-
-_CRC_TBL = _build_crc16_table()
-
-
 def crc16_ccitt(data: bytes) -> int:
-    c = 0xFFFF
-    tbl = _CRC_TBL
-    for b in data:
-        c = ((c << 8) & 0xFFFF) ^ tbl[((c >> 8) ^ b) & 0xFF]
-    return c
+    return binascii.crc_hqx(data, 0xFFFF)
 
 
 def pack_slice_v5(
@@ -172,7 +156,7 @@ class FrameGroupAssemblerV5:
         else:
             # Strict dimension / format / flag consistency within same (frame_id, cfg_epoch)
             if (slot["w"] != w or slot["h"] != h or slot["frac"] != info["frac"] or
-                    slot["need_right"] != need_right):
+                    slot["flags"] != info["flags"] or slot["need_right"] != need_right):
                 self.stats["meta_mismatch"] += 1
                 del self.slots[key]
                 return None
@@ -229,7 +213,7 @@ class FrameGroupAssemblerV5:
                 "cfg_epoch": info["cfg_epoch"],
                 "width": w, "height": h, "frac": slot["frac"], "flags": slot["flags"],
                 "left": np.frombuffer(p_l["buf"], dtype=np.uint8).reshape((h, w)).copy(),
-                "disp_q": np.frombuffer(p_d["buf"], dtype=np.uint16).reshape((h, w)).copy(),
+                "disp_q": np.frombuffer(p_d["buf"], dtype="<u2").reshape((h, w)).copy(),
                 "right": np.frombuffer(p_r["buf"], dtype=np.uint8).reshape((h, w)).copy() if has_r else None,
             }
             if has_r:

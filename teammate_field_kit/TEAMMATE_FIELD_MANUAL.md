@@ -1,6 +1,6 @@
 # OmniStereo-PG200 双目真机数据采集与标定操作手册（队友执行版）
 
-本目录 `D:\FPGA\teammate_field_kit\` 为**完全独立、防冲突**的现场实拍与标定工具包（不依赖、不修改主工程代码）。请你按照本手册顺序完成**双目棋盘格标定**与 **20–30 组实物/空桌双目实拍**，供后续算法真实物理适配与盲测验收。
+本轮首选 **OSV8 千兆网 VGA 原图模式**。请先按[快速上手](README.md)完整解压、检查固件和预览双目。下方保留既定的采集清单。所有相对路径从解压根目录执行。
 
 ---
 
@@ -23,8 +23,9 @@
 ## 二、分辨率切换提醒（非常关键！）
 
 同一套镜头在不同 FPGA 输出分辨率下的像素焦距 $f_x$、主点 $(c_x, c_y)$ 和畸变网格不同：
-- **阶段 1（当前串口版 `160×120` @ COM9）**：用于先验证走廊/桌面流程跑通，脚本运行参数 `--mode serial --port COM9`。
-- **阶段 2（后续板卡高分版 `VGA 640×480` 或 `720p 1280×720`）**：当网口/高分导出程序就绪后，**必须重新拍摄对应原生分辨率的棋盘格标定图和实物箱体图**！脚本只需切换到 `--mode dir --watch-dir <高分图像输出文件夹>` 即可无缝复用全部流程。
+- 使用 640×480 原生双目图，显式传入 `-Mode osv8`。接收器位于同级 `host_pc` 目录。
+- 仅在旧版串口图像固件上使用 `-Mode serial -Port COM9`。160×120 只用于流程排查。若由其他程序导出原始双目对，可用 `-Mode dir -WatchDir <目录>`。
+- 更换分辨率、镜头姿态或眼序后重新标定。
 
 > **铁律**：**`160×120` 算出的 `calib_160x120.json` 绝对不能直接拿去算 `640×480` 或 `1280×720` 的图片**（反之亦然），标定分辨率必须与实拍分辨率严格一致！
 
@@ -33,21 +34,18 @@
 ## 三、第一步：准备棋盘格与拍摄工具
 
 ### 1. 生成或准备棋盘格（`9×6` 内角点，即 `10×7` 黑白格）
-在终端运行一次：
-```powershell
-python -s -B D:\FPGA\teammate_field_kit\generate_chessboard.py
-```
-会在 `teammate_field_kit\` 生成两张图：
+工具包已附两张棋盘格图片，任选一种。
+
 - **`chessboard_9x6_A4.png`（最推荐）**：用 A4 纸 100% 原比例打印，平整贴在一块硬纸板/亚克力板/书本封面上。**绝对避免纸张弯曲起皱**（弯 1 mm，标定出来的基线和远距精度全崩！）。
 - **`chessboard_9x6_screen.png`（备选）**：如果没有打印机，用 iPad/平板全屏打开展示。**务必调低屏幕亮度并避开顶灯/窗户反光**（反光会导致角点检测失败或飘移）。
 
 ### 2. 用尺子精准实测单个方格边长 `square_mm`（核心防错！）
-- 不要凭印象猜尺寸！拿直尺或游标卡尺量 **连续 5 个方格的总长度再除以 5**（例如 5 格共 `120.0 mm` → `square_mm = 24.0`；iPad 满屏常见约 `18.0 mm`）。
+- 不要凭印象猜尺寸！拿直尺或游标卡尺量 **连续 8 个方格的总长度再除以 8**（例如 8 格共 `192.0 mm` → `square_mm = 24.0`；iPad 满屏常见约 `18.0 mm`）。
 - **误差影响**：单个方格只要量错 `1 mm`（如 `18 mm` 当成 `20 mm`），后续所有测出的 **基线 $B$、物距 $Z$、箱体长宽高全部系统性错 11%！**
 
 ### 3. 准备测量工具与场地
 - 游标卡尺或毫米直尺（量纸箱长 `L`、宽 `W`、高 `H`）
-- 卷尺或激光测距仪（量相机双目连线中点到箱体中心/正面的真实距离 `Z_true_mm`）
+- 卷尺或激光测距仪（量相机双目连线中点到箱体中心的真实距离 `Z_true_mm`）
 - **3–4 个不同尺寸/纹理的盒子**：
   1. 快递瓦楞纸盒（表面带印刷文字/图案，约 `150~220 mm`）；
   2. 白色或浅色纯色低纹理盒（约 `120~180 mm`，最考验立体匹配极限）；
@@ -58,14 +56,9 @@ python -s -B D:\FPGA\teammate_field_kit\generate_chessboard.py
 ## 四、第二步：双目棋盘格标定采集（`run_1_calib_capture.ps1`）
 
 ### 1. 启动命令
-- 当前串口 160×120 模式：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\teammate_field_kit\run_1_calib_capture.ps1" -Mode serial -Port COM9 -SquareMm 18.0
-  ```
-- 后续 VGA / 720p 目录监视模式（把 `-WatchDir` 换成导出文件夹，`-SquareMm` 换成实测格长）：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\teammate_field_kit\run_1_calib_capture.ps1" -Mode dir -WatchDir "D:\FPGA\live_watch" -SquareMm 24.0
-  ```
+~~~powershell
+pwsh -NoProfile -File .\teammate_field_kit\run_1_calib_capture.ps1 -Mode osv8
+~~~
 
 ### 2. 怎么拍才合格？（目标 **20–25 张**，每张脚本自动连拍 4 帧求均值）
 每次摆放好棋盘格，双手拿稳**保持 1 秒绝对静止**后按 `[Enter]`。必须覆盖下面三类变化：
@@ -88,23 +81,18 @@ python -s -B D:\FPGA\teammate_field_kit\generate_chessboard.py
   - **合格硬门槛 (`PASS`)**：
     - 净有效对数 **$\ge 15$ 组**（目标 20–25）；
     - 双目重投影误差 **`rms_stereo_px <= 0.25 px` (160×120) / `<= 0.35 px` (VGA) / `<= 0.45 px` (720p)**；
-    - 标定出的物理基线 **`baseline_mm` 落在 `27.5 ~ 33.0 mm`**（我们板卡物理双摄间距约 `30.4 mm`；如果偏差超过 3 mm，99% 是 `square_mm` 量错了或标定板纸张弯曲！）。
+    - 标定出的物理基线 **`baseline_mm` 落在 `27.5 ~ 33.0 mm`**（我们板卡物理双摄间距约 `30.4 mm`；如果偏差超过 3 mm，优先检查 `square_mm` 是否量错以及标定板是否弯曲。）。
 
 ---
 
 ## 五、第三步：空桌参照 + 20–30 组实物采集（`run_2_box_capture.ps1`）
 
 ### 1. 启动命令
-- 串口模式：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\teammate_field_kit\run_2_box_capture.ps1" -Mode serial -Port COM9
-  ```
-- 高分文件夹模式（VGA / 720p）：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\teammate_field_kit\run_2_box_capture.ps1" -Mode dir -WatchDir "D:\FPGA\live_watch"
-  ```
+~~~powershell
+pwsh -NoProfile -File .\teammate_field_kit\run_2_box_capture.ps1 -Mode osv8
+~~~
 
-### 2. 推荐采集清单（共 28 组：2~3 组空桌 + 25 组实物盒）
+### 2. 推荐采集清单（2–3 组空桌及 25 组实物盒）
 
 | 类别 | 距离档位 | 数量 | 要求与目的 | 归属标记 |
 |---|---|---:|---|---|
@@ -114,7 +102,7 @@ python -s -B D:\FPGA\teammate_field_kit\generate_chessboard.py
 | **中远距考验组** | `2000 mm` (2米) | 5 组 | 走廊/实验室实拍，建议用 `150~220 mm` 尺寸纸箱（正常光+斜摆+微弱光） | 前2 `dev_tune`，后3 `blind_eval` |
 | **远距极限组** | `3000 mm` (3米) | 5 组 | 走廊/实验室实拍，验证小基线远距 `<=3%` 极限表现（尽量保证盒体清晰完整） | 前1 `dev_tune`，后4 `blind_eval` |
 
-> **注**：如果在宿舍空间有限只能先拍近距（`350~650 mm`），可以先拍满 `empty_table` 2 组 + 近距 10~12 组，去走廊或实验室后再继续补充 `1m / 2m / 3m`（每次继续跑脚本会自动追加进同一个 `manifest_summary.csv` 中，不会覆盖历史数据）。
+> **注**：如果在宿舍空间有限只能先拍近距（`350~650 mm`），可以先拍满 `empty_table` 2 组 + 近距 10~12 组，去走廊或实验室后再继续补充 `1m / 2m / 3m`（首版清单为 manifest_summary.csv，后续修订保存在 manifests 目录）。
 
 ### 3. 实物拍摄 6 大防坑操作规范（拍前必看！）
 1. **相机俯角必须保持在 `25° ~ 35°` 向下俯拍**
@@ -132,17 +120,12 @@ python -s -B D:\FPGA\teammate_field_kit\generate_chessboard.py
 
 ---
 
-## 六、第四步：一键自检打包验收（`run_3_check_captured_data.ps1`）
+## 六、自检与交付
 
-采集结束后，运行一次验收检查：
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "D:\FPGA\teammate_field_kit\run_3_check_captured_data.ps1"
-```
-脚本会自动核对：
-- 标定包是否已产出 `calib_*.json`、净有效对数/RMS/基线是否达标；
-- 每组盒子是否完整保存 `L_00..07.png`、`R_00..07.png`、`L_mean8.png`、`R_mean8.png`、`preview_sidebyside.png`、`meta.json`；
-- 是否有缺尺寸真值、CRC 错包、手抖污染；
-- 统计各距离档位及 `dev_tune` / `blind_eval` 样本数量，并生成汇总报告 **`D:\FPGA\teammate_field_kit\CAPTURE_AUDIT_REPORT.md`**。
+~~~powershell
+pwsh -NoProfile -File .\teammate_field_kit\run_3_check_captured_data.ps1
+~~~
 
-当你把所有文件交回时，直接确认 `CAPTURE_AUDIT_REPORT.md` 与 `captures\boxes_*\manifest_summary.csv` 无异常即可！
+脚本在 teammate_field_kit/audit_runs 下按时间戳新建 CAPTURE_AUDIT_REPORT.md。检查标定结论、开发和空桌组原图、尺寸完整性、静止性及序号连续性。OSV8 图像流不提供曝光锁定或精确行偏证据。
 
+自检使用 --dev-only，跳过盲测文件。先按[交付说明](README.md)提交原始标定、开发与空桌目录以及本次审核报告。盲测组维持封存，禁止提前发出尺寸清单。

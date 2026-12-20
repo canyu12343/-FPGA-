@@ -1,0 +1,22 @@
+{
+  "IMG_W": 1280,
+  "IMG_H": 720,
+  "DMAX": 96,
+  "FRAC": 6,
+  "BUF_ROWS": 64,
+  "USE_SWAP_BUF": 1,
+  "USE_V5_FB": 0,
+  "USE_V6_FB": 1,
+  "USE_ZNCC": 1,
+  "USE_PLANE_GATE": 1,
+  "USE_PLANE_SUB": 0,
+  "USE_REMAP_SCHED": 1,
+  "STRICT_MASK": 1,
+  "STRICT_C63": 1,
+  "ENABLE_V5_CTRL": 1,
+  "FX_INT": 1172,
+  "FY_INT": 1172,
+  "CX_INT": 640,
+  "CY_INT": 360,
+  "FB_MM_Q4": 2250240
+}

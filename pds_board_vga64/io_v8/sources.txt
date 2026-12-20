@@ -1,0 +1,14 @@
+pds_board_vga64/live_uart_dual/rtl/i2c_master.v
+pds_board_vga64/live_uart_dual/rtl/uart_tx_8n2.v
+pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v
+pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom_v4.v
+fpga_sys/pair_timestamp_v6.v
+fpga_sys/vts_servo_v7.v
+pds_board_vga64/io_v8/io_clocks_v8.v
+pds_board_vga64/io_v8/io_v8.v
+pds_board_vga64/io_v8/ms7210_rom_v8.v
+pds_board_vga64/io_v8/ms7210_v8.v
+pds_board_vga64/io_v8/phy_v8.v
+pds_board_vga64/io_v8/preview_v8.v
+pds_board_vga64/io_v8/udp_cam_v8.v
+pds_board_vga64/io_v8/vga_store_v8.v

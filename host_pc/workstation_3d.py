@@ -1115,7 +1115,7 @@ def launch_gui(port: int, width: int, height: int, fx: float, baseline_mm: float
 
         root.after(60, _tick)
 
-    _load_demo()
+    # No automatic synthetic frame on startup.
     _tick()
     root.mainloop()
     rx.stop()

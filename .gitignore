@@ -34,3 +34,17 @@ board_test_kit/results/*.bin
 Thumbs.db
 .vscode/
 .idea/
+
+# Keep measurements and local capture audits out of Git.
+/datasets_external/
+/teammate_field_kit/captures/
+/teammate_field_kit/live_watch/
+/teammate_field_kit/audit_runs/
+/teammate_field_kit/CAPTURE_AUDIT_REPORT.md
+/teammate_field_kit/GPT_NEXT_ROUND_DATASET_PROMPT.md
+/board_test_kit/0*/log/
+/board_test_kit/0*/configuration_tcl.log
+/board_test_kit/results/
+/board_test_kit/results_v7/
+/board_test_kit/results_v8/
+/board_test_kit/results_v9/

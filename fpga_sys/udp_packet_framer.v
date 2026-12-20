@@ -9,7 +9,10 @@
 // RX 路径: 解析上位机 UDP 包 (rx_valid/sop/eop/byte)，校验 MAGIC 与 CRC16；
 //          当收到 0x10 LUT 块时生成写 DDR3/LUT 脉冲 (lut_wr_en/addr/data) 并请求发回 0x90 ACK。
 // =============================================================================
-module udp_packet_framer (
+module udp_packet_framer #(
+    parameter STRICT_LUT_V9 = 0,
+    parameter [7:0] LUT_EPOCH_V9 = 8'd0
+)(
     input  wire        clk,
     input  wire        rst_n,
 
@@ -207,6 +210,13 @@ module udp_packet_framer (
     );
 
     wire [15:0] pay_off = rx_idx - 16'd8;
+    // Strict grid mode is stop-and-wait. Preserve the metadata and RAM of
+    // an accepted chunk until its final byte has left the read pipeline.
+    wire lut_stream_busy = lut_com_act || lut_com_rd_v || lut_wr_en;
+    wire bad_lut_header = (STRICT_LUT_V9 != 0) && (rx_msg_type == 8'h10)
+        && (rx_frame_id != LUT_EPOCH_V9 || (|rx_row_id[15:14])
+            || rx_plen_r == 0 || rx_plen_r > 16'd1024);
+
 
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -247,7 +257,11 @@ module udp_packet_framer (
 
             // 阶段 A: 接收字节流并暂存 0x10 载荷 (绝不提前触发 lut_wr_en!)
             if (udp_rx_valid) begin
-                if (udp_rx_sop) begin
+                if (udp_rx_sop && (STRICT_LUT_V9 != 0) && (lut_stream_busy || udp_rx_eop)) begin
+                    rx_in_pkt <= 1'b0;
+                    rx_pkt_err <= 1'b1;
+                end else if (udp_rx_sop) begin
+                    if ((STRICT_LUT_V9 != 0) && rx_in_pkt) rx_pkt_err <= 1'b1;
                     rx_in_pkt        <= 1'b1;
                     rx_magic_r[7:0]  <= udp_rx_byte;
                     rx_idx           <= 16'd1;
@@ -281,7 +295,7 @@ module udp_packet_framer (
 
                     if (udp_rx_eop) begin
                         rx_in_pkt <= 1'b0;
-                        if (rx_magic_r == 16'h55AA && rx_is_crc1 &&
+                        if (!bad_lut_header && rx_magic_r == 16'h55AA && rx_is_crc1 &&
                             ({udp_rx_byte, rx_crc_rx_r[7:0]} == rx_crc_body_r)) begin
                             rx_pkt_ok <= 1'b1;
                             if (rx_msg_type == 8'h10) begin

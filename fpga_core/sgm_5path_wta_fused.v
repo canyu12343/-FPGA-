@@ -29,7 +29,8 @@ module sgm_5path_wta_fused #(
     parameter USE_V5_FB    = 0,   // 1=clustered 12x8 sgm_feedback_v5 (100+ MHz Slow Corner!)
     parameter USE_V6_FB    = 0,   // 1=v6 P1 pre-computed 12-cluster P2 + sgm_feedback_v6 (cuts seed3!)
     parameter FB_MODE_II2  = 0,   // 1=true 2-cycle H0+H1 (II=2), 0=parallel h||m (II=1)
-    parameter STRICT_C63   = 1    // 1=v6 P0: forbid C=63 invalid lanes from winning WTA/second/subpixel
+    parameter STRICT_C63   = 1,   // 1=v6 P0: forbid C=63 invalid lanes from winning WTA/second/subpixel
+    parameter LOCAL_CURVE_V9 = 0  // Optional B2m distributed neighbour selection. Same latency.
 )(
     input  wire                   clk,
     input  wire                   rst_n,
@@ -606,7 +607,7 @@ module sgm_5path_wta_fused #(
     //   l_rec_buf: [33:26]=best_d, [25:10]=disp_q, [9:2]=luma, [1]=uniq_ok, [0]=has_valid
     //   r_disp_buf: [7:0]=right WTA disparity (8'hFF = invalid)
     (* syn_ramstyle = "block_ram" *) reg [33:0] l_rec_buf  [0:2*IMG_W-1];
-    (* syn_ramstyle = "block_ram" *) reg [7:0]  r_disp_buf [0:2*IMG_W-1];
+    (* syn_ramstyle = "block_ram" *) reg [7:0]  r_disp_buf [0:3*IMG_W-1];
 
     reg wr_bank;
     wire [12:0] fwd_wr_addr = wr_bank ? ({1'b0, s1_x_eff} + IMG_W[12:0]) : {1'b0, s1_x_eff};
@@ -645,6 +646,8 @@ module sgm_5path_wta_fused #(
 
     wire [FWD_W-1:0]  s1_pack_in = {s1_cost_eff, s4_comb, s1_luma_eff};
     wire              fwd_row_done = s1_v_eff && (s1_x_eff == IMG_W - 1);
+    // Reserve feedback at BRAM issue (fixed return latency). b1_v is prior issue.
+    wire bwd_issue = bwd_act && !((FB_ANY != 0) && (FB_MODE_II2 != 0) && b1_v);
     wire [12:0]       fwd_rd_addr = bwd_src_bank ? ({1'b0, bwd_x} + IMG_W[12:0]) : {1'b0, bwd_x};
 
     generate
@@ -666,7 +669,7 @@ module sgm_5path_wta_fused #(
             always @(posedge clk) begin
                 if (s1_v_eff)
                     fwd_buf[fwd_wr_addr] <= s1_pack_in;
-                if (bwd_act)
+                if (bwd_issue)
                     b1_entry <= fwd_buf[fwd_rd_addr];
             end
             assign sw_v = 1'b0; assign sw_sof_u = 1'b0; assign sw_eol = 1'b0;
@@ -736,12 +739,12 @@ module sgm_5path_wta_fused #(
     reg [DMAX*9-1:0]  rb1_s4, rb2_s4;
     reg [DMAX-1:0]    rb1_mask, rb2_mask;
 
-    reg [DMAX-1:0]    rev_lane_v;
-    integer           d_lv;
-    always @(*) begin
-        for (d_lv = 0; d_lv < DMAX; d_lv = d_lv + 1)
-            rev_lane_v[d_lv] = (STRICT_C63 != 0) ? (f_cost6[d_lv*6 +: 6] != 6'd63) : 1'b1;
-    end
+    // A constant legacy mask must not rely on an empty @* sensitivity list.
+    wire [DMAX-1:0] rev_lane_v;
+    genvar d_lv;
+    generate for (d_lv=0; d_lv<DMAX; d_lv=d_lv+1) begin : gen_lane_mask
+        assign rev_lane_v[d_lv] = (STRICT_C63 == 0) || (f_cost6[d_lv*6 +: 6] != 6'd63);
+    end endgenerate
 
     wire [6:0]         p2_r    = calc_p2_7b(f_luma, bwd_prev_luma);
     wire [DMAX*PW-1:0] cur_r_w = (rev_x_in == IMG_W - 1) ? cost6_to_path7(f_cost6) :
@@ -798,7 +801,25 @@ module sgm_5path_wta_fused #(
             rq_nxt[dq_i] = (rq_cand <= rq_prev_sh) ? rq_cand : rq_prev_sh;
         end
     end
-    wire [12:0] r_wr_addr = b2_dst_bank ? ({1'b0, b2_x} + IMG_W[12:0]) : {1'b0, b2_x};
+    // R is written five stages before L and read one stage later.
+    // A third narrow R bank protects the tail of y from y+2 writes.
+    function [1:0] next_rbank;
+        input [1:0] b;
+        begin next_rbank = (b == 2'd2) ? 2'd0 : b + 2'd1; end
+    endfunction
+    function [13:0] r_addr;
+        input [1:0] b;
+        input [11:0] x;
+        begin
+            case (b)
+                1: r_addr = IMG_W + x;
+                2: r_addr = 2*IMG_W + x;
+                default: r_addr = {2'd0,x};
+            endcase
+        end
+    endfunction
+    reg [1:0] r_write_bank, r_consume_bank, r_response_bank;
+    wire [13:0] r_wr_addr = r_addr(r_write_bank,b2_x);
 
     // b3 -> b3b -> b3c -> b3d -> l_rec_buf:
     //   3-stage pipelined non-adjacent uniqueness + Q4/Q6 restoring subpixel divider
@@ -828,6 +849,20 @@ module sgm_5path_wta_fused #(
     wire [16:0] b3_rem0_w = ({6'd0, b3_abs_w} << (FRAC - 1)) + {8'd0, b3_g_w[9:1]};
     wire        b3_nb_ok  = (STRICT_C63 != 0) ? (b3_mask[b3_dm1_idx] && b3_mask[b3_dp1_idx]) : 1'b1;
     wire        b3_intr_w = b3_has_v_w && (b3_best_d > 8'd0) && (b3_best_d < DMAX[7:0] - 8'd1) && b3_nb_ok;
+    wire [9:0] curve_g;
+    wire [16:0] curve_rem;
+    wire curve_neg,curve_intr;
+    generate if (LOCAL_CURVE_V9 != 0) begin: precompute_curve
+        sgm_local_curve_v9 #(.DMAX(DMAX),.FRAC(FRAC),.STRICT_C63(STRICT_C63)) u_curve(
+            .clk(clk),.rst_n(rst_n),.in_valid(b2m_v),.costs(b2m_s5),.mask(b2m_mask),
+            .winners(b2m_grp8),.b3_best(b3_best_d),.gain(curve_g),
+            .remainder(curve_rem),.negative(curve_neg),.interior(curve_intr));
+    end else begin: classic_curve
+        assign curve_g=b3_g_w;
+        assign curve_rem=b3_rem0_w;
+        assign curve_neg=b3_neg_w;
+        assign curve_intr=b3_intr_w;
+    end endgenerate
 
     // b3b registers: hold initial divider state & 12-group non-adj mins
     reg                 b3b_v, b3b_dst_bank, b3b_neg, b3b_intr, b3b_has_v;
@@ -942,7 +977,7 @@ module sgm_5path_wta_fused #(
 
     wire [7:0]  dl_l1   = l1_rec[33:26];
     wire [11:0] xr_l1   = (l1_x >= {4'd0, dl_l1}) ? (l1_x - {4'd0, dl_l1}) : 12'd0;
-    wire [12:0] r_rd_a1 = l1_bank ? ({1'b0, xr_l1} + IMG_W[12:0]) : {1'b0, xr_l1};
+    wire [13:0] r_rd_a1 = r_addr(r_response_bank,xr_l1);
 
     reg        l2_v;
     reg [11:0] l2_x, l2_y;
@@ -974,6 +1009,9 @@ module sgm_5path_wta_fused #(
             b1_v <= 1'b0; b1_dst_bank <= 1'b0; b1_x <= 12'd0; b1_y <= 12'd0;
             b1b_v <= 1'b0; b1b_dst_bank <= 1'b0; b1b_x <= 12'd0; b1b_y <= 12'd0; b1b_entry <= {FWD_W{1'b0}};
             sw_dst_bank <= 1'b0;
+            r_write_bank <= 0;
+            r_consume_bank <= 0;
+            r_response_bank <= 0;
             rp_v <= 1'b0; rp_rs <= 1'b0; rp_db <= 1'b0; rp_x <= 12'd0; rp_y <= 12'd0;
             rp_luma <= 8'd0; rp_prev_luma <= 8'd0; rp_cost <= {DMAX*6{1'b0}};
             rp_s4 <= {DMAX*9{1'b0}}; rp_mask <= {DMAX{1'b1}}; rp_p2_rep <= {N_GRP8*7{1'b0}};
@@ -1041,8 +1079,8 @@ module sgm_5path_wta_fused #(
                 sw_dst_bank <= ~sw_dst_bank;
 
             // Stage 3A: Legacy ping-pong read control (inactive when USE_SWAP_BUF=1)
-            b1_v <= bwd_act;
-            if (bwd_act) begin
+            b1_v <= bwd_issue;
+            if (bwd_issue) begin
                 b1_x        <= bwd_x;
                 b1_y        <= bwd_y;
                 b1_dst_bank <= bwd_dst_bank;
@@ -1071,6 +1109,12 @@ module sgm_5path_wta_fused #(
                         bwd_pend_bank <= wr_bank;
                         bwd_pend_y    <= s1_y_eff;
                     end
+                end
+            end else if (bwd_act) begin
+                if (fwd_row_done) begin
+                    bwd_pend <= 1'b1;
+                    bwd_pend_bank <= wr_bank;
+                    bwd_pend_y <= s1_y_eff;
                 end
             end else if (USE_SWAP_BUF == 0) begin
                 if (bwd_pend) begin
@@ -1177,6 +1221,7 @@ module sgm_5path_wta_fused #(
             if (b2_v) begin
                 for (q_rst = 0; q_rst < DMAX; q_rst = q_rst + 1)
                     rq_reg[q_rst] <= rq_nxt[q_rst];
+                if (b2_x == 0) r_write_bank <= next_rbank(r_write_bank);
                 r_disp_buf[r_wr_addr] <= rq_nxt[0][7:0];
 
                 b2m_dst_bank <= b2_dst_bank;
@@ -1210,10 +1255,10 @@ module sgm_5path_wta_fused #(
                 b3b_luma     <= b3_luma;
                 b3b_best_d   <= b3_best_d;
                 b3b_min_c    <= b3_min_c;
-                b3b_g        <= b3_g_w;
-                b3b_rem      <= b3_rem0_w;
-                b3b_neg      <= b3_neg_w;
-                b3b_intr     <= b3_intr_w;
+                b3b_g        <= curve_g;
+                b3b_rem      <= curve_rem;
+                b3b_neg      <= curve_neg;
+                b3b_intr     <= curve_intr;
                 b3b_has_v    <= b3_has_v_w;
                 b3b_sec_grp8 <= b3_sec_grp8_w;
             end
@@ -1253,6 +1298,8 @@ module sgm_5path_wta_fused #(
             // Stage 4A: 正向读 l_rec_buf -> l1
             l1_v <= lrc_rd_act;
             if (lrc_rd_act) begin
+                r_response_bank <= r_consume_bank;
+                if (lrc_rd_x == IMG_W-1) r_consume_bank <= next_rbank(r_consume_bank);
                 l1_bank <= lrc_rd_bank;
                 l1_x    <= lrc_rd_x;
                 l1_y    <= lrc_rd_y;
@@ -1329,7 +1376,18 @@ module sgm_5path_wta_fused #(
     reg [31:0] med_cnt;
     reg [11:0] med_wr_x, med_ox, med_oy;
 
-    assign out_swap_busy = sw_busy_u || bwd_act || lrc_rd_act || (med_drain != 16'd0);
+    // Each row commit is >= IMG_W cycles apart. LRC has an independent
+    // read port and drains at one pixel per clock, even during input stalls.
+    assign out_swap_busy = sw_busy_u || (med_drain != 16'd0);
+`ifdef V7_CHECK
+    always @(posedge clk) if (rst_n) begin
+        if (b2_v && l1_v && r_wr_addr == r_rd_a1) $fatal(1,"LRC right collision");
+        if (b3d_v && lrc_rd_act && b3d_wr_addr == l_rd_addr) $fatal(1,"LRC left collision");
+        if (b3_row_done && lrc_rd_act && lrc_rd_x != IMG_W-1) $fatal(1,"LRC credit exhausted");
+        if (USE_V6_FB && rp_v && !fb_bwd_rdy_u) $fatal(1,"missed reverse feedback slot");
+        if (USE_V6_FB && fp_v && !fb_fwd_rdy_u) $fatal(1,"missed forward feedback slot");
+    end
+`endif
 
     wire        med_sof_rst  = raw_v_r && (raw_x_r == 12'd0) && (raw_y_r == 12'd0);
     wire [31:0] mstep_cur    = med_sof_rst ? 32'd0 : med_cnt;
