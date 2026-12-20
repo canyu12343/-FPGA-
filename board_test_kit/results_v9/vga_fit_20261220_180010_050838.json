@@ -1,0 +1,1631 @@
+{
+  "train_only": true,
+  "hardware": false,
+  "controls": "ab20e2d88453f9418412e0d901222aade16779dea006962abfc21ba3013c1c50",
+  "sources": {
+    "docs/v9_verify/compare_runtime_fit.py": "e57a0df200ea5806d5942f5e41b66f063185bbd08a3b1a41c2c635ab73c2e727",
+    "docs/v9_verify/test_rigid_kernels.py": "cf7b562f0b7576be6607ebe6f462ba444c93f3e48adb9d7ce2d8d31b196e8ab1",
+    "docs/v9_verify/test_contest_locator.py": "4f111c8c2a1cb46e86c2f92ef3580d756980864f1315912d9b475feb53c7d7c1",
+    "host_pc/metrology_v9.py": "de603c014abebc2713b8369d9008f6ff91a7641bd61a951a6b7a23715c45493e",
+    "host_pc/observed_cuboid_v9.py": "4da0e73ae0bdf43e72fe98f8f2dec8bf0bfce2dbff17e5292d3c4035081013f8",
+    "host_pc/outline_statistics_v9.py": "36778cc73cb9a2ae55b4d2ffb56b5011f172e03acf95461862d21a9903c81a5f",
+    "host_pc/rigid_kernels_v9.py": "3438a12d019b50417163217a9624fc2fc99e17740008ba38230dc8ee3e90ab91",
+    "host_pc/contour_psf_v9.py": "7d15872a46edc4e4e35097514a31fb4617957afa4d5241f81c68e30cf555673f",
+    "host_pc/contour_likelihood_v9.py": "713dda33bd6e3adcd7d57a6506580c268f492a484b446d92eeb285fdf5fc9739",
+    "host_pc/surface_geometry_v7.py": "48df59dfd1aad0502c2e53028c7a61fa503ff22dfa6c02743a273f6bba14d3ee",
+    "host_pc/plane_alignment_v9.py": "ac7f6ee7f103d9369b87e36abc672a1bb260cc87d4b49eb635c3283077e2305e",
+    "host_pc/desk_contrast_v9.py": "e6f9462860075315839a1c7ae3d1362cc143b93938936354c102e69df9755e11",
+    "host_pc/metrology_v6.py": "de06735dd90815cf4f187d97f21ee229f927c828ac0f91ca5456dfb6686484b7",
+    "host_pc/silhouette_v71.py": "189abd75be8c8061c951a008628a1d3d2b457e2831baa98ece681c01f0c65c46",
+    "host_pc/temporal_v7.py": "cbc5190b238aa019a82414aa386688d286c20750e7d165ea5776df0676acf6dc",
+    "host_pc/plane_model_v7.py": "ee80bd1bbf7693c007b3046d11964ee8e83b73cb68a4f64bdbd5b093a3531341",
+    "host_pc/udp_contest_v9.py": "7331be55d4b4aa76657e2aadce184d7d297eebd5052097fa09940921ae80ca4c",
+    "host_pc/contest_geometry_v9.py": "b23786a667dd28812b51a35488709ea696d9cf5acf5b093bba9e803320183897",
+    "docs/v9_verify/compare_surface.py": "ced69dd0e320c202646e92a9cf24c763b62e3aca15585682a5c0263deecb0d86",
+    "docs/v9_verify/train_vga_far.py": "442366c58facec6d3264c55f22c047ab79fc10e9b60556fcaf4ace47f932d73e",
+    "host_pc/contest_thin_surface_v9.py": "186920a8c85afa5a82fa0b3f3a4669bb033d0aea66de554d3eff26a896039b19",
+    "host_pc/contest_locator_v9.py": "770a46bd4400221c1c69e274a4b4043ed432a2f43d1333b1509e716a1305ce93",
+    "host_pc/workstation_depth_v9.py": "07b111572986cb61f3a059a271042408b51bd6ac63dfb65e619e047d468402f3",
+    "docs/v9_verify/fit_vga_far.py": "7e6d2215a4b4b6daf0807267b9968e18bb61943a79e562992608f831e21da0f3"
+  },
+  "proposal_dir": "vga_fit_20261220_180010_050838",
+  "manifest": "7c1d65f3fcbb46a5d018488ba21fdb5c3d265277d00c650328ffe584e41bf17d",
+  "rows": [
+    {
+      "index": 0,
+      "input": "b5beb4c022da8518cf7e54645e4f7d7f1745e166955856c647f1852ecd5ba659",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        150.26945234211308,
+        148.77686386115846,
+        44.4872824978734
+      ],
+      "score": {
+        "pct": [
+          0.1796348947420645,
+          1.095586371858981,
+          1.0989159300264006,
+          2.390140488969683
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 1,
+      "input": "2a0f98d982ac7e9fcaea45772849ce1cbc36792fd5e5ec8dffdb4b20382fafdd",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2509.326219885987,
+        186.8847851198056,
+        200.9255569191981
+      ]
+    },
+    {
+      "index": 2,
+      "input": "c23376dbc938fa4e2a6a5ca8066e6a1c4aed29e9bda6efa55e51f8ef3f41a0d2",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        149.96459815511867,
+        146.19880500394186,
+        45.34208478593882
+      ],
+      "score": {
+        "pct": [
+          0.023601229920888755,
+          0.6562342076815386,
+          3.0414842283271737,
+          2.3411312930864847
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 3,
+      "input": "7740e97c5093daeecffb0a044e6e212856174948d96572a0683b449ef4e83205",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2217.884136736202,
+        500.3369049471762,
+        452.9717122277906
+      ]
+    },
+    {
+      "index": 4,
+      "input": "cf0cec0647b8f46d1ff557e7c28d7ce653d2efcee793de2ff790dfd2457d358f",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "uncertainty"
+      ],
+      "dims": [
+        150.43858304523445,
+        147.84671212350298,
+        43.918216835141266
+      ],
+      "score": {
+        "pct": [
+          0.2923886968229761,
+          0.4635375916075102,
+          0.19430582605571844,
+          0.5615043515909246
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 5,
+      "input": "781d689ce488258f36cda8b74b512c8b8f8422cc1242ad1d7bc720b4ce45fdbf",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 6,
+      "input": "1cf4ad2ded9ce1afdee284fa0e9dae0bb0e49315efe0b8169fbfdbf186ec36cd",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        149.54569456906893,
+        146.06933343033816,
+        48.541881547544364
+      ],
+      "score": {
+        "pct": [
+          0.3028702872873823,
+          0.7442116277740052,
+          10.313135037975819,
+          9.160552604591409
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 7,
+      "input": "f89eb0f18525816cdb6d1946eb9b7f2eab9ced21075892d078f01c0371f3bcdd",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 8,
+      "input": "8043754c64505d75900980afffc0569d34121db40b295a6f9318106bd11951eb",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        150.62405871666323,
+        68.11380005908278,
+        32.058160971321996
+      ],
+      "score": {
+        "pct": [
+          0.4160391444421485,
+          2.3456155472249884,
+          2.0527408501605504,
+          0.661782585977666
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 9,
+      "input": "d96d6d4a856e16fa60cbeb1d522e0ea556db026713ebfa1dc78ccae98a7d54fb",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2512.835057582493,
+        185.92312201068444,
+        200.93490744773302
+      ]
+    },
+    {
+      "index": 10,
+      "input": "2887d0c459fad8ae0f35a5b0839d521a1d671cf0262cd80bc5faa0cd347ec102",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        147.93851882237283,
+        67.05023372186842,
+        33.959707432272104
+      ],
+      "score": {
+        "pct": [
+          1.3743207850847816,
+          0.7475348152280681,
+          3.7570516754541705,
+          3.0960575247805044
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 11,
+      "input": "1df6b2268d751766a17cb6bd8471854034ff0fcd16bcb09e3a2a97a252b30a1d",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2217.885480930792,
+        499.096498575116,
+        453.8099973670795
+      ]
+    },
+    {
+      "index": 12,
+      "input": "8f8fa11a1f262293009160d28416fecc8545cfe7998ef42284b076523b4f8a7e",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "uncertainty"
+      ],
+      "dims": [
+        151.40811541229866,
+        68.39681280119792,
+        28.606999537521578
+      ],
+      "score": {
+        "pct": [
+          0.9387436081990996,
+          2.7708614338787685,
+          12.59707006563774,
+          9.33203194501261
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 13,
+      "input": "a329945b42b9260e920db20515cf6d62f5594ddc183f65be9ae696e5504c5300",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 14,
+      "input": "f760a82928fe5d504081ba5346515d403f0ed2c69393a23afd2b403bb7671933",
+      "raised": true,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": [],
+      "score": null
+    },
+    {
+      "index": 15,
+      "input": "6b7e32ebe8fa9c4f27ba8e96423615bf7e23571f98f2ce11dd535b64e0f8eb27",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 16,
+      "input": "ead1c2319dd558771c0431afbcd46a5a9ad750295f38e91384ed40c1203eece3",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        150.0246330567963,
+        84.2047847647441,
+        38.49926701777287
+      ],
+      "score": {
+        "pct": [
+          0.01642203786418328,
+          0.8025587727458428,
+          0.19063693856474773,
+          0.6269141373532294
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 17,
+      "input": "f7553637ee124e7a247636f704f46ac31a87cef32ebdc3e7dd444dcb3a8418b4",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2510.2469206403225,
+        186.63622798621492,
+        200.940212462427
+      ]
+    },
+    {
+      "index": 18,
+      "input": "e6f2a28f8a3215de70b6e3bf7c85dbc71b1e4dd9dd5b29bd8d4884e2b1b74d9d",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "uncertainty"
+      ],
+      "dims": [
+        146.31256267469084,
+        84.52683449192591,
+        40.886187413646645
+      ],
+      "score": {
+        "pct": [
+          2.4582915502061042,
+          1.1880883675626785,
+          5.99745501343345,
+          4.620113633132084
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 19,
+      "input": "cd0f91b222372a46b273cc95917cbab0c1848b2df86ceedd3a1f597a598344a8",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2984.2607030449317,
+        451.69663423361703,
+        503.1763736555918
+      ]
+    },
+    {
+      "index": 20,
+      "input": "005a1e3442edef993b7aaaf676ec44d9e08698226328315e1ff5f4565d284468",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        150.94740892776048,
+        84.55306066767277,
+        37.42613428755246
+      ],
+      "score": {
+        "pct": [
+          0.6316059518403083,
+          1.2194840374108118,
+          2.9727339128846175,
+          1.1691985396277582
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 21,
+      "input": "f615835c862267782f1ff564f41ea28879e517b04effca356191ade9f3227687",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 22,
+      "input": "4e360a7c58dc0015ac43f56baa6d4a7de6d03364b762038ff97bcebbc7234a42",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        147.3165020304306,
+        83.58920179938389,
+        45.221020003593836
+      ],
+      "score": {
+        "pct": [
+          1.7889986463796026,
+          0.0656370144563434,
+          17.235510002398534,
+          15.213741571561323
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 23,
+      "input": "1a1fa26dceff9cc7a6d0b8fd77882b71deedb6ea09bcf4ae413b63d957354f4b",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        140.69574462539802,
+        82.4973615575839,
+        18.92489431079425
+      ]
+    },
+    {
+      "index": 24,
+      "input": "e1dc931258607661b44597ba4ebe7896b1d68cd82dda54f8f5c92775b136be36",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "uncertainty"
+      ],
+      "dims": [
+        150.57223696403707,
+        114.08612739558764,
+        14.25268116493832
+      ],
+      "score": {
+        "pct": [
+          0.38149130935805076,
+          2.519408425502534,
+          4.730806672341748,
+          1.9579862646714519
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 25,
+      "input": "02a834155336c50d28932e5bd5d18deac5721f0616f01820a5b0c8bc0f476a51",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2510.97334250012,
+        186.86684367350682,
+        200.9464649266183
+      ]
+    },
+    {
+      "index": 26,
+      "input": "970b3c06ddcd25ddedaf801364e76e2d9d66527f2a748e78feba1ded77dc7ab1",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2200.5676794081774,
+        548.7565489617317,
+        255.73626520319831
+      ],
+      "score": {
+        "pct": [
+          1367.0451196054516,
+          393.120399942271,
+          1609.4178567939796,
+          123564.39483661557
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 27,
+      "input": "2ec1833c994ab98770d4dd810354bcd3a5ae3dc22c29503788f2225c11f0d63b",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2781.6980900358544,
+        454.58262268654204,
+        495.33202479820056
+      ]
+    },
+    {
+      "index": 28,
+      "input": "0feae266982110828de9a1fde263f04daad11f7ff7a773891097b6a959f9b03b",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        150.92042326125554,
+        112.41705497762933,
+        14.332640437014813
+      ],
+      "score": {
+        "pct": [
+          0.6136155075036953,
+          1.0195563329244095,
+          4.196334928980661,
+          2.6257028224258017
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 29,
+      "input": "7d02bc43ab8f4157c7971d5adaaffc0b43c087aa373e35394fb22c8b56e81059",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 30,
+      "input": "86ef72d24b9e5595fd4d95a0d2d0ad0e2672b35b6a31e828e7f33a99ac8fdeb2",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        149.19586979734763,
+        107.73563235618596,
+        26.462590132518184
+      ],
+      "score": {
+        "pct": [
+          0.5360868017682541,
+          3.187236278029826,
+          76.88388494140335,
+          70.32814943396681
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 31,
+      "input": "9dab19e9c99488fdf31bf0c595ac49d4e7202335d3c69309c38b9af4b09fec70",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 32,
+      "input": "af9c576e17d2237a496a2233420d8bf07c83926c04cda7d2d003a116257fe8d2",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        161.44030416563515,
+        87.10458162928944,
+        3.3602693467491815
+      ],
+      "score": {
+        "pct": [
+          7.6268694437567675,
+          11.932796449039618,
+          66.50893060015507,
+          59.65338749884346
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 33,
+      "input": "21fbb0cacc8c8cbfbcb169f0a4e419428649078cc5b35eb5cd2eff30a728b3dc",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2511.9473493936025,
+        186.0471527473978,
+        200.941006145025
+      ]
+    },
+    {
+      "index": 34,
+      "input": "12c4431b0252adcd8f661b9cfa3fae4760cf0a22e2840d3bd44f2db5b7dbf074",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2207.3245909855,
+        265.66801787634455,
+        412.65066030230525
+      ],
+      "score": {
+        "pct": [
+          1371.5497273236667,
+          241.39380055266187,
+          4012.7988491298483,
+          206517.9471505223
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 35,
+      "input": "a38cd6bfb421ad42504aa183a77761463e94f08b4b64cb50d5d808ed0d01d800",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2217.8859087410083,
+        495.40641152845507,
+        456.9472389814637
+      ]
+    },
+    {
+      "index": 36,
+      "input": "50d464b7e7b2c2fe9c4fec5c7bce40351e295c4ffeaead57bfe188ca17be2a74",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        149.6976447607788,
+        77.4639530094168,
+        11.763556854011782
+      ],
+      "score": {
+        "pct": [
+          0.2015701594808128,
+          0.45578863758153343,
+          17.24479746478409,
+          16.475155642232544
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 37,
+      "input": "1ca3f38c9b2727697715621281850d4d1b54341cd365292ba150cb74d2c373de",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 38,
+      "input": "4523ad7ad648c4fcbf3da05e7d690c87b7d77ec479f198ead731228470524ae7",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        145.7565323188048,
+        73.8228060345222,
+        19.392834537527758
+      ],
+      "score": {
+        "pct": [
+          2.8289784541301377,
+          5.134805005704102,
+          93.2841389587961,
+          78.17217809498183
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 39,
+      "input": "05e0be9b3520685d4aab26a6d676252b7569be1fa66bea99fd73d84d42a728f6",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        138.31436664801558,
+        68.33030392005303,
+        29.60235596824157
+      ]
+    },
+    {
+      "index": 40,
+      "input": "d2be96480b706799324e607a3f3287c2723a41df3b777e45385605e5e21e3faf",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        154.840263702986,
+        140.66091197090265,
+        126.05061763306868
+      ],
+      "score": {
+        "pct": [
+          3.2268424686573205,
+          0.5225025828391905,
+          0.8418520000608831,
+          2.8926475113038697
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 41,
+      "input": "f64370ee54b69b371b174c3b065b24965df2d05ccfd715bea6e14ae1d2369b8b",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2509.5843174540723,
+        186.68140784410852,
+        200.93691519663375
+      ]
+    },
+    {
+      "index": 42,
+      "input": "fe276563c5bfbc85f7c9835611e57e8046006e98f48e1220465debebdf004548",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        147.77361510742054,
+        140.64243207324716,
+        128.04252003397252
+      ],
+      "score": {
+        "pct": [
+          1.4842565950529685,
+          0.5092960314684314,
+          0.7250848129360721,
+          0.2645591126083313
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 43,
+      "input": "b942df7c82827e5c158cdf5724e1b8ec9ebda8d4e25caec067fb605f0de4a7ea",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2781.504768761435,
+        454.9240720829728,
+        492.31850272044153
+      ]
+    },
+    {
+      "index": 44,
+      "input": "5c26634d5094532f5e84d06fccc3d465c6c0a739e6b4e2c2ba2ecec018c6e787",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "contour_disagreement",
+      "veto": [],
+      "dims": [
+        150.54496683271762,
+        140.51180430886347,
+        128.11450643260372
+      ],
+      "score": {
+        "pct": [
+          0.36331122181174624,
+          0.41594365945076817,
+          0.7817131587822823,
+          1.5685825609979442
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 45,
+      "input": "4646e47a8e974f6de26709c208411097c2e2606c19d936b783934cf35bff8579",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 46,
+      "input": "461cb69dbcd83c0515e893acad858d480c5666ce97a924ec06677cefd7461ec4",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        152.8012665976972,
+        141.42502988628493,
+        123.96277567501795
+      ],
+      "score": {
+        "pct": [
+          1.8675110651314775,
+          1.068575006559147,
+          2.4842599926938713,
+          0.3983460709787723
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 47,
+      "input": "fc339973a437911534141f8ce51870abb8ff9ebc6b60ea6ab12254654e8c383c",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 48,
+      "input": "a36af3b40b9cd01561fca566f53446ee5b48e320a1d2a1df651c22380c01362e",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "thin_side_without_roof",
+        "uncertainty",
+        "unresolved_width"
+      ],
+      "dims": [
+        150.3500689307748,
+        13.611835238059872,
+        135.96729514546064
+      ],
+      "score": {
+        "pct": [
+          0.23337928718318857,
+          1.5481007837000016,
+          0.09598663157133203,
+          1.2236132363441121
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 49,
+      "input": "69a12c53677c8682afdf43dce5a945881b411eb3bf334c69941d9019742ede96",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2511.3822472319657,
+        186.54262116469565,
+        200.97705823754924
+      ]
+    },
+    {
+      "index": 50,
+      "input": "19e62ac8648f494636947be5fce47e30cbe9b70149436920457a0e76e8405b15",
+      "raised": true,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": [],
+      "score": null
+    },
+    {
+      "index": 51,
+      "input": "4a499245cf57b0bf626a2428c973039f0246a06cc614b604fd33c50c3cf90603",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2783.4086705091217,
+        453.5272877905645,
+        495.9266990180766
+      ]
+    },
+    {
+      "index": 52,
+      "input": "5d048e5869bcc499ed4857c7930692daf68729f5aaf5d553ae979a210cdb933f",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "underresolved_width",
+        "thin_side_without_roof",
+        "uncertainty",
+        "raw_depth",
+        "unresolved_width"
+      ],
+      "dims": [
+        150.94347304898392,
+        12.07517107260212,
+        140.91563863174724
+      ],
+      "score": {
+        "pct": [
+          0.6289820326559559,
+          12.662509891733665,
+          3.7388429737665207,
+          8.82722230646893
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 53,
+      "input": "63b69c1117861e2d7bb2715b1aa40921ef72ae92e7bb8660018e5e815943abda",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 54,
+      "input": "8b3bed0027a754c9d629693abfcde7706621afdbaea2025185bdada1423412c6",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "underresolved_width",
+        "thin_side_without_roof",
+        "uncertainty",
+        "unresolved_width"
+      ],
+      "dims": [
+        151.29109846309052,
+        13.855544747228668,
+        139.757170815257
+      ],
+      "score": {
+        "pct": [
+          0.860732308727008,
+          0.21460524492220578,
+          2.8860056870612327,
+          3.9942780299671687
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 55,
+      "input": "6437ae10fb07ebebc82e67a17be538539475ab2ef57319a5bd0fbd26023b912f",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 56,
+      "input": "d61545a33833b69804ca6632a7f2eaa2c6edd199732e4927239dc6c41ffef2c7",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        151.55365588541113,
+        101.53731558314499,
+        91.43132961735523
+      ],
+      "score": {
+        "pct": [
+          1.0357705902740877,
+          0.3500717951816945,
+          0.19828361442981723,
+          1.1884296237068215
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 57,
+      "input": "c4d5ba64cc6aa122551108330a122355310d738d6bc638ce5e2559c98ac9c20b",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2512.255289780954,
+        186.78781591568406,
+        200.94688938729948
+      ]
+    },
+    {
+      "index": 58,
+      "input": "ca4e954738262bbdb3242d046f779092f2d9c1d72246ba3b3a12e790d97dd577",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        149.91075681516926,
+        100.84294095146254,
+        92.72416670450643
+      ],
+      "score": {
+        "pct": [
+          0.059495456553826376,
+          0.33618373306327776,
+          1.2129105664335338,
+          0.8126345821547476
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 59,
+      "input": "5a7c9cd3ca38ed58c41fd524600f15721dc40808aed1b8b4213b1acd785d3e00",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        142.18701960482593,
+        96.87497737145775,
+        5.553270087403802
+      ]
+    },
+    {
+      "index": 60,
+      "input": "4ca600dec5d8829005ee667631fc3d547b2c80a63b3f45da9ab30366b8370bf7",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "contour_disagreement",
+      "veto": [],
+      "dims": [
+        150.04459287165537,
+        102.18184426204768,
+        90.92582144830024
+      ],
+      "score": {
+        "pct": [
+          0.029728581103571905,
+          0.9870642036423627,
+          0.7500702189750408,
+          0.2593871450787377
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 61,
+      "input": "8231a118e9a2ea865556c30477d66d4a28f71982e0fdbecc4441e3f3319d19ec",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 62,
+      "input": "0d2423014d86602bf01ed12f7058c02041aa22c9abffc0bc6bff797472018f13",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "raw_depth"
+      ],
+      "dims": [
+        150.16835105863535,
+        101.84525054794659,
+        92.95785715196925
+      ],
+      "score": {
+        "pct": [
+          0.1122340390902421,
+          0.6544061736180051,
+          1.4679949872475673,
+          2.2466346882604293
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 63,
+      "input": "74bfabb77593b5356de6eca6afccd3e031c3d3fd066709a75f239151f55e498f",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 64,
+      "input": "fd56b4b04e952829cd7ac64a42906fbc48478622a557031f5f802f6f5569537b",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "unresolved_height",
+        "uncertainty"
+      ],
+      "dims": [
+        159.6824718031212,
+        77.29988009296015,
+        12.2706198405159
+      ],
+      "score": {
+        "pct": [
+          6.4549812020807895,
+          2.0211445506203685,
+          21.024159472435365,
+          14.22703247896192
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 65,
+      "input": "e8758c7f097a77327f9e9cb756215f80e8dc7c5d360c82af1a25a21d14a7262a",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2513.6557144392787,
+        186.67605710531876,
+        200.9488614806731
+      ]
+    },
+    {
+      "index": 66,
+      "input": "9ff191dc72835b1e833f8e88724e7f78f95c5c648116b95c3fabea808114b2d4",
+      "raised": true,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": [],
+      "score": null
+    },
+    {
+      "index": 67,
+      "input": "82be854f1783a58ab7551078e5e6a0e38a6faaa8d436c94ac0661db9dc482ef4",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 68,
+      "input": "f66ab3d29ef5ebb1ea8383972b56e06d2153e6da5c85bc5f6d02c4a9e0886bc8",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        150.3704794120975,
+        76.24774908564882,
+        14.046070363628269
+      ],
+      "score": {
+        "pct": [
+          0.24698627473165313,
+          0.6325316646234702,
+          9.59705153491096,
+          8.800529050570605
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 69,
+      "input": "34d1378eb6d2d5836c974f006169c3539868b8d0720fac69b3e7a5e8784bdfa1",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "invalid_dimensions",
+      "veto": []
+    },
+    {
+      "index": 70,
+      "input": "2995581504fb660750da5000e57d5bf302678163ad09734f0e20a2e532da18d9",
+      "raised": true,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": [],
+      "score": null
+    },
+    {
+      "index": 71,
+      "input": "dad8ae9338be19c579274cad82d94a2c491cf6fca3d6ab2b19a65d046fc91c2c",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 72,
+      "input": "9cae48f407ac8981198438cbe5c954b86976e17d893f200e6a2a6d5e4fc70a3b",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "uncertainty"
+      ],
+      "dims": [
+        150.6931313700313,
+        50.901880131789525,
+        45.36214450970289
+      ],
+      "score": {
+        "pct": [
+          0.4620875800208646,
+          0.35189735645690945,
+          0.2850417588896592,
+          1.1029776013159465
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 73,
+      "input": "e0c8a3b0d1989eb11389e300ada5afe37517583414f59ef7b7af0f9c3482380d",
+      "raised": false,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2514.123659344901,
+        186.70886698281356,
+        200.97393834444844
+      ]
+    },
+    {
+      "index": 74,
+      "input": "682da277a87b0121f559f0791393a7c5dcb5f520e98e1e23d35837105e1c78cd",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": true,
+      "reject": null,
+      "veto": [],
+      "dims": [
+        150.96287810472828,
+        52.03128780289557,
+        46.399635488009615
+      ],
+      "score": {
+        "pct": [
+          0.6419187364855139,
+          2.5784988570495493,
+          2.5786905095942503,
+          5.8991313946973545
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 75,
+      "input": "1be0a3e7b54339ed4b71be1e181451f6658571a37eb7704ca0afec446dc7cd62",
+      "raised": false,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "roof_support",
+        "optical_fit_unavailable"
+      ],
+      "dims": [
+        2217.8808316570526,
+        497.3800334564828,
+        454.78792810897625
+      ]
+    },
+    {
+      "index": 76,
+      "input": "942689f9bdd95385012b7ccf39a6e3fe252386f3b140b0644453b9f89736a9f2",
+      "raised": true,
+      "z": 2000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        149.90866669819104,
+        51.467903502206056,
+        44.79701135441741
+      ],
+      "score": {
+        "pct": [
+          0.060888867872643804,
+          1.4677995396833898,
+          0.9643348455390721,
+          0.4281233884116942
+        ],
+        "passed": true
+      }
+    },
+    {
+      "index": 77,
+      "input": "6680641155301eac310ec60a3f7cfc278c90f85ee07b4522c7c91bc890867861",
+      "raised": false,
+      "z": 2000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    },
+    {
+      "index": 78,
+      "input": "78b2a5339942387391c2b28957b9e079850f78ca793387fe82587aa691a42ff4",
+      "raised": true,
+      "z": 3000,
+      "solved": true,
+      "released": false,
+      "reject": "no_independent_fit",
+      "veto": [
+        "geometry",
+        "unresolved_height",
+        "uncertainty",
+        "raw_depth"
+      ],
+      "dims": [
+        150.89626445450006,
+        57.891353619078124,
+        34.275159104045414
+      ],
+      "score": {
+        "pct": [
+          0.5975096363333599,
+          14.131485146850075,
+          24.225677617455865,
+          13.000900073128319
+        ],
+        "passed": false
+      }
+    },
+    {
+      "index": 79,
+      "input": "4d91a4c6ba4daba3a619af5161b97593bc2c527972502c82c602580ca1e7ecd3",
+      "raised": false,
+      "z": 3000,
+      "solved": false,
+      "released": false,
+      "reject": "no_isolated_component",
+      "veto": []
+    }
+  ],
+  "summary": {
+    "2000": {
+      "positive": 20,
+      "negative": 20,
+      "solved": 20,
+      "within": 8,
+      "correct": 2,
+      "wrong": 3,
+      "rejected": 15,
+      "false_positive": 0
+    },
+    "3000": {
+      "positive": 20,
+      "negative": 20,
+      "solved": 16,
+      "within": 4,
+      "correct": 2,
+      "wrong": 3,
+      "rejected": 15,
+      "false_positive": 0
+    }
+  }
+}

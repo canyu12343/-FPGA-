@@ -1,0 +1,5 @@
+D:\FPGA\.sim_out\v9\tb_status_osc9_v9_20261221_021549_479346
+PASS OSC9 report layout, paired wrap and independent link/display flags
+D:\FPGA\.sim_out\v9\tb_status_osc9_v9_20261221_021549_479346\src\tb_status_osc9_v9.sv:53: $finish called at 165660000 (1ps)
+
+PASS isolated serial startup, A5 39 diagnostics, resync, stale and mismatched reports

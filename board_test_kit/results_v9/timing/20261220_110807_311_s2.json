@@ -1,0 +1,66 @@
+{
+  "project": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_110807_311",
+  "seed": 2,
+  "period_ns": 9.5,
+  "fmax_mhz": 106.6325,
+  "critical_ns": 9.378,
+  "checks": {
+    "Slow Setup": {
+      "slack": 0.122,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267985
+    },
+    "Slow Hold": {
+      "slack": 0.069,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267985
+    },
+    "Slow Minimum Pulse Width": {
+      "slack": 3.79,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60261
+    },
+    "Fast Setup": {
+      "slack": 3.289,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267985
+    },
+    "Fast Hold": {
+      "slack": 0.051,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267985
+    },
+    "Fast Minimum Pulse Width": {
+      "slack": 4.095,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60261
+    }
+  },
+  "util": {
+    "physical_lut": 94285,
+    "logic_lut": 86553,
+    "lutm": 0,
+    "ff": 75914,
+    "drm_grid": 312,
+    "apm": 432
+  },
+  "slow_path": {
+    "start": "u_dut/u_top/gen_zncc_v6.u_zncc/N563/gopapm/CLK",
+    "end": "u_dut/u_top/gen_zncc_v6.u_zncc/rbank[4475]/opit_0/D",
+    "levels": 7
+  },
+  "no_adm4096": true,
+  "passed": true,
+  "evidence": {
+    "v6_top_inst.rtr": "6692d7cb54d1d0eb2957a8c77a2f008ebd1dc875ac4acc2cbaae3f9f8ec7c4e5",
+    "v6_top_inst.ror": "73d06a72916f8dbf60d07f9f0012aaa94d5330407733e224dd7efa91eb3f0130",
+    "v6_top_inst.snr": "caf0ca3c3a3b80c0d0561ea47b76bbb448a6359886a7f6390d937ab22f0f5765",
+    "ii1-2.log": "4a4339aaa731b05e2b1658f5faf3cfbbb99b9726b53705ede5be1bc88f564a04"
+  }
+}

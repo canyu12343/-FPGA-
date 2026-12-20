@@ -1,0 +1,263 @@
+{
+  "run": "objects_20261220_190040_397456",
+  "train_only": true,
+  "physical": false,
+  "calibrated": false,
+  "real_accuracy": false,
+  "verilator": true,
+  "sources": {
+    "docs/v9_verify/compare_runtime_fit.py": "e57a0df200ea5806d5942f5e41b66f063185bbd08a3b1a41c2c635ab73c2e727",
+    "docs/v9_verify/test_rigid_kernels.py": "cf7b562f0b7576be6607ebe6f462ba444c93f3e48adb9d7ce2d8d31b196e8ab1",
+    "docs/v9_verify/test_contest_locator.py": "4f111c8c2a1cb46e86c2f92ef3580d756980864f1315912d9b475feb53c7d7c1",
+    "host_pc/metrology_v9.py": "de603c014abebc2713b8369d9008f6ff91a7641bd61a951a6b7a23715c45493e",
+    "host_pc/observed_cuboid_v9.py": "4da0e73ae0bdf43e72fe98f8f2dec8bf0bfce2dbff17e5292d3c4035081013f8",
+    "host_pc/outline_statistics_v9.py": "36778cc73cb9a2ae55b4d2ffb56b5011f172e03acf95461862d21a9903c81a5f",
+    "host_pc/rigid_kernels_v9.py": "3438a12d019b50417163217a9624fc2fc99e17740008ba38230dc8ee3e90ab91",
+    "host_pc/contour_psf_v9.py": "7d15872a46edc4e4e35097514a31fb4617957afa4d5241f81c68e30cf555673f",
+    "host_pc/contour_likelihood_v9.py": "713dda33bd6e3adcd7d57a6506580c268f492a484b446d92eeb285fdf5fc9739",
+    "host_pc/surface_geometry_v7.py": "48df59dfd1aad0502c2e53028c7a61fa503ff22dfa6c02743a273f6bba14d3ee",
+    "host_pc/plane_alignment_v9.py": "ac7f6ee7f103d9369b87e36abc672a1bb260cc87d4b49eb635c3283077e2305e",
+    "host_pc/desk_contrast_v9.py": "e6f9462860075315839a1c7ae3d1362cc143b93938936354c102e69df9755e11",
+    "host_pc/metrology_v6.py": "de06735dd90815cf4f187d97f21ee229f927c828ac0f91ca5456dfb6686484b7",
+    "host_pc/silhouette_v71.py": "189abd75be8c8061c951a008628a1d3d2b457e2831baa98ece681c01f0c65c46",
+    "host_pc/temporal_v7.py": "cbc5190b238aa019a82414aa386688d286c20750e7d165ea5776df0676acf6dc",
+    "host_pc/plane_model_v7.py": "ee80bd1bbf7693c007b3046d11964ee8e83b73cb68a4f64bdbd5b093a3531341",
+    "host_pc/udp_contest_v9.py": "7331be55d4b4aa76657e2aadce184d7d297eebd5052097fa09940921ae80ca4c",
+    "host_pc/contest_geometry_v9.py": "b23786a667dd28812b51a35488709ea696d9cf5acf5b093bba9e803320183897",
+    "docs/v9_verify/compare_surface.py": "ced69dd0e320c202646e92a9cf24c763b62e3aca15585682a5c0263deecb0d86",
+    "docs/v9_verify/train_vga_far.py": "442366c58facec6d3264c55f22c047ab79fc10e9b60556fcaf4ace47f932d73e",
+    "host_pc/contest_thin_surface_v9.py": "186920a8c85afa5a82fa0b3f3a4669bb033d0aea66de554d3eff26a896039b19",
+    "host_pc/contest_locator_v9.py": "770a46bd4400221c1c69e274a4b4043ed432a2f43d1333b1509e716a1305ce93",
+    "host_pc/workstation_depth_v9.py": "07b111572986cb61f3a059a271042408b51bd6ac63dfb65e619e047d468402f3",
+    "docs/v9_verify/fit_vga_far.py": "7e6d2215a4b4b6daf0807267b9968e18bb61943a79e562992608f831e21da0f3",
+    "docs/v9_verify/train_proposals.py": "bcc1be2067248ded638846846d33e5fe3d61bdd9fc69cea3f98db62de257fbc3",
+    "docs/v9_verify/quality_bank.py": "c339019d319085bde5ff1e00be7c8f0d77271d19308a711c933e302f59e83f33",
+    "docs/v9_verify/object_wire.py": "9c4552e4cb95394f4ac8f08c6c4796492f1960211648b087cc6d724b50c1542b",
+    "docs/v9_verify/test_contest_receiver.py": "ff93849c60f01cc6d6eab38e364964d643cadeeab93fff5e39a790e6bc648d80",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/run.exe": "bd9cf73352f50ff8f53c4303432087c16d9c4a099839c5c3ecf9c4789c12c57a",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/main.cpp": "ea69e20ebdbeead628cec6cb74739b0fe26bf2b3a0ded1db7919c5aea4f9da98",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/tb_contest_stream_v9.sv": "072ace469bf911cf56e9547675a3b82271cffce559295a13e8a8c105371ea0a4",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/depth_profile.vh": "3380ab07186927521ecc99b3c69c0b2b321255704ae0525cf2db7639f1277d36",
+    "board_test_kit/results_v9/live_sim_20261220_175212_115.json": "b1d0c00915a6e05ed20dab390929ce80367a4db1d29078049683fbca7b7076fe",
+    "board_test_kit/results_v9/raw_verify_live_sim_20261220_175212_115.json": "ecd99b2efee20192142db03b17119d94cc5e0e7944b6af3210329fe9982802c7"
+  },
+  "pins": {
+    "controls": {
+      "near_vga": "9d2f54ec43d7d67836ded10260e3469a992f475d75cac8c0db8fa7e4a687b7b4",
+      "texture": "df610746515111d792d363e85c32d5b7d4591e4225b66e1867ec20e4d42ad47e",
+      "photo": "2682c4bdae15813053b10a368d3a8cdd59d1531eb80b74420635f5f87e7c9a61"
+    },
+    "primary": "ee78a674288178eaa47845440833b772f69d08cb1554a1d931dec140803199f2",
+    "far": "6ded10dbb2188d5aa0101226b14a6fbf9f91af6e93c306f91ad9c6de2bb17901",
+    "poses": "75f99be7acd0279457a98135571604341f8a8b7a24a8ec0b846e501ad881d307"
+  },
+  "groups": {
+    "near_vga": {
+      "raw": {
+        "core_1.raw": "217943eee5095d136ee72d152743ac75f534be7268d71ef50686ee814f2c54e1",
+        "core_2.raw": "07aa587c4f86c3fe7fe79870a82c948706aa5615173f5b779b3aaf966a5eb16a",
+        "core_3.raw": "6462c192ab7a8939e5ca88ab13720e3f8f05bcac880ed14d3ad0531bfb06914f",
+        "exit.txt": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+        "frames.wire": "564ec7f3300c0b17e11a5c942f5fda4c70fb579b9181db210ee71eb1e2da105c",
+        "grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+        "input.bin": "2cf7af303486ab4dbe2baecfc750ec4e1cfdedc4812ed94952dbb6d46a27cf09",
+        "run.log": "df54e04540aa8dfee6b1ec08fe0584df7cc882686370bfcb088d36f90e4aef85"
+      },
+      "packets": 4800,
+      "frames": [
+        {
+          "index": 0,
+          "original": "1aa59c71104f96f33f0bc7b9d7e85a63ebca1868ac769db4edc0751b962be593",
+          "id": 1,
+          "crc": 3583999980,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 17040,
+          "excluded": 22510,
+          "reliable": 284690,
+          "cal_id": 0
+        },
+        {
+          "index": 10,
+          "original": "608b5098c4c1d245659ee8573b86b60caa4d02e4656b17481df354348b29484d",
+          "id": 2,
+          "crc": 3761356115,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 18222,
+          "excluded": 21368,
+          "reliable": 285832,
+          "cal_id": 0
+        },
+        {
+          "index": 11,
+          "original": "82ba0a1eacd9708670c54f6f035d67ade0c13ca9a5d126ac83de897061f66d6b",
+          "id": 3,
+          "crc": 4027518268,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 11636,
+          "excluded": 30416,
+          "reliable": 276784,
+          "cal_id": 0
+        }
+      ]
+    },
+    "carton": {
+      "raw": {
+        "core_1.raw": "ab82017d7b834d4f2f78e372da0a62834fd40ca445eda6d2f8938178a4e15180",
+        "core_2.raw": "a42417a456cac547deeea563413d4defe5a8842a8f4e2326e25a7600ed357441",
+        "core_3.raw": "6416505509dffe709f36da5d46c7b8677a54de69ac94371bcd3e157b1b145719",
+        "exit.txt": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+        "frames.wire": "2e9d28bdc229ecee52132cf9a1483846a2c1eaf25b32e5ac4bfed4cb4ca034a4",
+        "grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+        "input.bin": "cd392dc8bb17675c55ffffa03325dd36e1d4069dc4f34e3bbf77487396991309",
+        "run.log": "df54e04540aa8dfee6b1ec08fe0584df7cc882686370bfcb088d36f90e4aef85"
+      },
+      "packets": 4800,
+      "frames": [
+        {
+          "index": 0,
+          "original": "26559ba8da6339f30ffef003f459953eb2191812d700be9b7efacefab614b010",
+          "id": 1,
+          "crc": 4147047178,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 18456,
+          "excluded": 42014,
+          "reliable": 265186,
+          "cal_id": 0
+        },
+        {
+          "index": 1,
+          "original": "52259242907d9fe39caf3840c1b8547a97e9948895819510fc40d0fa353d1e09",
+          "id": 2,
+          "crc": 2842199218,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 16897,
+          "excluded": 23605,
+          "reliable": 283595,
+          "cal_id": 0
+        },
+        {
+          "index": 2,
+          "original": "bfecdfe2107872c2a4a5f3baa54e0b7befd3f2729dd4bf4b5a2b89204f8fb950",
+          "id": 3,
+          "crc": 1367024433,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 9470,
+          "excluded": 13683,
+          "reliable": 293517,
+          "cal_id": 0
+        }
+      ]
+    },
+    "white": {
+      "raw": {
+        "core_1.raw": "679e922bcdf1ba6b45cbb0ccd9116c774e214e9d27294fc4d189d8de6c0bac3f",
+        "core_2.raw": "72cda8197f92e1289f7a8b873673ad864c5cc363638b7eddcfbc9de5a8db6528",
+        "core_3.raw": "af8673f868783c174ff20d6d07ad982afb9afce51754a2604ca2730d863b08e6",
+        "exit.txt": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+        "frames.wire": "5bfb47ba17d6907d0cbc217f8fce438f0259c988bdb05cbeffe41b46a5540b52",
+        "grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+        "input.bin": "a575ad4f5b23d1a0a4258a490c99076c15e5799be2297b1f21775553424b9bc1",
+        "run.log": "9fdf141a772a9d81dfe0af79fdecd4ce3f3f226f0aec24a55951896bc7382b43"
+      },
+      "packets": 4800,
+      "frames": [
+        {
+          "index": 0,
+          "original": "b11b1f1e957670a0000794d55bef31544e77070bdee966c125beef1cf8af5053",
+          "id": 1,
+          "crc": 2841854457,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 23870,
+          "excluded": 51322,
+          "reliable": 255878,
+          "cal_id": 0
+        },
+        {
+          "index": 1,
+          "original": "d325666da4475fabe372d22432bf263e7fa41604747c483b69ac71cf414630cc",
+          "id": 2,
+          "crc": 2839567742,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 25438,
+          "excluded": 38677,
+          "reliable": 268523,
+          "cal_id": 0
+        },
+        {
+          "index": 2,
+          "original": "309914feb1d047f9fe23c949351f0212264187bf04e62bac87038d7d79f2edd4",
+          "id": 3,
+          "crc": 3884954349,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 9616,
+          "excluded": 15102,
+          "reliable": 292098,
+          "cal_id": 0
+        }
+      ]
+    },
+    "far_vga": {
+      "raw": {
+        "core_1.raw": "bf7c6ed51714c25d98c3da1a5f5425627b58455c5c411ed6ed663b6872dd2677",
+        "core_2.raw": "941e13d8ec91985b33a035b607f1753164a4c7bb7e6a50a7976e320710e92ba6",
+        "core_3.raw": "f95c61402cf2b8dc1f94a886e55fa979b14a9e32e9a7b5f2c028dca8df48f28f",
+        "exit.txt": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354",
+        "frames.wire": "c19ee6149c8dea7e0d8db5688babb5254975b646a23644be91d2ce5b3bbd1146",
+        "grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+        "input.bin": "3c90b3695e6c5df70fca08a798e83d642f5f28b7272880c890d70b42c3dfb927",
+        "run.log": "e252ee78c9056f8a20d1fbd430829dafdfad4d20cde543ae6d0c769f523f3622"
+      },
+      "packets": 4800,
+      "frames": [
+        {
+          "index": 0,
+          "original": "b5beb4c022da8518cf7e54645e4f7d7f1745e166955856c647f1852ecd5ba659",
+          "id": 1,
+          "crc": 2194135549,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 7510,
+          "excluded": 22814,
+          "reliable": 284386,
+          "cal_id": 0
+        },
+        {
+          "index": 2,
+          "original": "c23376dbc938fa4e2a6a5ca8066e6a1c4aed29e9bda6efa55e51f8ef3f41a0d2",
+          "id": 2,
+          "crc": 1460895029,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 7455,
+          "excluded": 31019,
+          "reliable": 276181,
+          "cal_id": 0
+        },
+        {
+          "index": 3,
+          "original": "7740e97c5093daeecffb0a044e6e212856174948d96572a0683b449ef4e83205",
+          "id": 3,
+          "crc": 2225072347,
+          "alert_ms": 32.385296296296296,
+          "committed_ms": 33.346296296296295,
+          "invalid": 7855,
+          "excluded": 31356,
+          "reliable": 275844,
+          "cal_id": 0
+        }
+      ]
+    }
+  },
+  "total_packets": 19200,
+  "total_frames": 12
+}

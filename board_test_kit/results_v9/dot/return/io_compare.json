@@ -1,0 +1,302 @@
+{
+  "driver": "130be65ebbbbde408321a9f3ac22e1d52a0566a1626b86d468f42cc952a696f6",
+  "os": "Linux",
+  "tool": "Verilator 5.032 2025-01-01 rev (Debian 5.032-1+b2)",
+  "differences": [
+    "src/ov5640_dual_init_sync.v",
+    "src/phy_v8.v",
+    "src/vts_servo_v7.v",
+    "tb_depth_stream_v9.sv"
+  ],
+  "trace": {
+    "manifest": "82c8e6b3b87006afde320a1dff7891bf91429984099fd17e4ccec7af0bd3fe65",
+    "exit": 1,
+    "seconds": 48.669,
+    "stdout": "Verified 82c8e6b3b87006afde320a1dff7891bf91429984099fd17e4ccec7af0bd3fe65\nRunning /tmp/pg200-swap27.55oW9k/toolchain/pkg/usr/bin/verilator compile.log\nRunning /tmp/pg200-io.BbWS9w/unpacked/trace/dot_result/obj/Vtb_depth_stream_v9 run.log\nTraceback (most recent call last):\n  File \"/tmp/pg200-io.BbWS9w/unpacked/trace/dot_worker.py\", line 186, in <module>\n    if __name__==\"__main__\":main()\n                            ^^^^^^\n  File \"/tmp/pg200-io.BbWS9w/unpacked/trace/dot_worker.py\", line 177, in main\n    call([str(d/\"obj/Vtb_depth_stream_v9\"),str(frames),str(skew),str(mode),str(int(a.swap)),str(d/\"pattern.bin\")],wd,wd/\"run.log\")\n  File \"/tmp/pg200-io.BbWS9w/unpacked/trace/dot_worker.py\", line 136, in call\n    require(p.returncode==0,\"failed \"+str(log))\n  File \"/tmp/pg200-io.BbWS9w/unpacked/trace/dot_worker.py\", line 10, in require\n    if not test:raise ValueError(reason)\n                ^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: failed /tmp/pg200-io.BbWS9w/unpacked/trace/dot_result/clean/run.log\n",
+    "run": {
+      "clean": "2.71037 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04307 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04370 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n44.51970 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\ncancel 2 prefix=81234/72313\nENV_MISMATCH req=1 link_req=1 init=1 ae=1 cam1=1 cam2=1 flip=1 init_err=1 vts=1 fault=0 link=1 allow=0 line_ok=1 dline=-2 ticks=1202002\n[44519704] %Fatal: tb_depth_stream_v9.sv:64: Assertion failed in TOP.tb_depth_stream_v9: simulation boundary mismatch\n%Error: /tmp/pg200-io.BbWS9w/unpacked/trace/tb_depth_stream_v9.sv:64: Verilog $stop\nAborting...\n"
+    },
+    "compile_sha": "ffd918963e9660766c7d4294310d1d1bbf5c443deaa67b5bb5b9de4073b04331"
+  },
+  "ports": {
+    "manifest": "5071ac7bad3454348db11eeb796cfee27c05b73757f470dae2a67c79fab718d6",
+    "exit": 0,
+    "seconds": 475.466,
+    "stdout": "Verified 5071ac7bad3454348db11eeb796cfee27c05b73757f470dae2a67c79fab718d6\nRunning /tmp/pg200-swap27.55oW9k/toolchain/pkg/usr/bin/verilator compile.log\nRunning /tmp/pg200-io.BbWS9w/unpacked/ports/dot_result/obj/Vtb_depth_stream_v9 run.log\nclean [1, 2, 3, 4, 5, 6] [3, 1, 6]\nRunning /tmp/pg200-io.BbWS9w/unpacked/ports/dot_result/obj/Vtb_depth_stream_v9 run.log\nshort [1, 3, 4] [1, 3, 6]\nRunning /tmp/pg200-io.BbWS9w/unpacked/ports/dot_result/obj/Vtb_depth_stream_v9 run.log\nlock [1, 3, 4] [1, 1, 6]\nRunning /tmp/pg200-io.BbWS9w/unpacked/ports/dot_result/obj/Vtb_depth_stream_v9 run.log\nunplug [1, 2, 3] [1, 3, 6]\nPASS /tmp/pg200-io.BbWS9w/unpacked/ports/dot_result/result.json\n",
+    "run": {
+      "clean": "2.71037 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04307 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04370 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.37641 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.37704 ms id=3 dline=-2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.70974 ms id=3 dline=-2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.71037 ms id=4 dline=-2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n136.04307 ms id=4 dline=-2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=4 done=4 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n136.04370 ms id=5 dline=-2 line=1 boot=1/0 acks=10 ok=4 lost=0 in=4 done=4 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=4 rejects=0 over=0 display=4 skip=0\n169.37641 ms id=5 dline=-2 line=1 boot=1/0 acks=10 ok=4 lost=0 in=5 done=5 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=4 rejects=0 over=0 display=4 skip=0\n169.37704 ms id=6 dline=-2 line=1 boot=1/0 acks=10 ok=5 lost=0 in=5 done=5 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=5 rejects=0 over=0 display=5 skip=0\n202.70974 ms id=6 dline=-2 line=1 boot=1/0 acks=10 ok=5 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=5 rejects=0 over=0 display=5 skip=0\n202.71037 ms id=7 dline=-2 line=1 boot=1/0 acks=10 ok=6 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=6 rejects=0 over=0 display=6 skip=0\n234.25000 ms id=7 dline=-2 line=1 boot=1/0 acks=10 ok=6 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=6 rejects=0 over=0 display=6 skip=0\nmode=0 accepted=6 killed=0 peak_left=3 peak_right=1 peak_net=6 hdmi=11 last_display=6 wire=9835200\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n",
+      "lock": "2.58719 ms id=1 dline=0 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91989 ms id=1 dline=0 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.92052 ms id=2 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n45.49996 ms id=2 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\ncancel 2 prefix=91520/83193\n69.25385 ms id=3 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=1 in=2 done=1 drops=1 reason=C flags=04 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58656 ms id=3 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=1 in=3 done=2 drops=1 reason=C flags=04 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58719 ms id=4 dline=0 line=1 boot=1/0 acks=10 ok=2 lost=1 in=3 done=2 drops=1 reason=C flags=04 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91989 ms id=4 dline=0 line=1 boot=1/0 acks=10 ok=2 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.92052 ms id=5 dline=0 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\n167.58333 ms id=5 dline=0 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\nmode=2 accepted=3 killed=1 peak_left=1 peak_right=1 peak_net=6 hdmi=7 last_display=4 wire=5360184\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n",
+      "short": "2.58415 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91685 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91748 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n43.37141 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\ncancel 2 prefix=71040/62713\n69.25082 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=1 in=2 done=1 drops=1 reason=C flags=08 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58352 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=1 in=3 done=2 drops=1 reason=C flags=08 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58415 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=1 in=3 done=2 drops=1 reason=C flags=08 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91685 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91748 ms id=5 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\n167.58333 ms id=5 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\nmode=1 accepted=3 killed=1 peak_left=1 peak_right=3 peak_net=6 hdmi=7 last_display=4 wire=5250904\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n",
+      "unplug": "2.58415 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91685 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91748 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.25019 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.25082 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.58352 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.58415 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n134.25000 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\nmode=3 accepted=3 killed=0 peak_left=1 peak_right=3 peak_net=6 hdmi=5 last_display=3 wire=0\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n"
+    },
+    "compile_sha": "10011e42f5697134e3f103b5c608e4e6e14785c7eb3cae228031593340514867",
+    "result": {
+      "sha256": "5071ac7bad3454348db11eeb796cfee27c05b73757f470dae2a67c79fab718d6",
+      "verilator": "Verilator 5.032 2025-01-01 rev (Debian 5.032-1+b2)",
+      "host": "Linux",
+      "seed": 27,
+      "swap": true,
+      "requested": "all",
+      "synthetic": true,
+      "pattern": "6daedd667e0816cf62467800b8575d840ca6d1249ecc3b142c21c881b15a1823",
+      "cases": [
+        {
+          "frames": 6,
+          "skew": 3030,
+          "dline": -2,
+          "mode": 0,
+          "swap": true,
+          "hdmi": 11,
+          "committed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "wire_frames": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "packets": {
+            "1": 1200,
+            "2": 1200,
+            "3": 1200,
+            "4": 1200,
+            "5": 1200,
+            "6": 1200
+          },
+          "fcs": 7200,
+          "fifo": [
+            3,
+            1,
+            6
+          ],
+          "core": [
+            {
+              "frame": 1,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 2,
+              "sha256": "9ea118afd3acb947ae766ed69c70bd687477c4aa3ee15400b062c427ef2a7897",
+              "valid": 296664,
+              "target_q6": 1856,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 3,
+              "sha256": "b196280a5bcfee97a9490fc4e9809e0976900adb3e332105233b62d711c5612f",
+              "valid": 284901,
+              "target_q6": 4224,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 4,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 5,
+              "sha256": "9ea118afd3acb947ae766ed69c70bd687477c4aa3ee15400b062c427ef2a7897",
+              "valid": 296664,
+              "target_q6": 1856,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 6,
+              "sha256": "b196280a5bcfee97a9490fc4e9809e0976900adb3e332105233b62d711c5612f",
+              "valid": 284901,
+              "target_q6": 4224,
+              "interior": 39900,
+              "near": 39900
+            }
+          ],
+          "wire_sha256": "6ce4dbe8d4930a00b03f6adf12f5c93ff2fa7de7cac853a1eaa4afbd10359b9d",
+          "log": "2.71037 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04307 ms id=1 dline=-2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n36.04370 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.37641 ms id=2 dline=-2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.37704 ms id=3 dline=-2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.70974 ms id=3 dline=-2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.71037 ms id=4 dline=-2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n136.04307 ms id=4 dline=-2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=4 done=4 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n136.04370 ms id=5 dline=-2 line=1 boot=1/0 acks=10 ok=4 lost=0 in=4 done=4 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=4 rejects=0 over=0 display=4 skip=0\n169.37641 ms id=5 dline=-2 line=1 boot=1/0 acks=10 ok=4 lost=0 in=5 done=5 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=4 rejects=0 over=0 display=4 skip=0\n169.37704 ms id=6 dline=-2 line=1 boot=1/0 acks=10 ok=5 lost=0 in=5 done=5 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=5 rejects=0 over=0 display=5 skip=0\n202.70974 ms id=6 dline=-2 line=1 boot=1/0 acks=10 ok=5 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=5 rejects=0 over=0 display=5 skip=0\n202.71037 ms id=7 dline=-2 line=1 boot=1/0 acks=10 ok=6 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=6 rejects=0 over=0 display=6 skip=0\n234.25000 ms id=7 dline=-2 line=1 boot=1/0 acks=10 ok=6 lost=0 in=6 done=6 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=6 rejects=0 over=0 display=6 skip=0\nmode=0 accepted=6 killed=0 peak_left=3 peak_right=1 peak_net=6 hdmi=11 last_display=6 wire=9835200\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n"
+        },
+        {
+          "frames": 4,
+          "skew": -3050,
+          "dline": 2,
+          "mode": 1,
+          "swap": true,
+          "hdmi": 7,
+          "committed": [
+            1,
+            3,
+            4
+          ],
+          "wire_frames": [
+            1,
+            3,
+            4
+          ],
+          "packets": {
+            "1": 1200,
+            "2": 244,
+            "3": 1200,
+            "4": 1200
+          },
+          "fcs": 3844,
+          "fifo": [
+            1,
+            3,
+            6
+          ],
+          "core": [
+            {
+              "frame": 1,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 3,
+              "sha256": "b196280a5bcfee97a9490fc4e9809e0976900adb3e332105233b62d711c5612f",
+              "valid": 284901,
+              "target_q6": 4224,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 4,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            }
+          ],
+          "wire_sha256": "368819b2a6fce77a6e8de266044080213dc6b4e777d93f5eeeff922ce66bf8b4",
+          "log": "2.58415 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91685 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91748 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n43.37141 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\ncancel 2 prefix=71040/62713\n69.25082 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=1 in=2 done=1 drops=1 reason=C flags=08 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58352 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=1 in=3 done=2 drops=1 reason=C flags=08 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58415 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=1 in=3 done=2 drops=1 reason=C flags=08 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91685 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91748 ms id=5 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\n167.58333 ms id=5 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=08 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\nmode=1 accepted=3 killed=1 peak_left=1 peak_right=3 peak_net=6 hdmi=7 last_display=4 wire=5250904\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n"
+        },
+        {
+          "frames": 4,
+          "skew": 73,
+          "dline": 0,
+          "mode": 2,
+          "swap": true,
+          "hdmi": 7,
+          "committed": [
+            1,
+            3,
+            4
+          ],
+          "wire_frames": [
+            1,
+            3,
+            4
+          ],
+          "packets": {
+            "1": 1200,
+            "2": 324,
+            "3": 1200,
+            "4": 1200
+          },
+          "fcs": 3924,
+          "fifo": [
+            1,
+            1,
+            6
+          ],
+          "core": [
+            {
+              "frame": 1,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 3,
+              "sha256": "b196280a5bcfee97a9490fc4e9809e0976900adb3e332105233b62d711c5612f",
+              "valid": 284901,
+              "target_q6": 4224,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 4,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            }
+          ],
+          "wire_sha256": "9035cb412912df407341bab2a6913f0f3942ab7f0f4dcc8d329a522490b31cac",
+          "log": "2.58719 ms id=1 dline=0 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91989 ms id=1 dline=0 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.92052 ms id=2 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n45.49996 ms id=2 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\ncancel 2 prefix=91520/83193\n69.25385 ms id=3 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=1 in=2 done=1 drops=1 reason=C flags=04 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58656 ms id=3 dline=0 line=1 boot=1/0 acks=10 ok=1 lost=1 in=3 done=2 drops=1 reason=C flags=04 rj=0 overflow=0 commits=1 rejects=1 over=0 display=1 skip=0\n102.58719 ms id=4 dline=0 line=1 boot=1/0 acks=10 ok=2 lost=1 in=3 done=2 drops=1 reason=C flags=04 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.91989 ms id=4 dline=0 line=1 boot=1/0 acks=10 ok=2 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=2 rejects=1 over=0 display=2 skip=0\n135.92052 ms id=5 dline=0 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\n167.58333 ms id=5 dline=0 line=1 boot=1/0 acks=10 ok=3 lost=1 in=4 done=3 drops=1 reason=C flags=04 rj=0 overflow=0 commits=3 rejects=1 over=0 display=3 skip=0\nmode=2 accepted=3 killed=1 peak_left=1 peak_right=1 peak_net=6 hdmi=7 last_display=4 wire=5360184\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n"
+        },
+        {
+          "frames": 3,
+          "skew": -2800,
+          "dline": 2,
+          "mode": 3,
+          "swap": true,
+          "hdmi": 5,
+          "committed": [
+            1,
+            2,
+            3
+          ],
+          "wire_frames": [],
+          "packets": {},
+          "fcs": 0,
+          "fifo": [
+            1,
+            3,
+            6
+          ],
+          "core": [
+            {
+              "frame": 1,
+              "sha256": "3ee2404fffbde6b99e3a76c812778a7cae3041cfac2d9c7a3960b97162efacac",
+              "valid": 304000,
+              "target_q6": 448,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 2,
+              "sha256": "9ea118afd3acb947ae766ed69c70bd687477c4aa3ee15400b062c427ef2a7897",
+              "valid": 296664,
+              "target_q6": 1856,
+              "interior": 39900,
+              "near": 39900
+            },
+            {
+              "frame": 3,
+              "sha256": "b196280a5bcfee97a9490fc4e9809e0976900adb3e332105233b62d711c5612f",
+              "valid": 284901,
+              "target_q6": 4224,
+              "interior": 39900,
+              "near": 39900
+            }
+          ],
+          "wire_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "log": "2.58415 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=0 done=0 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91685 ms id=1 dline=2 line=1 boot=1/0 acks=10 ok=0 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=0 rejects=0 over=0 display=0 skip=0\n35.91748 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=1 done=1 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.25019 ms id=2 dline=2 line=1 boot=1/0 acks=10 ok=1 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=1 rejects=0 over=0 display=1 skip=0\n69.25082 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=2 done=2 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.58352 ms id=3 dline=2 line=1 boot=1/0 acks=10 ok=2 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=2 rejects=0 over=0 display=2 skip=0\n102.58415 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\n134.25000 ms id=4 dline=2 line=1 boot=1/0 acks=10 ok=3 lost=0 in=3 done=3 drops=0 reason=0 flags=00 rj=0 overflow=0 commits=3 rejects=0 over=0 display=3 skip=0\nmode=3 accepted=3 killed=0 peak_left=1 peak_right=3 peak_net=6 hdmi=5 last_display=3 wire=0\nPASS real RTL: RGB565, timestamps, grid, D96 Q6, ZNCC11, gated Ethernet & HDMI\n"
+        }
+      ],
+      "seconds": 475.381
+    }
+  }
+}

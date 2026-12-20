@@ -1,0 +1,66 @@
+{
+  "project": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_110100_973",
+  "seed": 1,
+  "period_ns": 10.0,
+  "fmax_mhz": 104.0583,
+  "critical_ns": 9.61,
+  "checks": {
+    "Slow Setup": {
+      "slack": 0.39,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267965
+    },
+    "Slow Hold": {
+      "slack": 0.055,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267965
+    },
+    "Slow Minimum Pulse Width": {
+      "slack": 4.04,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60142
+    },
+    "Fast Setup": {
+      "slack": 3.777,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267965
+    },
+    "Fast Hold": {
+      "slack": 0.043,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 267965
+    },
+    "Fast Minimum Pulse Width": {
+      "slack": 4.345,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60142
+    }
+  },
+  "util": {
+    "physical_lut": 93489,
+    "logic_lut": 86072,
+    "lutm": 0,
+    "ff": 75959,
+    "drm_grid": 320,
+    "apm": 432
+  },
+  "slow_path": {
+    "start": "u_dut/u_top/u_sgm_fused/b3_s5[495]/opit_0/CLK",
+    "end": "u_dut/u_top/u_sgm_fused/b3b_rem[13]/opit_0_AQ_perm/CIN",
+    "levels": 12
+  },
+  "no_adm4096": true,
+  "passed": true,
+  "evidence": {
+    "v6_top_inst.rtr": "4b3d4ebb77cece9719a1215afaf6fab0cbdaa9462b5a6b586aa50090c8b3597f",
+    "v6_top_inst.ror": "3b94eda6077b5bbd1fec3e6ab3a8d722329e4f3ee573e20bf1b4061f33d7a934",
+    "v6_top_inst.snr": "0377da6bb253b27a78f2e84bc2e1a6b4d8c8a9ecdbcd0e416ba45b3c0d23b48d",
+    "ii1-1.log": "2dfe9098b259151de69663965f39851857e53d5eb82a162800dcaba945abf04c"
+  }
+}

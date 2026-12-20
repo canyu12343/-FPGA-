@@ -1,0 +1,134 @@
+{
+  "project": ".sim_out/v9/gbe_pds_20261220_201058_828",
+  "estimate": "power_gbe_20261221_021415_151",
+  "top": "contest_board_v9",
+  "measured": false,
+  "activity": "PDS default propagation, no waveform",
+  "device": {
+    "family": "Logos2",
+    "device": "PG2L200H",
+    "package": "FBB676",
+    "speedgrade": "-6",
+    "tempgrade": "Industrial",
+    "process": "Typical",
+    "model": "Production",
+    "confidence": "Low"
+  },
+  "thermal": {
+    "custom_junction": "false",
+    "ambient": "25",
+    "junction": "44.1126",
+    "theta_ja": "7.04",
+    "custom_ja": "false",
+    "airflow": "Medium",
+    "heatsink": "Medium",
+    "theta_sa": "4.6",
+    "board_thermal": "Normal"
+  },
+  "activity_settings": {
+    "output_pf": "5",
+    "clk_freq": "100",
+    "togg": "0.125",
+    "io_togg": "0.125",
+    "io_prob": "1",
+    "ram_togg": "0.125",
+    "ram_prob": "0.25",
+    "ram_write_prob": "0.125",
+    "dsp_togg": "0.125",
+    "prob": "0.125"
+  },
+  "confidence": [
+    {
+      "Name": "Model Status",
+      "Level": "High",
+      "Msg": "Power Model is Production"
+    },
+    {
+      "Name": "Clock Activity",
+      "Level": "High",
+      "Msg": "More than 95% of clocks are specified"
+    },
+    {
+      "Name": "IO Activity",
+      "Level": "Low",
+      "Msg": "More than 75% of inputs are missing user specification"
+    },
+    {
+      "Name": "Internal nodes Activity",
+      "Level": "Medium",
+      "Msg": "Less than 25% of internal nodes are specified"
+    }
+  ],
+  "clocks": [
+    {
+      "name": "ntclkbufg_0",
+      "MHz": 27.0,
+      "fanout": 74396
+    },
+    {
+      "name": "ntclkbufg_1",
+      "MHz": 125.0,
+      "fanout": 1970
+    },
+    {
+      "name": "ntclkbufg_2",
+      "MHz": 74.2501,
+      "fanout": 226
+    },
+    {
+      "name": "ntclkbufg_3",
+      "MHz": 56.0004,
+      "fanout": 95
+    },
+    {
+      "name": "ntclkbufg_4",
+      "MHz": 56.0004,
+      "fanout": 95
+    }
+  ],
+  "expected_mhz": [
+    27.0,
+    56.0,
+    74.25,
+    125.0
+  ],
+  "clock_rates_verified": true,
+  "total_chip_w": 2.71701,
+  "static_w": 0.805195,
+  "dynamic_w": 1.91182,
+  "category_w": {
+    "ADC": 0.0,
+    "Clock": 0.115648,
+    "CLM": 0.398869,
+    "APM": 0.0424163,
+    "DRM": 0.194058,
+    "PLL": 0.341357,
+    "PCIE": 0.0,
+    "DDR_PHY": 0.0,
+    "IO": 0.231613,
+    "HSSTLP": 0.0,
+    "Net": 0.587854
+  },
+  "block_estimates_w": {
+    "ad_census7_omni(u_ad)": 0.119205,
+    "sgm_5path_wta_fused(u_sgm_fused)": 0.46483,
+    "zncc11_refine_v6(gen_zncc_v6.u_zncc)": 0.296829
+  },
+  "matching_dynamic_subtotal_w": 0.880864,
+  "sha256": {
+    ".sim_out/v9/power_gbe_20261221_021415_151/status.log": "25794ee5d25b5a6419d3a15582e92cb8822b5437b86940072ae8444bb94d361a",
+    ".sim_out/v9/power_gbe_20261221_021415_151/power.log": "8b18d354c7a5438e07632773fd31a00b63f91bfefa6db7aeb1b7243f41086707",
+    ".sim_out/v9/power_gbe_20261221_021415_151/power.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".sim_out/v9/power_gbe_20261221_021415_151/hashes.csv": "47facc536b0410f436b334e3b2dcc402aaf258b41544f9fa27ecff4629d38640",
+    ".sim_out/v9/power_gbe_20261221_021415_151/implementation.csv": "b9d4ed96465603a48a2ba7bab5ca00e87e9915350fdfa8d57d9fbd932dd01b04",
+    ".sim_out/v9/power_gbe_20261221_021415_151/prj_tasks/pnr_1/report_power/contest_board_v9.ppr": "0c044da7aa40148c1cffc1bd7a7d87ae55ab4795cb974629be5887844421f68b",
+    ".sim_out/v9/power_gbe_20261221_021415_151/prj_tasks/pnr_1/report_power/contest_board_v9.ppf": "aaf1d2acf066836adaf44c448883f545e497cd2b6b23da3ed387c255e8252064",
+    ".sim_out/v9/power_gbe_20261221_021415_151/prj_tasks/pnr_1/report_power/contest_board_v9.pps": "be326067041a968b8119f99172b9b2a8e6f2969cd85b05629ea34b9b4299e5c8",
+    ".sim_out/v9/gbe_pds_20261220_201058_828/prj_tasks/pnr_1/place_route/contest_board_v9_pnr.adf": "2efc6b8738c1c7fd65a1c850db2ec7e3035d09f17f6f01773c40b15adea2a8ab",
+    ".sim_out/v9/gbe_pds_20261220_201058_828/prj_tasks/pnr_1/report_timing/contest_board_v9.rtr": "dfd272ea7031860799af792cbc95ed5b1cc6175a9c4d6451c65187fdc2e26e27",
+    ".sim_out/v9/gbe_pds_20261220_201058_828/prj_tasks/pnr_1/place_route/contest_board_v9.ror": "99467fea9c140b01a44d525e11c130f81d5de88ad8161ae82677d41939494233",
+    ".sim_out/v9/power_gbe_20261221_021415_151/estimate.tcl": "08d338299ad19a2cf8d90c835c96b43e37ebc640543380ebd04c3823d26263d1",
+    ".sim_out/v9/power_gbe_20261221_021415_151/power_v9.ps1": "6fc16a9c954b40f9d23a6bf448dd3323e582596b9d1446b84d32ca0dd211c793",
+    ".sim_out/v9/power_gbe_20261221_021415_151/final_pnr.adf": "2efc6b8738c1c7fd65a1c850db2ec7e3035d09f17f6f01773c40b15adea2a8ab"
+  }
+}

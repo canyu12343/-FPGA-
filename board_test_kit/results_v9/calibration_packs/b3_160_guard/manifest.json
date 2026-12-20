@@ -1,0 +1,86 @@
+{
+  "calibration_sha256": "bff9c81838f17f70d31ed387a24119a19a350d5bc20a5b461461eae8aac9fb78",
+  "hardware_params": {
+    "IMG_W": 160,
+    "IMG_H": 120,
+    "DMAX": 32,
+    "FRAC": 6,
+    "BUF_ROWS": 64,
+    "LOOKAHEAD_Y": 4,
+    "LOOKBACK_Y": 5,
+    "FB_MM_Q4": 301778,
+    "FX_INT": 155,
+    "FY_INT": 155,
+    "CX_INT": 70,
+    "CY_INT": 57
+  },
+  "min_buffer_rows": 12,
+  "grid_crc32": 581138235,
+  "left": {
+    "coverage": 1.0,
+    "x_p99_px": 0.0793780517578122,
+    "y_p99_px": 0.05911273956298825,
+    "max_axis_px": 0.106597900390625,
+    "lookahead": 4,
+    "lookback": 4
+  },
+  "right": {
+    "coverage": 1.0,
+    "x_p99_px": 0.0884864807128905,
+    "y_p99_px": 0.0630575418472289,
+    "max_axis_px": 0.1222991943359375,
+    "lookahead": 4,
+    "lookback": 5
+  },
+  "overlap": 1.0,
+  "q_unit": "disparity_px * (1 << FRAC)",
+  "node_order": "row major int16 LE lx ly rx ry, Q12.4",
+  "nearest_interior_mm": 157.1760339911247,
+  "range_samples": [
+    {
+      "z_mm": 350,
+      "disparity": 13.472231484953546,
+      "interior": true
+    },
+    {
+      "z_mm": 500,
+      "disparity": 9.430562039467482,
+      "interior": true
+    },
+    {
+      "z_mm": 1000,
+      "disparity": 4.715281019733741,
+      "interior": true
+    },
+    {
+      "z_mm": 2000,
+      "disparity": 2.3576405098668705,
+      "interior": true
+    },
+    {
+      "z_mm": 3000,
+      "disparity": 1.571760339911247,
+      "interior": true
+    }
+  ],
+  "diagnostic_only": true,
+  "measurement_verified": false,
+  "chunks": 1,
+  "packet_payload_bytes": 1024,
+  "transport": "0x10 row=chunk_id; wait for chunk ACK before next; verify installed after final ACK",
+  "source": "calib_real.json",
+  "input_sha256": "d9f1a1fe60a6e6ee842498f83918d8787df5c693d4e08f573f24395c074ff849",
+  "epoch": 9,
+  "grid_shape": [
+    9,
+    11,
+    4
+  ],
+  "hashes": {
+    "camera.json": "5ee08331cfdc26f51f808998b03de4cf8de52cb0485fc737c2660dae2ccfadeb",
+    "grid_pair.hex": "c798d95ae6558ee67261d300b101045d72bc2bad04e6a09cb3c19e7bd463f7ae",
+    "grid_q4_le.bin": "8c47df34e4cb4102a5a7b1d8c038955f8cd2d94765d3b590f8de18b0c1a1aa06",
+    "lut_packets/0000.bin": "9fefc66183f5d9d280793c60bc03aaf595f17f0c5b9f6790e6c5b62d20a97200",
+    "rectified_params.vh": "196399499b1beacf67c1d31a17dbb5c053209a9d6c76be7dee7f66373f3ed540"
+  }
+}

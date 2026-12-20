@@ -1,0 +1,125 @@
+{
+  "folder": "rect_q8_20261220_213202_711565",
+  "scope": "simulation only",
+  "rtl": "residual_q8_16",
+  "sources": {
+    "docs/v9_verify/grid_precision.py": "4b5e1f06427a02f94b9ba2024e700ed4c6e0d66099a7eb56a96a5a2a13b5aba6",
+    "board_test_kit/results/03_calib_pairs/calib_real.json": "d9f1a1fe60a6e6ee842498f83918d8787df5c693d4e08f573f24395c074ff849",
+    "host_pc/rect_grid_v9.py": "d8ce5d77814ab778c2ae58eaf532b326f5497aab02d162daebd2a1bb0b3e427e",
+    "host_pc/calibration_pack_v9.py": "20ddc9cb9d20d47ed572eb80445fb84f0c36fc728a555661396a17247a4c9381",
+    "docs/v9_verify/test_rect_grid.py": "363deef7bd3237529fc8d8d4bb3fcdbbe48e975831a01e3de6f4692a9e04ac62",
+    "docs/v9_verify/metric_scale.py": "e49cfebf765339f3f89720bab063b742adeebec8d41285ec867bf6c8a14d8e39",
+    "sim_python/calib_and_lut.py": "b2a4ea4b10569403a7568ea627a97549e1e384f99bc0d80c0c6440195545b6de",
+    "fpga_core/grid_lut_interp.v": "f00fc30c65403819181579b89a781a349c320e02cc66045268186d92fc4efe0f",
+    "fpga_core/remap_bilinear.v": "3ce4612d9e7ee2c5ec7c08d89e61b69338ba08e00714b6aefa6e1e7531408ba4",
+    "fpga_core/remap_residual_v9.v": "ed31acba5a7d1a850eb112d3af976d3991833dda7518efa9fd313b1d4c948ee5",
+    "docs/v9_verify/tb_rect_grid_v9.sv": "fe4fc25ce09054b9a04602039609ed46aae618f15c7082dc24d3b423f79c6746",
+    "docs/v9_verify/test_rect_stream.py": "9038baf40b6341ebd526c5da87924605b3dfa0f6c6134abee8acb5bf64e2c64b",
+    "iverilog.exe": "f91d397c7c7f79255560bcb80f1a239f0c8016f649b1414e5f23b100aa65946f",
+    "vvp.exe": "b8598eb61adb9920e47561ac4727e689b5c9c080fcad3b27170734a0dc300aad"
+  },
+  "tested_on_board": false,
+  "matched_disparity": false,
+  "integrated": false,
+  "cases": {
+    "guard": {
+      "result": "PASS Q8 guard checks=28 poison=3 collision=6 miss=8",
+      "params": {},
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "simulate.log": "c14baca1b268483f1ad3929915b558d2baf74bfb4bf6a76fc8b90c450d40f4d5",
+        "test.vvp": "12bd604ad9caa8ded28f8dff4728ff1d1c4bacf088bbf7bd692978404d22770c"
+      }
+    },
+    "identity": {
+      "result": "PASS Q8 size=80x64 nodes=30 tokens=5120 trusted=4977 bubbles=0 lag=4 rows=32",
+      "params": {
+        "W": 80,
+        "H": 64,
+        "LAG": 4,
+        "ROWS": 32,
+        "BUBBLES": 0
+      },
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gold.hex": "32fc2e2cdf9857158e3904faedefe310a7482e0442c67cb8a0e1aa9585563e76",
+        "grid.hex": "3c8d4a1bd2b91ee7bc2c031e72d52e5bb7a5af7641398465060bf41d827cad40",
+        "image.hex": "34a9ddb3904d31b017afc0935e29049e727cc07af7d57a53378b004948d923f4",
+        "simulate.log": "e7513f08d465eabc2f3b3d977ea660f3c9330d10dda9abbb5718aa2aba76f298",
+        "test.vvp": "8f97f2153775f282240a8332dcbab3c3de2e8a1e5c47b7829427d3a78d99a5fc"
+      }
+    },
+    "signed": {
+      "result": "PASS Q8 size=80x64 nodes=30 tokens=5120 trusted=4846 bubbles=226 lag=6 rows=32",
+      "params": {
+        "W": 80,
+        "H": 64,
+        "LAG": 6,
+        "ROWS": 32,
+        "BUBBLES": 1
+      },
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gold.hex": "ad61a6fa8744e849b9e9e298c49aa410291dfff974a3a442b40da1287976b1fb",
+        "grid.hex": "1ff06af2d5d228a42569fec154e4e41395b36a746ba7aa09bd7e6fed33788cca",
+        "image.hex": "34a9ddb3904d31b017afc0935e29049e727cc07af7d57a53378b004948d923f4",
+        "simulate.log": "06d3dd2d10356afe579d332010a1443a8b334e6160173af0df6a356dae45c075",
+        "test.vvp": "7de539984a0c2552cd9c33a8496a0b51bf2bddd0e1ecb5e34b47ae050af0c880"
+      }
+    },
+    "b3_l": {
+      "result": "PASS Q8 size=160x120 nodes=99 tokens=19200 trusted=19200 bubbles=817 lag=7 rows=32",
+      "params": {
+        "W": 160,
+        "H": 120,
+        "LAG": 7,
+        "ROWS": 32,
+        "BUBBLES": 1
+      },
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gold.hex": "a0ab441c5186ff9f2b464bfea5ba99e458a6be9fba3f9b3b86e70c4daeac491a",
+        "grid.hex": "6d164ccbe2b28a3dcf67264190bcc47a1d7911c41c0c8491bead1e70be37fbae",
+        "image.hex": "17edd5652bba5eb06328ca671dfc59755cdb48190cc9cd98bfeef3a48125ad6b",
+        "simulate.log": "4e4be820c280a510dde26914e18c238e294b9c5499500ab7727ba12e75ea015b",
+        "test.vvp": "ffbe2fd835aabe8879903e5c2125b73666ceb517248e78477c70573a9b945a93"
+      }
+    },
+    "b3_r": {
+      "result": "PASS Q8 size=160x120 nodes=99 tokens=19200 trusted=19200 bubbles=817 lag=7 rows=32",
+      "params": {
+        "W": 160,
+        "H": 120,
+        "LAG": 7,
+        "ROWS": 32,
+        "BUBBLES": 1
+      },
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gold.hex": "cd897ed10aa8d6ee19ff8eebd0654f4421e119891228775b6c230eec83be3abf",
+        "grid.hex": "83e9bbef09f1fbb2b85778b348ed9f39921cbb32dfaa24eee46924644d5fb5c9",
+        "image.hex": "17edd5652bba5eb06328ca671dfc59755cdb48190cc9cd98bfeef3a48125ad6b",
+        "simulate.log": "4e4be820c280a510dde26914e18c238e294b9c5499500ab7727ba12e75ea015b",
+        "test.vvp": "e67c95db4fbc911230c5e8ae2afc52a54778b281cc9ef8f170a99e3a480a5faf"
+      }
+    },
+    "vga": {
+      "result": "PASS Q8 size=640x480 nodes=1271 tokens=307200 trusted=305376 bubbles=0 lag=28 rows=64",
+      "params": {
+        "W": 640,
+        "H": 480,
+        "LAG": 28,
+        "ROWS": 64,
+        "BUBBLES": 0
+      },
+      "artifacts": {
+        "compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gold.hex": "2b99d9f824c25ce2ffcae363b8aaf29c7eaf19dc69854e32e94440ce834b6cb5",
+        "grid.hex": "093926aad3b6b6ea4d5477c8c2ce3f3e39d0630c20e5e5ba64766b314e9754e1",
+        "image.hex": "96c98655c35f1ae1c27a5ef57aca6caaffc749af45f7d7200b93e2a676f94ecb",
+        "simulate.log": "91ce89af333556b316be9c1e79656a4c4746de9ce884451a7e450663f89fe375",
+        "test.vvp": "657b1511dde3d76f77efc33b8e7300f0846e5ed7a00ed49e0608713d44b7368f"
+      }
+    }
+  }
+}

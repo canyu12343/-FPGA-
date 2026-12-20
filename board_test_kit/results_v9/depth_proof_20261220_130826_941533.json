@@ -1,0 +1,370 @@
+{
+  "golden": {
+    "0": {
+      "conf": {
+        "expected": "3924cd5a991e57d6f7e77bf4155e5138212527b33954ec95b224f7da28ab3b05",
+        "first": [],
+        "mismatches": 0,
+        "observed": "3924cd5a991e57d6f7e77bf4155e5138212527b33954ec95b224f7da28ab3b05",
+        "samples": 307200
+      },
+      "frame_hash": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+      "q": {
+        "expected": "a118209cbe9b7972d8966cb961d30961d3cdc569314aebc6a2669a67d1f575d5",
+        "first": [],
+        "mismatches": 0,
+        "observed": "a118209cbe9b7972d8966cb961d30961d3cdc569314aebc6a2669a67d1f575d5",
+        "samples": 307200
+      }
+    },
+    "1": {
+      "conf": {
+        "expected": "99098bb91adb43b1be31f4e91f011e0ed5fa33a4be00990b947d887177bbe8bd",
+        "first": [],
+        "mismatches": 0,
+        "observed": "99098bb91adb43b1be31f4e91f011e0ed5fa33a4be00990b947d887177bbe8bd",
+        "samples": 307200
+      },
+      "frame_hash": "a5aaf722a77f4f0a73008c1722a48a455098a837c129d1a698a7dfad00f8a13e",
+      "q": {
+        "expected": "17357f1f7fda39711f5f19c74de34ad336339fb2941d15fba6c60e7c6a611a68",
+        "first": [],
+        "mismatches": 0,
+        "observed": "17357f1f7fda39711f5f19c74de34ad336339fb2941d15fba6c60e7c6a611a68",
+        "samples": 307200
+      }
+    },
+    "2": {
+      "conf": {
+        "expected": "dc8365a235b5f84bd6f87b6e12c45268812fcdff83cc184490c9c12d534e05f4",
+        "first": [],
+        "mismatches": 0,
+        "observed": "dc8365a235b5f84bd6f87b6e12c45268812fcdff83cc184490c9c12d534e05f4",
+        "samples": 307200
+      },
+      "frame_hash": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+      "q": {
+        "expected": "6372e4b7e5a4ae80d4f8959ef956f632e226ea7c3b40fea1e3dcc64b266ba794",
+        "first": [],
+        "mismatches": 0,
+        "observed": "6372e4b7e5a4ae80d4f8959ef956f632e226ea7c3b40fea1e3dcc64b266ba794",
+        "samples": 307200
+      }
+    }
+  },
+  "hashes": {
+    "3_-2900_3/core_1.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "3_-2900_3/core_2.raw": "a5aaf722a77f4f0a73008c1722a48a455098a837c129d1a698a7dfad00f8a13e",
+    "3_-2900_3/core_3.raw": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+    "3_-2900_3/frames.wire": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3_-2900_3/run.log": "e55ea10f084bcd3d388684873075e529d5288a101519c545504d59e7215ed1db",
+    "3_3100_0/core_1.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "3_3100_0/core_2.raw": "a5aaf722a77f4f0a73008c1722a48a455098a837c129d1a698a7dfad00f8a13e",
+    "3_3100_0/core_3.raw": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+    "3_3100_0/frames.wire": "2993f7b071249af23ed23691ba948ccb3f23c9da97884d8c6ffa30cd350d8784",
+    "3_3100_0/run.log": "5538533539a143b1719a86b7c4e4004d2cc1c099c1e79555bd1722ca2d33336b",
+    "4_-3100_1/core_1.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "4_-3100_1/core_3.raw": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+    "4_-3100_1/core_4.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "4_-3100_1/frames.wire": "3b145577795a1a0a15044a2d8f6e3e857f5bf57affa2b60f4b38d351b303851d",
+    "4_-3100_1/run.log": "805dbc91693d0e69dcb8980548f56539be15955411d677fffb10eba3a779e055",
+    "4_134_2/core_1.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "4_134_2/core_3.raw": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+    "4_134_2/core_4.raw": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+    "4_134_2/frames.wire": "b223d2fbec5ed257c39f863f4733607cd05394dce59ff765a9a4deabe6b2db39",
+    "4_134_2/run.log": "bcbe88c2d61c5c6234d25403231ee6bd3f2c2977cac94dd0f86a6f3be2dfd89c",
+    "compile.log": "a675cdb7033ffc67642e20ba835e7eb3cf041d1ab673574c0926905cebb7657b",
+    "hashes.csv": "068ac51cc61ff65977e58bff2e8f7f9d92a1b8bd46a666c28b93b492f9dacd02",
+    "status.txt": "04fa18428afa7bc1838a32a818189e99d33555afe29f35f905c60e138db61ff9",
+    "stimuli.csv": "5065dfbf5173e4fc6246951fc7476bae0e41dc617b4d8af69333878eea6915f4",
+    "stimulus.bin": "7925e5cbe7826426dd633f984242fe05eacc495d4c53142c95b8222a4ab1ae14",
+    "verilate.log": "78acc4cacdfc2e380ffc248a5882c2db582f43f6770a02ed90c8204357f3a3b3"
+  },
+  "profile": {
+    "camera": null,
+    "chunks": 10,
+    "epoch": 1,
+    "grid_crc32": 1129682082,
+    "internal_id": 150994945,
+    "measurement_verified": false,
+    "mode": "diagnostic_identity",
+    "params": {
+      "BUF_ROWS": 16,
+      "CX_INT": 320,
+      "CY_INT": 240,
+      "DMAX": 96,
+      "FB_MM_Q4": 1140122,
+      "FRAC": 6,
+      "FX_INT": 586,
+      "FY_INT": 586,
+      "IMG_H": 480,
+      "IMG_W": 640,
+      "LOOKAHEAD_Y": 1,
+      "LOOKBACK_Y": 0
+    },
+    "payload_sha256": "2d44d320295951ded9fe3ae49126100de7545f027caa83c5827a8ece946338fe",
+    "rom_sha256": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+    "stream_bytes": 10268,
+    "swap": false,
+    "wire_id": 0
+  },
+  "simulation": "depth_20261220_130023_940",
+  "sources": {
+    "ad_census7_omni.v": "df0e905a37b12cb8359aab54c0263b1ed63beaf2f1cca366a87643027763a5da",
+    "build_depth_profile.py": "507790e21297dd98d59e9aadd1a7f183eab3a70dc1a1acf036efdd42d5fb6bf9",
+    "calib_and_lut.py": "b2a4ea4b10569403a7568ea627a97549e1e384f99bc0d80c0c6440195545b6de",
+    "calibration_pack_v9.py": "20ddc9cb9d20d47ed572eb80445fb84f0c36fc728a555661396a17247a4c9381",
+    "camera_lines_v9.v": "5402a0d1947becb73129ad1072b5893760dff3bf6acb7370a9acfe0455a27b4d",
+    "ccl_3d_locator.v": "8851c4bac984b6b154f5dd4e4db1d0df8673e1721bdae0135d2e4d1cb48f3d36",
+    "crc16_ccitt.v": "23f98136fb94f781d74a4db4176a4bef8293d4ec3287cd9cce482d6a01bb078a",
+    "depth_board_v9.v": "5b6713e703d78f7146c00623e2243333ff026b13d2a6c8b4a7bddb1e3857cc33",
+    "depth_crc_v9.v": "67272a1f3609da553967f0c09f03df4234840a6fb34677c5d0cd1b4f5d9dbc34",
+    "depth_mac_v9.v": "62e1cf9d3899468777f62d6e701aca14acce5ecb2fefffe3dea2913154b8e518",
+    "depth_path_v9.v": "99fbeaa33baaa98ff4e26f6465f0cb331547dc7e490a4f7ea3c1ad16706fa8c3",
+    "depth_profile.json": "09f8960eb48cd0573a3346ef1a1ed8068f09189eb904d6221a62a1def57cbae0",
+    "depth_profile.vh": "946a699aa8698b39568005b314043ab03c2ed7c878770d39f80f3550bb05c0f0",
+    "depth_queue_v9.v": "e9543349405d42ddf9fec14f2231707fe172b36f416483beebdbb654eaa343e7",
+    "depth_view_v9.v": "c8f0476471f12904c863c4e5c9469b43f591cd46930be4b0d088ba92c703a50d",
+    "fwd_line_swap_v5.v": "b95e0db48d5ddf1436d8b698b291d654a4e68d36227344705442737a4b476774",
+    "grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+    "grid_boot_v9.v": "8f39706a00c9b2065928609e08f336be551a0daabbfe30bd75c10107ebede0ca",
+    "grid_commit_v9.v": "63eb01077448121abf9a95d15f5d085a3a606cb08ab22cf43ff42a48920ce153",
+    "grid_lut_interp.v": "f00fc30c65403819181579b89a781a349c320e02cc66045268186d92fc4efe0f",
+    "hdmi_hud_quad.v": "a697a641ac4b304dea758848be3bfd3ab015d725902be59789a1a8e54a93c62e",
+    "hole_fill_guided.v": "8746285c1a6030c32c5837097fe8088e886ebbd8e1a646be04c3c42a5010374b",
+    "i2c_master.v": "aba41e6f7154519ca6de8596b137aad5dc97102f7d81b23227139eecbb709b05",
+    "line_pair_v9.v": "2714d671c2cb54339a322f9a1fdf477ef36bf4bea4c5732f0626634febc32eea",
+    "log2_q16_v5.v": "c2f1b7fd91ea5faecf3040abaa26a492c714d88ba3ab3c75bcc0bbc4091d6654",
+    "ms7210_rom_v8.v": "877de7d77e210984f1e0c3bc4a932cbe16ac47afa81308c082973298665e8bfa",
+    "ms7210_v8.v": "0143f8f7a0c39529e8d51d5dff26f270668ac1bd18face7ee1f7d0c133d0417a",
+    "obstacle_5sector.v": "c59c5578227bd6e8fdabd1672e1554456d7a5bdb46d59ff39d6c19381f0f4ebd",
+    "ov5640_dual_init_sync.v": "0fa1bc3d768760b1d642883aa6167866eea8c43f29b3ffdc45a38da80065003f",
+    "ov5640_init_rom_v4.v": "6d874dde7b2e02a4ff7c7aee55abca69db922f5923f08b3cb4808b0a8021fb6c",
+    "pair_timestamp_v6.v": "71e1b840e483e1e2113125b46ee0023fcf4b78b19a5bbd4317693f9582b503a0",
+    "phy_v8.v": "e144b2cb0b8af1a5643204732f8b63f51df6c5a09ab07071305459b1903f6062",
+    "plane_gate_v5.v": "244ad9f64edc2645f615c299389774294a74e00ec5244ef9397de15069be3ccd",
+    "rect_join_v6.v": "36a3ca117eda385fdaffd765d9ce93bba089b7dbc9c622df8f42980ae86ae7e2",
+    "remap_bilinear.v": "3ce4612d9e7ee2c5ec7c08d89e61b69338ba08e00714b6aefa6e1e7531408ba4",
+    "remap_scheduler_v6.v": "047a321227aed07d502356c96314b0bffbea1abe34007eaf39a443f9c8acda3b",
+    "run_depth_stream.ps1": "111b886063a4c2acc710472ce53fdccd73bfbc3174a69f025d3c1e4e7389e0f1",
+    "sgm_5path_wta_fused.v": "bef4713a8b8b251d036c4b42258a966854246aaa0cfef6e1daacf8be3e267807",
+    "sgm_feedback_v5.v": "2347bc38cdeb2ac18661d2fe8438b11b96bd1bb196fa084438fb3975cf5a1d99",
+    "sgm_feedback_v6.v": "e8ffe6db74929b8648ab361b978a3ddf440be31c4ca72daaf4d7c2d049b1de66",
+    "sgm_min_cache_v9.v": "af3c6353902bff23eeb1bf4afc7a281aa7878a7b6fb534e6800994250d3bfe03",
+    "sim_depth_stream_v9.cpp": "ccc29a9c358a01f3336dc3fe58707463d0742d754f8f476c4364530c2be48b29",
+    "sources.txt": "fb01dff07783265e996023c223c9f6ca9a1b77ce13273bea3738aec7c2c03ec5",
+    "stereo_sync_align.v": "6ba70ad62adaf3db817cd9101228d975a3d6ee1d30c1b2f94091dff8d658f7f7",
+    "stereo_vision_top.v": "cddc7319c6f8eeedb106a2cb1762ed533869925c343d8d9cdd455f0f2db26f7d",
+    "tb_depth_stream_v9.sv": "c05e04dd12c3791e47bde5ab166fa2ff1213d595f9673853701aef740cbcaa0e",
+    "turbo_cmap_lut.v": "9cd8efaa083cae786c742d9d056aae6e960b7c662a0621c98014fcf93548503d",
+    "uart_tx_8n2.v": "baa1b8b518e10858f1699ad5d0710a0ae5f7c9dabf5e6bf5f7fabea75977c0cc",
+    "udp_ipg_pacer.v": "cbffe2f3898e28c71e28fc38b386d94128db966426efb27b3fd6a2ea7a9ff9ac",
+    "udp_packet_framer.v": "4abbaa51deda73ed4adf12c27726873cfef5e202ec6af1bae02f0adcfc410b1c",
+    "vts_servo_v7.v": "639c682071c8745094f8cdeae010c763d68c50c94a3047ade1a11fd55dfb45fe",
+    "zncc11_refine_v6.v": "5c5f9d67b956e2bec9ac6bf1fc27e93e658e42311cc2eb766eba00d8027f6f7d"
+  },
+  "tests": [
+    {
+      "committed": [
+        1,
+        2,
+        3
+      ],
+      "core": [
+        {
+          "frame": 1,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        },
+        {
+          "frame": 2,
+          "sha256": "a5aaf722a77f4f0a73008c1722a48a455098a837c129d1a698a7dfad00f8a13e",
+          "valid": 296849
+        },
+        {
+          "frame": 3,
+          "sha256": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+          "valid": 288954
+        }
+      ],
+      "decoder": {
+        "complete": 3
+      },
+      "dline": -2,
+      "fcs": 3600,
+      "fifo": [
+        3,
+        1,
+        6
+      ],
+      "frames": 3,
+      "hdmi": 5,
+      "mode": 0,
+      "packets": {
+        "1": 1200,
+        "2": 1200,
+        "3": 1200
+      },
+      "skew": 3100,
+      "swap": false,
+      "wire_frames": [
+        1,
+        2,
+        3
+      ],
+      "wire_sha256": "2993f7b071249af23ed23691ba948ccb3f23c9da97884d8c6ffa30cd350d8784"
+    },
+    {
+      "committed": [
+        1,
+        3,
+        4
+      ],
+      "core": [
+        {
+          "frame": 1,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        },
+        {
+          "frame": 3,
+          "sha256": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+          "valid": 288954
+        },
+        {
+          "frame": 4,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        }
+      ],
+      "decoder": {
+        "complete": 3,
+        "incomplete": 1
+      },
+      "dline": 2,
+      "fcs": 3844,
+      "fifo": [
+        1,
+        3,
+        6
+      ],
+      "frames": 4,
+      "hdmi": 7,
+      "mode": 1,
+      "packets": {
+        "1": 1200,
+        "2": 244,
+        "3": 1200,
+        "4": 1200
+      },
+      "skew": -3100,
+      "swap": false,
+      "wire_frames": [
+        1,
+        3,
+        4
+      ],
+      "wire_sha256": "3b145577795a1a0a15044a2d8f6e3e857f5bf57affa2b60f4b38d351b303851d"
+    },
+    {
+      "committed": [
+        1,
+        3,
+        4
+      ],
+      "core": [
+        {
+          "frame": 1,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        },
+        {
+          "frame": 3,
+          "sha256": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+          "valid": 288954
+        },
+        {
+          "frame": 4,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        }
+      ],
+      "decoder": {
+        "complete": 3,
+        "incomplete": 1
+      },
+      "dline": 0,
+      "fcs": 3924,
+      "fifo": [
+        1,
+        1,
+        6
+      ],
+      "frames": 4,
+      "hdmi": 7,
+      "mode": 2,
+      "packets": {
+        "1": 1200,
+        "2": 324,
+        "3": 1200,
+        "4": 1200
+      },
+      "skew": 134,
+      "swap": false,
+      "wire_frames": [
+        1,
+        3,
+        4
+      ],
+      "wire_sha256": "b223d2fbec5ed257c39f863f4733607cd05394dce59ff765a9a4deabe6b2db39"
+    },
+    {
+      "committed": [
+        1,
+        2,
+        3
+      ],
+      "core": [
+        {
+          "frame": 1,
+          "sha256": "02120f343ba9c84abc4a81fc7c514fb5f0a491b6ce3ef4345a7e7f04513521a6",
+          "valid": 290160
+        },
+        {
+          "frame": 2,
+          "sha256": "a5aaf722a77f4f0a73008c1722a48a455098a837c129d1a698a7dfad00f8a13e",
+          "valid": 296849
+        },
+        {
+          "frame": 3,
+          "sha256": "bab01a84ca2a18c72c4217c1b9ceea65c25e7046a7cc72260e8b5e1a121075a5",
+          "valid": 288954
+        }
+      ],
+      "decoder": {},
+      "dline": 2,
+      "fcs": 0,
+      "fifo": [
+        1,
+        3,
+        6
+      ],
+      "frames": 3,
+      "hdmi": 5,
+      "mode": 3,
+      "packets": {},
+      "skew": -2900,
+      "swap": false,
+      "wire_frames": [],
+      "wire_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "tools": {
+    "docs/v9_verify/check_depth_stream.py": "37eae520750c1ab0eca3fb46e9ba994fca705cbd14b5cb8f45af39806b2141dc",
+    "docs/v9_verify/check_depth_wire.py": "cf0b32913a151c17c4a87b82f68e183dac1cc15dd7f73678853527ee8c489b46",
+    "docs/v9_verify/dot_worker.py": "df60db18b3522b6c7c33cab8cba204480ae5330a0ac637259c822c0197ba2616",
+    "host_pc/udp_depth_v9.py": "dde5fb5837b144150254d6234ad1cd9a5f0e9487eca94f6f410ca5f9b421bc3d",
+    "sim_python/stereo_v5_golden.py": "e6850e31b5a88bdca0c155a49eb599c7fe9fc6975a6fc2fe52b949ab8940da64",
+    "sim_python/stereo_v6_golden.py": "77284f749c29e3af0c345e88a75a062d2c35be7763f631b89c85161bae5c0d11"
+  }
+}

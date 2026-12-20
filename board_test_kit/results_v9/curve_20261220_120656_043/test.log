@@ -1,0 +1,8 @@
+PASS curve D=13 Q4 strict=1 tokens=2140 stalls=354 invalid=187
+PASS curve D=32 Q6 strict=1 tokens=2146 stalls=348 invalid=184
+PASS curve D=64 Q4 strict=1 tokens=2155 stalls=339 invalid=179
+PASS curve D=96 Q6 strict=1 tokens=2164 stalls=330 invalid=174
+PASS curve D=96 Q6 strict=0 tokens=2164 stalls=330 invalid=174
+PASS curve D=128 Q6 strict=1 tokens=2173 stalls=321 invalid=169
+PASS all 6 local-curve configurations
+docs/v9_verify/tb_local_curve_v9.sv:97: $finish called at 20024000 (1ps)

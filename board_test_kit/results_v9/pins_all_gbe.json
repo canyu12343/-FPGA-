@@ -1,0 +1,67 @@
+{
+  "projects": {
+    "gbe_pds_20261220_201058_828": {
+      "seed": 1,
+      "route": "656a8d68dacf03546be0c340222c28ef19db65031a4bde6af42d52263c5ee408",
+      "pins": "699ea7230a1203d69de59b75e5dead6d5454664eff1294802270cea995717875",
+      "summary": {
+        "dvp_all_setup_ps": 3211,
+        "dvp_all_hold_ps": 3236,
+        "video_if_rising_before_ps": 3428.0,
+        "video_if_rising_after_ps": 5855.0,
+        "rgmii_required_delay_above_ps": 1608,
+        "rgmii_required_delay_below_ps": 2413.0
+      }
+    },
+    "gbe_pds_20261220_231400_003": {
+      "seed": 2,
+      "route": "05256bc69ab3c70cbdb13b2f24a2bb4124bf859d24ace352e05704c178011c36",
+      "pins": "473ac23e7078d83349d6b1ca89339d8e80399fd4951080c54e738d2905a4888e",
+      "summary": {
+        "dvp_all_setup_ps": 2612,
+        "dvp_all_hold_ps": 2937,
+        "video_if_rising_before_ps": 3108.0,
+        "video_if_rising_after_ps": 5873.0,
+        "rgmii_required_delay_above_ps": 1608,
+        "rgmii_required_delay_below_ps": 2413.0
+      }
+    },
+    "gbe_pds_20261220_231413_048": {
+      "seed": 3,
+      "route": "653f2e1a564e9d5612ed349aef86f33e801ff45a6663c6b8f945e80ef165dbd3",
+      "pins": "bca5e2d720df6cd5d5c0682acbf117b7f4dfe07e53834a993bd2b9d0655f81ee",
+      "summary": {
+        "dvp_all_setup_ps": 4076,
+        "dvp_all_hold_ps": 3170,
+        "video_if_rising_before_ps": 3138.0,
+        "video_if_rising_after_ps": 5870.0,
+        "rgmii_required_delay_above_ps": 1608,
+        "rgmii_required_delay_below_ps": 2413.0
+      }
+    }
+  },
+  "manual_pin_matches": 39,
+  "units": "ps",
+  "envelope": {
+    "dvp_all_setup_ps": 4076,
+    "dvp_all_hold_ps": 3236,
+    "video_if_rising_before_ps": 3108.0,
+    "video_if_rising_after_ps": 5855.0,
+    "rgmii_required_delay_above_ps": 1608,
+    "rgmii_required_delay_below_ps": 2413.0
+  },
+  "rgmii_if_exactly_2000_no_other_costs": [
+    392,
+    413.0
+  ],
+  "assumption": null,
+  "margins": null,
+  "external_timing_verified": false,
+  "field_verified": false,
+  "notes": [
+    "Independent min/max bound loses common-clock correlation.",
+    "Rising-edge MS7210 sampling is conditional.",
+    "PHY internal delay has not been measured at PVT. Do not add a second delay.",
+    "No user-supplied value or conditional margin confers a pass."
+  ]
+}

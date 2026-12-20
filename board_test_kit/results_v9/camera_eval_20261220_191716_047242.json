@@ -1,0 +1,6592 @@
+{
+  "train_only": true,
+  "field_verified": false,
+  "station_changed": false,
+  "reference": "visible raster centroid",
+  "sources": {
+    "docs/v9_verify/object_gold.py": "77d13e04fb5394ac81b61acae706779e1280af2854dbc2b8b0de62e71deffa67",
+    "docs/v9_verify/object_wire.py": "9c4552e4cb95394f4ac8f08c6c4796492f1960211648b087cc6d724b50c1542b",
+    "sim_python/stereo_v5_golden.py": "e6850e31b5a88bdca0c155a49eb599c7fe9fc6975a6fc2fe52b949ab8940da64",
+    "sim_python/stereo_v6_golden.py": "77284f749c29e3af0c345e88a75a062d2c35be7763f631b89c85161bae5c0d11",
+    "docs/v9_verify/transfer_depth.py": "9b1a08d37e79424800bbf0185681d5072baad8501f279806800d0477bcb56af9",
+    "docs/v9_verify/transfer_train.py": "d218b6eb664cead895ce8650f65af244856bda766a91dc3bb002e28d4f626f8c",
+    "host_pc/udp_contest_v9.py": "7331be55d4b4aa76657e2aadce184d7d297eebd5052097fa09940921ae80ca4c",
+    "docs/v9_verify/compare_runtime_fit.py": "e57a0df200ea5806d5942f5e41b66f063185bbd08a3b1a41c2c635ab73c2e727",
+    "docs/v9_verify/test_rigid_kernels.py": "cf7b562f0b7576be6607ebe6f462ba444c93f3e48adb9d7ce2d8d31b196e8ab1",
+    "docs/v9_verify/test_contest_locator.py": "4f111c8c2a1cb46e86c2f92ef3580d756980864f1315912d9b475feb53c7d7c1",
+    "host_pc/metrology_v9.py": "de603c014abebc2713b8369d9008f6ff91a7641bd61a951a6b7a23715c45493e",
+    "host_pc/observed_cuboid_v9.py": "4da0e73ae0bdf43e72fe98f8f2dec8bf0bfce2dbff17e5292d3c4035081013f8",
+    "host_pc/outline_statistics_v9.py": "36778cc73cb9a2ae55b4d2ffb56b5011f172e03acf95461862d21a9903c81a5f",
+    "host_pc/rigid_kernels_v9.py": "3438a12d019b50417163217a9624fc2fc99e17740008ba38230dc8ee3e90ab91",
+    "host_pc/contour_psf_v9.py": "7d15872a46edc4e4e35097514a31fb4617957afa4d5241f81c68e30cf555673f",
+    "host_pc/contour_likelihood_v9.py": "713dda33bd6e3adcd7d57a6506580c268f492a484b446d92eeb285fdf5fc9739",
+    "host_pc/surface_geometry_v7.py": "48df59dfd1aad0502c2e53028c7a61fa503ff22dfa6c02743a273f6bba14d3ee",
+    "host_pc/plane_alignment_v9.py": "ac7f6ee7f103d9369b87e36abc672a1bb260cc87d4b49eb635c3283077e2305e",
+    "host_pc/desk_contrast_v9.py": "e6f9462860075315839a1c7ae3d1362cc143b93938936354c102e69df9755e11",
+    "host_pc/metrology_v6.py": "de06735dd90815cf4f187d97f21ee229f927c828ac0f91ca5456dfb6686484b7",
+    "host_pc/silhouette_v71.py": "189abd75be8c8061c951a008628a1d3d2b457e2831baa98ece681c01f0c65c46",
+    "host_pc/temporal_v7.py": "cbc5190b238aa019a82414aa386688d286c20750e7d165ea5776df0676acf6dc",
+    "host_pc/plane_model_v7.py": "ee80bd1bbf7693c007b3046d11964ee8e83b73cb68a4f64bdbd5b093a3531341",
+    "host_pc/contest_geometry_v9.py": "b23786a667dd28812b51a35488709ea696d9cf5acf5b093bba9e803320183897",
+    "docs/v9_verify/compare_surface.py": "ced69dd0e320c202646e92a9cf24c763b62e3aca15585682a5c0263deecb0d86",
+    "docs/v9_verify/train_vga_far.py": "442366c58facec6d3264c55f22c047ab79fc10e9b60556fcaf4ace47f932d73e",
+    "host_pc/contest_thin_surface_v9.py": "186920a8c85afa5a82fa0b3f3a4669bb033d0aea66de554d3eff26a896039b19",
+    "host_pc/contest_locator_v9.py": "770a46bd4400221c1c69e274a4b4043ed432a2f43d1333b1509e716a1305ce93",
+    "host_pc/workstation_depth_v9.py": "07b111572986cb61f3a059a271042408b51bd6ac63dfb65e619e047d468402f3",
+    "docs/v9_verify/fit_vga_far.py": "7e6d2215a4b4b6daf0807267b9968e18bb61943a79e562992608f831e21da0f3",
+    "docs/v9_verify/train_proposals.py": "bcc1be2067248ded638846846d33e5fe3d61bdd9fc69cea3f98db62de257fbc3",
+    "docs/v9_verify/quality_bank.py": "c339019d319085bde5ff1e00be7c8f0d77271d19308a711c933e302f59e83f33",
+    "docs/v9_verify/test_contest_receiver.py": "ff93849c60f01cc6d6eab38e364964d643cadeeab93fff5e39a790e6bc648d80",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/grid_boot.hex": "6ffef3202fc9109983f351ff9e2194b74fc9f5d1f370cdab503253c006de5124",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/run.exe": "bd9cf73352f50ff8f53c4303432087c16d9c4a099839c5c3ecf9c4789c12c57a",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/main.cpp": "ea69e20ebdbeead628cec6cb74739b0fe26bf2b3a0ded1db7919c5aea4f9da98",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/tb_contest_stream_v9.sv": "072ace469bf911cf56e9547675a3b82271cffce559295a13e8a8c105371ea0a4",
+    ".sim_out/v9/live_sim_20261220_175212_115/identity/depth_profile.vh": "3380ab07186927521ecc99b3c69c0b2b321255704ae0525cf2db7639f1277d36",
+    "board_test_kit/results_v9/live_sim_20261220_175212_115.json": "b1d0c00915a6e05ed20dab390929ce80367a4db1d29078049683fbca7b7076fe",
+    "board_test_kit/results_v9/raw_verify_live_sim_20261220_175212_115.json": "ecd99b2efee20192142db03b17119d94cc5e0e7944b6af3210329fe9982802c7",
+    "docs/v9_verify/object_transfer.py": "6bd8a5479dd7b2163cb431c41a60b3a78116f8b6f43f6dd809b183d9d444fb98",
+    "host_pc/contest_measure_v9.py": "e89d88cc621246c76228cb7c510c6f402ab1e759b6932e320c454b9ec6cd3746",
+    "host_pc/contest_decision_v9.py": "18498bfd8e6ce7e9fb3fd3fcde0273e732550373b49cd35fb64631fedbe65642",
+    "host_pc/contest_precision_v9.py": "c6e96f56a0a7be870c23c48f5f3332be6ad42bd176e99f0deb9c190055d3ab7b",
+    "host_pc/support_refit_v9.py": "c60819fbe94add77757467216a8b1c8a41390b17c1bf0a9d41ce1c12bcf75dea",
+    "host_pc/desk_registration_v9.py": "73468a89175ff529cf3c0bf35bfae81205982d2bb1f9109f9773aa3ba7e2bf69",
+    "host_pc/edge_bundle_v9.py": "f6fa315680f274538cc31ce20eee21da3e83571abb34b0fda575921fbf02cc9d",
+    "host_pc/contest_record_v9.py": "0ca186c772ec190e0da5e8afd2751710d0028820ebcccdf855d5491a4c704151",
+    "docs/v9_verify/camera_predictions.py": "852a7994f6f2fad91d5ee7ccc93da5f1e3a5ca9c0ab3e03077024621a2c7521d",
+    "host_pc/panel_measure_v9.py": "058e3c4071dae64e810a01e7cf4d455b971b21638a243e8eb7d705f6c9d36410",
+    "host_pc/panel_pose_v9.py": "a53ba9acfa5c40b32ce932121e2e0badcfd4bb2787018459f5bc69246a89202a",
+    "host_pc/facet_tilt_v9.py": "cd9504e840ff74584b345bbb9caad08f8944001829c7dc51b7f939fbd9c462d8",
+    "host_pc/face_witness_v9.py": "ebd7cbc10172f442b63ab07ec85f626343b3e83c1c2113a882f81ec645e8c1a7",
+    "host_pc/tangent_cuboid_v9.py": "49c55ac925b3e5e9f83c8f79340f70b0b63cc13686d1d24ab14de6495dd4b2a2",
+    "host_pc/crease_support_v9.py": "f206c8828548fc1095afbcba41bc155413f4dc6cd8b1cbca63668e7f87a830e5",
+    "host_pc/visible_faces_v9.py": "f06bfcb4f18794dd6ceba3edc8d65c89e391cedfba48e84e90637efc006a37f2",
+    "docs/v9_verify/camera_eval.py": "469c92abb8b2e4175721a02a89c3f3cd0dfccb44ebdbdd3fa36fba02f0cc654c"
+  },
+  "folder": "camera_predictions_20261220_191440_653476",
+  "source": "bc032b762f82d6edd8ad296d480e68f2be86b965aa693e640d572b27d9c3a8ac",
+  "rows": [
+    {
+      "file": "000_print.npz",
+      "receipt": "fe28d07d93f21e2718d0f2b3edf38be81ae6d94be25d98c78b3a50b31a718c76",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.09347293225458986,
+      "support_error_mm": 0.5100140720957711
+    },
+    {
+      "file": "000_plain.npz",
+      "receipt": "d08673ea7e4211b440f7f241e7a89717a4a2853a80135688eedd8cb8ebc5c816",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.4065117730292611,
+          0.2754279784238589,
+          0.5494415335028924,
+          1.2362539441489906
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.05008905495236249,
+          0.16154971153330422,
+          0.10784086448191177,
+          0.31917056643189223
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.05008905495236249,
+          0.16154971153330422,
+          0.10784086448191177,
+          0.31917056643189223
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 26369,
+        "trusted": 11719,
+        "mae": 6.70741344758552
+      },
+      "location": {
+        "found": true,
+        "iou": 0.6239444548695815,
+        "localized": true,
+        "surface_mm": 36.32363380235253,
+        "bias_mm": [
+          6.590844676692605,
+          -17.02324512889055,
+          31.40344351081302
+        ]
+      },
+      "angle_deg": 0.06973022711668321,
+      "support_error_mm": 0.43614553636774644
+    },
+    {
+      "file": "000_parcel.npz",
+      "receipt": "06e2082cce01b2420e1152ad06128656ab40c5911fb1c9a69bd6a0c89154b37c",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.46942285280611173,
+          0.2248871765973881,
+          0.7282856822444339,
+          1.4287156322890127
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 26369,
+        "trusted": 25436,
+        "mae": 0.28686791630711184
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9011170115363486,
+        "localized": true,
+        "surface_mm": 4.3286931426321615,
+        "bias_mm": [
+          1.615484140880696,
+          -1.1373932838258756,
+          3.851510331226109
+        ]
+      },
+      "angle_deg": 0.16152891964957286,
+      "support_error_mm": -0.03588708903544102
+    },
+    {
+      "file": "001_print.npz",
+      "receipt": "20b4bf61b0656bc85a5cbe5be61383a50b1feecdf62e0c9ebebd7759c3b52c8c",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.08604948891822883,
+      "support_error_mm": 0.7107676715597222
+    },
+    {
+      "file": "001_plain.npz",
+      "receipt": "ee3d9d82c841fdcfb9b444294831cd48f1a6ae315ecd5f88641b47f175112bee",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.43471963143763004,
+          0.2884057566739484,
+          0.7662987563952672,
+          0.6176003162663646
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.581702914994997,
+          0.06157122510752622,
+          0.5278320856390906,
+          0.11847740967035891
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.581702914994997,
+          0.06157122510752622,
+          0.5278320856390906,
+          0.11847740967035891
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 6548,
+        "trusted": 4992,
+        "mae": 0.805098222922341
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8394833948339483,
+        "localized": true,
+        "surface_mm": 36.90185008090234,
+        "bias_mm": [
+          -9.98404643058355,
+          -9.2849728114786,
+          34.29073688557082
+        ]
+      },
+      "angle_deg": 0.08211236783033858,
+      "support_error_mm": 0.6902502516212508
+    },
+    {
+      "file": "001_parcel.npz",
+      "receipt": "cf439ffd088ee349a9394e03c3a0a0c57afdae7ae5adbb4dc21bcd9c9e0a150c",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.4254005096859146,
+          0.22966288904422427,
+          1.0759355457546915,
+          0.13597627897052877
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 6548,
+        "trusted": 6526,
+        "mae": 0.13190224465248446
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8734602463605823,
+        "localized": true,
+        "surface_mm": 10.7916387033229,
+        "bias_mm": [
+          -0.5230664074687468,
+          -4.667141187080635,
+          9.71615461879287
+        ]
+      },
+      "angle_deg": 0.08208766889683206,
+      "support_error_mm": 0.7656396548837279
+    },
+    {
+      "file": "002_print.npz",
+      "receipt": "ff4f559f01e4abc53655dad118ca30818abc6511951c37462b643f6d965039c0",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "002_plain.npz",
+      "receipt": "8254abd3d9910e21d5869203242a4829e65a169dc14c1ccd840a2e1e22386f0a",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          1.2060213187175095,
+          0.488162468205533,
+          0.9569513796607199,
+          0.22627928652398932
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          1.2060213187175095,
+          0.488162468205533,
+          0.9569513796607199,
+          0.22627928652398932
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 1998,
+        "trusted": 1588,
+        "mae": 0.6660999994606781
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7797695262483995,
+        "localized": true,
+        "surface_mm": 47.3129343552393,
+        "bias_mm": [
+          31.886089969127166,
+          -16.59036239451908,
+          -30.76606733728636
+        ]
+      }
+    },
+    {
+      "file": "002_parcel.npz",
+      "receipt": "ad2beb46091dd8f2606541e420314d8b9bc700ab69481fa27bd8e47122278bb8",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.027853219555075,
+          1.2481367201406357,
+          5.813595770083779,
+          3.6578394987713203
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1998,
+        "trusted": 1998,
+        "mae": 0.0664935978220468
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9491525423728814,
+        "localized": true,
+        "surface_mm": 1.0248815979779617,
+        "bias_mm": [
+          -0.9983905081576339,
+          -0.22764619140377818,
+          0.0421413648800808
+        ]
+      },
+      "angle_deg": 0.2786970653084901,
+      "support_error_mm": 0.2559263070588713
+    },
+    {
+      "file": "003_print.npz",
+      "receipt": "bacbfe27a40c32e921bb0c1863cce6b2cc34dc98e375c0325883c9f8780255ab",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.3290253336323624,
+      "support_error_mm": 2.7934253719299704
+    },
+    {
+      "file": "003_plain.npz",
+      "receipt": "0d00d9daf268513e8e7b57ec91b8e1eb1ad043879db55a4c6ffa7636e21967bc",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.9665667217014229,
+          0.691799042192287,
+          1.041305627557776,
+          0.6275724640616209
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.09804258748582484,
+          0.35252423082544615,
+          0.3201273205538868,
+          0.5741388160683369
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.09804258748582484,
+          0.35252423082544615,
+          0.3201273205538868,
+          0.5741388160683369
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 720,
+        "trusted": 654,
+        "mae": 0.1640815100249775
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.313221427637041,
+      "support_error_mm": 1.873518144885793
+    },
+    {
+      "file": "003_parcel.npz",
+      "receipt": "73ca6f78fd5654586a17fa9f1b2e31cf510c3c1c147452beb459ff5413982798",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          3.764193877931843,
+          2.312797894793195,
+          5.214836403021428,
+          1.0874624095748464
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 720,
+        "trusted": 720,
+        "mae": 0.05468224094499353
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.3017787389291155,
+      "support_error_mm": -0.019649120502435835
+    },
+    {
+      "file": "004_print.npz",
+      "receipt": "4f818c346d0deb88eca4c0dd1a651a7e99fbdc3f7c9f7a64b9ff3ae7bf574fa6",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.11216393545452222,
+      "support_error_mm": 0.6560779281516602
+    },
+    {
+      "file": "004_plain.npz",
+      "receipt": "109415e31222bf6304de6dc321618668b31547720901083409177da630502a91",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.2264499563832567,
+          0.035023066111228296,
+          0.16882912030589114,
+          0.4308230290199111
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.145749406171225,
+          0.23790894230781845,
+          0.4341015680003224,
+          0.34119370975067564
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.145749406171225,
+          0.23790894230781845,
+          0.4341015680003224,
+          0.34119370975067564
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 25283,
+        "trusted": 12480,
+        "mae": 5.324319529706213
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9406731317741015,
+        "localized": true,
+        "surface_mm": 8.47753697454829,
+        "bias_mm": [
+          -0.6227040501947414,
+          -7.967551308496038,
+          2.8282501599376815
+        ]
+      },
+      "angle_deg": 0.15792647354765904,
+      "support_error_mm": 0.8521541022988686
+    },
+    {
+      "file": "004_parcel.npz",
+      "receipt": "f5c52fe7f13a4872f65d3dde32287bb91d5790cd0844073b7e97add58d556020",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.2126182890449524,
+          0.08047317600117232,
+          0.3618718026479284,
+          0.6561956029171423
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "geometry"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "depth": {
+        "count": 25283,
+        "trusted": 24608,
+        "mae": 0.2754390625972459
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9220291982709404,
+        "localized": true,
+        "surface_mm": 5.463015937345441,
+        "bias_mm": [
+          0.15467465573792794,
+          -3.3932849123799,
+          4.278578781088129
+        ]
+      },
+      "angle_deg": 0.1438775462071075,
+      "support_error_mm": 0.8496066502667077
+    },
+    {
+      "file": "005_print.npz",
+      "receipt": "cd627abe82456a23a00d0e2e49b223645038a22edd9caefa5b3d85f04caa8729",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "location": {
+        "found": true
+      },
+      "angle_deg": 0.12757062005912795,
+      "support_error_mm": 0.6253083490953486
+    },
+    {
+      "file": "005_plain.npz",
+      "receipt": "4013e2c06b06733d7fec95d19024d3f36fa39d699475653e90b2ebea36f07a71",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.10476792056757223,
+          0.24501649414043758,
+          0.24315064436086775,
+          0.5940428849775747
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "weak_roof_evidence",
+        "pct": [
+          0.1728866393774009,
+          0.12969497249349926,
+          0.08818921466322571,
+          0.21443481853298252
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "weak_roof_evidence",
+        "pct": [
+          0.1728866393774009,
+          0.12969497249349926,
+          0.08818921466322571,
+          0.21443481853298252
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 4101,
+        "trusted": 2891,
+        "mae": 1.1127020562308076
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8720634920634921,
+        "localized": true,
+        "surface_mm": 20.931388950738423,
+        "bias_mm": [
+          -6.7886227861677995,
+          -6.2511651465551505,
+          18.787245098329663
+        ]
+      },
+      "angle_deg": 0.14741582257948876,
+      "support_error_mm": 0.5826324334965989
+    },
+    {
+      "file": "005_parcel.npz",
+      "receipt": "11a7137fcba960d9133c33c9b19768c90980b79ce16a2d38b00ff5c8524eb6f3",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.034050419596665105,
+          0.28785035200016296,
+          0.3137974673780075,
+          0.060891659421025146
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.05980030277947801,
+          0.17867354016138925,
+          0.3575686014956281,
+          0.11984100087437666
+        ],
+        "passed": true
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.05980030277947801,
+          0.17867354016138925,
+          0.3575686014956281,
+          0.11984100087437666
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 4101,
+        "trusted": 4057,
+        "mae": 0.20203300769843777
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8977124183006536,
+        "localized": true,
+        "surface_mm": 16.08348253672311,
+        "bias_mm": [
+          -3.3418352560428417,
+          -3.9181859618020116,
+          15.236743956609757
+        ]
+      },
+      "center_mm": 1.052830641603517,
+      "angle_deg": 0.09532346219477122,
+      "support_error_mm": 0.9323817151401386
+    },
+    {
+      "file": "006_print.npz",
+      "receipt": "3d8c7730b26cb4930b27811ba1dc9bbad272e6dd3903a0dee7487396b9927fdf",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.2849025421022603,
+      "support_error_mm": -0.08003436874014369
+    },
+    {
+      "file": "006_plain.npz",
+      "receipt": "e5dc0f947b1fbb1872ad363b8df76bd8df7b4d80f0f9f40e013d608111e607ec",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          30.745619639443188,
+          13.525217295225843,
+          107.02117389984637,
+          23.97996064091781
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10202250974238325,
+          0.13037688190321584,
+          1.565272921418237,
+          1.3293709408211951
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10202250974238325,
+          0.13037688190321584,
+          1.565272921418237,
+          1.3293709408211951
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 1410,
+        "trusted": 1182,
+        "mae": 0.4040735421948726
+      },
+      "location": {
+        "found": true,
+        "iou": 0.595793499043977,
+        "localized": true,
+        "surface_mm": 42.57749343801995,
+        "bias_mm": [
+          -16.698371371953826,
+          -35.94359520192093,
+          15.558448025088865
+        ]
+      },
+      "angle_deg": 0.287718929447852,
+      "support_error_mm": -0.05682109900294563
+    },
+    {
+      "file": "006_parcel.npz",
+      "receipt": "bc6a9ab70d3cd601bffb133a27bb513a997709d54d0b4b0c44c2d7648823786b",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.36696095600200485,
+          3.379133049351535,
+          22.59787221164925,
+          20.275984859179154
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1410,
+        "trusted": 1410,
+        "mae": 0.07763997967215665
+      },
+      "location": {
+        "found": true,
+        "iou": 0.883571099861942,
+        "localized": true,
+        "surface_mm": 7.6771679788997345,
+        "bias_mm": [
+          1.716850371034674,
+          -4.363264733505645,
+          6.078918805599187
+        ]
+      },
+      "angle_deg": 0.28842844341248386,
+      "support_error_mm": -0.014331239616467428
+    },
+    {
+      "file": "007_print.npz",
+      "receipt": "9c467b8803600190d153de994f96444b40679cf2cc9f1f729a1cd12a08b662f8",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "007_plain.npz",
+      "receipt": "4c7cb086e6df20c54049487d3658bc4ea1c3f9b9da9cf1b14497207c15d064a1",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.5610719359180116,
+          1.121519847174457,
+          1.6268478928349928,
+          3.2758763037833982
+        ],
+        "passed": false
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.5610719359180116,
+          1.121519847174457,
+          1.6268478928349928,
+          3.2758763037833982
+        ],
+        "passed": false
+      },
+      "depth": {
+        "count": 600,
+        "trusted": 538,
+        "mae": 0.1764402848651605
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "007_parcel.npz",
+      "receipt": "be903a7a0493e0ed27239dce825d0edb68a82123572d1a84bdfa7d1d64330ddf",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_reliable_crease",
+        "pct": [
+          1.597108285234372,
+          2.140216847070331,
+          10.977060483894785,
+          10.523998725195959
+        ],
+        "passed": false
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_reliable_crease",
+        "pct": [
+          1.597108285234372,
+          2.140216847070331,
+          10.977060483894785,
+          10.523998725195959
+        ],
+        "passed": false
+      },
+      "depth": {
+        "count": 600,
+        "trusted": 600,
+        "mae": 0.08819996100471156
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "008_print.npz",
+      "receipt": "1e493c21d8921f7686af732b6933e7c15d2cbebf29f7a63b4823ee2ed01a2061",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.03614995098389837,
+      "support_error_mm": 0.4976683414471381
+    },
+    {
+      "file": "008_plain.npz",
+      "receipt": "d730e12237303099163231eb567d699c35e1e66b670544e13a3fae39cda515d7",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.045078117327745915,
+          0.05129305011306595,
+          0.40848372511028685,
+          0.5052717694764786
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.42315966033945607,
+          0.11885085120508787,
+          0.7337058466615032,
+          0.18822519118093517
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.42315966033945607,
+          0.11885085120508787,
+          0.7337058466615032,
+          0.18822519118093517
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 19071,
+        "trusted": 10441,
+        "mae": 2.8389380470071695
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8920353982300885,
+        "localized": true,
+        "surface_mm": 6.192634381682229,
+        "bias_mm": [
+          -0.5312247375922077,
+          -5.555010741694533,
+          2.6848419921889786
+        ]
+      },
+      "angle_deg": 0.060198566099455376,
+      "support_error_mm": 0.297178745977817
+    },
+    {
+      "file": "008_parcel.npz",
+      "receipt": "8a9afad15b7ab1aaf81f7bb5ff466c26d0090099ea5033e74be7664f3819c8ce",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          8.603068530634218,
+          15.92022058529734,
+          1.4064097807424902,
+          4.45746821951023
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 19071,
+        "trusted": 18320,
+        "mae": 0.27075052695269664
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8832807570977917,
+        "localized": true,
+        "surface_mm": 5.572069286976895,
+        "bias_mm": [
+          1.182828321576931,
+          -3.701491900051799,
+          3.9934735524850566
+        ]
+      },
+      "angle_deg": 0.05601971616673697,
+      "support_error_mm": 0.4716007194163012
+    },
+    {
+      "file": "009_print.npz",
+      "receipt": "4cb431eaeb5fefd2ccfd02530213105e2fddc873eca64aed87b3cda3f3833d77",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_optical_solution"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "009_plain.npz",
+      "receipt": "e29f3abb16ed4e8bfa199e83a9950bd2d52517586cf029590f2ab6fe0035dfad",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.044049895973996556,
+          0.012152872666992831,
+          0.36706839295073124,
+          0.3106646946882563
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.09491045514351537,
+          0.28095581840188455,
+          0.3155844512907402,
+          0.6929043983253669
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.09491045514351537,
+          0.28095581840188455,
+          0.3155844512907402,
+          0.6929043983253669
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 4399,
+        "trusted": 3637,
+        "mae": 0.5009669699775607
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8407835258663988,
+        "localized": true,
+        "surface_mm": 21.312629998207665,
+        "bias_mm": [
+          -1.8143789680269684,
+          -8.559162676629953,
+          19.43391264454658
+        ]
+      },
+      "angle_deg": 0.08269059821677743,
+      "support_error_mm": 0.25259474511028657
+    },
+    {
+      "file": "009_parcel.npz",
+      "receipt": "542772de0d1bd7a27357dd9a0d7e3ae493efeb3bfc35871bb2ca206cbaa33bb2",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.39040510338007595,
+          1.2124216819560218,
+          2.119283081805201,
+          0.48732152891315383
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 4399,
+        "trusted": 4394,
+        "mae": 0.10562884611109553
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8407835258663988,
+        "localized": true,
+        "surface_mm": 10.358538869164208,
+        "bias_mm": [
+          -1.7239251110575573,
+          -4.029137177890172,
+          9.385811809172083
+        ]
+      },
+      "angle_deg": 0.06384142662715514,
+      "support_error_mm": 0.034209768878554314
+    },
+    {
+      "file": "010_print.npz",
+      "receipt": "fa2bf576da3a24536873e09067ff4884840f5951d7bcba4d91876c6317b4f28f",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "010_plain.npz",
+      "receipt": "2d59a70fa4b95ef702aefe9b6eaa3ade4d23b58469a7226f99d00dd8c04bbd19",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.48580898245654813,
+          2.093672439072569,
+          1.4727461800695396,
+          1.1344034101107736
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.05931152402516293,
+          1.83007806682276,
+          0.3914149036837067,
+          1.3873723790662207
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.05931152402516293,
+          1.83007806682276,
+          0.3914149036837067,
+          1.3873723790662207
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 1020,
+        "trusted": 802,
+        "mae": 0.4866544651140268
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.20946587237730252,
+      "support_error_mm": -0.8158788821806411
+    },
+    {
+      "file": "010_parcel.npz",
+      "receipt": "6e5f604e77322c8e0a62d3c4751bcd2be0bbe157c246124cb1c3b85cb6eefb2d",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.2860387598499825,
+          2.5427089464611807,
+          2.2413285534082616,
+          0.07335717439848066
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "joint_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1020,
+        "trusted": 1020,
+        "mae": 0.07380144625372036
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7951807228915663,
+        "localized": true,
+        "surface_mm": 9.541421238916005,
+        "bias_mm": [
+          1.7677968527510721,
+          -6.887963864680136,
+          6.361569566129219
+        ]
+      },
+      "angle_deg": 0.27961872914267477,
+      "support_error_mm": -0.006853889529452317
+    },
+    {
+      "file": "011_print.npz",
+      "receipt": "188785b1df9939a463151603a6151caec9878a0827b42b6154701d824882add6",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "011_plain.npz",
+      "receipt": "d179207d897f5457aa21ebb9a6956f772af78a50ceb5ec548d0dd6785efc96bd",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.6722522120145014,
+          0.3017389650618374,
+          1.8306207260073037,
+          0.8408650446098065
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.6722522120145014,
+          0.3017389650618374,
+          1.8306207260073037,
+          0.8408650446098065
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 467,
+        "trusted": 458,
+        "mae": 0.18943014442449901
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 1872.4305979778926,
+        "bias_mm": [
+          1056.8728417868567,
+          -788.9373742066623,
+          1329.1327849831705
+        ]
+      }
+    },
+    {
+      "file": "011_parcel.npz",
+      "receipt": "420cc0eab4b59bf74da39f0921e8b8cb0be045b979423c978af3ba73b4a38042",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 467,
+        "trusted": 467,
+        "mae": 0.07287265483967481
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 1872.4305979778926,
+        "bias_mm": [
+          1056.8728417868567,
+          -788.9373742066623,
+          1329.1327849831705
+        ]
+      }
+    },
+    {
+      "file": "012_print.npz",
+      "receipt": "f72d44290d0486128498a15ea7a4058487bb1588b462bf4fbf306b60fbe09a61",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "012_plain.npz",
+      "receipt": "e7feb5b5294fdece1333c6f0d067e3805974adbe9d519bce12b2cf900b866bb8",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.2588496719934774,
+          0.1827359628238101,
+          0.8825350110854169,
+          1.3284949796658285
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.14059152255916363,
+          0.02343466891727708,
+          0.14657573290569603,
+          0.017242934843708646
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.14059152255916363,
+          0.02343466891727708,
+          0.14657573290569603,
+          0.017242934843708646
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 26714,
+        "trusted": 15589,
+        "mae": 2.433268676858001
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8531450773254781,
+        "localized": true,
+        "surface_mm": 5.508704313422445,
+        "bias_mm": [
+          -3.119259944564643,
+          -0.029149391878817266,
+          4.540395458977855
+        ]
+      },
+      "angle_deg": 0.055564976629998104,
+      "support_error_mm": 0.7396387831950051
+    },
+    {
+      "file": "012_parcel.npz",
+      "receipt": "c156a7ebf13235e5ed41989d82d19b9a73e276d0efde0a0de005c93c98228c74",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.5907014666456156,
+          0.31217677934833876,
+          0.0068009534162305485,
+          0.9115847619650452
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "geometry"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "depth": {
+        "count": 26714,
+        "trusted": 25856,
+        "mae": 0.4337541379448151
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9295518313490558,
+        "localized": true,
+        "surface_mm": 5.4817620265162015,
+        "bias_mm": [
+          0.17498989510896124,
+          -1.1127752450475743,
+          5.364776295986076
+        ]
+      },
+      "angle_deg": 0.09777212774650795,
+      "support_error_mm": 0.6715475465349812
+    },
+    {
+      "file": "013_print.npz",
+      "receipt": "ecf1929720f6f429d7c0a9735975eade541b0190ced62a102807db63c4a67995",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.16605129422843368,
+      "support_error_mm": 0.7515166193671803
+    },
+    {
+      "file": "013_plain.npz",
+      "receipt": "a9a9c95cbd0b5d22101f4b81606433f52629e3fa19e09097661dc759bdc532f4",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          7.169822610248433,
+          14.18363540704327,
+          78.75030038269162,
+          42.398716017742274
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.09918586735224721,
+          0.30465665309542533,
+          1.0870555577433105,
+          1.4955935319226121
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.09918586735224721,
+          0.30465665309542533,
+          1.0870555577433105,
+          1.4955935319226121
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 7949,
+        "trusted": 5507,
+        "mae": 1.2891214547585266
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8724757952973721,
+        "localized": true,
+        "surface_mm": 10.672530432562276,
+        "bias_mm": [
+          -0.12166389129829724,
+          -10.452021648379,
+          -2.154842730534824
+        ]
+      },
+      "angle_deg": 0.15268848351724887,
+      "support_error_mm": 0.6364160458392689
+    },
+    {
+      "file": "013_parcel.npz",
+      "receipt": "ba86fc5630770ef9e1422ce56bbdbcc4d5ee6376056e7348c1e5975dbabeed83",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.5342570236495536,
+          0.06611919978507519,
+          1.048225302686978,
+          0.4419127330546946
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 7949,
+        "trusted": 7948,
+        "mae": 0.09049373540391599
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9140171412773016,
+        "localized": true,
+        "surface_mm": 10.046711250105183,
+        "bias_mm": [
+          1.710005597330742,
+          -5.6429066681434925,
+          8.134487822518963
+        ]
+      },
+      "angle_deg": 0.14707895366837495,
+      "support_error_mm": 0.4385761851377765
+    },
+    {
+      "file": "014_print.npz",
+      "receipt": "dcb6e826ccd55dc90cc8c9997ab578625823b1f94f29f5fd6fed12509ed09241",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "014_plain.npz",
+      "receipt": "619a0c55ed4afd7a854e14c047a8e534998a1300b4c98335f12a5d9e0698a738",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          49.370522489270506,
+          41.669044342505316,
+          456.43984754953186,
+          64.33147757767175
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 2028,
+        "trusted": 1792,
+        "mae": 0.4827462360321615
+      },
+      "location": {
+        "found": true,
+        "iou": 0.4825174825174825,
+        "localized": false,
+        "surface_mm": 134.56505384166158,
+        "bias_mm": [
+          -12.419391798709324,
+          -8.293040780868651,
+          -133.73383228400462
+        ]
+      },
+      "angle_deg": 0.0713274254032028,
+      "support_error_mm": -0.24654513111704546
+    },
+    {
+      "file": "014_parcel.npz",
+      "receipt": "2dfc052884e3e4e11480b7848766bd6a57f6720e15b53a126ae0463ed4cf637b",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          2.896500452612727,
+          1.1705078592661455,
+          11.181891649366893,
+          6.697809722441228
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 2028,
+        "trusted": 2028,
+        "mae": 0.06732445977604487
+      },
+      "location": {
+        "found": true,
+        "iou": 0.6666666666666666,
+        "localized": true,
+        "surface_mm": 3.894722282864618,
+        "bias_mm": [
+          -0.8545295717123587,
+          -2.541900582756682,
+          -2.824426012324011
+        ]
+      },
+      "angle_deg": 0.12147125903265743,
+      "support_error_mm": 0.775148003152708
+    },
+    {
+      "file": "015_print.npz",
+      "receipt": "e4e4b18bd951329a4b2fb28e3a7e781facbe319e2b22abc238ddd721f40233ec",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "roof_support"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.19957149472296,
+      "support_error_mm": 1.1244718247064611
+    },
+    {
+      "file": "015_plain.npz",
+      "receipt": "dead8994c3987c817544967a810cb0373d04ab9b9659bf37d681fac1ecbe58ab",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 921,
+        "trusted": 753,
+        "mae": 0.31573725040569867
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "015_parcel.npz",
+      "receipt": "5ddf108fd15cfe2178c93903c0508b5f10b44fd4189a2a435031ccbfe2c5354b",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 921,
+        "trusted": 921,
+        "mae": 0.05205160646898756
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "016_print.npz",
+      "receipt": "0f36d12cf078bb4bd24600ee002d85b4e38f2ecb3fee56086b0440d7888526f5",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": true
+      },
+      "angle_deg": 0.12653034380744044,
+      "support_error_mm": 0.695564241802856
+    },
+    {
+      "file": "016_plain.npz",
+      "receipt": "3e851490e27445b8a3bbc25809d51273999e0d0b25e5ab676a74b01fe6e78e71",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.032191001294146204,
+          0.2119103323141136,
+          0.824726041415913,
+          0.6465565559825359
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10222872045697606,
+          0.6717722888598843,
+          1.3115755683978936,
+          0.7501797313354763
+        ],
+        "passed": false
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10222872045697606,
+          0.6717722888598843,
+          1.3115755683978936,
+          0.7501797313354763
+        ],
+        "passed": false
+      },
+      "depth": {
+        "count": 13139,
+        "trusted": 8624,
+        "mae": 2.293979296072134
+      },
+      "location": {
+        "found": true,
+        "iou": 0.5180594900849859,
+        "localized": true,
+        "surface_mm": 41.98186475308543,
+        "bias_mm": [
+          41.17860260925309,
+          -6.175123244436207,
+          5.354204722607733
+        ]
+      },
+      "angle_deg": 0.14812925697771778,
+      "support_error_mm": 0.7770442737495387
+    },
+    {
+      "file": "016_parcel.npz",
+      "receipt": "70416fab503ea23caa31bbc14df9fb42661a24b21d358f3be95704a1ab5dd9f1",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          6.617191926314447,
+          0.38142100745339746,
+          1.4493718910846165,
+          7.619636846974808
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 13139,
+        "trusted": 13035,
+        "mae": 0.22095501981785104
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9112299465240642,
+        "localized": true,
+        "surface_mm": 3.6898690477185463,
+        "bias_mm": [
+          0.40355930311586263,
+          -1.7586563652360923,
+          3.2186023779265724
+        ]
+      },
+      "angle_deg": 0.13214874724003603,
+      "support_error_mm": 0.5982487993412064
+    },
+    {
+      "file": "017_print.npz",
+      "receipt": "20221a927e6680e5fe00a4e0cbbfa924939ae1a58bf1532c48234e52ae276477",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.152291866806494,
+      "support_error_mm": 1.1084301431523045
+    },
+    {
+      "file": "017_plain.npz",
+      "receipt": "12c8d46f738fa01fe1c345465c41d71351fa7d72e3fe2527b152cac36643ac17",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          7.338942047058161,
+          20.79427077074586,
+          78.80151322840061,
+          31.227556195449214
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.10219251949614705,
+          0.25013265801892004,
+          2.7158231228473606,
+          2.3728177992074606
+        ],
+        "passed": false
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.10219251949614705,
+          0.25013265801892004,
+          2.7158231228473606,
+          2.3728177992074606
+        ],
+        "passed": false
+      },
+      "depth": {
+        "count": 2541,
+        "trusted": 2069,
+        "mae": 0.620197381274537
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.16616209488786127,
+      "support_error_mm": 0.15047081595230338
+    },
+    {
+      "file": "017_parcel.npz",
+      "receipt": "a9f3e69424de7248292e41aa1d994010733719d11e8e3b53f43e5acb22a2e9b1",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.31374588328323405,
+          2.3537445630276155,
+          7.845335045845925,
+          4.976535173847663
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 2541,
+        "trusted": 2541,
+        "mae": 0.10102458750624348
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8307372793354102,
+        "localized": true,
+        "surface_mm": 2.8785938023712645,
+        "bias_mm": [
+          2.678951829657745,
+          -0.5244775887114947,
+          -0.9134783152122736
+        ]
+      },
+      "angle_deg": 0.1394518047370884,
+      "support_error_mm": 0.12860241361534008
+    },
+    {
+      "file": "018_print.npz",
+      "receipt": "8ed938e4e711f754bf37e8cef404731c047695a06d3ae5542517f3940735bca5",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "018_plain.npz",
+      "receipt": "dd1ba41f79c4cd6bd31c7b77ba58f2ddbe73de1142472d08e894609c68fb47c8",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 678,
+        "trusted": 645,
+        "mae": 0.460696157867416
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 2662.274756996878,
+        "bias_mm": [
+          1215.2882120675665,
+          -1168.5342151954899,
+          2060.4148201927355
+        ]
+      }
+    },
+    {
+      "file": "018_parcel.npz",
+      "receipt": "19b3427cbf05204e597ab8dbdeddc911f16df71699de6f254e8964c52afdfcb8",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 678,
+        "trusted": 678,
+        "mae": 0.05767765913499991
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 2664.2457791200145,
+        "bias_mm": [
+          1217.091602715897,
+          -1169.4841205806613,
+          2061.3588949687874
+        ]
+      }
+    },
+    {
+      "file": "019_print.npz",
+      "receipt": "7792d650b75a39337b24f8440d1a28e44b0c9b09da8c18fb079974381f4c20fe",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "019_plain.npz",
+      "receipt": "e7c93de8219154cdc0b3998465864ea4aaef473226422ec5f40a9138ff308b2e",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 288,
+        "trusted": 252,
+        "mae": 0.09508000743286285
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "019_parcel.npz",
+      "receipt": "6b13bafd8bb265f376a24a9c090b85e45f896d12f9502377dd73a45cb2dab34e",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 288,
+        "trusted": 288,
+        "mae": 0.04646393103534885
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "020_print.npz",
+      "receipt": "9bade78084de3ce2b3e7df368c38d76ec12fe226e040dcdbd7e098361896884c",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "clipped_hull"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "020_plain.npz",
+      "receipt": "ed9a09148d11bcfeeca6106166faa6157635163ceb3a58daf5e2da1bf02505ee",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.06863969791996993,
+          0.07654051248011662,
+          0.10950987133286905,
+          0.2549016631044898
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.04969144210074106,
+          0.09089278281093627,
+          0.10456654858717052,
+          0.24534299073368793
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.04969144210074106,
+          0.09089278281093627,
+          0.10456654858717052,
+          0.24534299073368793
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 86843,
+        "trusted": 50807,
+        "mae": 2.28480623312142
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9641230683730336,
+        "localized": true,
+        "surface_mm": 5.561422434212351,
+        "bias_mm": [
+          2.5306455911760217,
+          -3.898007277148092,
+          3.0546344545497277
+        ]
+      },
+      "angle_deg": 0.035894650997558133,
+      "support_error_mm": 0.427379269874109
+    },
+    {
+      "file": "020_parcel.npz",
+      "receipt": "5595a2bd8020225510c9e3b5980bda54dfe1df8c37276fdeeceadb555bcfc9d0",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.06217408182398465,
+          0.10787688975182341,
+          0.11770432511111206,
+          0.28802260444709127
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.023604371639551758,
+          0.05502555578803525,
+          0.19002947577240192,
+          0.15853556899385612
+        ],
+        "passed": true
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.023604371639551758,
+          0.05502555578803525,
+          0.19002947577240192,
+          0.15853556899385612
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 86843,
+        "trusted": 85051,
+        "mae": 0.23125864460591114
+      },
+      "location": {
+        "found": true,
+        "iou": 0.969487211323566,
+        "localized": true,
+        "surface_mm": 1.8580797336779136,
+        "bias_mm": [
+          0.9598482239105977,
+          -0.9228451176859798,
+          1.295958553551543
+        ]
+      },
+      "center_mm": 0.32669025209581126,
+      "angle_deg": 0.04865770448772138,
+      "support_error_mm": 0.49754689090224247
+    },
+    {
+      "file": "021_print.npz",
+      "receipt": "9a8df063a38e8a645596601ed6a93732f2ac072b5fcf6769ab7039dee7d49008",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "panel_convergence"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "021_plain.npz",
+      "receipt": "0fe1b9b1e4b974dfc54fb03516cf5afead5a662cccd37486a7b200cf67d0c1db",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "depth": {
+        "count": 18291,
+        "trusted": 8545,
+        "mae": 6.695766964902083
+      },
+      "location": {
+        "found": true,
+        "iou": 0.725925925925926,
+        "localized": true,
+        "surface_mm": 59.30839177104686,
+        "bias_mm": [
+          54.44848864317281,
+          21.510626233342382,
+          -9.494228667548668
+        ]
+      }
+    },
+    {
+      "file": "021_parcel.npz",
+      "receipt": "0be1a3c5391243792c1c14f50e8ded3b7112a8ebb41bf5fc3648be73439b010b",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          6.361294293342934,
+          0.8335679683588948,
+          1.6630101970565914,
+          5.464344660180309
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 18291,
+        "trusted": 18111,
+        "mae": 0.2347934804728475
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9003436426116839,
+        "localized": true,
+        "surface_mm": 1.3370278483885936,
+        "bias_mm": [
+          -0.24667640850935157,
+          -1.1558530741873358,
+          -0.6251382948942137
+        ]
+      },
+      "angle_deg": 0.23917876464501914,
+      "support_error_mm": -0.7053251561544585
+    },
+    {
+      "file": "022_print.npz",
+      "receipt": "319cf049dd802c29c3d12ccf1ec556809ff56d5be6e9fed439ee4e09bc3c89eb",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": true
+      },
+      "angle_deg": 0.09765887032971936,
+      "support_error_mm": 1.036663398298856
+    },
+    {
+      "file": "022_plain.npz",
+      "receipt": "116a1fc8c3563074900408fcc298454e28201dd98f24893a7bca7a0d6095bc7f",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.12952029051997993,
+          0.3751773880561027,
+          0.34237293705157157,
+          0.16356509525120577
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "weak_roof_evidence",
+        "pct": [
+          0.23677446119835244,
+          0.3158224420230171,
+          0.22803499478224465,
+          0.7786257020145126
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "weak_roof_evidence",
+        "pct": [
+          0.23677446119835244,
+          0.3158224420230171,
+          0.22803499478224465,
+          0.7786257020145126
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 4858,
+        "trusted": 3403,
+        "mae": 1.0580215027231727
+      },
+      "location": {
+        "found": true,
+        "iou": 0.717156862745098,
+        "localized": true,
+        "surface_mm": 46.47553268006633,
+        "bias_mm": [
+          14.510180693961104,
+          -21.887200453320133,
+          38.34553755576644
+        ]
+      },
+      "angle_deg": 0.09152425523746617,
+      "support_error_mm": -0.14618896231002054
+    },
+    {
+      "file": "022_parcel.npz",
+      "receipt": "2a55be3030b6358bf7b95130b05f47426879880c54daf5b130ef891d52a26b9a",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.4612690223279703,
+          0.26162046270837847,
+          0.24343940005286946,
+          0.48000017089459
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "joint_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "depth": {
+        "count": 4858,
+        "trusted": 4851,
+        "mae": 0.08318121691046848
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8314606741573034,
+        "localized": true,
+        "surface_mm": 15.263887257469253,
+        "bias_mm": [
+          1.394136633050877,
+          -9.647635727995102,
+          11.745882772998812
+        ]
+      },
+      "angle_deg": 0.06451631068313549,
+      "support_error_mm": 0.1975713834576709
+    },
+    {
+      "file": "023_print.npz",
+      "receipt": "4dd9d4ef5df9e11896b53ac13e144aaa09cfee8892161e3a08c8a52880e93cac",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.4782327520025174,
+      "support_error_mm": 0.7963606433634141
+    },
+    {
+      "file": "023_plain.npz",
+      "receipt": "c132382d69def8bfe3b3f502a9ebf4f14f46c6d7adb6af5bf4bfbe70423c9120",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          242.8969069758526,
+          22.391395594541063,
+          174.2613773072644,
+          1051.0100277592744
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "roof_support"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "depth": {
+        "count": 2041,
+        "trusted": 1647,
+        "mae": 0.5167509754370093
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7868852459016393,
+        "localized": true,
+        "surface_mm": 22.357302861442644,
+        "bias_mm": [
+          7.5236219180942925,
+          -20.095402356027883,
+          6.27844794684097
+        ]
+      },
+      "angle_deg": 0.4718579137715168,
+      "support_error_mm": -2.0524047439810147
+    },
+    {
+      "file": "023_parcel.npz",
+      "receipt": "93fc557282d4a69e32056701206496d91c6ce845082c204a57593ecb40905104",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.1873373387768282,
+          2.5159998238210357,
+          0.9454704088706523,
+          2.7627248611807764
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 2041,
+        "trusted": 2041,
+        "mae": 0.06756437106374703
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7292817679558011,
+        "localized": true,
+        "surface_mm": 32.08303874230181,
+        "bias_mm": [
+          2.2509638907106364,
+          -20.96226824982923,
+          24.183420897899396
+        ]
+      },
+      "angle_deg": 0.473210362122033,
+      "support_error_mm": 1.3466827824481697
+    },
+    {
+      "file": "024_print.npz",
+      "receipt": "e7306d9d62d9827dd10c1482c33ad7c74d41f64a8031042c9452bee5091a2221",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "024_plain.npz",
+      "receipt": "f19d28756c830b4c5d840b11f07af902e46dbb52e3d2805623fcf3689636cd9d",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.07117952238258063,
+          0.2959863858737366,
+          0.12976446059014268,
+          0.09454027518143171
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.07117952238258063,
+          0.2959863858737366,
+          0.12976446059014268,
+          0.09454027518143171
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 24993,
+        "trusted": 9458,
+        "mae": 13.986472804952346
+      },
+      "location": {
+        "found": true,
+        "iou": 0.732630624504137,
+        "localized": true,
+        "surface_mm": 37.68209414441049,
+        "bias_mm": [
+          15.007584488704705,
+          -29.84674364391667,
+          -17.432283865774025
+        ]
+      }
+    },
+    {
+      "file": "024_parcel.npz",
+      "receipt": "5bcaae001ce601ee035e009cb69876a48b2e9b9269c01d016d0bad79037f574d",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.09060522623651757,
+          0.9670763955272443,
+          0.021708497043704256,
+          1.0804961375616928
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "thin_side_without_roof"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_measured_seam"
+      },
+      "depth": {
+        "count": 24993,
+        "trusted": 24414,
+        "mae": 0.20494878574414535
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8576767362192463,
+        "localized": true,
+        "surface_mm": 1.8436115044214145,
+        "bias_mm": [
+          0.12050081996611439,
+          -1.8161186652821764,
+          0.2934210715612835
+        ]
+      },
+      "angle_deg": 0.008791251152038498,
+      "support_error_mm": 0.18209187821031492
+    },
+    {
+      "file": "025_print.npz",
+      "receipt": "08da063fb12c5f33d44e36da22b843a1c0227b9ebdcdf498c7caba152b12ab23",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.22232383920787588,
+      "support_error_mm": -0.30271911112401995
+    },
+    {
+      "file": "025_plain.npz",
+      "receipt": "6bdc5b78b383d9c7ee862da5a342abe4f2fc3ab38a9d65390df97f83ace40a39",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 7062,
+        "trusted": 3957,
+        "mae": 3.0828011061644043
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8529155787641427,
+        "localized": true,
+        "surface_mm": 15.062024228749932,
+        "bias_mm": [
+          -7.754447229352934,
+          -8.471342462863497,
+          9.745228520230626
+        ]
+      }
+    },
+    {
+      "file": "025_parcel.npz",
+      "receipt": "86528142381bc4a467c912b77f029b0c940bc848fe632669346a0c0199210480",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.20476214119461433,
+          5.671784901429433,
+          0.033604745426396576,
+          5.490847113790442
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "thin_side_without_roof"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 7062,
+        "trusted": 6986,
+        "mae": 0.11697660717675008
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8877596111356606,
+        "localized": true,
+        "surface_mm": 4.330613173970785,
+        "bias_mm": [
+          -2.8547432923868854,
+          -1.7621995589647206,
+          2.7384856967904625
+        ]
+      },
+      "angle_deg": 0.17272164649290855,
+      "support_error_mm": 0.8760578821273839
+    },
+    {
+      "file": "026_print.npz",
+      "receipt": "2d15a13df9e63ef4cac2bd69f60319fc70d92dd853dba5627c73150e2f95cf17",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.14727670863357537,
+      "support_error_mm": 0.886176041959402
+    },
+    {
+      "file": "026_plain.npz",
+      "receipt": "e733360aeecc2d37a431510df2e63991438cb27c0a4b07cf7173a1ccf1c3586d",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.5082333729599098,
+          66.85579740067699,
+          2.2355245416962655,
+          63.95475432291566
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "thin_side_without_roof"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 1711,
+        "trusted": 1213,
+        "mae": 0.4935009590529579
+      },
+      "location": {
+        "found": true,
+        "iou": 0.6902741514360313,
+        "localized": true,
+        "surface_mm": 86.66190371896585,
+        "bias_mm": [
+          -3.9151930449006613,
+          -33.94129118146863,
+          79.64261153773919
+        ]
+      },
+      "angle_deg": 0.15411957186707934,
+      "support_error_mm": 0.48812789876069473
+    },
+    {
+      "file": "026_parcel.npz",
+      "receipt": "6de3dc090fe25fad05da80add99ca0f032ade600dd9b8d99c07f4756a54df6fc",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.26039635595684896,
+          7.9419451466112845,
+          0.05419007523967956,
+          8.281668175391243
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "unresolved_width"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1711,
+        "trusted": 1711,
+        "mae": 0.09356250967107717
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7167423750811162,
+        "localized": true,
+        "surface_mm": 28.46363065962521,
+        "bias_mm": [
+          -2.216551384490515,
+          -12.379595944949223,
+          25.534501650262655
+        ]
+      },
+      "angle_deg": 0.14433774724821166,
+      "support_error_mm": 1.071955855627948
+    },
+    {
+      "file": "027_print.npz",
+      "receipt": "b6f994daf0e60ca31558f8804d49ce82802ed5390348b8dac5dfbb7e51ba609c",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.27073407483772466,
+      "support_error_mm": -5.096841682928016
+    },
+    {
+      "file": "027_plain.npz",
+      "receipt": "973c902d8fba6aca233a17d38c589e43be79853bec9623f49014c66111026a5f",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 664,
+        "trusted": 601,
+        "mae": 0.22137625139277423
+      },
+      "location": {
+        "found": true,
+        "iou": 0.6768558951965066,
+        "localized": true,
+        "surface_mm": 40.4496838063804,
+        "bias_mm": [
+          4.958560052232798,
+          -32.18507090475839,
+          -23.993974516537037
+        ]
+      }
+    },
+    {
+      "file": "027_parcel.npz",
+      "receipt": "813515332f39a41abd48fe46351bee9b2044fc3e4abd9e41fc851af05f604f03",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          4.797574409319239,
+          19.98794714947687,
+          2.2518292765367875,
+          11.65913918159558
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "unresolved_width"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 664,
+        "trusted": 664,
+        "mae": 0.06291981303748796
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8296296296296296,
+        "localized": true,
+        "surface_mm": 1.8843794459828906,
+        "bias_mm": [
+          0.9731459348845419,
+          -0.9230513562248435,
+          -1.3235743574246044
+        ]
+      },
+      "angle_deg": 0.2768882920793287,
+      "support_error_mm": -5.588727866356066
+    },
+    {
+      "file": "028_print.npz",
+      "receipt": "ef50a93b33229841af52801cdc408c6fc70e3671fec373b1b8cddc5101430686",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "028_plain.npz",
+      "receipt": "62d6a2ba319c5634f1ead168a74aee41da3f153bcffd35a4013ced98f9824900",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.0900553738788279,
+          0.04067506965398371,
+          0.13076393930018249,
+          0.18017213717105296
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.0900553738788279,
+          0.04067506965398371,
+          0.13076393930018249,
+          0.18017213717105296
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 57634,
+        "trusted": 24645,
+        "mae": 8.21979805695053
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8644142597950277,
+        "localized": true,
+        "surface_mm": 13.084814650358746,
+        "bias_mm": [
+          2.000060298165959,
+          -12.91688215718482,
+          -0.6052177916615165
+        ]
+      }
+    },
+    {
+      "file": "028_parcel.npz",
+      "receipt": "5e4468f573f2aa94d1bc4872ad655fe206ee059b637f6082395e048c9e77f111",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.18488302631001208,
+          0.0724863554176558,
+          0.3093183271085431,
+          0.42192823200262186
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.00045737302207804476,
+          0.19312019776709377,
+          0.13073475383311717,
+          0.062180832615987836
+        ],
+        "passed": true
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.00045737302207804476,
+          0.19312019776709377,
+          0.13073475383311717,
+          0.062180832615987836
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 57634,
+        "trusted": 55715,
+        "mae": 0.24595021181822524
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9632461040870333,
+        "localized": true,
+        "surface_mm": 1.3632477755355161,
+        "bias_mm": [
+          0.8161585124189443,
+          -0.5569434983916253,
+          0.9392250633942467
+        ]
+      },
+      "center_mm": 0.16704157334819983,
+      "angle_deg": 0.05359628206373289,
+      "support_error_mm": 0.9410640561962964
+    },
+    {
+      "file": "029_print.npz",
+      "receipt": "31a03f4b1ab85c97167bf18c6dbb42140df9dda07b4fdc050562080fbfe007ec",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": true
+      },
+      "angle_deg": 0.11274211151582995,
+      "support_error_mm": 0.16651659409194508
+    },
+    {
+      "file": "029_plain.npz",
+      "receipt": "93f36e050266e3342add8e55c3b218a8c2821f7769d4a7ff318fcabf635ddf70",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.06803824435457351,
+          0.07571985576926288,
+          0.08486495675337213,
+          0.07712526416088217
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.01759888652068664,
+          0.19047362859594408,
+          0.07251151940363965,
+          0.24529440430772764
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.01759888652068664,
+          0.19047362859594408,
+          0.07251151940363965,
+          0.24529440430772764
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 14393,
+        "trusted": 10852,
+        "mae": 0.7534585108740753
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8796487821351682,
+        "localized": true,
+        "surface_mm": 17.696129941108335,
+        "bias_mm": [
+          -2.9593623064697354,
+          -14.642199804289072,
+          9.486894883096056
+        ]
+      },
+      "angle_deg": 0.12025389643239558,
+      "support_error_mm": 0.13846557672457038
+    },
+    {
+      "file": "029_parcel.npz",
+      "receipt": "c763bcc72fc5e00d3f5e296fc4fc1f78972582da8af0165ae504d3969610d5b9",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.08873123362727053,
+          0.20497243210064742,
+          0.16394314806902344,
+          0.04732920737702262
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.011391183893960655,
+          0.33016809322811147,
+          0.054209400636673344,
+          0.2874974032795019
+        ],
+        "passed": true
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.011391183893960655,
+          0.33016809322811147,
+          0.054209400636673344,
+          0.2874974032795019
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 14393,
+        "trusted": 14363,
+        "mae": 0.09534119333585532
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9241530054644809,
+        "localized": true,
+        "surface_mm": 8.249807015207999,
+        "bias_mm": [
+          -0.058183720374422876,
+          -4.314386677981454,
+          7.031500411413958
+        ]
+      },
+      "center_mm": 1.062297490987016,
+      "angle_deg": 0.1119572519521635,
+      "support_error_mm": 0.2304084479683297
+    },
+    {
+      "file": "030_print.npz",
+      "receipt": "c34ecbefac9ba7b2ae69ef7c31bc1a99732b93c464872117e200456ceb5fe4e1",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.33137041687464364,
+      "support_error_mm": 0.8591373726437723
+    },
+    {
+      "file": "030_plain.npz",
+      "receipt": "066be956ed0d4230f15795485cb7eba787ceac198218c4b9f792a6ba2be94b4c",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.007555335759557025,
+          0.2663616948495484,
+          0.7732736682590113,
+          0.5014547970177086
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.007555335759557025,
+          0.2663616948495484,
+          0.7732736682590113,
+          0.5014547970177086
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 3615,
+        "trusted": 2885,
+        "mae": 0.5328240296457449
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7939218029708042,
+        "localized": true,
+        "surface_mm": 23.28699073588288,
+        "bias_mm": [
+          3.2048629736637224,
+          -20.75610283368067,
+          -10.05967126753194
+        ]
+      }
+    },
+    {
+      "file": "030_parcel.npz",
+      "receipt": "1b140c4e64b84ce81d9868266a131c48319b069e3dec9eb04afd88b253e49047",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.0981885370120561,
+          0.7118179138511538,
+          1.0997888629286634,
+          0.4935993505476244
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 3615,
+        "trusted": 3614,
+        "mae": 0.08494779470622513
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7635597682991048,
+        "localized": true,
+        "surface_mm": 16.94267099026018,
+        "bias_mm": [
+          0.9719413813969631,
+          -13.373936542023117,
+          10.356024894005941
+        ]
+      },
+      "angle_deg": 0.33279237851396004,
+      "support_error_mm": 0.23717011272583477
+    },
+    {
+      "file": "031_print.npz",
+      "receipt": "1a04a4455bda9c23368dba7ed8a3dbd1850224831434190ca4424a53c2560d9c",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.2913054543927464,
+      "support_error_mm": 1.4302514696705657
+    },
+    {
+      "file": "031_plain.npz",
+      "receipt": "9d4ab04d5490982ba43d6da54e62bce7f866baaefd8b4a735d428b205bd62d9e",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.5805999697150677,
+          0.07249672987115208,
+          0.06314253203445475,
+          0.4457027188291107
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.2493926919423406,
+          0.5326008158206053,
+          0.3403367941238411,
+          0.4429853371787251
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          0.2493926919423406,
+          0.5326008158206053,
+          0.3403367941238411,
+          0.4429853371787251
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 1596,
+        "trusted": 1373,
+        "mae": 0.2801093452802387
+      },
+      "location": {
+        "found": true,
+        "iou": 0.727403156384505,
+        "localized": true,
+        "surface_mm": 36.38841337465687,
+        "bias_mm": [
+          3.3657748264839,
+          -35.34411070229677,
+          7.973833858697162
+        ]
+      },
+      "angle_deg": 0.3376191002478154,
+      "support_error_mm": 4.076709165908142
+    },
+    {
+      "file": "031_parcel.npz",
+      "receipt": "aca360f08a006b150cf07a9165bc99f7c73fe7cdbc3d4f3267a27062c6d565f1",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.0024621660105093,
+          0.18248697246054935,
+          1.2661234670858112,
+          2.4342634855772594
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1596,
+        "trusted": 1596,
+        "mae": 0.05877932030908432
+      },
+      "location": {
+        "found": true,
+        "iou": 0.727403156384505,
+        "localized": true,
+        "surface_mm": 33.325502738586906,
+        "bias_mm": [
+          2.850743714511708,
+          -26.769810576296223,
+          19.642801092587433
+        ]
+      },
+      "angle_deg": 0.3912012454737315,
+      "support_error_mm": 7.567677840780561
+    },
+    {
+      "file": "032_print.npz",
+      "receipt": "595c81ecf5b69a5f26866603a8a2fc64ffe1d9b3f1beb67f50ac0bcb55764587",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.09838214408593038,
+      "support_error_mm": 0.8262161047370569
+    },
+    {
+      "file": "032_plain.npz",
+      "receipt": "f77bfc48696ff0c2e7557d81684d19a4311771951c96d55656b7a3c825f266be",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          51.098872953045095,
+          59.14863589472294,
+          92.3071798212644,
+          61.58322264455079
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "roof_support"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "depth": {
+        "count": 10535,
+        "trusted": 4387,
+        "mae": 9.05675406375542
+      },
+      "location": {
+        "found": true,
+        "iou": 0.11967244825585144,
+        "localized": false,
+        "surface_mm": 71.02031133282868,
+        "bias_mm": [
+          -70.41626722937022,
+          6.853203239151419,
+          -6.202220300563397
+        ]
+      },
+      "angle_deg": 0.09231292779979117,
+      "support_error_mm": 1.1078917086026365
+    },
+    {
+      "file": "032_parcel.npz",
+      "receipt": "b1fa484dec3cf3b733fbe074dd397077d59281c2a84c4c32011a002c1e28be27",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.3716181330785995,
+          0.3673688335896985,
+          0.5861430740007334,
+          1.3308347728720138
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "joint_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "depth": {
+        "count": 10535,
+        "trusted": 10321,
+        "mae": 0.34474122021645726
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8965372633596933,
+        "localized": true,
+        "surface_mm": 3.783842708767791,
+        "bias_mm": [
+          -1.4725894605444365,
+          -0.5158709369861185,
+          3.4471470960435795
+        ]
+      },
+      "angle_deg": 0.10783766429402536,
+      "support_error_mm": 1.3418963763002694
+    },
+    {
+      "file": "033_print.npz",
+      "receipt": "26955af7986eda4c506663d3bbc22e405f8f014f109da4d505a1cb8e4be3fdfc",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.12475555189608263,
+      "support_error_mm": 0.11273236217687099
+    },
+    {
+      "file": "033_plain.npz",
+      "receipt": "7b7f783a739e4c8c23cec4de7faeca066886848e03d7abad568390afa906f7d1",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.4048887807304391,
+          6.006064563309654,
+          15.04527403470901,
+          7.697751765324212
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10894413200935871,
+          0.06573929913835652,
+          0.981092720791632,
+          0.9373916866916243
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction",
+        "pct": [
+          0.10894413200935871,
+          0.06573929913835652,
+          0.981092720791632,
+          0.9373916866916243
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 3007,
+        "trusted": 2339,
+        "mae": 0.6760200522565173
+      },
+      "location": {
+        "found": true,
+        "iou": 0.17468354430379746,
+        "localized": false,
+        "surface_mm": 69.17219013698069,
+        "bias_mm": [
+          68.7462152394615,
+          -6.245603912952174,
+          4.443220719113015
+        ]
+      },
+      "angle_deg": 0.12466079418557705,
+      "support_error_mm": 0.8526539718127424
+    },
+    {
+      "file": "033_parcel.npz",
+      "receipt": "6d584791c7c3c3d3f985cb0b51b9dcd34b9c305d28677206a9ee14e25ca6eabc",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.39011934738355514,
+          5.468570755034241,
+          12.36895772129597,
+          7.216231355697267
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "unresolved_height"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 3007,
+        "trusted": 3006,
+        "mae": 0.1258558361887722
+      },
+      "location": {
+        "found": true,
+        "iou": 0.9290928050052137,
+        "localized": true,
+        "surface_mm": 1.921393157639231,
+        "bias_mm": [
+          1.4477926033597228,
+          1.171205135104577,
+          -0.4732090187056883
+        ]
+      },
+      "angle_deg": 0.15528011036539746,
+      "support_error_mm": 0.004414180445451166
+    },
+    {
+      "file": "034_print.npz",
+      "receipt": "d2681c85a5277f5d329ffffb336fb27476c6c5152a8d2fffc26bf8a61a7017b9",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.364209123546217,
+      "support_error_mm": -1.5245404773543214
+    },
+    {
+      "file": "034_plain.npz",
+      "receipt": "060ae823aac6470df11223c515656271e4bf03043fcec04db9d499b727e59fc6",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          42.55690838962798,
+          50.990583683123326,
+          325.00601088258543,
+          19.649918843758574
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 817,
+        "trusted": 659,
+        "mae": 0.26907296423948046
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.33577204392741916,
+      "support_error_mm": -1.883573978090908
+    },
+    {
+      "file": "034_parcel.npz",
+      "receipt": "9460db2827a8328af53e4c27d7cc0039fe8ff17814fc2d24bb02ab7c55918e23",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.7642529956363728,
+          1.183393928444687,
+          2.4967987645444945,
+          0.5030456254725202
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "uncertainty"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 817,
+        "trusted": 816,
+        "mae": 0.04878284198321547
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      },
+      "angle_deg": 0.3673167701309674,
+      "support_error_mm": -1.2832603134452256
+    },
+    {
+      "file": "035_print.npz",
+      "receipt": "51e7a34da3aa8a1d4f96b1c7afa6435ea67dfc4bb06b471756c6effd517a6c6c",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "035_plain.npz",
+      "receipt": "5a2c35284955a9508bae53730b16dcdc28e381131a0941f1503f1ed4c12b2b93",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 301,
+        "trusted": 287,
+        "mae": 0.17924230106563283
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "035_parcel.npz",
+      "receipt": "0795d144f07617d696d1695f71275ed7529f3ea3a5a73aa1aceba6fe467dbf18",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_isolated_component"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_side"
+      },
+      "depth": {
+        "count": 301,
+        "trusted": 301,
+        "mae": 0.043073290895256806
+      },
+      "location": {
+        "found": false,
+        "localized": false,
+        "reason": "weak_depth_without_two_eye_support"
+      }
+    },
+    {
+      "file": "036_print.npz",
+      "receipt": "6ff986bcd4ba62d67097fac753a8b481caa7ec47137ec22b120eb8d1f3ee7875",
+      "kind": "print",
+      "z": 500,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "no_binocular_lines"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "location": {
+        "found": false
+      }
+    },
+    {
+      "file": "036_plain.npz",
+      "receipt": "127afda59cbab90c5c8ab96c7a279be5f1940e030cea903ba788a81ab5d5aedc",
+      "kind": "plain",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.05386434456080558,
+          0.3642532761567674,
+          0.38949088349466976,
+          0.8094340010583512
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "depth": {
+        "count": 20211,
+        "trusted": 9677,
+        "mae": 5.181414455355427
+      },
+      "location": {
+        "found": true,
+        "iou": 0.7904022582921666,
+        "localized": true,
+        "surface_mm": 25.2014202291868,
+        "bias_mm": [
+          0.2689781639629736,
+          -17.861211343100123,
+          17.776849036668125
+        ]
+      },
+      "angle_deg": 0.06244109163999715,
+      "support_error_mm": 0.969528497729641
+    },
+    {
+      "file": "036_parcel.npz",
+      "receipt": "395440a64f64dfcfbfd81ccbce5fb4397a120c7e8ca2edd0f7d01ab5ee110009",
+      "kind": "parcel",
+      "z": 500,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.1492120861778301,
+          0.23944394502055655,
+          0.5689560697596852,
+          0.659341996172258
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.5266450321149585,
+          0.18561997339188174,
+          0.11843758358818235,
+          0.5936922952149537
+        ],
+        "passed": true
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unreliable_alignment"
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.5266450321149585,
+          0.18561997339188174,
+          0.11843758358818235,
+          0.5936922952149537
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 20211,
+        "trusted": 19120,
+        "mae": 0.3284324355463747
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8938547486033519,
+        "localized": true,
+        "surface_mm": 5.789060360697146,
+        "bias_mm": [
+          1.7863508859453585,
+          -2.008938450134152,
+          5.127020253095338
+        ]
+      },
+      "center_mm": 0.8622820498010995,
+      "angle_deg": 0.0460530063657726,
+      "support_error_mm": 1.0562527862602167
+    },
+    {
+      "file": "037_print.npz",
+      "receipt": "778ae5544f269ba88d8bdca4fdbc5a40726ee92fb0cbe5eddd2d2f0374ce58ce",
+      "kind": "print",
+      "z": 1000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "optical_fit_unavailable"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "one_crease_direction"
+      },
+      "location": {
+        "found": false
+      },
+      "angle_deg": 0.2423224531378065,
+      "support_error_mm": 0.3845994743941219
+    },
+    {
+      "file": "037_plain.npz",
+      "receipt": "abcfea16a235ba76d9aa1de9680c9c1608030e341deb81a48e147a6bd1c4d17c",
+      "kind": "plain",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.13039928446556548,
+          0.05645307948884959,
+          0.06598605640864008,
+          0.00808260573956776
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.04798060120849712,
+          0.09232363695363954,
+          0.3068839543273416,
+          0.3513186383562239
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.04798060120849712,
+          0.09232363695363954,
+          0.3068839543273416,
+          0.3513186383562239
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 6425,
+        "trusted": 4766,
+        "mae": 0.7028834962446401
+      },
+      "location": {
+        "found": true,
+        "iou": 0.854301499605367,
+        "localized": true,
+        "surface_mm": 28.959840408736024,
+        "bias_mm": [
+          2.525066527515765,
+          -13.48190573440421,
+          25.505580042408724
+        ]
+      },
+      "angle_deg": 0.2520906156774109,
+      "support_error_mm": 0.6175917710975227
+    },
+    {
+      "file": "037_parcel.npz",
+      "receipt": "73b17da4c2a894f8abfced88cab5298a278a4fbb23703b857fc77a65ba693e2a",
+      "kind": "parcel",
+      "z": 1000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.2714157589554733,
+          0.1630181409177256,
+          0.30315747278713,
+          0.19398744100433962
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "support_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_stereo_silhouette"
+      },
+      "depth": {
+        "count": 6425,
+        "trusted": 6425,
+        "mae": 0.11176703557259055
+      },
+      "location": {
+        "found": true,
+        "iou": 0.8732829140299428,
+        "localized": true,
+        "surface_mm": 11.136808330151535,
+        "bias_mm": [
+          -0.8918040767667854,
+          -6.2610195272595455,
+          9.16694167923356
+        ]
+      },
+      "angle_deg": 0.2537116633358215,
+      "support_error_mm": 0.4810032644406874
+    },
+    {
+      "file": "038_print.npz",
+      "receipt": "12ba634dba3c9ba3aaca34da686f28b525910cab6974c31b2735c232a82e056e",
+      "kind": "print",
+      "z": 2000,
+      "raised": false,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "unsupported_tilt"
+      },
+      "location": {
+        "found": true
+      },
+      "angle_deg": 0.5125163393251752,
+      "support_error_mm": 0.3823508188683036
+    },
+    {
+      "file": "038_plain.npz",
+      "receipt": "c69b910b9abc727e433a9da95d5f03c351aab53e7944c011db1e72463dc3e964",
+      "kind": "plain",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.09418012155910649,
+          0.15491032397383364,
+          0.9059445436103708,
+          0.8445169427837573
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.16729226366725136,
+          0.14741985549981962,
+          1.9114849552811064,
+          1.9314858853848538
+        ],
+        "passed": true
+      },
+      "either": {
+        "solved": true,
+        "released": true,
+        "pct": [
+          0.16729226366725136,
+          0.14741985549981962,
+          1.9114849552811064,
+          1.9314858853848538
+        ],
+        "passed": true
+      },
+      "depth": {
+        "count": 1144,
+        "trusted": 1050,
+        "mae": 0.383428272862825
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 2722.476258878728,
+        "bias_mm": [
+          1721.0732827012425,
+          -919.6195604691463,
+          1898.4424141208021
+        ]
+      },
+      "angle_deg": 0.49972609266388673,
+      "support_error_mm": 0.4111816293202537
+    },
+    {
+      "file": "038_parcel.npz",
+      "receipt": "d75c8e7b19a64c5fc612021055568f8d23102aaac072d825480786b05abf68cc",
+      "kind": "parcel",
+      "z": 2000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          1.4873948623582933,
+          0.010390411487526396,
+          3.7642162807932866,
+          2.2102114937271766
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "joint_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 1144,
+        "trusted": 1144,
+        "mae": 0.10121576682982454
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 2719.55557640682,
+        "bias_mm": [
+          1719.1535830204311,
+          -918.8189639137167,
+          1896.3821352000675
+        ]
+      },
+      "angle_deg": 0.5384117252165872,
+      "support_error_mm": -0.7248054010743772
+    },
+    {
+      "file": "039_print.npz",
+      "receipt": "312d372fb21ed76ba90ad4fc6380d9a19e2a56047d403664a0e36f16079342f1",
+      "kind": "print",
+      "z": 3000,
+      "raised": false,
+      "primary": {
+        "solved": false,
+        "released": false,
+        "reason": "pre_gate"
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "invalid_dimensions"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height"
+      },
+      "location": {
+        "found": true
+      }
+    },
+    {
+      "file": "039_plain.npz",
+      "receipt": "08ad8699d21bdacbcf420b28f6ada436e3f06e0030e92e6224d9afbba2685413",
+      "kind": "plain",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          2.3221826127333145,
+          1.2961471595935636,
+          0.7102206018850254,
+          4.2729671153661775
+        ],
+        "passed": false
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "raw_depth"
+      },
+      "panel": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          1.5984086532333297,
+          0.01770116258547061,
+          1.796757950501504,
+          3.3835523314927674
+        ],
+        "passed": false
+      },
+      "either": {
+        "solved": true,
+        "released": false,
+        "reason": "no_binocular_height",
+        "pct": [
+          1.5984086532333297,
+          0.01770116258547061,
+          1.796757950501504,
+          3.3835523314927674
+        ],
+        "passed": false
+      },
+      "depth": {
+        "count": 537,
+        "trusted": 488,
+        "mae": 0.18862574601317597
+      },
+      "location": {
+        "found": true,
+        "iou": 0.0,
+        "localized": false,
+        "surface_mm": 2143.1283019752664,
+        "bias_mm": [
+          1718.6193805856071,
+          -560.0853447449322,
+          1151.3690763629547
+        ]
+      },
+      "angle_deg": 0.5630125922762562,
+      "support_error_mm": 9.180704925582404
+    },
+    {
+      "file": "039_parcel.npz",
+      "receipt": "fbff61d7d9e0d711d9aac49fb9288ee464532d8d003acfd5ac9ec02a7d1061e3",
+      "kind": "parcel",
+      "z": 3000,
+      "raised": true,
+      "primary": {
+        "solved": true,
+        "released": false,
+        "reason": "pre_gate",
+        "pct": [
+          0.5862761809749539,
+          0.25753061751124795,
+          0.29744451869209154,
+          0.547357805257076
+        ],
+        "passed": true
+      },
+      "meter": {
+        "solved": false,
+        "released": false,
+        "reason": "joint_sensitivity"
+      },
+      "panel": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "either": {
+        "solved": false,
+        "released": false,
+        "reason": "no_observed_roof"
+      },
+      "depth": {
+        "count": 537,
+        "trusted": 537,
+        "mae": 0.06410827155193796
+      },
+      "location": {
+        "found": true,
+        "iou": 0.779874213836478,
+        "localized": true,
+        "surface_mm": 11.983888381481554,
+        "bias_mm": [
+          0.28102159531511006,
+          -8.632390891739021,
+          -8.307613080482042
+        ]
+      },
+      "angle_deg": 0.4364495823283359,
+      "support_error_mm": 0.40861732357871006
+    }
+  ],
+  "summary": {
+    "all": {
+      "n": 80,
+      "flat": 40,
+      "found": 66,
+      "localized": 56,
+      "flat_found": 12,
+      "surface_mm": [
+        15.67368,
+        1003.49783
+      ],
+      "table_angle": [
+        0.14742,
+        0.3912
+      ],
+      "visible_object_mae": [
+        0.24037,
+        2.86332
+      ],
+      "primary": {
+        "numeric": 29,
+        "solved": 61,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 80,
+        "false": 0,
+        "errors": [
+          [
+            0.40651,
+            0.37518,
+            0.90594,
+            1.0805
+          ],
+          [
+            7.33894,
+            19.98795,
+            78.7503,
+            23.97996
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 80
+        }
+      },
+      "meter": {
+        "numeric": 5,
+        "solved": 5,
+        "correct": 5,
+        "wrong": 0,
+        "refused": 75,
+        "false": 0,
+        "errors": [
+          [
+            0.0236,
+            0.18562,
+            0.13073,
+            0.15854
+          ],
+          [
+            0.33991,
+            0.27535,
+            0.29055,
+            0.47121
+          ]
+        ],
+        "reasons": {
+          "raw_depth": 19,
+          "support_sensitivity": 6,
+          "no_binocular_lines": 10,
+          "uncertainty": 9,
+          "geometry": 2,
+          "optical_fit_unavailable": 7,
+          "no_isolated_component": 7,
+          "joint_sensitivity": 5,
+          "invalid_dimensions": 2,
+          "roof_support": 2,
+          "thin_side_without_roof": 3,
+          "unresolved_width": 2,
+          "unresolved_height": 1
+        }
+      },
+      "panel": {
+        "numeric": 23,
+        "solved": 28,
+        "correct": 11,
+        "wrong": 0,
+        "refused": 69,
+        "false": 0,
+        "errors": [
+          [
+            0.10559,
+            0.24402,
+            0.48097,
+            0.5378
+          ],
+          [
+            0.83238,
+            0.8067,
+            1.85488,
+            2.64374
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 16,
+          "one_crease_direction": 7,
+          "no_observed_roof": 17,
+          "no_binocular_height": 7,
+          "unreliable_alignment": 6,
+          "weak_roof_evidence": 2,
+          "no_reliable_crease": 1,
+          "no_stereo_silhouette": 9,
+          "no_measured_seam": 3,
+          "unsupported_tilt": 1
+        }
+      },
+      "either": {
+        "numeric": 28,
+        "solved": 33,
+        "correct": 16,
+        "wrong": 0,
+        "refused": 64,
+        "false": 0,
+        "errors": [
+          [
+            0.10219,
+            0.19312,
+            0.35757,
+            0.44299
+          ],
+          [
+            0.65414,
+            0.64394,
+            1.82385,
+            2.28455
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 15,
+          "one_crease_direction": 7,
+          "no_observed_roof": 16,
+          "no_binocular_height": 7,
+          "unreliable_alignment": 5,
+          "weak_roof_evidence": 2,
+          "no_reliable_crease": 1,
+          "no_stereo_silhouette": 7,
+          "no_measured_seam": 3,
+          "unsupported_tilt": 1
+        }
+      }
+    },
+    "plain": {
+      "n": 40,
+      "flat": 0,
+      "found": 32,
+      "localized": 25,
+      "flat_found": 0,
+      "surface_mm": [
+        36.64513,
+        1698.64404
+      ],
+      "table_angle": [
+        0.14813,
+        0.39131
+      ],
+      "visible_object_mae": [
+        0.64315,
+        6.69693
+      ],
+      "primary": {
+        "numeric": 14,
+        "solved": 27,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 40,
+        "false": 0,
+        "errors": [
+          [
+            0.40651,
+            0.36425,
+            0.82473,
+            0.84452
+          ],
+          [
+            45.28235,
+            45.39766,
+            133.91726,
+            62.53184
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 40
+        }
+      },
+      "meter": {
+        "numeric": 0,
+        "solved": 0,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 40,
+        "false": 0,
+        "errors": null,
+        "reasons": {
+          "raw_depth": 19,
+          "no_binocular_lines": 8,
+          "optical_fit_unavailable": 5,
+          "invalid_dimensions": 2,
+          "no_isolated_component": 3,
+          "roof_support": 2,
+          "thin_side_without_roof": 1
+        }
+      },
+      "panel": {
+        "numeric": 23,
+        "solved": 27,
+        "correct": 11,
+        "wrong": 0,
+        "refused": 29,
+        "false": 0,
+        "errors": [
+          [
+            0.10223,
+            0.23791,
+            0.4341,
+            0.50145
+          ],
+          [
+            0.61792,
+            0.58827,
+            1.8103,
+            2.10802
+          ]
+        ],
+        "reasons": {
+          "one_crease_direction": 7,
+          "no_binocular_height": 7,
+          "weak_roof_evidence": 2,
+          "no_observed_side": 9,
+          "no_measured_seam": 1,
+          "unsupported_tilt": 1,
+          "unreliable_alignment": 2
+        }
+      },
+      "either": {
+        "numeric": 23,
+        "solved": 27,
+        "correct": 11,
+        "wrong": 0,
+        "refused": 29,
+        "false": 0,
+        "errors": [
+          [
+            0.10223,
+            0.23791,
+            0.4341,
+            0.50145
+          ],
+          [
+            0.61792,
+            0.58827,
+            1.8103,
+            2.10802
+          ]
+        ],
+        "reasons": {
+          "one_crease_direction": 7,
+          "no_binocular_height": 7,
+          "weak_roof_evidence": 2,
+          "no_observed_side": 9,
+          "no_measured_seam": 1,
+          "unsupported_tilt": 1,
+          "unreliable_alignment": 2
+        }
+      }
+    },
+    "parcel": {
+      "n": 40,
+      "flat": 0,
+      "found": 34,
+      "localized": 31,
+      "flat_found": 0,
+      "surface_mm": [
+        6.73311,
+        32.95276
+      ],
+      "table_angle": [
+        0.14571,
+        0.38404
+      ],
+      "visible_object_mae": [
+        0.09445,
+        0.27658
+      ],
+      "primary": {
+        "numeric": 15,
+        "solved": 34,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 40,
+        "false": 0,
+        "errors": [
+          [
+            0.42584,
+            0.54662,
+            1.06208,
+            1.08398
+          ],
+          [
+            4.48756,
+            5.61082,
+            7.23581,
+            7.49862
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 40
+        }
+      },
+      "meter": {
+        "numeric": 5,
+        "solved": 5,
+        "correct": 5,
+        "wrong": 0,
+        "refused": 35,
+        "false": 0,
+        "errors": [
+          [
+            0.0236,
+            0.18562,
+            0.13073,
+            0.15854
+          ],
+          [
+            0.33991,
+            0.27535,
+            0.29055,
+            0.47121
+          ]
+        ],
+        "reasons": {
+          "support_sensitivity": 6,
+          "uncertainty": 9,
+          "geometry": 2,
+          "no_isolated_component": 4,
+          "optical_fit_unavailable": 2,
+          "joint_sensitivity": 5,
+          "no_binocular_lines": 2,
+          "thin_side_without_roof": 2,
+          "unresolved_width": 2,
+          "unresolved_height": 1
+        }
+      },
+      "panel": {
+        "numeric": 0,
+        "solved": 1,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 40,
+        "false": 0,
+        "errors": [
+          [
+            1.59711,
+            2.14022,
+            10.97706,
+            10.524
+          ],
+          [
+            1.59711,
+            2.14022,
+            10.97706,
+            10.524
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 7,
+          "no_observed_roof": 17,
+          "unreliable_alignment": 4,
+          "no_reliable_crease": 1,
+          "no_stereo_silhouette": 9,
+          "no_measured_seam": 2
+        }
+      },
+      "either": {
+        "numeric": 5,
+        "solved": 6,
+        "correct": 5,
+        "wrong": 0,
+        "refused": 35,
+        "false": 0,
+        "errors": [
+          [
+            0.0417,
+            0.18937,
+            0.16038,
+            0.22302
+          ],
+          [
+            1.06188,
+            1.23519,
+            5.66731,
+            5.55885
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 6,
+          "no_observed_roof": 16,
+          "unreliable_alignment": 3,
+          "no_reliable_crease": 1,
+          "no_stereo_silhouette": 7,
+          "no_measured_seam": 2
+        }
+      }
+    },
+    "500": {
+      "n": 20,
+      "flat": 10,
+      "found": 20,
+      "localized": 19,
+      "flat_found": 4,
+      "surface_mm": [
+        5.56675,
+        38.11207
+      ],
+      "table_angle": [
+        0.06609,
+        0.15107
+      ],
+      "visible_object_mae": [
+        1.35928,
+        8.30349
+      ],
+      "primary": {
+        "numeric": 10,
+        "solved": 18,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            0.21953,
+            0.23217,
+            0.47896,
+            0.86051
+          ],
+          [
+            7.21295,
+            5.45302,
+            1.4193,
+            5.40612
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 20
+        }
+      },
+      "meter": {
+        "numeric": 3,
+        "solved": 3,
+        "correct": 3,
+        "wrong": 0,
+        "refused": 17,
+        "false": 0,
+        "errors": [
+          [
+            0.0236,
+            0.18562,
+            0.13073,
+            0.15854
+          ],
+          [
+            0.42604,
+            0.19162,
+            0.17817,
+            0.50666
+          ]
+        ],
+        "reasons": {
+          "raw_depth": 7,
+          "support_sensitivity": 1,
+          "geometry": 2,
+          "optical_fit_unavailable": 1,
+          "uncertainty": 1,
+          "no_binocular_lines": 2,
+          "thin_side_without_roof": 1,
+          "roof_support": 1,
+          "joint_sensitivity": 1
+        }
+      },
+      "panel": {
+        "numeric": 7,
+        "solved": 8,
+        "correct": 5,
+        "wrong": 0,
+        "refused": 15,
+        "false": 0,
+        "errors": [
+          [
+            0.09614,
+            0.1402,
+            0.13867,
+            0.21678
+          ],
+          [
+            0.22897,
+            0.40872,
+            0.90707,
+            0.46389
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 2,
+          "unreliable_alignment": 6,
+          "no_stereo_silhouette": 3,
+          "one_crease_direction": 3,
+          "no_measured_seam": 1
+        }
+      },
+      "either": {
+        "numeric": 10,
+        "solved": 11,
+        "correct": 8,
+        "wrong": 0,
+        "refused": 12,
+        "false": 0,
+        "errors": [
+          [
+            0.09006,
+            0.16155,
+            0.13076,
+            0.18823
+          ],
+          [
+            0.42316,
+            0.29599,
+            0.73371,
+            0.59369
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 1,
+          "unreliable_alignment": 5,
+          "no_stereo_silhouette": 2,
+          "one_crease_direction": 3,
+          "no_measured_seam": 1
+        }
+      }
+    },
+    "1000": {
+      "n": 20,
+      "flat": 10,
+      "found": 19,
+      "localized": 18,
+      "flat_found": 2,
+      "surface_mm": [
+        11.13681,
+        41.38316
+      ],
+      "table_angle": [
+        0.14327,
+        0.24305
+      ],
+      "visible_object_mae": [
+        0.36788,
+        1.46849
+      ],
+      "primary": {
+        "numeric": 10,
+        "solved": 18,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            0.35193,
+            0.28813,
+            0.90726,
+            0.54068
+          ],
+          [
+            6.60385,
+            8.45934,
+            34.15678,
+            14.75669
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 20
+        }
+      },
+      "meter": {
+        "numeric": 2,
+        "solved": 2,
+        "correct": 2,
+        "wrong": 0,
+        "refused": 18,
+        "false": 0,
+        "errors": [
+          [
+            0.0356,
+            0.25442,
+            0.20589,
+            0.20367
+          ],
+          [
+            0.05496,
+            0.31502,
+            0.32723,
+            0.27073
+          ]
+        ],
+        "reasons": {
+          "raw_depth": 6,
+          "support_sensitivity": 3,
+          "optical_fit_unavailable": 3,
+          "uncertainty": 2,
+          "no_binocular_lines": 2,
+          "thin_side_without_roof": 1,
+          "unresolved_height": 1
+        }
+      },
+      "panel": {
+        "numeric": 7,
+        "solved": 8,
+        "correct": 4,
+        "wrong": 0,
+        "refused": 16,
+        "false": 0,
+        "errors": [
+          [
+            0.10069,
+            0.16008,
+            0.42171,
+            0.52211
+          ],
+          [
+            0.29553,
+            0.28807,
+            1.57569,
+            1.75876
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 2,
+          "weak_roof_evidence": 1,
+          "no_observed_roof": 5,
+          "no_binocular_height": 2,
+          "no_measured_seam": 1,
+          "no_stereo_silhouette": 4,
+          "one_crease_direction": 1
+        }
+      },
+      "either": {
+        "numeric": 9,
+        "solved": 10,
+        "correct": 6,
+        "wrong": 0,
+        "refused": 14,
+        "false": 0,
+        "errors": [
+          [
+            0.09705,
+            0.18457,
+            0.33658,
+            0.31941
+          ],
+          [
+            0.21377,
+            0.30721,
+            1.24993,
+            1.58332
+          ]
+        ],
+        "reasons": {
+          "no_observed_side": 2,
+          "weak_roof_evidence": 1,
+          "no_observed_roof": 4,
+          "no_binocular_height": 2,
+          "no_measured_seam": 1,
+          "no_stereo_silhouette": 3,
+          "one_crease_direction": 1
+        }
+      }
+    },
+    "2000": {
+      "n": 20,
+      "flat": 10,
+      "found": 17,
+      "localized": 12,
+      "flat_found": 4,
+      "surface_mm": [
+        42.57749,
+        2686.3697
+      ],
+      "table_angle": [
+        0.27916,
+        0.43352
+      ],
+      "visible_object_mae": [
+        0.18514,
+        0.54615
+      ],
+      "primary": {
+        "numeric": 4,
+        "solved": 16,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            0.49702,
+            1.6709,
+            2.36906,
+            2.93403
+          ],
+          [
+            36.65126,
+            46.32981,
+            216.01359,
+            43.96736
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 20
+        }
+      },
+      "meter": {
+        "numeric": 0,
+        "solved": 0,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": null,
+        "reasons": {
+          "no_binocular_lines": 3,
+          "uncertainty": 4,
+          "optical_fit_unavailable": 3,
+          "raw_depth": 3,
+          "joint_sensitivity": 3,
+          "invalid_dimensions": 1,
+          "thin_side_without_roof": 1,
+          "unresolved_width": 1,
+          "support_sensitivity": 1
+        }
+      },
+      "panel": {
+        "numeric": 6,
+        "solved": 6,
+        "correct": 2,
+        "wrong": 0,
+        "refused": 18,
+        "false": 0,
+        "errors": [
+          [
+            0.13466,
+            0.29109,
+            0.86511,
+            1.054
+          ],
+          [
+            0.7214,
+            1.15912,
+            1.73838,
+            1.65943
+          ]
+        ],
+        "reasons": {
+          "one_crease_direction": 2,
+          "no_observed_roof": 7,
+          "no_binocular_height": 1,
+          "no_observed_side": 6,
+          "weak_roof_evidence": 1,
+          "no_measured_seam": 1
+        }
+      },
+      "either": {
+        "numeric": 6,
+        "solved": 6,
+        "correct": 2,
+        "wrong": 0,
+        "refused": 18,
+        "false": 0,
+        "errors": [
+          [
+            0.13466,
+            0.29109,
+            0.86511,
+            1.054
+          ],
+          [
+            0.7214,
+            1.15912,
+            1.73838,
+            1.65943
+          ]
+        ],
+        "reasons": {
+          "one_crease_direction": 2,
+          "no_observed_roof": 7,
+          "no_binocular_height": 1,
+          "no_observed_side": 6,
+          "weak_roof_evidence": 1,
+          "no_measured_seam": 1
+        }
+      }
+    },
+    "3000": {
+      "n": 20,
+      "flat": 10,
+      "found": 10,
+      "localized": 7,
+      "flat_found": 2,
+      "surface_mm": [
+        34.85696,
+        1899.50037
+      ],
+      "table_angle": [
+        0.3912,
+        0.49117
+      ],
+      "visible_object_mae": [
+        0.09164,
+        0.28367
+      ],
+      "primary": {
+        "numeric": 5,
+        "solved": 9,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            1.18734,
+            1.29615,
+            1.04131,
+            2.43426
+          ],
+          [
+            52.41744,
+            20.46864,
+            39.02414,
+            219.52932
+          ]
+        ],
+        "reasons": {
+          "pre_gate": 20
+        }
+      },
+      "meter": {
+        "numeric": 0,
+        "solved": 0,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": null,
+        "reasons": {
+          "raw_depth": 3,
+          "uncertainty": 2,
+          "no_binocular_lines": 3,
+          "no_isolated_component": 7,
+          "invalid_dimensions": 1,
+          "roof_support": 1,
+          "unresolved_width": 1,
+          "support_sensitivity": 1,
+          "joint_sensitivity": 1
+        }
+      },
+      "panel": {
+        "numeric": 3,
+        "solved": 6,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            0.61666,
+            0.44256,
+            1.7118,
+            2.05837
+          ],
+          [
+            1.59776,
+            1.63087,
+            6.40384,
+            6.95378
+          ]
+        ],
+        "reasons": {
+          "no_binocular_height": 4,
+          "no_observed_roof": 5,
+          "no_reliable_crease": 1,
+          "one_crease_direction": 1,
+          "no_observed_side": 6,
+          "no_stereo_silhouette": 2,
+          "unsupported_tilt": 1
+        }
+      },
+      "either": {
+        "numeric": 3,
+        "solved": 6,
+        "correct": 0,
+        "wrong": 0,
+        "refused": 20,
+        "false": 0,
+        "errors": [
+          [
+            0.61666,
+            0.44256,
+            1.7118,
+            2.05837
+          ],
+          [
+            1.59776,
+            1.63087,
+            6.40384,
+            6.95378
+          ]
+        ],
+        "reasons": {
+          "no_binocular_height": 4,
+          "no_observed_roof": 5,
+          "no_reliable_crease": 1,
+          "one_crease_direction": 1,
+          "no_observed_side": 6,
+          "no_stereo_silhouette": 2,
+          "unsupported_tilt": 1
+        }
+      }
+    }
+  }
+}

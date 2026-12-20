@@ -1,0 +1,66 @@
+{
+  "project": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_183008_151",
+  "seed": 2,
+  "period_ns": 9.5,
+  "fmax_mhz": 108.1198,
+  "critical_ns": 9.249,
+  "checks": {
+    "Slow Setup": {
+      "slack": 0.251,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269669
+    },
+    "Slow Hold": {
+      "slack": 0.059,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269669
+    },
+    "Slow Minimum Pulse Width": {
+      "slack": 3.79,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60347
+    },
+    "Fast Setup": {
+      "slack": 3.462,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269669
+    },
+    "Fast Hold": {
+      "slack": 0.046,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269669
+    },
+    "Fast Minimum Pulse Width": {
+      "slack": 4.095,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60347
+    }
+  },
+  "util": {
+    "physical_lut": 94677,
+    "logic_lut": 86954,
+    "lutm": 0,
+    "ff": 76214,
+    "drm_grid": 319,
+    "apm": 432
+  },
+  "slow_path": {
+    "start": "u_dut/u_top/u_remap_l/wr_y[4]/opit_0_L6Q_perm/CLK",
+    "end": "u_dut/u_top/u_remap_l/bank10_4/gopdrm_36k/WEA[0]",
+    "levels": 6
+  },
+  "no_adm4096": true,
+  "passed": true,
+  "evidence": {
+    "v6_top_inst.rtr": "b3d26b9e904704dcb1acbbcedf994c41cb3812d09a0e06dcd5859b4dd5879c31",
+    "v6_top_inst.ror": "0ee9e38354c3a82df9d104bd8a65d3922799027045ae95dbbfea7decf8405868",
+    "v6_top_inst.snr": "7b9e03bb996182c8d9526d2e0006c8a6771e28032bb25b653890b59fed336b63",
+    "ii1-2.log": "58f16a6a0c6d5062417db3873aab4e47996922626a6ed4655a0a27de869bcfd5"
+  }
+}

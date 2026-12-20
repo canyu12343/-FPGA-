@@ -1,0 +1,66 @@
+{
+  "project": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_120744_850",
+  "seed": 1,
+  "period_ns": 9.5,
+  "fmax_mhz": 109.553,
+  "critical_ns": 9.128,
+  "checks": {
+    "Slow Setup": {
+      "slack": 0.372,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269777
+    },
+    "Slow Hold": {
+      "slack": 0.066,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269777
+    },
+    "Slow Minimum Pulse Width": {
+      "slack": 3.79,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60386
+    },
+    "Fast Setup": {
+      "slack": 3.503,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269777
+    },
+    "Fast Hold": {
+      "slack": 0.05,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 269777
+    },
+    "Fast Minimum Pulse Width": {
+      "slack": 4.095,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60386
+    }
+  },
+  "util": {
+    "physical_lut": 94344,
+    "logic_lut": 87260,
+    "lutm": 0,
+    "ff": 76214,
+    "drm_grid": 322,
+    "apm": 432
+  },
+  "slow_path": {
+    "start": "u_dut/u_top/u_sgm_fused/gen_fb_fwd_v6.u_fb_fwd/gen_ii1.cache.aux/groups[0].cached[3]/opit_0_L6Q_perm/CLK",
+    "end": "u_dut/u_top/u_sgm_fused/gen_fb_fwd_v6.u_fb_fwd/gen_ii1.out_path_vec[17]/opit_0_AQ_perm/CIN",
+    "levels": 12
+  },
+  "no_adm4096": true,
+  "passed": true,
+  "evidence": {
+    "v6_top_inst.rtr": "220162b016c50eee885058cc973187d3cc4bd28bcdfc93c879bc17a7c0270757",
+    "v6_top_inst.ror": "5424b1b48411cd7ed46ef2d9f2cf7ba353fafeb164b2da9c614bb0f8ff30cee1",
+    "v6_top_inst.snr": "0f19afc88a0530cffbd522a2789e34b5f4ef102f64eef06b503a5877dc0e4198",
+    "ii1-1.log": "b16f8073df999bb332957b8f579d2d902687f6c5426deefea7fad6c418ceb42e"
+  }
+}

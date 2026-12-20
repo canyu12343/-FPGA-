@@ -1,0 +1,14 @@
+{
+  "reference": "D:\\FPGA\\board_test_kit\\results_v8\\A3_20261219_200801_791",
+  "candidate": "D:\\FPGA\\board_test_kit\\results_v9\\A3_20261220_120744_378",
+  "pnr_source_dir": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_183008_151",
+  "frames": 30,
+  "cycles": 942167,
+  "crc_equal": true,
+  "counters_equal": true,
+  "ref_sha256": "d9102d9eb52b94b11ae73e015addbbf271d0c0d45e5ffa9e6e0d82d4fa79794f",
+  "candidate_sha256": "b398dbb052dd72eb5aa535b6c12828ea46861074776e6a8bd1c6910e39286490",
+  "matching_sources": 26,
+  "frame_rate_per_100MHz": 106.13829607702245,
+  "min_MHz_60Hz": 56.53002
+}

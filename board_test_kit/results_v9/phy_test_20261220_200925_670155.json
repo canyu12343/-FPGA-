@@ -1,0 +1,28 @@
+{
+  "project": "phy_test_20261220_200925_670155",
+  "src": {
+    "pds_board_vga64/gbe_v9/phy_v8.v": "e7f3fddcd2a6911e5784fdf9ab48995691b170d04883bb5842e91b8e248aeff2",
+    "pds_board_vga64/io_v8/phy_v8.v": "e144b2cb0b8af1a5643204732f8b63f51df6c5a09ab07071305459b1903f6062",
+    "docs/v9_verify/tb_phy_negotiated_v9.sv": "de0cdba84321e9984d8df8687e007b7045ed626453926aceb8d48e8498b606c8",
+    "docs/v9_verify/test_phy_negotiated.py": "89156a143a560dc9e760b7e900360db020bd24fe763d8b46fa5dd9694a07017c"
+  },
+  "logs": {
+    "legacy": {
+      "log": "7b46d1dcfff78b340353938cf4205b39255337f728501635338ba208613b538d",
+      "vvp": "e38a9e1f6c3d7b2c613745f8d961a58000e2ac7c1d721cdc7e55820fe4396b7e",
+      "first": "REPRO legacy reports 100M as enabled with partner 1G ability, PHYSR polls=0"
+    },
+    "real": {
+      "log": "8c7ebb9f8296c7af908f7a2b0ca47683ada4f177c04ff0e8662070d3127dbd5c",
+      "vvp": "c282721139e640a2257b6c562c3c87f0150d4eb4eb5ca1699f36c75f0755fd6a",
+      "first": "PASS production fail-close cycles=158660 mdc=6400"
+    },
+    "faults": {
+      "log": "7bea148abf667d640b2cf6eefee8c33ba004c1fe9b91f87dca1d3c97c7006b18",
+      "vvp": "eb3a4973ba4d7c9e8c7633d39b1fc7e61a12652851678d4e66efc418c26f5df7",
+      "first": "PASS phy_negotiated addr=21 PHYSR=83 reads=1140 writes=390 delay_writes=9"
+    }
+  },
+  "simulated_only": true,
+  "field_verified": false
+}

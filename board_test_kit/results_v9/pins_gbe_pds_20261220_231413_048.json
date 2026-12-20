@@ -1,0 +1,702 @@
+{
+  "project": "gbe_pds_20261220_231413_048",
+  "seed": 3,
+  "route_sha256": "653f2e1a564e9d5612ed349aef86f33e801ff45a6663c6b8f945e80ef165dbd3",
+  "report_sha256": "fb75013ce9a6c36d6fc332580d46bd270321b0fa4f054f36c7f1e82bfcdcf36f",
+  "internal_pass": true,
+  "external_verified": false,
+  "physical_tested": false,
+  "units": "ps",
+  "unconstrained_ports": [
+    "cam1_data[0]",
+    "cam1_data[1]",
+    "cam1_data[2]",
+    "cam1_data[3]",
+    "cam1_data[4]",
+    "cam1_data[5]",
+    "cam1_data[6]",
+    "cam1_data[7]",
+    "cam1_href",
+    "cam1_vsync",
+    "cam2_data[0]",
+    "cam2_data[1]",
+    "cam2_data[2]",
+    "cam2_data[3]",
+    "cam2_data[4]",
+    "cam2_data[5]",
+    "cam2_data[6]",
+    "cam2_data[7]",
+    "cam2_href",
+    "cam2_vsync",
+    "hd_scl",
+    "hd_sda",
+    "i2c_sda[1]",
+    "i2c_sda[2]",
+    "key",
+    "mdio",
+    "rstn",
+    "uart_rx"
+  ],
+  "io_delays": {
+    "set_input_delay": 0,
+    "set_output_delay": 0
+  },
+  "assumptions": [
+    "50% duty, no PCB skew or jitter",
+    "no receiver setup/hold allowance",
+    "video rising-edge sampling only if confirmed",
+    "RGMII delay external to FPGA, not measured"
+  ],
+  "clocks": {
+    "pix74": {
+      "SLOW": {
+        "period_ps": 13468,
+        "ui_ps": 13468,
+        "earliest_pin": "r_out[6]",
+        "latest_pin": "vs_out",
+        "min_data_ps": 6197,
+        "max_data_ps": 9205,
+        "min_clock_ps": 5609,
+        "max_clock_ps": 7061,
+        "offset_min_exclusive_ps": 3596,
+        "offset_max_exclusive_ps": 12604,
+        "per_port": {
+          "r_out[0]": {
+            "max_ps": 8441,
+            "min_ps": 6562,
+            "extrema_edges": "rr"
+          },
+          "r_out[1]": {
+            "max_ps": 8460,
+            "min_ps": 6535,
+            "extrema_edges": "rr"
+          },
+          "r_out[2]": {
+            "max_ps": 8385,
+            "min_ps": 6501,
+            "extrema_edges": "rr"
+          },
+          "r_out[3]": {
+            "max_ps": 8127,
+            "min_ps": 6323,
+            "extrema_edges": "rr"
+          },
+          "r_out[4]": {
+            "max_ps": 8139,
+            "min_ps": 6337,
+            "extrema_edges": "rr"
+          },
+          "r_out[5]": {
+            "max_ps": 8116,
+            "min_ps": 6317,
+            "extrema_edges": "rr"
+          },
+          "r_out[6]": {
+            "max_ps": 7944,
+            "min_ps": 6197,
+            "extrema_edges": "rr"
+          },
+          "r_out[7]": {
+            "max_ps": 8093,
+            "min_ps": 6293,
+            "extrema_edges": "rr"
+          },
+          "g_out[0]": {
+            "max_ps": 8864,
+            "min_ps": 6892,
+            "extrema_edges": "rr"
+          },
+          "g_out[1]": {
+            "max_ps": 8816,
+            "min_ps": 6787,
+            "extrema_edges": "rr"
+          },
+          "g_out[2]": {
+            "max_ps": 8699,
+            "min_ps": 6756,
+            "extrema_edges": "rr"
+          },
+          "g_out[3]": {
+            "max_ps": 8799,
+            "min_ps": 6786,
+            "extrema_edges": "rr"
+          },
+          "g_out[4]": {
+            "max_ps": 8536,
+            "min_ps": 6638,
+            "extrema_edges": "rr"
+          },
+          "g_out[5]": {
+            "max_ps": 8381,
+            "min_ps": 6564,
+            "extrema_edges": "rr"
+          },
+          "g_out[6]": {
+            "max_ps": 8448,
+            "min_ps": 6564,
+            "extrema_edges": "rr"
+          },
+          "g_out[7]": {
+            "max_ps": 8488,
+            "min_ps": 6581,
+            "extrema_edges": "rr"
+          },
+          "b_out[0]": {
+            "max_ps": 8472,
+            "min_ps": 6602,
+            "extrema_edges": "rr"
+          },
+          "b_out[1]": {
+            "max_ps": 8627,
+            "min_ps": 6704,
+            "extrema_edges": "rr"
+          },
+          "b_out[2]": {
+            "max_ps": 8361,
+            "min_ps": 6489,
+            "extrema_edges": "rr"
+          },
+          "b_out[3]": {
+            "max_ps": 8276,
+            "min_ps": 6422,
+            "extrema_edges": "rr"
+          },
+          "b_out[4]": {
+            "max_ps": 8264,
+            "min_ps": 6405,
+            "extrema_edges": "rr"
+          },
+          "b_out[5]": {
+            "max_ps": 8055,
+            "min_ps": 6260,
+            "extrema_edges": "rr"
+          },
+          "b_out[6]": {
+            "max_ps": 9000,
+            "min_ps": 6970,
+            "extrema_edges": "rr"
+          },
+          "b_out[7]": {
+            "max_ps": 8989,
+            "min_ps": 6967,
+            "extrema_edges": "rr"
+          },
+          "de_out": {
+            "max_ps": 8822,
+            "min_ps": 6786,
+            "extrema_edges": "rr"
+          },
+          "hs_out": {
+            "max_ps": 9153,
+            "min_ps": 7004,
+            "extrema_edges": "rr"
+          },
+          "vs_out": {
+            "max_ps": 9205,
+            "min_ps": 7138,
+            "extrema_edges": "rr"
+          },
+          "pix_clk": {
+            "max_ps": 7061,
+            "min_ps": 5609,
+            "extrema_edges": "rf"
+          }
+        },
+        "if_rising_before_ps": 3138.0,
+        "if_rising_after_ps": 5870.0
+      },
+      "FAST": {
+        "period_ps": 13468,
+        "ui_ps": 13468,
+        "earliest_pin": "r_out[6]",
+        "latest_pin": "vs_out",
+        "min_data_ps": 4284,
+        "max_data_ps": 6106,
+        "min_clock_ps": 3923,
+        "max_clock_ps": 4831,
+        "offset_min_exclusive_ps": 2183,
+        "offset_max_exclusive_ps": 12921,
+        "per_port": {
+          "r_out[0]": {
+            "max_ps": 5666,
+            "min_ps": 4493,
+            "extrema_edges": "rr"
+          },
+          "r_out[1]": {
+            "max_ps": 5658,
+            "min_ps": 4500,
+            "extrema_edges": "rr"
+          },
+          "r_out[2]": {
+            "max_ps": 5622,
+            "min_ps": 4475,
+            "extrema_edges": "rr"
+          },
+          "r_out[3]": {
+            "max_ps": 5486,
+            "min_ps": 4368,
+            "extrema_edges": "rr"
+          },
+          "r_out[4]": {
+            "max_ps": 5477,
+            "min_ps": 4365,
+            "extrema_edges": "rr"
+          },
+          "r_out[5]": {
+            "max_ps": 5462,
+            "min_ps": 4370,
+            "extrema_edges": "rr"
+          },
+          "r_out[6]": {
+            "max_ps": 5354,
+            "min_ps": 4284,
+            "extrema_edges": "rr"
+          },
+          "r_out[7]": {
+            "max_ps": 5452,
+            "min_ps": 4342,
+            "extrema_edges": "rr"
+          },
+          "g_out[0]": {
+            "max_ps": 5976,
+            "min_ps": 4697,
+            "extrema_edges": "rr"
+          },
+          "g_out[1]": {
+            "max_ps": 5863,
+            "min_ps": 4652,
+            "extrema_edges": "rr"
+          },
+          "g_out[2]": {
+            "max_ps": 5818,
+            "min_ps": 4599,
+            "extrema_edges": "rr"
+          },
+          "g_out[3]": {
+            "max_ps": 5869,
+            "min_ps": 4638,
+            "extrema_edges": "rr"
+          },
+          "g_out[4]": {
+            "max_ps": 5743,
+            "min_ps": 4531,
+            "extrema_edges": "rr"
+          },
+          "g_out[5]": {
+            "max_ps": 5673,
+            "min_ps": 4485,
+            "extrema_edges": "rr"
+          },
+          "g_out[6]": {
+            "max_ps": 5676,
+            "min_ps": 4492,
+            "extrema_edges": "rr"
+          },
+          "g_out[7]": {
+            "max_ps": 5696,
+            "min_ps": 4509,
+            "extrema_edges": "rr"
+          },
+          "b_out[0]": {
+            "max_ps": 5696,
+            "min_ps": 4496,
+            "extrema_edges": "rr"
+          },
+          "b_out[1]": {
+            "max_ps": 5780,
+            "min_ps": 4582,
+            "extrema_edges": "rr"
+          },
+          "b_out[2]": {
+            "max_ps": 5635,
+            "min_ps": 4446,
+            "extrema_edges": "rr"
+          },
+          "b_out[3]": {
+            "max_ps": 5551,
+            "min_ps": 4414,
+            "extrema_edges": "rr"
+          },
+          "b_out[4]": {
+            "max_ps": 5533,
+            "min_ps": 4397,
+            "extrema_edges": "rr"
+          },
+          "b_out[5]": {
+            "max_ps": 5399,
+            "min_ps": 4318,
+            "extrema_edges": "rr"
+          },
+          "b_out[6]": {
+            "max_ps": 6047,
+            "min_ps": 4747,
+            "extrema_edges": "rr"
+          },
+          "b_out[7]": {
+            "max_ps": 5995,
+            "min_ps": 4723,
+            "extrema_edges": "rr"
+          },
+          "de_out": {
+            "max_ps": 5865,
+            "min_ps": 4647,
+            "extrema_edges": "rr"
+          },
+          "hs_out": {
+            "max_ps": 6046,
+            "min_ps": 4782,
+            "extrema_edges": "rr"
+          },
+          "vs_out": {
+            "max_ps": 6106,
+            "min_ps": 4830,
+            "extrema_edges": "rr"
+          },
+          "pix_clk": {
+            "max_ps": 4831,
+            "min_ps": 3923,
+            "extrema_edges": "rf"
+          }
+        },
+        "if_rising_before_ps": 4551.0,
+        "if_rising_after_ps": 6187.0
+      }
+    },
+    "mac125": {
+      "SLOW": {
+        "period_ps": 8000,
+        "ui_ps": 4000.0,
+        "earliest_pin": "txd[0]",
+        "latest_pin": "txd[1]",
+        "min_data_ps": 6216,
+        "max_data_ps": 7823,
+        "min_clock_ps": 6215,
+        "max_clock_ps": 7803,
+        "offset_min_exclusive_ps": 1608,
+        "offset_max_exclusive_ps": 2413.0,
+        "per_port": {
+          "txd[0]": {
+            "max_ps": 7807,
+            "min_ps": 6216,
+            "extrema_edges": "rf"
+          },
+          "txd[1]": {
+            "max_ps": 7823,
+            "min_ps": 6235,
+            "extrema_edges": "rf"
+          },
+          "txd[2]": {
+            "max_ps": 7819,
+            "min_ps": 6228,
+            "extrema_edges": "rf"
+          },
+          "txd[3]": {
+            "max_ps": 7814,
+            "min_ps": 6226,
+            "extrema_edges": "rf"
+          },
+          "txctl": {
+            "max_ps": 7811,
+            "min_ps": 6223,
+            "extrema_edges": "rf"
+          },
+          "txc": {
+            "max_ps": 7803,
+            "min_ps": 6215,
+            "extrema_edges": "rf"
+          }
+        }
+      },
+      "FAST": {
+        "period_ps": 8000,
+        "ui_ps": 4000.0,
+        "earliest_pin": "txd[0]",
+        "latest_pin": "txd[1]",
+        "min_data_ps": 4309,
+        "max_data_ps": 5361,
+        "min_clock_ps": 4312,
+        "max_clock_ps": 5341,
+        "offset_min_exclusive_ps": 1049,
+        "offset_max_exclusive_ps": 2968.0,
+        "per_port": {
+          "txd[0]": {
+            "max_ps": 5337,
+            "min_ps": 4309,
+            "extrema_edges": "rf"
+          },
+          "txd[1]": {
+            "max_ps": 5361,
+            "min_ps": 4332,
+            "extrema_edges": "rf"
+          },
+          "txd[2]": {
+            "max_ps": 5349,
+            "min_ps": 4321,
+            "extrema_edges": "rf"
+          },
+          "txd[3]": {
+            "max_ps": 5352,
+            "min_ps": 4323,
+            "extrema_edges": "rf"
+          },
+          "txctl": {
+            "max_ps": 5349,
+            "min_ps": 4320,
+            "extrema_edges": "rf"
+          },
+          "txc": {
+            "max_ps": 5341,
+            "min_ps": 4312,
+            "extrema_edges": "rf"
+          }
+        }
+      }
+    }
+  },
+  "dvp": {
+    "cam1": {
+      "SLOW": {
+        "all_10": {
+          "setup_ps": 4076,
+          "hold_ps": 3170,
+          "window_ps": 7246,
+          "setup_pin": "cam1_href",
+          "hold_pin": "cam1_data[7]"
+        },
+        "data_8": {
+          "setup_ps": 2314,
+          "hold_ps": 3170,
+          "window_ps": 5484,
+          "setup_pin": "cam1_data[3]",
+          "hold_pin": "cam1_data[7]"
+        },
+        "per_port": {
+          "cam1_data[0]": {
+            "setup_ps": 1020,
+            "hold_ps": 3104
+          },
+          "cam1_data[1]": {
+            "setup_ps": 1525,
+            "hold_ps": 2710
+          },
+          "cam1_data[2]": {
+            "setup_ps": 1700,
+            "hold_ps": 2416
+          },
+          "cam1_data[3]": {
+            "setup_ps": 2314,
+            "hold_ps": 2318
+          },
+          "cam1_data[4]": {
+            "setup_ps": 814,
+            "hold_ps": 2849
+          },
+          "cam1_data[5]": {
+            "setup_ps": 1435,
+            "hold_ps": 2614
+          },
+          "cam1_data[6]": {
+            "setup_ps": 1161,
+            "hold_ps": 2835
+          },
+          "cam1_data[7]": {
+            "setup_ps": 997,
+            "hold_ps": 3170
+          },
+          "cam1_href": {
+            "setup_ps": 4076,
+            "hold_ps": 2760
+          },
+          "cam1_vsync": {
+            "setup_ps": 3703,
+            "hold_ps": 3038
+          }
+        }
+      },
+      "FAST": {
+        "all_10": {
+          "setup_ps": 2260,
+          "hold_ps": 2054,
+          "window_ps": 4314,
+          "setup_pin": "cam1_href",
+          "hold_pin": "cam1_data[7]"
+        },
+        "data_8": {
+          "setup_ps": 1332,
+          "hold_ps": 2054,
+          "window_ps": 3386,
+          "setup_pin": "cam1_data[3]",
+          "hold_pin": "cam1_data[7]"
+        },
+        "per_port": {
+          "cam1_data[0]": {
+            "setup_ps": 555,
+            "hold_ps": 2020
+          },
+          "cam1_data[1]": {
+            "setup_ps": 862,
+            "hold_ps": 1784
+          },
+          "cam1_data[2]": {
+            "setup_ps": 995,
+            "hold_ps": 1612
+          },
+          "cam1_data[3]": {
+            "setup_ps": 1332,
+            "hold_ps": 1549
+          },
+          "cam1_data[4]": {
+            "setup_ps": 455,
+            "hold_ps": 1845
+          },
+          "cam1_data[5]": {
+            "setup_ps": 846,
+            "hold_ps": 1731
+          },
+          "cam1_data[6]": {
+            "setup_ps": 626,
+            "hold_ps": 1852
+          },
+          "cam1_data[7]": {
+            "setup_ps": 526,
+            "hold_ps": 2054
+          },
+          "cam1_href": {
+            "setup_ps": 2260,
+            "hold_ps": 1811
+          },
+          "cam1_vsync": {
+            "setup_ps": 2159,
+            "hold_ps": 1970
+          }
+        }
+      }
+    },
+    "cam2": {
+      "SLOW": {
+        "all_10": {
+          "setup_ps": 3227,
+          "hold_ps": 2308,
+          "window_ps": 5535,
+          "setup_pin": "cam2_href",
+          "hold_pin": "cam2_data[2]"
+        },
+        "data_8": {
+          "setup_ps": 1840,
+          "hold_ps": 2308,
+          "window_ps": 4148,
+          "setup_pin": "cam2_data[3]",
+          "hold_pin": "cam2_data[2]"
+        },
+        "per_port": {
+          "cam2_data[0]": {
+            "setup_ps": 1438,
+            "hold_ps": 1818
+          },
+          "cam2_data[1]": {
+            "setup_ps": 677,
+            "hold_ps": 2284
+          },
+          "cam2_data[2]": {
+            "setup_ps": 905,
+            "hold_ps": 2308
+          },
+          "cam2_data[3]": {
+            "setup_ps": 1840,
+            "hold_ps": 1664
+          },
+          "cam2_data[4]": {
+            "setup_ps": 1680,
+            "hold_ps": 1954
+          },
+          "cam2_data[5]": {
+            "setup_ps": 1259,
+            "hold_ps": 2023
+          },
+          "cam2_data[6]": {
+            "setup_ps": 1579,
+            "hold_ps": 1666
+          },
+          "cam2_data[7]": {
+            "setup_ps": 1632,
+            "hold_ps": 1670
+          },
+          "cam2_href": {
+            "setup_ps": 3227,
+            "hold_ps": 2011
+          },
+          "cam2_vsync": {
+            "setup_ps": 2278,
+            "hold_ps": 1652
+          }
+        }
+      },
+      "FAST": {
+        "all_10": {
+          "setup_ps": 1823,
+          "hold_ps": 1516,
+          "window_ps": 3339,
+          "setup_pin": "cam2_href",
+          "hold_pin": "cam2_data[2]"
+        },
+        "data_8": {
+          "setup_ps": 1020,
+          "hold_ps": 1516,
+          "window_ps": 2536,
+          "setup_pin": "cam2_data[3]",
+          "hold_pin": "cam2_data[2]"
+        },
+        "per_port": {
+          "cam2_data[0]": {
+            "setup_ps": 760,
+            "hold_ps": 1266
+          },
+          "cam2_data[1]": {
+            "setup_ps": 321,
+            "hold_ps": 1502
+          },
+          "cam2_data[2]": {
+            "setup_ps": 433,
+            "hold_ps": 1516
+          },
+          "cam2_data[3]": {
+            "setup_ps": 1020,
+            "hold_ps": 1184
+          },
+          "cam2_data[4]": {
+            "setup_ps": 949,
+            "hold_ps": 1299
+          },
+          "cam2_data[5]": {
+            "setup_ps": 616,
+            "hold_ps": 1374
+          },
+          "cam2_data[6]": {
+            "setup_ps": 846,
+            "hold_ps": 1210
+          },
+          "cam2_data[7]": {
+            "setup_ps": 833,
+            "hold_ps": 1207
+          },
+          "cam2_href": {
+            "setup_ps": 1823,
+            "hold_ps": 1362
+          },
+          "cam2_vsync": {
+            "setup_ps": 1306,
+            "hold_ps": 1157
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "dvp_all_setup_ps": 4076,
+    "dvp_all_hold_ps": 3170,
+    "video_if_rising_before_ps": 3138.0,
+    "video_if_rising_after_ps": 5870.0,
+    "rgmii_required_delay_above_ps": 1608,
+    "rgmii_required_delay_below_ps": 2413.0
+  }
+}

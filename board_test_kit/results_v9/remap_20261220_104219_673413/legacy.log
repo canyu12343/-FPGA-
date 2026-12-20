@@ -1,0 +1,2 @@
+RESULT check=0 lookahead=1 lookback=0 rows=64 stall=0 n=19200 wrong=4779 miss=4779/2747 coll=4779/2745 throttle=0
+D:\FPGA\docs\v9_verify\tb_calibrated_remap.sv:85: $finish called at 196390000 (1ps)

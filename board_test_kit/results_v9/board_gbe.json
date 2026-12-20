@@ -1,0 +1,88 @@
+{
+  "family": "gbe",
+  "archive": "188c5d9c1258dd8aae8f789645e8ecd36d03aff9888567506b04392a1249c50e",
+  "matching_files": 52,
+  "pins": "a00943603738fc250d226d60a803cdb29c2ffb53ab3b614c65ebc338c5a9a8fa",
+  "clocks": [
+    "clk_27m",
+    "cam1_pclk",
+    "cam2_pclk",
+    "pix74",
+    "mac125"
+  ],
+  "rows": {
+    "gbe_pds_20261220_201058_828": {
+      "seed": 1,
+      "sha256": "7dced430879ef15df311a8eda5c52e4dcde2dd22d96912266a485891e877ee2e",
+      "route": "656a8d68dacf03546be0c340222c28ef19db65031a4bde6af42d52263c5ee408",
+      "resource": {
+        "lut": 86141,
+        "logic": 78503,
+        "lutm": 0,
+        "ff": 76372,
+        "grid": 290,
+        "apm": 429
+      },
+      "slow": [
+        12.438,
+        12.251,
+        12.552,
+        2.371,
+        1.352
+      ],
+      "hold": 0.058,
+      "mpw": 3.039,
+      "setup": 1.352
+    },
+    "gbe_pds_20261220_231400_003": {
+      "seed": 2,
+      "sha256": "f2b30d91d32280e6007b04df185cd41cfc274c18de4f5d004a4c4d358f424cea",
+      "route": "05256bc69ab3c70cbdb13b2f24a2bb4124bf859d24ace352e05704c178011c36",
+      "resource": {
+        "lut": 86129,
+        "logic": 78515,
+        "lutm": 0,
+        "ff": 76373,
+        "grid": 290,
+        "apm": 429
+      },
+      "slow": [
+        14.907,
+        13.145,
+        14.195,
+        3.032,
+        1.328
+      ],
+      "hold": 0.081,
+      "mpw": 3.039,
+      "setup": 1.328
+    },
+    "gbe_pds_20261220_231413_048": {
+      "seed": 3,
+      "sha256": "31c9630cc29f8af10a165026c540983a1774d1b9e82ba6f3073e9a04492c6ffb",
+      "route": "653f2e1a564e9d5612ed349aef86f33e801ff45a6663c6b8f945e80ef165dbd3",
+      "resource": {
+        "lut": 86061,
+        "logic": 78502,
+        "lutm": 0,
+        "ff": 76372,
+        "grid": 289,
+        "apm": 429
+      },
+      "slow": [
+        16.197,
+        9.895,
+        13.147,
+        2.887,
+        1.783
+      ],
+      "hold": 0.047,
+      "mpw": 3.039,
+      "setup": 1.783
+    }
+  },
+  "internal_only": true,
+  "calibrated": false,
+  "field_verified": false,
+  "external_verified": false
+}

@@ -1,0 +1,66 @@
+{
+  "project": "D:\\FPGA\\.sim_out\\pds_v9\\20261220_120419_578",
+  "seed": 3,
+  "period_ns": 10.0,
+  "fmax_mhz": 104.0042,
+  "critical_ns": 9.615,
+  "checks": {
+    "Slow Setup": {
+      "slack": 0.385,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 268075
+    },
+    "Slow Hold": {
+      "slack": 0.101,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 268075
+    },
+    "Slow Minimum Pulse Width": {
+      "slack": 4.04,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60178
+    },
+    "Fast Setup": {
+      "slack": 3.796,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 268075
+    },
+    "Fast Hold": {
+      "slack": 0.059,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 268075
+    },
+    "Fast Minimum Pulse Width": {
+      "slack": 4.345,
+      "total_slack": 0.0,
+      "violations": 0,
+      "endpoints": 60178
+    }
+  },
+  "util": {
+    "physical_lut": 93568,
+    "logic_lut": 86021,
+    "lutm": 0,
+    "ff": 75977,
+    "drm_grid": 320,
+    "apm": 432
+  },
+  "slow_path": {
+    "start": "u_dut/u_top/u_remap_l/bank01_3/gopdrm_36k/CLKB[0]",
+    "end": "u_dut/u_top/u_remap_l/N1248/gopapm/Y[3]",
+    "levels": 1
+  },
+  "no_adm4096": true,
+  "passed": true,
+  "evidence": {
+    "v6_top_inst.rtr": "69896c5f1ecb028e6fde7c3dd4bc7e8a8bd8a1a6e75ef2a82e09be0f83ddfde4",
+    "v6_top_inst.ror": "da80d3b002f5bee82b3406e64baf50aa9d52a72476b0da2cd15fca902804a69a",
+    "v6_top_inst.snr": "e7ff7e7ba33fb89cdba6cd89e2a0db90f067967bd1473c1ee8d5faf73ef98a34",
+    "ii1-3.log": "633b9f94fb04f93d0a54b0b6fbf63a0ce36d170e228801671f682bd373d3f7e2"
+  }
+}

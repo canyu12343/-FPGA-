@@ -1,0 +1,1079 @@
+{
+  "geometry_v9": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_geometry_v9.py"
+    ],
+    "seconds": 5.89,
+    "log_sha256": "81188e619c721bd6063a5930e5909bc5269e5056172d34cd4495d72785856b3e"
+  },
+  "optics_v9": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_optics_v9.py"
+    ],
+    "seconds": 1.3,
+    "log_sha256": "7afd57e43dc05eb126728a4a7093f034b9a9cdde4dcd1ee7e92d18976012da3f"
+  },
+  "statistics_v9": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_statistics_v9.py"
+    ],
+    "seconds": 1.17,
+    "log_sha256": "c2d8fe73eb80193968242c3474e2d9f1f96080ab2b22a3799f789933fc5acd06"
+  },
+  "visible_faces_v9": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_visible_faces_v9.py"
+    ],
+    "seconds": 2.41,
+    "log_sha256": "e3aa4fc23a92ba77bc64840dc622d365d923e0e1fbc9954f1ca3e40b13e6d6d7"
+  },
+  "field": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_field.py"
+    ],
+    "seconds": 1.3,
+    "log_sha256": "15aa66ba87e19fea3bdb95e22301dd2ed0da69c8786a6e13379721a704d08762"
+  },
+  "field_batch": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_field_batch.py"
+    ],
+    "seconds": 11.92,
+    "log_sha256": "d012f95aaac9b70854f48801371b1f6c60dcc9820c71e5843d40993e6237343b"
+  },
+  "live_async": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_live_async.py"
+    ],
+    "seconds": 0.86,
+    "log_sha256": "3537542fd03346b05df70db9373455ea0662f91e7c2705438694173c16fbf642"
+  },
+  "workstation_osv8": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_workstation_osv8.py"
+    ],
+    "seconds": 14.66,
+    "log_sha256": "1d02d7ad39d8ec717ceb18e5a1fdc20f75fc1ecbf12ecea797d3555201e169cf"
+  },
+  "workstation_depth": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_workstation_depth.py"
+    ],
+    "seconds": 5.06,
+    "log_sha256": "5878a6e77ad49acfa80ac2a587a87f3f5f93fe31511901a3979ff53e953c6dc6"
+  },
+  "contest_epipolar": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_epipolar.py"
+    ],
+    "seconds": 6.17,
+    "log_sha256": "2a6dc82a6024e489c69f8b3a26196c6a7c908c989693cb0af263ec8701628d8d"
+  },
+  "contest_receiver": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_receiver.py"
+    ],
+    "seconds": 0.38,
+    "log_sha256": "29d2400a9aad99a957fbf3182ccef4ffae84f5bba1b3da80e4040af7272dc874"
+  },
+  "contest_station": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_station.py"
+    ],
+    "seconds": 4.7,
+    "log_sha256": "aea630832ff67d82f96ab4e9ed6f247c12cda9c1ebb73d86dbada38e422b15b7"
+  },
+  "contest_locator": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_locator.py"
+    ],
+    "seconds": 0.61,
+    "log_sha256": "d590e8c9f1213c9818bbf34d7b26ebf73dace37f3389680b226fa0de63172556"
+  },
+  "contest_native": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_native.py"
+    ],
+    "seconds": 0.84,
+    "log_sha256": "e291577ca93f7c50cbed988a076f3ef8b730171121843e31c7dcf6faf50b2e54"
+  },
+  "pair_boundary": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_pair_boundary.py"
+    ],
+    "seconds": 0.84,
+    "log_sha256": "e6c96c765075c0c02d4adddc8dd8b952344856fed7f206757f40667c11bbbc53"
+  },
+  "latency_uart": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_latency_uart.py"
+    ],
+    "seconds": 1.74,
+    "log_sha256": "31c796d60c148cb12803936f76f94d80e7ae151bb78fc3e0d90b7d14ade2b62d"
+  },
+  "latency_slots": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_latency_slots.py"
+    ],
+    "seconds": 1.3,
+    "log_sha256": "3358511fa536516eee3af3b55ad42730c10767d5db6a99c0aef33f78de17bc39"
+  },
+  "contest_latency": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_latency.py"
+    ],
+    "seconds": 1.12,
+    "log_sha256": "ae6ab917a5ae54834ce124a333d9b3b54908977b330b87fc17ed5b687b39ba41"
+  },
+  "board_control": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_board_control.py"
+    ],
+    "seconds": 7.26,
+    "log_sha256": "8913024e6053d17fa5cc5f7c7d822ce494232d8508f60c48e76fdd53f2d99d33"
+  },
+  "station_receipts": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_station_receipts.py"
+    ],
+    "seconds": 1.41,
+    "log_sha256": "dec21b2919597f11e33898399ba6145e2bed662c8767f0db4c26c295c1a87c6f"
+  },
+  "pin_times": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_pin_times.py"
+    ],
+    "seconds": 0.51,
+    "log_sha256": "42d0919abe40b805db8b9affa50d8e8bd230fc1c059e2b603d6ef13d24849a1b"
+  },
+  "rigid_kernels": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_rigid_kernels.py"
+    ],
+    "seconds": 1.78,
+    "log_sha256": "0afbed0fe2b41df7987bf76fa4bfb0b8ccc82280f9b09683159f5f8029b2570b"
+  },
+  "contest_model": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_model.py"
+    ],
+    "seconds": 2.95,
+    "log_sha256": "b1e54d2d1df0e4a2034d816b267dc466a2703e6ce29af7ce3f3e87eea43a2b2a"
+  },
+  "contest_mesh": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_mesh.py"
+    ],
+    "seconds": 2.56,
+    "log_sha256": "9421b0dae20f5851b58be6c434496c44c4a51652929e7d55ef378e2660cdc88a"
+  },
+  "station_chain": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_station_chain.py"
+    ],
+    "seconds": 1.69,
+    "log_sha256": "22badf14aa04716fed57ea8e7bf2fc3d606a8b2dff8203a97949a6c0864a4415"
+  },
+  "contour_crosscheck": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contour_crosscheck.py"
+    ],
+    "seconds": 1.58,
+    "log_sha256": "787b50b2a3387bbb54ae4af8c3aab6044c768861cf6be469daddc1282ebe71ce"
+  },
+  "thin_surface": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_thin_surface.py"
+    ],
+    "seconds": 2.08,
+    "log_sha256": "9a67829fe1fdbfe1f98b68e153f406e34a1c27eca65145dc99d11a9d6a2cb327"
+  },
+  "edge_bundle": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_edge_bundle.py"
+    ],
+    "seconds": 1.08,
+    "log_sha256": "be464ab1a6569f483eddb1074bae548da0672f471d020b2df8af191d7a280da1"
+  },
+  "desk_registration": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_desk_registration.py"
+    ],
+    "seconds": 1.59,
+    "log_sha256": "a92796d5692fc24c5d8039e1ce9b5570c467cd62c69aa58b9b8728483e293a8a"
+  },
+  "precision": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_precision.py"
+    ],
+    "seconds": 1.25,
+    "log_sha256": "9c07f456dfe75c1f42ee96776190ad7bea60fdbab41d464b5d2ea4c71d58e313"
+  },
+  "crease_support": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_crease_support.py"
+    ],
+    "seconds": 1.05,
+    "log_sha256": "2bf78e1c23c6d56de2c685516e6727ea241f44d80d425ac20c864a894db34df5"
+  },
+  "contest_measure": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_contest_measure.py"
+    ],
+    "seconds": 3.09,
+    "log_sha256": "979e032ad44140023a93650c44901567c36cca477638a31361df23c6c3206aba"
+  },
+  "roof_pair": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_roof_pair.py"
+    ],
+    "seconds": 1.31,
+    "log_sha256": "ade9a5ae8b235020d6e25992a2d37c9f3fc68fdfb7a6920895d635657a8a2e6c"
+  },
+  "tangent_cuboid": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_tangent_cuboid.py"
+    ],
+    "seconds": 1.14,
+    "log_sha256": "3d0219b3d46480759fe102eef40533eb7ca5dab0d305df00a6465b5c1befb909"
+  },
+  "panel_pose": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_panel_pose.py"
+    ],
+    "seconds": 1.17,
+    "log_sha256": "2b241532ff886a352a2eb69aaeec07f065a42f8be49323a987b692ef50dccdbe"
+  },
+  "distributed_desk": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_distributed_desk.py"
+    ],
+    "seconds": 1.53,
+    "log_sha256": "55b94cbf648ab9cac24136f18b937eee7515746f2d39ef70ba325869ffd8604f"
+  },
+  "face_witness": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_face_witness.py"
+    ],
+    "seconds": 1.36,
+    "log_sha256": "8efa83b2f8585f951ceba0e502d85c81fd9dbee472996d9dc0caac1e808432b1"
+  },
+  "facet_tilt": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_facet_tilt.py"
+    ],
+    "seconds": 1.34,
+    "log_sha256": "d02d42614ead3e16c994fcb50d473523e481743726b40619026ef416715afb56"
+  },
+  "surface_ops": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_surface_ops.py"
+    ],
+    "seconds": 1.56,
+    "log_sha256": "e990ce245f94f67a35662a06a4a703544975c9066346fac98aa493e2f2bb29d5"
+  },
+  "surface_stream": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_surface_stream.py"
+    ],
+    "seconds": 1.11,
+    "log_sha256": "c2eb2381ffb237ead3096b55bf3e5744f888572697a5198026b4f3f029776344"
+  },
+  "surface_validity": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_surface_validity.py"
+    ],
+    "seconds": 1.47,
+    "log_sha256": "ea57e1232e415e816d270b3d957bc19af9c121a070fe4162d43bb8e9416a71e4"
+  },
+  "consensus": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_consensus.py"
+    ],
+    "seconds": 2.53,
+    "log_sha256": "e7d26f2d8315fb301793a68210822419fa1620935366010f73e2da2df3f29e46"
+  },
+  "station_integrity": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_station_integrity.py"
+    ],
+    "seconds": 2.75,
+    "log_sha256": "8877ea2c70003dd148e161cff12a7354c7000989a2d93dcce3e77a3007369dc9"
+  },
+  "station_motion": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_station_motion.py"
+    ],
+    "seconds": 5.19,
+    "log_sha256": "07a8a033f83613573e598f3831ef632cdcfd4b1e30afba36766db675b139e400"
+  },
+  "face_constraints": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_face_constraints.py"
+    ],
+    "seconds": 1.47,
+    "log_sha256": "5d885955ef8037dc95372880ad0b476d22c2f2083ae9ab55e860250ab6c315bc"
+  },
+  "camera_envelope": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_camera_envelope.py"
+    ],
+    "seconds": 0.89,
+    "log_sha256": "fe49a8ce22a1358f12fe5e6d8f0ed05f2d8f5366d5d28491ba12e72762f1d90d"
+  },
+  "io_contract": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_io_contract.py"
+    ],
+    "seconds": 0.42,
+    "log_sha256": "8b209367aa76a1cc2a3877bf3a5414e26cc84bebdb271c9c9f562170e137487a"
+  },
+  "rect_grid": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_rect_grid.py"
+    ],
+    "seconds": 0.94,
+    "log_sha256": "d4de72886438b8b89491a829a0fbc594084b0ca75bb1f5129f85ee93ac3c79c3"
+  },
+  "crease_depth": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_crease_depth.py"
+    ],
+    "seconds": 1.19,
+    "log_sha256": "0127a19894ba17c65173b2db37e088b9e96eacf7eebc90cf0f29f252e9291bc6"
+  },
+  "foreground": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_foreground.py"
+    ],
+    "seconds": 4.39,
+    "log_sha256": "fe27007884584c0e08b858519dad7d957e3fd96058ce4cb5f67d8366a1832605"
+  },
+  "observation_layers": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_observation_layers.py"
+    ],
+    "seconds": 4.08,
+    "log_sha256": "c5f85e85455be35f73b9e5132a1dc8021e5f577bcd74f6fadc73ae9c256d11c8"
+  },
+  "panel_preview": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_panel_preview.py"
+    ],
+    "seconds": 6.06,
+    "log_sha256": "1b25868d2285901807c285a813bbb42f2f2f8e97c21c0a567152580ccf0bb3de"
+  },
+  "position_review": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_position_review.py"
+    ],
+    "seconds": 11.64,
+    "log_sha256": "6b8a95e7e21047b734e0d0295488be1fe644b39a88078032c3bf0cca2ee84037"
+  },
+  "temporal_order": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_temporal_order.py"
+    ],
+    "seconds": 0.95,
+    "log_sha256": "9c05684cc2ef4eed7a474f45f32451d6c11a8b48f17de04a81d7ff98cdf0799b"
+  },
+  "parallax_field": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_parallax_field.py"
+    ],
+    "seconds": 1.64,
+    "log_sha256": "b13734875225dc35a84ff82f6af6dd1c22b47ef52d51416292252818cc194ed1"
+  },
+  "visible_span": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_visible_span.py"
+    ],
+    "seconds": 7.66,
+    "log_sha256": "ec39a40a091293f1b5f9b8c52605bc379d95fecd59d54799c8c2f4c4569aec8c"
+  },
+  "status_osc9": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_status_osc9.py"
+    ],
+    "seconds": 1.34,
+    "log_sha256": "f055338d23a76000503066d6d0300418076aef5114c2de31fae29e7373cd5777"
+  },
+  "test_compete": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_compete.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\row_vote_20261220_224955_612324.json"
+    ],
+    "seconds": 7.38,
+    "log_sha256": "1055564f9a8cda326cec617dd8e7776d45ed6fd507bf70ab0e7c5561f140bcb4"
+  },
+  "test_desk_fit": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_desk_fit.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\desk_fit_20261220_223809_605179.json"
+    ],
+    "seconds": 0.66,
+    "log_sha256": "eaab34f1cbfcd7ee806283f15423450246f580163c49a71445387d29ced50bdb"
+  },
+  "build_desk": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/build_desk.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\desk_build_20261220_224754_853446.json"
+    ],
+    "seconds": 0.22,
+    "log_sha256": "a099e04909dcab0b4f14b59bbbea3a4ead0e43cc5886acdf1ec0d1049b146c90"
+  },
+  "test_desk_locator": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_desk_locator.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\desk_sim_20261220_231012_436210.json"
+    ],
+    "seconds": 6.51,
+    "log_sha256": "6c7896391cad70cf04e3d8babdb3dc4aa2d7f6285c7180cb02047d2a7f7245a6"
+  },
+  "surface_context": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/surface_context.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\point_layers_20261220_230111_860270.json"
+    ],
+    "seconds": 26.7,
+    "log_sha256": "f5f1df17d5a4a9f19e295b7c42a92ab0f7040cb9fb103d98d38b436e0c418030"
+  },
+  "test_area_center": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_area_center.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\area_review_20261221_000131_579768.json"
+    ],
+    "seconds": 14.8,
+    "log_sha256": "0142aae1f1964928b66173707722eb82588b8830cbb9efa4db34b96956134f0b"
+  },
+  "temporal_report": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/temporal_report.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\order_train_v9.json"
+    ],
+    "seconds": 0.84,
+    "log_sha256": "27994825332cf8b6311e728fa404631cea5b1776117f7f1083330d808c2079b0"
+  },
+  "roi_compare": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/roi_compare.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\field2_train_v9.json"
+    ],
+    "seconds": 1.06,
+    "log_sha256": "aaad5ef84d6fcd0fcf7ff2bb4016fcae3382824ff5c7008d7518723422cd1996"
+  },
+  "ideal_edges": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/ideal_edges.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\ideal_edges_train_v9.json"
+    ],
+    "seconds": 1.22,
+    "log_sha256": "38272b6671a642440b70920cde99529b02e954bc85ebcff5d26d6503f9a3a437"
+  },
+  "ideal_top": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/ideal_top.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\ideal_top_train_v9.json"
+    ],
+    "seconds": 1.75,
+    "log_sha256": "07b072b25eadbda3d1fd49b49d3258acc2322cfba03733125f7032e963a2d9d6"
+  },
+  "mixed_panel": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/mixed_panel.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\mixed_panel_20261220_235902_165297.json"
+    ],
+    "seconds": 165.17,
+    "log_sha256": "39f5ff06c24ef33276c120c8b2a17009f657604756210864a7cbeb3de8d553f4"
+  },
+  "relief_field": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/relief_field.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\relief_field_20261221_002542_440685.json"
+    ],
+    "seconds": 90.02,
+    "log_sha256": "27469de945bbc3bf1a6f823cc00652a3b609948929f1100e3df0b29d35752293"
+  },
+  "center_xyz": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_center_xyz.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\center_xyz_20261220_220346_693269.json"
+    ],
+    "seconds": 0.51,
+    "log_sha256": "c918bcedcf0970e7cf32e15f73bf21513ad332884944090651baaa24ddea3914"
+  },
+  "center_ccl": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_center_ccl.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\center_ccl_20261220_221317_151488.json"
+    ],
+    "seconds": 0.67,
+    "log_sha256": "d6eaa08541724abde51057d6d71d752546cf3843336065e132f07d61a82c231f"
+  },
+  "rect_stream": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_rect_stream.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\rect_q8_20261220_213202_711565.json"
+    ],
+    "seconds": 1.28,
+    "log_sha256": "7ae711c62840fa9bca5368877968e17ea5d3157c815dac0aeb796b554a44b0da"
+  },
+  "phy_negotiated": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/test_phy_negotiated.py",
+      "--check",
+      "D:\\FPGA\\board_test_kit\\results_v9\\phy_test_20261220_200925_670155.json"
+    ],
+    "seconds": 0.16,
+    "log_sha256": "bd851b4f113dfa0fc5a23112f410af80a3d6765c0dd7158cec56e9ce7cf23714"
+  },
+  "board_integration": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/report_integration.py",
+      "--check"
+    ],
+    "seconds": 0.34,
+    "log_sha256": "b53d68a2472f3a26eb5c9331508672531bb3fee227b472eba7b005968645f582"
+  },
+  "solid_trial": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/solid_trial.py"
+    ],
+    "seconds": 1.97,
+    "log_sha256": "8155a386ef5b679579f93bd3e6c1a2b7e62b522c00027905b117f4df81acce6e"
+  },
+  "support_trial": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v9_verify/support_trial.py"
+    ],
+    "seconds": 0.95,
+    "log_sha256": "16f6e1d8f8f6fe3f22856cfb806521af1b189dfc772472731a1b32ce515cad9a"
+  },
+  "live": {
+    "ok": true,
+    "command": [
+      "C:\\ProgramData\\anaconda3\\python.exe",
+      "-s",
+      "-B",
+      "-X",
+      "utf8",
+      "docs/v7_verify/test_live.py",
+      ".sim_out/v7/io_20261219_162239_590/hold.log"
+    ],
+    "seconds": 3.39,
+    "log_sha256": "49969e3c22148ad8f5f52882c65e66cf27fca722081e96457ce9a4353482daca"
+  },
+  "run_1_calib_capture": {
+    "ok": true,
+    "command": [
+      "pwsh",
+      "-NoProfile",
+      "-File",
+      "D:\\FPGA\\teammate_field_kit\\run_1_calib_capture.ps1",
+      "-HelpOnly",
+      "-Mode",
+      "osv8",
+      "-SwapLR"
+    ],
+    "seconds": 1.45,
+    "log_sha256": "447d2adb8ebddd923d6288a780e4f25de1ee61d1257effb787240914f122e09b"
+  },
+  "run_2_box_capture": {
+    "ok": true,
+    "command": [
+      "pwsh",
+      "-NoProfile",
+      "-File",
+      "D:\\FPGA\\teammate_field_kit\\run_2_box_capture.ps1",
+      "-HelpOnly",
+      "-Mode",
+      "osv8",
+      "-SwapLR"
+    ],
+    "seconds": 1.33,
+    "log_sha256": "23abb43587b04bb44fc19a951c74dd9184b6bd0caefbc27f1096c20f12b92d81"
+  },
+  "run_3_check_captured_data": {
+    "ok": true,
+    "command": [
+      "pwsh",
+      "-NoProfile",
+      "-File",
+      "D:\\FPGA\\teammate_field_kit\\run_3_check_captured_data.ps1",
+      "-HelpOnly"
+    ],
+    "seconds": 1.3,
+    "log_sha256": "cf4bc1700d2b343c8a19df9f8b433a1ff78f852a2e3a773666c0fefb051049ca"
+  }
+}

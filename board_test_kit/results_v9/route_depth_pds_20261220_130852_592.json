@@ -1,0 +1,279 @@
+{
+  "project": "depth_pds_20261220_130852_592",
+  "seed": 1,
+  "meets": false,
+  "flags": [
+    "C: DRC-2024"
+  ],
+  "warnings": [
+    "cam1_data[0]",
+    "cam1_data[1]",
+    "cam1_data[2]",
+    "cam1_data[3]",
+    "cam1_data[4]",
+    "cam1_data[5]",
+    "cam1_data[6]",
+    "cam1_data[7]",
+    "cam1_href",
+    "cam1_vsync",
+    "cam2_data[0]",
+    "cam2_data[1]",
+    "cam2_data[2]",
+    "cam2_data[3]",
+    "cam2_data[4]",
+    "cam2_data[5]",
+    "cam2_data[6]",
+    "cam2_data[7]",
+    "cam2_href",
+    "cam2_vsync",
+    "hd_scl",
+    "hd_sda",
+    "i2c_sda[1]",
+    "i2c_sda[2]",
+    "key",
+    "mdio",
+    "rstn"
+  ],
+  "clocks": {
+    "clk_27m": {
+      "fmax": 47.6713,
+      "wns": 16.06,
+      "period": 37.037,
+      "minimum": 20.977,
+      "checks": {
+        "Slow Setup": {
+          "slack": 16.06,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 249585
+        },
+        "Slow Hold": {
+          "slack": 0.064,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 249585
+        },
+        "Slow Minimum Pulse Width": {
+          "slack": 17.558,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 55657
+        },
+        "Fast Setup": {
+          "slack": 24.699,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 249585
+        },
+        "Fast Hold": {
+          "slack": 0.048,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 249585
+        },
+        "Fast Minimum Pulse Width": {
+          "slack": 17.863,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 55657
+        }
+      }
+    },
+    "cam1_pclk": {
+      "fmax": 126.3903,
+      "wns": 9.945,
+      "period": 17.857,
+      "minimum": 7.912,
+      "checks": {
+        "Slow Setup": {
+          "slack": 9.945,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 275
+        },
+        "Slow Hold": {
+          "slack": 0.17,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 275
+        },
+        "Slow Minimum Pulse Width": {
+          "slack": 7.968,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 52
+        },
+        "Fast Setup": {
+          "slack": 13.261,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 275
+        },
+        "Fast Hold": {
+          "slack": 0.11,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 275
+        },
+        "Fast Minimum Pulse Width": {
+          "slack": 8.358,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 52
+        }
+      }
+    },
+    "cam2_pclk": {
+      "fmax": 154.5595,
+      "wns": 11.387,
+      "period": 17.857,
+      "minimum": 6.47,
+      "checks": {
+        "Slow Setup": {
+          "slack": 11.387,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 279
+        },
+        "Slow Hold": {
+          "slack": 0.179,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 279
+        },
+        "Slow Minimum Pulse Width": {
+          "slack": 7.968,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 53
+        },
+        "Fast Setup": {
+          "slack": 14.121,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 279
+        },
+        "Fast Hold": {
+          "slack": 0.114,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 279
+        },
+        "Fast Minimum Pulse Width": {
+          "slack": 8.358,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 53
+        }
+      }
+    },
+    "pix74": {
+      "fmax": 89.6138,
+      "wns": 2.309,
+      "period": 13.468,
+      "minimum": 11.159,
+      "checks": {
+        "Slow Setup": {
+          "slack": 2.309,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 3693
+        },
+        "Slow Hold": {
+          "slack": 0.195,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 3693
+        },
+        "Slow Minimum Pulse Width": {
+          "slack": 5.774,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 298
+        },
+        "Fast Setup": {
+          "slack": 6.659,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 3693
+        },
+        "Fast Hold": {
+          "slack": 0.131,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 3693
+        },
+        "Fast Minimum Pulse Width": {
+          "slack": 6.164,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 298
+        }
+      }
+    },
+    "mac125": {
+      "fmax": 182.16,
+      "wns": 2.51,
+      "period": 8.0,
+      "minimum": 5.4897,
+      "checks": {
+        "Slow Setup": {
+          "slack": 2.51,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 1841
+        },
+        "Slow Hold": {
+          "slack": 0.212,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 1841
+        },
+        "Slow Minimum Pulse Width": {
+          "slack": 3.039,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 413
+        },
+        "Fast Setup": {
+          "slack": 4.685,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 1841
+        },
+        "Fast Hold": {
+          "slack": 0.139,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 1841
+        },
+        "Fast Minimum Pulse Width": {
+          "slack": 3.429,
+          "total_slack": 0.0,
+          "violations": 0,
+          "endpoints": 413
+        }
+      }
+    }
+  },
+  "resources": {
+    "lut": 84745,
+    "logic": 76993,
+    "lutm": 0,
+    "ff": 72977,
+    "grid": 357,
+    "apm": 429
+  },
+  "bit": ".sim_out/v9/depth_pds_20261220_130852_592/prj_tasks/pnr_1/generate_bitstream/depth_board_v9.sbit",
+  "sha256": "d45842fdb4a196f5f4bb85bd0d13363078ea30659840feb5b301d6f71bb3d09d",
+  "evidence": {
+    ".sim_out/v9/depth_pds_20261220_130852_592/build.log": "eb381c8437a7b83604957e1ea59331042089e936599ee4381b140031db0de860",
+    ".sim_out/v9/depth_pds_20261220_130852_592/build.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".sim_out/v9/depth_pds_20261220_130852_592/status.log": "8b9666581d816fec5761edb841dc946b840ab1d3d415467b2be5db9ba7a98699",
+    ".sim_out/v9/depth_pds_20261220_130852_592/hashes.csv": "93c7d8dfb59c8f07d105807df7e0e72120ed50d55798ef2e51c98714b49476ee",
+    ".sim_out/v9/depth_pds_20261220_130852_592/prj_tasks/syn_1/synthesize/depth_board_v9.snr": "2f9a9ee8063589b5abaacca8bbbcd01f4755236a0c4744084ff179af3a9ab4bb",
+    ".sim_out/v9/depth_pds_20261220_130852_592/prj_tasks/pnr_1/report_timing/depth_board_v9.rtr": "bde9fd1aaa99d96410e829241b27b3067bc3bf147ce4077cc294237bc9189839",
+    ".sim_out/v9/depth_pds_20261220_130852_592/prj_tasks/pnr_1/place_route/depth_board_v9.ror": "1051fdec25beee47ff91adc18e96605e2af5043d1307660ad20553a619e1c93b",
+    ".sim_out/v9/depth_pds_20261220_130852_592/prj_tasks/pnr_1/place_route/ports_defalut_attribute.txt": "ca40ad0e4007d8bd5fc8fa5c88785dee8fe27f3342a1c9f66f6fe7bc963f8cf7"
+  }
+}
