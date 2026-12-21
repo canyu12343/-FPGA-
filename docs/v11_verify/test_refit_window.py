@@ -44,12 +44,17 @@ class Clocked:
 def run(series,label,interrupt):
     require(table_native.attach(),"missing optical table")
     geom,frames,_=next(inputs(series,label))
+    exercise(geom,frames,interrupt)
+
+
+def exercise(geom,frames,interrupt,pool=None):
     with TemporaryDirectory(dir=WORK) as tmp:
         root=Path(tmp).resolve()
         (root/"start.json").write_text('{"generated":true}',encoding="ascii")
         window=field_window.Window(root)
         rx=Clocked(frames,interrupt)
-        pipe=rx.pipe=ui.Pipeline(rx,geom,methods=(),trial=window)
+        opts={} if pool is None else dict(pool=pool,compiled=True,complement=True)
+        pipe=rx.pipe=ui.Pipeline(rx,geom,methods=("fast","rigid") if pool else (),trial=window,**opts)
         with ui.Server(pipe,0) as server:
             h,mime=server.assets["/"]
             h=h.replace(b"<body>",b'<body data-test="tracker">')
@@ -71,8 +76,11 @@ def run(series,label,interrupt):
             print(summary,pipe.follow.counts)
             assert summary["n"]==450 and summary["gaps"]==0
             assert summary["solvers"]["refit"]["attempts"]==450
-            assert all(v["kind"]=="refit" and not v.get("box") or v["verified_cells"]>=4
-                for v in record["attempts"])
+            assert all(v["kind"] in ("refit","fast") and (not v.get("box") or
+                   (v["kind"]=="refit" and v["verified_cells"]>=4)) for v in record["attempts"])
+            if pool:
+                assert not pipe.errors and summary["solvers"]["fast"]["attempts"]>0
+                assert not summary["solvers"]["fast"]["faults"]
             if interrupt:
                 assert 120<=summary["full"]<=181 and summary["solvers"]["refit"]["not_attempted"]>=260
             else:

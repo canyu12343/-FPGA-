@@ -1,11 +1,15 @@
 """Live hardware entry. Run only after routing, volatile programming and successful optical audit."""
-from live_binding import (current, live, mi, RESULTS, WORK, stamp, store, sha, Path, time, threading)
-from geometry_v11 import dashboard,face_native,field_window,table_native
-from geometry_v10 import box_native_v10 as box_native
-import argparse, webbrowser, os
+from contextlib import nullcontext
+import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False):
+    from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
+    from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker
+    from geometry_v10 import box_native_v10 as box_native
+    if isolated:
+        from geometry_v11 import isolated_input as bridge
+        live=bridge.live
     binding,geom,grid=current()
     kernels={}
     if not reference:
@@ -16,12 +20,15 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE]
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
-    store(dest/"start.json",dict(binding=binding,reader=mi.version(),port=port,kernels=kernels,
-          files={p.name:sha(p) for p in files},seconds=seconds))
-    begin=time.perf_counter()
+    lanes=workers if complement and 'surface' in kernels else 0
+    store(dest/"start.json",dict(lanes=lanes,isolated=isolated,binding=binding,reader=mi.version(),port=port,kernels=kernels,
+          files={p.name:sha(p) for p in files},seconds=seconds,area_detector=bool(complement and "surface" in kernels)))
     print(dest.name,flush=True)
-    with live(geom,grid,decoder=monitor) as rx:
-        pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest))
+    with ((area_worker.Pool(geom,lanes) if lanes else nullcontext()) as pool,
+          live(geom,grid,decoder=monitor) as rx):
+        begin=time.perf_counter()
+        pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest),
+                                complement=complement,pool=pool)
         with dashboard.Server(pipe,port) as srv:
             srv.timeout=.1
             print(srv.origin,flush=True)
@@ -37,13 +44,15 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
                         print("frames",rx.dec.validated,"shots",pipe.n,"faults",pipe.errors,flush=True)
                         previous=t
             except KeyboardInterrupt:pass
-            finally:pipe.close()
+            finally:
+                pipe.close()
+                elapsed=time.perf_counter()-begin
     recent=dashboard.np.array(list(pipe.latency))
     extra=dict(accepted=dict(pipe.candidates),n=len(recent))
     if len(recent):
         for j,key in enumerate(("kernel_ms","rx_to_localization_ms")):
             extra[key]=dashboard.np.percentile(recent[:,j],[50,95,100]).tolist()
-    store(dest/"summary.json",dict(surface=extra,tracking=dict(pipe.follow.counts),elapsed=time.perf_counter()-begin,shots=pipe.n,errors=pipe.errors,
+    store(dest/"summary.json",dict(surface=extra,tracking=dict(pipe.follow.counts),elapsed=elapsed,shots=pipe.n,errors=pipe.errors,
               sent=pipe.n_out,udp=dict(rx.dec.counts),complete=rx.dec.validated,spool=rx.details(),
               failure=rx.failure,peak=rx.high_water))
     if rx.failure:raise RuntimeError(rx.failure)
@@ -56,5 +65,8 @@ if __name__=="__main__":
     p.add_argument("--open",action="store_true")
     p.add_argument("--seconds",type=int,default=0)
     p.add_argument("--reference",action="store_true",help="Run the original Python comparison path")
+    p.add_argument("--front-only",action="store_true",help="Compare to original fast plane localization")
+    p.add_argument("--workers",type=int,choices=(0,1,2),default=0,help="Isolate same-exposure localization")
+    p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input)

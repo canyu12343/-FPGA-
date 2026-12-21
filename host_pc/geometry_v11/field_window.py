@@ -140,16 +140,16 @@ class Window:
             self.busy=True
             return dict(self.state,ok=True)
 
-    def started_solve(self,method,g,f):
+    def started_solve(self,method,g,f,slot=None):
         if not self.busy:return
         with self.gate:
             if self.busy and method in ("fast",self.kind) and self.started<=f["seconds"]<self.end:
-                self.ongoing[method]=dict(kind=method,frame=identity(f),arrival=f["seconds"],gen=g)
+                self.ongoing[(method,slot)]=dict(kind=method,frame=identity(f),arrival=f["seconds"],gen=g)
 
-    def solved(self,method,valid,result=None,error=None):
+    def solved(self,method,valid,result=None,error=None,slot=None):
         if not self.busy:return
         with self.gate:
-            obs=self.ongoing.pop(method,None)
+            obs=self.ongoing.pop((method,slot),None)
             if obs is None:return
             try:
                 if error or not isinstance(result,dict):raise ValueError(error or "missing")

@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,capture_guard,live_roi,face_native,recency,follow,consensus_shot
+from . import measure,capture_guard,live_roi,face_native,recency,follow,consensus_shot,current_position
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -83,13 +83,19 @@ def info(geom,f,rate,hz,counts,now):
 
 
 class Pipeline:
-    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False,trial=None):
+    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False,trial=None,complement=False,pool=None):
         self.trial=trial
         self.rx=rx
         self.geom=geom
         self.compiled=bool(compiled and geom.wire.epoch in (93,94,95))
         if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
+        self.complement=bool(complement and self.compiled)
+        self.pool=pool
+        if pool is not None and (not self.complement or pool.geom is not geom or not pool.free):
+            raise ValueError("worker configuration")
         self.candidates=Counter()
+        # Keep a bounded queue of exact-frame responses, including abstentions.
+        self.exposures=deque(maxlen=4)
         self.latency=deque(maxlen=3600)
         self.follow=follow.Follow(self)
         self.pair=capture_guard.Adjacent(self)
@@ -132,13 +138,78 @@ class Pipeline:
             return dict(measure.solve(f,self.geom,"live_model"),method="rigid")
         if method=="fast" and self.compiled:
             start=time.perf_counter()
-            estimate=face_native.current(f,self.geom)
+            estimate=current_position.locate(f,self.geom,self.complement)
             return dict(estimate,method="fast",frame=measure.identity(f),accuracy_verified=False,
-                        kernel="native",ms=1000.*(time.perf_counter()-start))
+                        ms=1000.*(time.perf_counter()-start))
         if method=="fast" and self.geom.wire.epoch in (93,94,95):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
+    def finished(self,method,gen,f,snap,result,slot=None):
+        accelerated=self.compiled and method=="fast"
+        result["host_ms"]=(time.perf_counter()-f["seconds"])*1000
+        # Reject non-serializable, wrong-frame or non-finite predictions here.
+        encode(result)
+        cand=(gen,f,result,snap)
+        g,cur,_,_=self.latest()
+        good=eligible(cand,cur,g,time.perf_counter())
+        if self.trial:self.trial.solved(method,good,result,slot=slot)
+        with self.lock:
+            self.n[method]+=1
+            if accelerated:
+                self.candidates[result["reason"] if good else "stale"]+=1
+                self.latency.append([result["ms"],result["host_ms"]])
+            if self.active.get(method)==f["frame_id"]:self.active.pop(method,None)
+            self.errors.pop(method,None)
+            if good:self.last[method]=cand
+            else:self.last.pop(method,None)
+            if accelerated:
+                if self.complement and g==gen and cur and f["generation"]==cur["generation"]:
+                    self.exposures.append(cand)
+                self.ready.notify_all()
+
+    def pipelined(self):
+        # Local slots work in parallel with one another, rigid fitting and
+        # the web endpoint. Consume in capture order only. Never queue old work.
+        pool=self.pool
+        pending={}
+        prev=None
+        while not self.stop.is_set() or pending:
+            try:
+                if pool.ready():
+                    key,result=pool.take()
+                    gen,f,snap,t0=pending[key]
+                    result["ms"]=(time.perf_counter()-t0)*1.e3
+                    self.finished("fast",gen,f,snap,result,slot=key)
+                    pending.pop(key)
+                    continue
+                if pool.free and not self.stop.is_set():
+                    gen,f,_,_=self.latest()
+                    if f is not None and time.perf_counter()-f["seconds"]<.12:
+                        key=(gen,f["generation"],tag(f))
+                        if key!=prev:
+                            prev=key
+                            if self.trial:self.trial.started_solve("fast",gen,f,slot=key)
+                            with self.lock:self.active["fast"]=f["frame_id"]
+                            pending[key]=(gen,f,scene(f),time.perf_counter())
+                            pool.send(f,key)
+                            continue
+                if pool.busy:pool.ready(.001)
+                else:self.stop.wait(.001)
+            except Exception as exc:
+                if self.trial:
+                    for key in pending:self.trial.solved("fast",False,error=type(exc).__name__,slot=key)
+                with self.ready:
+                    self.errors["fast"]=type(exc).__name__
+                    self.last.pop("fast",None)
+                    self.exposures.clear()
+                    self.active.pop("fast",None)
+                    self.ready.notify_all()
+                traceback.print_exc()
+                # Do not silently swap algorithms or reuse an untrusted process.
+                return
+
     def solve(self,method):
+        if method=="fast" and self.pool is not None:return self.pipelined()
         accelerated=self.compiled and method=="fast"
         prev=None
         while not self.stop.is_set():
@@ -156,23 +227,7 @@ class Pipeline:
                 with self.lock:self.active[method]=f["frame_id"]
                 snap=scene(f)
                 result=self.review(gen,f,method)
-                result["host_ms"]=(time.perf_counter()-f["seconds"])*1000
-                # Reject non-serializable, wrong-frame or non-finite predictions here.
-                encode(result)
-                cand=(gen,f,result,snap)
-                g,cur,_,_=self.latest()
-                good=eligible(cand,cur,g,time.perf_counter())
-                if self.trial:self.trial.solved(method,good,result)
-                with self.lock:
-                    self.n[method]+=1
-                    if accelerated:
-                        self.candidates[result["reason"] if good else "stale"]+=1
-                        self.latency.append([result["ms"],result["host_ms"]])
-                    self.active.pop(method,None)
-                    self.errors.pop(method,None)
-                    if good:self.last[method]=cand
-                    else:self.last.pop(method,None)
-                    if accelerated:self.ready.notify_all()
+                self.finished(method,gen,f,snap,result)
             except Exception as exc:
                 if self.trial:self.trial.solved(method,False,error=type(exc).__name__)
                 with self.lock:
@@ -194,12 +249,29 @@ class Pipeline:
             if kind!="live" or tag(f)!=after:break
             if now>=deadline:return None,None
             self.stop.wait(.002)
+        # This is presentation pacing only. No backpressure on the sensor.
+        paced=bool(aligned and self.complement and "fast" in self.n and "fast" not in self.errors and
+                   kind=="live" and poll>0 and not self.follow.active())
+        if paced and after:
+            # The next admitted frame may already have a result in flight.
+            # Do not drop it simply because a later frame has arrived.
+            for i,base in enumerate(ring[:-1]):
+                if tag(base)!=after:continue
+                nxt=ring[i+1]
+                if (now-nxt["seconds"]<1.5/30. and f["generation"]==nxt["generation"] and
+                        base["generation"]==nxt["generation"] and
+                        (nxt["frame_id"]-base["frame_id"])&0xffffffff==1):
+                    ring=ring[:i+2]
+                    f=nxt
+                break
         with self.ready:
             if aligned and self.compiled and kind=="live":
-                # Budget at most half a frame for the result on this exact
-                # exposure. Never block the reader or substitute the last ROI.
-                end=min(deadline,now+1./60.)
+                # With independent area detection, cap waiting at two frame
+                # periods from receipt. The original fast path stays unchanged.
+                end=min(deadline,f["seconds"]+2./30. if paced else now+1./60.)
                 def answered():
+                    if paced and self.exposures and self.exposures[-1][1]["seconds"]>=f["seconds"]:
+                        return True
                     latest=self.last.get("fast")
                     return (self.stop.is_set() or (latest is not None and
                             latest[1]["seconds"]>=f["seconds"]))
@@ -208,9 +280,15 @@ class Pipeline:
                 if self.rx.closed or now-f["seconds"]>=FRESH:
                     return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
             cache=self.last.copy()
+            if paced:
+                exact=next((v for v in reversed(self.exposures) if v[0]==gen and v[1] is f),None)
+                if exact:cache["fast"]=exact
             active=self.active.copy()
             errors=self.errors.copy()
             done=self.n.copy()
+        if paced:
+            current,latest,_,_=self.latest()
+            if current!=gen or not latest or latest["generation"]!=f["generation"]:return None,None
         view=scene(f)
         use={}
         for k,v in cache.items():
@@ -232,6 +310,7 @@ class Pipeline:
             use["fast"][2]["frame"]==meta["frame"] and use["fast"][1] is f)
         meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
+        meta["exact_position"]=current_position.exact(meta,use.get("fast"),f)
         if kind in ("live","status"):
             # A live request can wait up to its own budget for this exact
             # exposure. The receiver never blocks on the modelling thread.

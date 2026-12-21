@@ -38,6 +38,11 @@ def run():
         offer(22,"rigid",True,False)
         offer(100,"rigid",False)
         offer(255,"fast",False)
+        # Two outstanding exposures must survive reverse completion order.
+        for i in [311,312]:win.started_solve("fast",38,row(i),slot=i)
+        for i in [312,311]:
+            win.solved("fast",True,dict(frame=identity(row(i)),method="fast",ms=32.,host_ms=39.,
+                         reason="verified_area",surface=dict(found=True)),slot=i)
         offer(450,"rigid",True)
         win.started_solve("rigid",38,row(449))
         clock[0]=215.3
@@ -55,6 +60,7 @@ def run():
         v=done["summary"]
         assert not v["faults"] and v["board_hz"]==30. and v["gaps"]==0
         assert v["full"]==2 and v["n"]==450 and v["solvers"]["rigid"]["attempts"]==4
+        assert v["solvers"]["fast"]["attempts"]==3 and v["solvers"]["fast"]["faults"]==0
         assert v["sides"][0]==[150.,100.,80.]
         result=evaluate(s,1000,[150,100,80,940])
         assert result["object_and_center_rate"]==.50 and result["including_volume"]==2
