@@ -1,9 +1,9 @@
-"""Cross-check calibrated E92/E93 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
+"""Cross-check calibrated E92/E93/E94 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
 from live_binding import (decode, promote, live, RESULTS, require, store, stamp, sha, Path, stats, rates,
                           mg, mi, np, time, threading, Counter, json, CLOCK, reliable)
 from region_live_v10 import port_check, Parser, read_uart, compare, serial, FIELDS
 from geometry_v10.region_oracle import topology
-from geometry_v11 import scene
+from geometry_v11 import highlight
 import argparse
 
 
@@ -13,7 +13,7 @@ def witness(geom,f):
     c=f["certificate"]
     q=f["disp_q"]
     conf=f["conf"]
-    candidates,meta,support=scene.candidates(geom,q,conf)
+    candidates,meta,support=highlight.candidates(geom,q,conf)
     ref=topology(candidates)
     ref.update(meta)
     ref["support_rows"]=support
@@ -30,6 +30,12 @@ def witness(geom,f):
         v=f["raw_"+eye][48:432,64:576]
         probe["mean_"+k]=int(v.sum())>>10
         probe["clip_"+k]=int(np.count_nonzero(v>=248))>>10
+    if geom.wire.epoch in (93,94):
+        from test_highlight import flags
+        a,b=[f["raw_"+eye][48:432,64:576] for eye in ("left","right")]
+        flat,local,dark=flags(a,b)
+        old=max(int((v>=248).sum()) for v in (a,b))>=a.size//8 or max(a.mean(),b.mean())>=164.
+        probe.update(flat=flat,mode94=local,dark=dark,bright=local if geom.wire.epoch==94 else bool(old))
     click=geom.sample(f,320,240)
     if c["max_q"]:
         near=geom.sample(f,c["max_x"],c["max_y"])
@@ -66,6 +72,11 @@ def check(binding,rows,samples,packets,counters,errors,timing):
         if not d["ok"] or d["epoch"]!=binding["epoch"] or c["loc_errors"]:
             issues["UART_fault"]+=1
             continue
+        probe=v["probe"]
+        if binding["epoch"]==94 or "bright" in probe:
+            if (bool(c["decision"]&32),bool(c["decision"]&16))!=(probe["bright"],probe["dark"]):
+                issues["illumination"]+=1
+                continue
         bad=[n for n in FIELDS if v["ref"][n]!=d[n]]
         if bad:issues.update(bad)
         elif not v["errors"]:matched+=1
@@ -84,6 +95,10 @@ def check(binding,rows,samples,packets,counters,errors,timing):
                      mean_r=stats([v["probe"]["mean_r"]/192 for v in samples]),
                      center_Z_mm=stats([v["center"]["z_mm"] for v in samples if "z_mm" in v["center"]]),
                      probe_ms=stats([v["ms"] for v in samples]))
+    if samples and "bright" in samples[0]["probe"]:
+        telemetry.update(bright_frames=sum(int(v["probe"]["bright"]) for v in samples),
+                         saturated_patches=sum(int(v["probe"]["flat"]) for v in samples),
+                         would_reduce_e94=sum(int(v["probe"]["mode94"]) for v in samples))
     legacy=[p for p in packets if p["kind"]=="status"]
     # A5 39 has no CRC. Report the indications, never use them as an optical proof.
     lamps=dict(Counter(x["lamps"] for x in legacy))

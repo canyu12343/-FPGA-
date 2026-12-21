@@ -115,7 +115,7 @@ class Pipeline:
     def review(self,gen,f,method):
         if method=="rigid":
             return dict(measure.solve(f,self.geom,"live_model"),method="rigid")
-        if method=="fast" and self.geom.wire.epoch==93:
+        if method=="fast" and self.geom.wire.epoch in (93,94):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def solve(self,method):
@@ -149,7 +149,7 @@ class Pipeline:
                     self.active.pop(method,None)
                 traceback.print_exc()
                 self.stop.wait(.5)
-            self.stop.wait((.010 if self.geom.wire.epoch==93 else .065) if method=="fast" else .25)
+            self.stop.wait((.010 if self.geom.wire.epoch in (93,94) else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.):
         deadline=time.perf_counter()+poll
         while True:

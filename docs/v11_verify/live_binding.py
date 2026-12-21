@@ -1,4 +1,4 @@
-"""Read-only, single-station attachment for a previously programmed E92/E93 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93/E94 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
@@ -18,9 +18,10 @@ def decode(wired):
     require(root.resolve()==root,"session path")
     w=get(root/"verified.json")
     run=w["run"]
+    is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
@@ -39,13 +40,28 @@ def decode(wired):
     d=PDS/run
     bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
     require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
-            sha(d/("scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+            sha(d/("light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
             "image changed")
     prop=get(d/"src/depth_profile.json")
     require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
             prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
             "calibration changed")
-    if is93:
+    if is94:
+        from light_stage import payload as payload94
+        from geometry_v11.highlight import FrameGeometry
+        grid=payload94(d,prop)
+        parent=get(d/"light.json")["parent"]
+        require(re.fullmatch(r"scene_\d{8}_\d{6}_\d{6}_s[123]",parent),"E94 parent")
+        a=PDS/parent
+        f=a/"src/depth_profile.json"
+        require(f.resolve()==f and sha(f)==w["parent_profile"] and
+                sha(a/"scene.json")==w["parent_source"],"unverified E93")
+        grand=get(a/"scene.json")["parent"]
+        require(re.fullmatch(r"optical_\d{8}_\d{6}_\d{6}_s[123]",grand),"E94 grandparent")
+        g=PDS/grand/"src/depth_profile.json"
+        require(g.resolve()==g and sha(g)==w["base_profile"],"unverified E92")
+        geom=FrameGeometry(prop,get(f),get(g))
+    elif is93:
         grid=payload93(d,prop)
         parent=get(d/"scene.json")["parent"]
         require(re.fullmatch(r"optical_\d{8}_\d{6}_\d{6}_s[123]",parent),"scene parent")

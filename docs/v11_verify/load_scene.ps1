@@ -1,5 +1,5 @@
-# Only the qualified private E93 SRAM image, only a single PG2L200H on a single cable.
-param([Parameter(Mandatory)][ValidatePattern('^scene_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
+# Only the qualified private E93 or E94 SRAM image, only a single PG2L200H on a single cable.
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
       [Parameter(Mandatory)][int]$Interface,[Parameter(Mandatory)][string]$LocalAddress,
       [switch]$IsolatedCable,[switch]$Program)
 $ErrorActionPreference='Stop'
@@ -8,10 +8,12 @@ $a=Get-NetAdapter -InterfaceIndex $Interface
 if($a.LinkSpeed -ne '1 Gbps' -or !$a.FullDuplex -or !((Get-NetIPAddress -InterfaceIndex $Interface -AddressFamily IPv4).IPAddress -eq $LocalAddress)){throw 'Not a direct live 1G port'}
 if(Get-NetRoute -InterfaceIndex $Interface -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue){throw 'Unexpected LAN gateway'}
 $env:PG200_LOCAL_MAC=$a.MacAddress
-$row=python -s -B -X utf8 "$PSScriptRoot/scene_gate.py" $LocalAddress $Run --program-check
+$kind=$Run.Split('_')[0]
+$version=@{scene=93;light=94}[$kind]
+$row=python -s -B -X utf8 "$PSScriptRoot/${kind}_gate.py" $LocalAddress $Run --program-check
 if($LASTEXITCODE){throw 'Preflight failed'}
 $data=$row|ConvertFrom-Json
-if(!$data.receipt -or $data.epoch -ne 93 -or $data.measurement_verified -ne $false -or !$data.pass_internal -or !$data.metric -or !$data.private -or $data.mode -ne 'scene_trial' -or $data.port -ne 52010 -or $data.run -ne $Run){throw 'Wrong image'}
+if(!$data.receipt -or $data.epoch -ne $version -or $data.measurement_verified -ne $false -or !$data.pass_internal -or !$data.metric -or !$data.private -or $data.mode -ne "${kind}_trial" -or $data.port -ne 52010 -or $data.run -ne $Run){throw 'Wrong image'}
 $bit=(Resolve-Path -LiteralPath $data.file).Path.Replace('\','/')
 if(!$bit.EndsWith('/contest_board_v9.sbit') -or (Get-FileHash -LiteralPath $bit).Hash -ne $data.sha){throw 'Bad hash'}
 if(!$Program){$row;exit 0}

@@ -1,15 +1,17 @@
-param([Parameter(Mandatory)][ValidatePattern('^scene_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
 # Single isolated implementation. No programmer, real camera or network side effects.
 $ErrorActionPreference='Stop'
 $homeDir=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $out=Join-Path $homeDir ".sim_out/pds_v10/$Run"
 Set-Location -LiteralPath $homeDir
-$cfg=Get-Content -LiteralPath "$out/scene.json" -Raw|ConvertFrom-Json
-if($cfg.run_type -ne 'staged_scene' -or $cfg.name -ne $Run -or $cfg.epoch -ne 93 -or !$cfg.cell){throw 'Physical cell stage required'}
+$kind=$Run.Split('_')[0]
+$version=@{scene=93;light=94}[$kind]
+$cfg=Get-Content -LiteralPath "$out/$kind.json" -Raw|ConvertFrom-Json
+if($cfg.run_type -ne "staged_$kind" -or $cfg.name -ne $Run -or $cfg.epoch -ne $version -or !$cfg.cell){throw 'Physical cell stage required'}
 if((Test-Path -LiteralPath "$out/status.log") -or (Test-Path -LiteralPath "$out/build.log") -or (Test-Path -LiteralPath "$out/prj_tasks")){throw 'Already started'}
 if(Get-Process pds_shell -ErrorAction SilentlyContinue){throw 'Other PDS job in progress'}
 if((Get-PSDrive D).Free -lt 10GB){throw 'Check free space'}
-python -s -B -X utf8 "$homeDir/docs/v11_verify/scene_stage.py" --check $Run
+python -s -B -X utf8 "$homeDir/docs/v11_verify/${kind}_stage.py" --check $Run
 if($LASTEXITCODE){throw 'Source verification failed'}
 $env:GBE_V9_SEED=$Run.Substring($Run.Length-1)
 $tool='D:/PDS_2025.2/PDS_2025.2-ads/bin/pds_shell.exe'
