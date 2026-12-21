@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,capture_guard,live_roi,face_native,recency,follow
+from . import measure,capture_guard,live_roi,face_native,recency,follow,consensus_shot
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -300,7 +300,7 @@ class Handler(BaseHTTPRequestHandler):
             h=self.headers
             fixed=self.path in ("/empty","/parcel","/recheck","/forget")
             moving=self.path in ("/follow","/unfollow","/remeasure")
-            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear","/trial") or
+            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear","/trial","/static8") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
@@ -319,6 +319,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
                 if self.server.pipe.follow.active():
                     return self.deliver(dict(ok=False,why="following"),None)
+                if self.path=="/static8":
+                    if h.get("X-Observation",""):return self.reply(400,"text/plain")
+                    return self.deliver(*consensus_shot.take(self.server.pipe))
                 session=self.server.pipe.bench if fixed else self.server.pipe.pair
                 meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
                 return self.deliver(meta,raw)

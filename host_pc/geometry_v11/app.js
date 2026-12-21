@@ -338,10 +338,10 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane);
@@ -350,6 +350,7 @@ function report(s){
   write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
         renewed?'三边与体积重测 #'+m.frame.id+' · 初始姿态 #'+tracking.source_frame.id:
         tracking?'尺寸与体积取自 #'+tracking.source_frame.id+' · 当前姿态 #'+m.frame.id:
+        b?.consensus?'静置 #'+b.consensus.samples[0].id+' 至 #'+b.frame.id+' · 末帧点读 · 待实物核验':
         b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
   $('inspect').disabled=!!m.tracking||!(box||pos?.found)||paused;
@@ -405,7 +406,7 @@ function pause(on){
   if(!shown||paused===on)return;
   lockEpoch++;paused=on;
   if(!on){
-    selected=null;focus=false;erase();
+    write('staticNote','');selected=null;focus=false;erase();
   }else{report(shown);status();}
   readings();
 }
@@ -566,6 +567,7 @@ async function startTrack(renew){
 };
 function faceControls(){
   benchControls();
+  $('static8').disabled=pending||!online||paused||!!shown?.m.tracking;
   $('front').disabled=paused||!online||pending;
   $('clear').hidden=!firstFace;$('clear').disabled=pending;
   write('front',pending?'处理中…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
@@ -574,6 +576,36 @@ function faceControls(){
 function forgetFace(note){
   firstFace='';firstAt=0;write('turnNote',note);faceControls();
 }
+$('static8').onclick=async()=>{
+  if(pending||paused||!online||shown?.m.tracking)return;
+  const e=lockEpoch;
+  pending=true;faceControls();
+  write('staticNote','保持静止，正在核对八帧和当前画面…');
+  try{
+    const res=await fetch('/static8',{method:'POST',cache:'no-store',
+      headers:{'X-OmniStereo':'osc9-v11'},signal:AbortSignal.timeout(14000)});
+    if(!res.ok)throw Error('static request');
+    if(res.headers.get('content-type')?.startsWith('application/json')){
+      const a=await res.json();
+      const hints={expired:'测量已超时，请重试。',field_trial:'15 秒记录进行中，请稍后再测。',
+        following:'请先停止位置跟踪。',locator_error:'片上定位异常，请核对接收状态。'};
+      if(e===lockEpoch&&!paused)write('staticNote',hints[a.why]||pairHints[a.why]||benchHints[a.why]||
+        '静置测量未能确认三边。请同时露出箱体顶面、侧面和桌面。');
+      return;
+    }
+    const s=await unpack(res),b=s.m.shots.rigid,obs=b?.consensus,g=obs?.samples,end=g?.at(-1),id=s.m.frame;
+    if(!b?.box||b.single_frame!==false||obs?.selection!=='q6_only'||g?.length!==8||
+       !g.every((r,i)=>r.cal===id.cal&&r.epoch===id.epoch&&r.generation===id.generation&&
+          ((id.id-r.id)>>>0)===7-i)||end.tick!==id.tick||end.crc!==id.crc||b.depth_proof?.cells<4||
+          !b.depth_proof||b.accuracy_verified!==false)throw Error('unaligned snapshot');
+    if(e!==lockEpoch||paused||!online||shown?.m.tracking)return;
+    lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
+    const review=b.reason||b.checks?.length?'边缘或稳定性有限，建议用空桌或另一姿态复核。':'请检查八角线框。';
+    write('staticNote','采集跨度 '+num(obs.capture_ms,0)+' ms，使用 '+obs.retained.toLocaleString('zh-CN')+' 个一致点。'+review);
+  }catch(err){
+    if(e===lockEpoch&&!paused)write('staticNote','未收到同一组曝光对应的完整结果。');
+  }finally{pending=false;faceControls();}
+};
 async function pairRequest(mode){
   if(pending)return;
   pending=true;faceControls();
