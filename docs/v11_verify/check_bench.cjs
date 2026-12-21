@@ -15,7 +15,7 @@ assert.notEqual(new URL(origin).port,'18613');
     await page.waitForFunction(()=>online&&document.body.dataset.test==='tripod');
     await page.click('#bench summary');
     await page.click('#empty');
-    await page.waitForFunction(()=>!pending&&benchKey.length>0&&shown.m.frame.id===208);
+    await page.waitForFunction(()=>!pending&&benchKey.length>0&&online&&shown?.m.frame.id===208);
     for(const [key,id,expected] of [['parcel',208,1],['recheck',308,2]]){
       await page.click('#'+key);
       await page.waitForFunction(()=>!pending);
@@ -30,7 +30,7 @@ assert.notEqual(new URL(origin).port,'18613');
         assert(!result.paused&&!result.ids&&result.vol==='—');
         assert(text.includes('未收敛')&&text.includes('未报尺寸'));
         assert(await page.evaluate(()=>canRotate));
-        await page.waitForFunction(()=>online&&shown.m.frame.id===308);
+        await page.waitForFunction(()=>online&&shown?.m.frame.id===308);
         console.log('PASS tentative pose hidden');
         continue;
       }

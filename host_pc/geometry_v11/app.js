@@ -175,6 +175,13 @@ function overlay(m,n){
   return !!(annotate&&[2,4,5].includes(n)&&m.source==='live'&&m.hw_visible&&
             m.hw&&m.loc_ok&&!m.loc_error&&!m.dim);
 }
+function surfaceNow(m){
+  const shot=m.shots?.fast;
+  return annotate&&m.source==='live'&&m.exact_surface&&shot?.key===m.key&&
+         shot.frame.id===m.frame.id&&shot.frame.epoch===m.frame.epoch&&
+         shot.frame.cal===m.frame.cal&&shot.frame.generation===m.frame.generation&&
+         shot.frame.crc===m.frame.crc&&shot.frame.tick===m.frame.tick?shot:null;
+}
 function liveOutline(c,hw){
   const {x0:x,y0:y,x1,y1}=hw,w=x1+1-x,h=y1+1-y;
   const d=Math.min(14,w*.33,h*.33);
@@ -194,15 +201,15 @@ $('proposal').onclick=()=>{
 function draw(){
   const s=shown;if(!s)return;
   const m=s.m, which=m.source;
-  const shot=which==='rigid'||which==='fast'?m.shots[which]:null;
+  const shot=which==='rigid'||which==='fast'?m.shots[which]:surfaceNow(m);
   const box=shot?.box;
   write('mode',names[viewMode]);
   write('frameSrc',(which==='live'?'':'求解原帧 ')+'#'+m.frame.id);
   $('main').classList.toggle('orbit',viewMode===6);
   $('reset').hidden=$('isolate').hidden=viewMode!==6;
-  $('isolate').disabled=!box&&!shot?.surface?.found;
+  $('isolate').disabled=which==='live'||(!box&&!shot?.surface?.found);
   $('isolate').classList.toggle('on',focus);
-  $('proposal').hidden=which!=='live'||![2,4,5].includes(viewMode);
+  $('proposal').hidden=which!=='live'||viewMode<2;
   $('palette').disabled=viewMode<4;
   $('lower').parentElement.hidden=viewMode<4;
   write('lower',viewMode===5?'96 px':'近 · 200 mm');
@@ -240,7 +247,8 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
+  write('hint',which==='live'&&shot?.plane&&(left||viewMode===3)?
+    (left?'青色为片上候选 · 黄线为同帧平面投影':'黄线为同帧右目投影'):overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
     (shot?.plane?'黄线为平面投影，厚度待观测':box?'绿色为拟合线框，虚线为可见面范围':'左校正坐标 · 单击测距 · 空格定格 / 恢复'):
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
@@ -363,7 +371,7 @@ async function run(){
     if(paused){await wait(60);continue;}
     const e=lockEpoch;
     try{
-      const s=await read('/live?after='+encodeURIComponent(previous));
+      const s=await read('/live?align='+(annotate?1:0)+'&after='+encodeURIComponent(previous));
       if(paused||e!==lockEpoch)continue;
       if(s){
         previous=s.m.key;

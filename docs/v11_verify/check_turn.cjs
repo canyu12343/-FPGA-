@@ -15,7 +15,7 @@ assert.notEqual(new URL(origin).port,'18613');
     await page.waitForFunction(()=>online&&document.body.dataset.test==='linked');
     await page.click('#turn summary');
     await page.click('#front');
-    await page.waitForFunction(()=>!pending&&firstFace.length>0&&shown.m.frame.id===407);
+    await page.waitForFunction(()=>!pending&&firstFace.length>0&&online&&shown?.m.frame.id===407);
     await page.waitForTimeout(1250);
     await page.click('#front');
     await page.waitForFunction(()=>!pending&&paused&&shown?.m?.shots?.rigid?.observations);

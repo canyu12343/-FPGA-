@@ -1,6 +1,6 @@
 """Real, in-memory, paired timing study. Never scores an unlabeled target as accurate."""
 from live_binding import (current, live, RESULTS, Path, stats, rates, stamp, store, time, np, sha, require, mi)
-from geometry_v11 import measure,anchored,visible
+from geometry_v11 import measure,anchored,visible,face_native
 from geometry_v10 import box_native_v10 as native
 from collections import Counter
 import argparse
@@ -33,10 +33,12 @@ def run(method,seconds,accelerate):
     binding,geom,grid=current()
     cam=measure.camera(geom)
     if accelerate:require(native.attach(),"native kernels not built")
+    if method=="compiled":require(face_native.attach(),"compiled surface not built")
     root=RESULTS/("location_"+stamp())
     root.mkdir()
     print(root.name,flush=True)
     code=[Path(m.__file__).resolve() for m in (measure,anchored,visible,visible.p,mi,native)]+[Path(__file__)]
+    if method=="compiled":code.extend([face_native.SOURCE,Path(face_native.__file__),face_native.MODULE])
     store(root/"trial.json",dict(method=method,seconds=seconds,binding=binding,native=sha(native.MODULE) if accelerate else None,
                                   sources={p.name:sha(p) for p in code}))
     records=[]
@@ -55,7 +57,9 @@ def run(method,seconds,accelerate):
             proposal=measure.describe(f)["hw"]
             geom.identity(f)
             try:
-                if method=="anchored":
+                if method=="compiled":
+                    result=face_native.localize(f["raw"],cam,proposal)
+                elif method=="anchored":
                     result=anchored.localize(measure.planes(f),cam,proposal)
                 elif method=="visible":
                     result=visible.estimate(measure.planes(f),cam,proposal)
@@ -83,7 +87,7 @@ def run(method,seconds,accelerate):
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()
-    cli.add_argument("method",choices=("anchored","visible","live_fast","live_model"))
+    cli.add_argument("method",choices=("anchored","visible","live_fast","live_model","compiled"))
     cli.add_argument("--seconds",type=int,default=10)
     cli.add_argument("--native",action="store_true")
     a=cli.parse_args()

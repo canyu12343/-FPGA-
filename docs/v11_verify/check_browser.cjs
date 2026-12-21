@@ -29,6 +29,14 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         return outcomes;
       });
       assert.deepEqual(profiles,[92,93,94]);
+      const matching=await page.evaluate(()=>{
+        const m={...shown.m,exact_surface:true,source:'live'};
+        function bind(change={}){
+          return !!surfaceNow({...m,shots:{fast:{key:m.key,frame:{...m.frame,...change}}}});
+        }
+        return [bind(),...['id','cal','epoch','generation','crc','tick'].map(k=>bind({[k]:-1}))];
+      });
+      assert.deepEqual(matching,[true,false,false,false,false,false,false]);
       if(process.env.CHECK_TEST_LAYOUT==='1'){
         const a=await page.evaluate(()=>[shown.m.frame.cal,shown.m.frame.crc,shown.m.frame.tick]);
         assert.deepEqual(a,[2669364899,727374064,'4321']);
@@ -50,6 +58,15 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         await page.click('#proposal');
         assert(await page.evaluate(()=>annotate));
         console.log('PASS current-frame FPGA proposal, left-raster coordinates, switch');
+        if(process.env.CHECK_CURRENT==='1'){
+          await page.waitForFunction(()=>!!surfaceNow(shown.m)?.plane,null,{timeout:10000});
+          const proof=await page.evaluate(()=>{
+            const m=shown.m,s=surfaceNow(m);
+            return [m.frame.id,s.frame.id,s.plane.corners.length,s.kernel,m.key===s.key];
+          });
+          assert(proof[0]===proof[1]&&proof[2]===4&&proof[3]==='native'&&proof[4]);
+          console.log('PASS exact surface from delivered image',proof);
+        }
       }
       if(process.env.CHECK_TURN==='1'){
         await page.locator('#turn summary').click();

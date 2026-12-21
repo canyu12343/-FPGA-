@@ -1,10 +1,10 @@
 """Loopback dashboard. Input is a live, physically bound receiver only."""
-from collections import deque
+from collections import deque,Counter
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session,fixed_session,live_roi
+from . import measure,pair_session,fixed_session,live_roi,face_native
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -78,13 +78,18 @@ def info(geom,f,rate,hz,counts,now):
 
 
 class Pipeline:
-    def __init__(self,rx,geom,methods=("fast","rigid")):
+    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False):
         self.rx=rx
         self.geom=geom
+        self.compiled=bool(compiled and geom.wire.epoch in (93,94))
+        if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
+        self.candidates=Counter()
+        self.latency=deque(maxlen=3600)
         self.pair=pair_session.Session(self)
         self.bench=fixed_session.Bench(self)
         self.stop=threading.Event()
         self.lock=threading.Lock()
+        self.ready=threading.Condition(self.lock)
         self.last={}
         self.errors={}
         self.active={}
@@ -115,15 +120,21 @@ class Pipeline:
     def review(self,gen,f,method):
         if method=="rigid":
             return dict(measure.solve(f,self.geom,"live_model"),method="rigid")
+        if method=="fast" and self.compiled:
+            start=time.perf_counter()
+            estimate=face_native.current(f,self.geom)
+            return dict(estimate,method="fast",frame=measure.identity(f),accuracy_verified=False,
+                        kernel="native",ms=1000.*(time.perf_counter()-start))
         if method=="fast" and self.geom.wire.epoch in (93,94):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def solve(self,method):
+        accelerated=self.compiled and method=="fast"
         prev=None
         while not self.stop.is_set():
             gen,f,_,_=self.latest()
             if f is None or tag(f)==prev or time.perf_counter()-f["seconds"]>.12:
-                self.stop.wait(.015)
+                self.stop.wait(.002 if accelerated else .015)
                 continue
             prev=tag(f)
             try:
@@ -138,10 +149,14 @@ class Pipeline:
                 good=eligible(cand,cur,g,time.perf_counter())
                 with self.lock:
                     self.n[method]+=1
+                    if accelerated:
+                        self.candidates[result["reason"] if good else "stale"]+=1
+                        self.latency.append([result["ms"],result["host_ms"]])
                     self.active.pop(method,None)
                     self.errors.pop(method,None)
                     if good:self.last[method]=cand
                     else:self.last.pop(method,None)
+                    if accelerated:self.ready.notify_all()
             except Exception as exc:
                 with self.lock:
                     self.errors[method]=type(exc).__name__
@@ -149,8 +164,9 @@ class Pipeline:
                     self.active.pop(method,None)
                 traceback.print_exc()
                 self.stop.wait(.5)
+            if accelerated:continue
             self.stop.wait((.010 if self.geom.wire.epoch in (93,94) else .065) if method=="fast" else .25)
-    def get(self,after="",kind="live",poll=0.):
+    def get(self,after="",kind="live",poll=0.,aligned=False):
         deadline=time.perf_counter()+poll
         while True:
             gen,ring,rate,counts=self.rx.read(time.perf_counter())
@@ -161,7 +177,19 @@ class Pipeline:
             if kind!="live" or tag(f)!=after:break
             if now>=deadline:return None,None
             self.stop.wait(.002)
-        with self.lock:
+        with self.ready:
+            if aligned and self.compiled and kind=="live":
+                # Budget at most half a frame for the result on this exact
+                # exposure. Never block the reader or substitute the last ROI.
+                end=min(deadline,now+1./60.)
+                def answered():
+                    latest=self.last.get("fast")
+                    return (self.stop.is_set() or (latest is not None and
+                            latest[1]["seconds"]>=f["seconds"]))
+                self.ready.wait_for(answered,max(0.,end-now))
+                now=time.perf_counter()
+                if self.rx.closed or now-f["seconds"]>=FRESH:
+                    return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
             cache=self.last.copy()
             active=self.active.copy()
             errors=self.errors.copy()
@@ -169,6 +197,7 @@ class Pipeline:
         view=scene(f)
         use={}
         for k,v in cache.items():
+            if v[1]["seconds"]>f["seconds"]:continue
             if eligible(v,f,gen,now,view):use[k]=v
             else:
                 with self.lock:
@@ -181,7 +210,10 @@ class Pipeline:
         # Never transfer a screen-space annotation from a newer frame to
         # a locked model view, or draw a delayed model on a live frame.
         meta["hw_visible"]=bool(kind in ("live","status") and not meta["dim"] and live_roi.stable(ring))
-        meta.update(live=True,available=True,source=kind,done=done,active=active,errors=errors,
+        meta["exact_surface"]=bool(kind=="live" and meta["hw_visible"] and self.compiled and
+            "fast" in use and use["fast"][2].get("plane") and
+            use["fast"][2]["frame"]==meta["frame"] and use["fast"][1] is f)
+        meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
         if kind=="status":return meta,None
         self.n_out+=1
@@ -258,7 +290,8 @@ class Handler(BaseHTTPRequestHandler):
         if path.path not in ("/live","/fast","/rigid","/status"):return self.reply(404,"text/plain")
         query=parse_qs(path.query)
         kind=path.path[1:]
-        meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.)
+        meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.,
+                                       aligned=query.get("align")==["1"])
         return self.deliver(meta,raw)
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
