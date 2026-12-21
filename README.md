@@ -1,8 +1,8 @@
 # OmniStereo-PG200 — 双目立体视觉与三维实时测量系统
 
-**本轮实拍请先看 [队友采集入口](teammate_field_kit/README.md)**，下载[完整工具包](teammate_field_kit/teammate_field_kit.zip)并解压到新目录。采集用 OSV8 原始双目 VGA、UDP 52008。OSC9 的 52010 用于整机调试。拍摄计划和分组保持不变。
+**同一套双摄换电脑采集**请从 main 打开[队友采集入口](teammate_field_kit/README.md)。沿用 [Issue #1](https://github.com/canyu12343/-FPGA-/issues/1)，直接使用仓库中的 01～05 入口和实测标定。采集使用 OSV8 双目 VGA 原图、UDP 52008。OSC9 的 52010 用于整机调试。
 
-工程最新状态见 [V9 交接单](docs/OMNISTEREO_V9_HANDOFF.md)与[千兆网整机时序](docs/V9_BOARD_GBE.md)。三个种子通过 90 项片内检查。整板接口及毫米精度待实测。下方早期版本说明保留作历史参考。Git 仅收录选定的离线证据，完整 PDS 目录及原始数据留在开发机。采集包附带独立校验所需的文件。
+最新进度见 [V10 纸箱定位与建模](docs/V10_BOX_RECONSTRUCTION.md)、[内核和算法对照](docs/V10_CORE_AND_GEOMETRY.md)与[真机传输记录](docs/V10_WIRED_BRINGUP.md)。目前优先做几何算法精度选型。合成结果和实物精度分开记录。历史版本见 [V9 交接单](docs/OMNISTEREO_V9_HANDOFF.md)与[千兆网整机时序](docs/V9_BOARD_GBE.md)。原始数据、盲测与本机 PDS 目录留在队内。
 
 第十一届全国大学生集成电路创新创业大赛（集创赛）· 紫光同创杯 · 方向一  
 目标平台：**紫光同创盘古 200（PG2L200H-6 FBB676）+ 双目 OV5640 + PC 三维计量工作站**
@@ -28,7 +28,7 @@
 
 ---
 
-## 当前最新里程碑（2026-12-17 暂停保存点）
+## 历史里程碑（2026-12-17）
 
 - **PDS 2025.2 真实 Post-PnR（`720p96_full_v6`, seed=2, 9.500 ns）**：
   - Slow Setup **`WNS = +0.350 ns`（`TNS = 0`）**，实测 Post-PnR **Fmax = 109.29 MHz**

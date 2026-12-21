@@ -1,0 +1,27 @@
+{
+  "files": {
+    "board_test_kit/results_v9/native_io/board.json": "180e4556b337b2f735ced7123025767a544e09029e4beca960feb2713f9884cf",
+    "host_pc/udp_cam_v8.py": "aa1eb0a8ad9d0337cf1b23dc7122c7a30f8212ee6e081e3f5c6b94d96ec87332",
+    "teammate_field_kit/01_Check.cmd": "786f5d951680932cdd1cd0c30593566fffd2c411a1999f483990bac21d0ac802",
+    "teammate_field_kit/02_Load_SRAM.cmd": "ce02bf0ac17b8c775deea032ca9d4784aad56f261eb4ee3fd4aab6652c0dd91d",
+    "teammate_field_kit/03_Preview.cmd": "d2870e3fe4fedd54df89748266ea64c6ae48d8bb16ae3c62bd9c0d6523721b3a",
+    "teammate_field_kit/04_Capture.cmd": "2f1ee9215d9a37de573b15a6222433eaa3cc37124995646f5744ef3625eb7bb6",
+    "teammate_field_kit/05_Audit.cmd": "cc0f3a4d141e405367380ad1130357055620902091e652f1bf7b4da06760ec51",
+    "teammate_field_kit/osv8_source.py": "5f5591a4c3f7b1e942f04febbdfec3359d8cb3ef2ffde121a661129b6f956e18",
+    "teammate_field_kit/same_rig/calib_640x480.json": "2d1fad7a900ccaef92dee87d21f67fcb3d74aab326fcd0f9e8c2bd2e94f1601e",
+    "teammate_field_kit/same_rig/field.py": "a1c451cabbefc7027b186d59ef0be4c85ca7c26fc5e5fa55ab470e7f8a587ff2",
+    "teammate_field_kit/same_rig/rig_audit.py": "6be4d465b1054332a17f5a9f5d5f2364d6b81693ca2beea4d751f8182b5a8bf7",
+    "teammate_field_kit/same_rig/rig_view.py": "01d37f34181e9a6c9a39794d0d7e641e5449a320016389403f5e794fc5cf2bc8",
+    "teammate_field_kit/stereo_source.py": "66ea065e17e95a20ee0c8d1389cb5a00bde77a5570a87c70627cd1a11dcee121",
+    "teammate_field_kit/teammate_box_capture.py": "b9277052fc77ef87a729f10516908f79df4ab4e82d6fbd831952187acd598660"
+  },
+  "fit_sha256": "5362d60a841cd2634ab592927bb4df616387697732d25e995c214cc5058dcf01",
+  "images": 0,
+  "new_board_test": false,
+  "parent_package": "0ecd3141abe95f1bde1e3eabb3a7d9903c134050f2f12c09dd41f1408bf945f7",
+  "port": 52008,
+  "protocol": "OSV8",
+  "same_camera_rom_sha256": "6d874dde7b2e02a4ff7c7aee55abca69db922f5923f08b3cb4808b0a8021fb6c",
+  "source": "192.168.77.2",
+  "sram_sha256": "389a618f7c775b8c16031effa442d3fdf80cb12d5b5d57edd266e55db7066c7d"
+}

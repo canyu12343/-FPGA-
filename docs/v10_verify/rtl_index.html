@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none'">
+<title>OmniStereo · 720p 远距定位复核</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f6;color:#172f3b;margin:0;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{max-width:1180px;margin:auto;padding:30px 26px 70px}header,.toolbar,.lead,.figs,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:16px;border-bottom:1px solid #ccd8dc;color:#45606b;font-size:12px}header b{font-size:18px;color:#103a47}
+h1{font-size:27px;margin:24px 0 6px;font-weight:650}p{margin:5px 0 18px;color:#45606b;max-width:900px}
+.tag{color:#0e655b;background:#ddeeea;display:inline-block;padding:4px 10px;border-radius:5px}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);background:#123849;color:#ecffff;padding:18px 24px;border-radius:12px;gap:12px}
+.figs div{padding-left:16px;border-left:1px solid #37606c}.figs div:first-child{border:0;padding-left:0}.figs small{display:block;color:#add0d5}
+.figs b{display:block;font:600 26px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.figs span{font-size:12px;color:#d0e4e6}nav{flex-wrap:wrap;margin:20px 0 12px}.toolbar{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+select{border:1px solid #c2d1d6;outline-offset:3px;color:#1c4251;background:white;padding:7px 12px;border-radius:6px;font:inherit}
+label{font-size:12px;color:#4f6570}#matches{font-size:13px;color:#50666e}section{background:white;border:1px solid #d6e0e4;border-radius:10px;overflow:clip}
+.row{display:grid;grid-template-columns:1.35fr .85fr 1.12fr 1.05fr 1.05fr 1.05fr 1.1fr 1.33fr .6fr;align-items:center;gap:8px;padding:11px 18px;color:#183948;text-decoration:none;border-top:1px solid #edf1f2}
+.row:first-child{color:#4b646f;background:#e7edf0;font-size:12px;border:0;position:sticky;top:0}.row[hidden]{display:none}
+.row span:nth-child(n+4){text-align:right;font-variant-numeric:tabular-nums}
+a.row:hover{background:#ecf8f5}a.row span:last-child{color:#06786b;font-size:13px}
+.ok{color:#027466}.bad{color:#ab4b22}.dull{color:#667882}#empty{padding:18px}details{margin-top:16px}
+summary{color:#27586c;cursor:pointer}footer{margin-top:12px;color:#637882;font-size:12px;word-break:break-all}
+@media(max-width:830px){.row{grid-template-columns:1.25fr .7fr 1fr 1fr 1fr 1.2fr .6fr}.row span:nth-child(5),.row span:nth-child(7){display:none}.figs{grid-template-columns:1fr 1fr}.figs div:nth-child(3){padding-left:0;border:0}}
+@media(max-width:580px){main{padding:16px 10px}h1{font-size:21px}.lead small,header span:last-child{display:none}.figs{padding:12px}.figs b{font-size:22px}.figs span{font-size:11px}.row{grid-template-columns:1.5fr .8fr 1.1fr 1.5fr .65fr;padding:10px 8px;font-size:12px}.row span:nth-child(3),.row span:nth-child(4){display:none}.toolbar{gap:5px}select{font-size:12px;padding:7px 5px}}
+</style>
+<main>
+<header><b>OmniStereo　/　PG200</b><span class="tag">开发集 · Verilator RTL 仿真</span><span>V10　/　1280 × 720　/　D96　/　Q6</span></header>
+<div class="lead"><h1>远距定位与可见面重建</h1><small>80 帧完整清单，按输入顺序排列</small></div>
+<p>双目合成图输入完整立体核，页面只用核输出的像素和视差建模。每行可打开三维点、网格与左右图，点击点能追溯到原始 Q6 码。所有拟合尺寸仅供开发复核。</p>
+<div class="figs">__TOTALS__</div>
+<nav><div class="toolbar">
+<select aria-label="距离" id="range"><option value="">全部距离</option><option value="2000">2 米</option><option value="3000">3 米</option></select>
+<select aria-label="材质" id="material"><option value="">全部材质</option><option value="carton">纹理纸箱</option><option value="white">浅色箱体</option></select>
+<select aria-label="定位" id="point"><option value="">全部定位</option><option value="lost">未定位</option><option value="ok">10 mm 以内</option><option value="bad">超过 10 mm</option></select>
+<select aria-label="尺寸" id="shape"><option value="">全部尺寸</option><option value="ok">达标</option><option value="bad">超差</option><option value="lost">未出尺寸</option></select>
+</div><span id="matches" aria-live="polite"></span></nav>
+<section><div class="row"><span>序号 / 材质</span><span>距离</span><span>目标视差误差</span><span>原定位</span><span>快速定位</span><span>复核定位</span><span>三角面</span><span>尺寸最大误差</span><span>详情</span></div>
+__CASES__
+<div id="empty" hidden>没有满足这些条件的样本</div></section>
+<details><summary>如何阅读这些指标</summary>
+<p>视差误差以像素计，取目标可见区内可信 Q6 观测的平均绝对误差。定位误差以毫米计，取估计与参考可见表面质心之间的三维距离。原定位使用同一份 RTL 输入和原上位机算法。框交并比低于 0.5 的样本计为未定位。</p>
+<p>尺寸列取长、宽、高、体积相对误差的最大值。2 米要求低于 2%，3 米低于 3%。未检出和拒测都保留在总数内。屏幕显示的拟合框含不可见部分，实际网格只连接测到的同面相邻点。分组来自开发集投影标注，页面汇总不进入求解器。</p></details>
+<footer>评分文件 SHA-256　__HASH__</footer>
+</main>
+<script>
+const id=k=>document.getElementById(k),filters=Array.from(document.querySelectorAll('select')),entries=Array.from(document.querySelectorAll('a.row'));
+function update(){
+ let n=0;
+ for(const r of entries){const active=filters.every(t=>!t.value||t.value===r.dataset[t.id]);r.hidden=!active;n+=Number(active)}
+ id('matches').textContent='当前 '+n+' / '+entries.length+' 帧';id('empty').hidden=n>0;
+}
+filters.forEach(t=>t.addEventListener('change',update));update()
+</script></html>

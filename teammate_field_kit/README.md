@@ -1,42 +1,38 @@
-# OV5640 双目实拍交接
+# PG200 同一套双摄换电脑采集
 
-请下载 [teammate_field_kit.zip](teammate_field_kit.zip)，完整解压到**新的空目录**，例如 `D:\PG200_field`。不要覆盖旧采集目录。解压根目录同时包含 `teammate_field_kit`、`host_pc`、`docs` 和 `.sim_out` 等文件夹。请保留整个目录树。单独复制采集脚本会缺少网口接收器和位流校验证据。
+本轮沿用 [Issue #1](https://github.com/canyu12343/-FPGA-/issues/1) 的分组与交付要求。该任务的旧链接固定在历史版本。同一套双摄请使用 **main 的本页和 01～05 入口**。
 
-## 开始前
+同一台开发板和同一对 OV5640，换电脑与网卡。**带上整套固定双摄、下载器、供电线和网线，保留镜头间距、焦点、眼序及安装角度。** 仓库已附 640×480 标定，换接收电脑不需要重做。运输后先做快检。
 
-1. Windows 电脑安装 PowerShell 7、Python 3 和 NumPy、OpenCV。使用同一 Python 环境。若缺依赖，可在虚拟环境中执行 `python -m pip install numpy opencv-python`。下载位流需要 PDS 2025.2 及配套下载器，工具路径见 [bench.ps1](../docs/v9_verify/bench.ps1)。
-2. 用 Cat6 直连开发板和电脑，确认协商速率 **1.0 Gbps**。仅将实验网卡设为 `192.168.77.1/24`，网关和 DNS 留空。板端为 `192.168.77.2`，接收 UDP 52008。采集使用 **OSV8** 原图协议，HDMI 屏可选。
-3. 在解压根目录打开 PowerShell 7，逐步执行。下列 Check 只校验文件和查看网卡。
+## 先跑通一组
 
-~~~powershell
-pwsh -NoProfile -File .\docs\v9_verify\bench.ps1 -Mode Check
-~~~
+1. 在 Windows 终端执行 `git clone https://github.com/canyu12343/-FPGA-.git D:\PG200_field`，进入 `D:\PG200_field\teammate_field_kit`。已有副本请先拉取 main 最新提交。不要移动单个脚本。安装 Windows 版 Python 3.10 或更高版本。若缺依赖，在终端运行 `python -m pip install numpy opencv-python`。下载 SRAM 使用 PDS 2025.2。
+2. 用千兆网线直连电脑和开发板。只给这块有线网卡设 `192.168.77.1`，掩码 `255.255.255.0`，网关和 DNS 留空，确认协商为 1.0 Gbps。不要经路由器。系统询问时允许 Python 接收这条直连网络的数据，不要关闭整个防火墙。
+3. 双击 **01_Check.cmd**。它会从仓库既有的 V9 资源自动提取并校验位流，校验标定和 Python 依赖。无需另下压缩包，也不需要手工解压。若 PDS 没装在默认目录，将环境变量 `PG200_CFG` 设为该版本的 `bin\cdt_cfg_shell.exe` 完整路径，重新开终端。也可以在 PDS 图形界面按 01 显示的路径选中 `io_v9.sbit`，只下载 SRAM。
+4. 如果刚上电、固件不确定或仍是原电脑的深度固件，连接 JTAG，双击 **02_Load_SRAM.cmd**。确认只有这一块板且网线直连，输入 `LOAD`。只写 SRAM，断电后重做这一步。已由图形界面成功下载相同位流可跳过。当前实拍用 OSV8 广播，板端 `192.168.77.2`，UDP 52008。原演示固件 OSC9 绑定另一块网卡，不能用于本轮采图。
+5. 松开测试按键，等曝光稳定。打开 **03_Preview.cmd**。遮住左镜头，应只有左画面变暗，移开手并检查文字正向。用有字纸盒静止覆盖画面中央，按空格快检。可选按 C 检查完整的 9×6 内角点棋盘。按 Q 退出后再采集。预览不保存照片。快检数值只核查相机对齐，不能用来证明箱体测量精度。
+6. 打开 **04_Capture.cmd**，先采一组空桌和一组近距开发样本。退出后运行 **05_Audit.cmd**。看到 PARTIAL 属于首批缺组，核对明细、距离和图像无误后再继续。REVIEW 表示有异常，请保留原件，复拍为新组。PASS 仅表示开发组和空桌的数量及数据完整性达标。
+7. 详细报告、索引和开发组文件哈希保存在本地 `audit_runs/<时间戳>/`。保留 `captures` 原目录。**盲测图像、尺寸、文件名及混合总表由保管人独立留存。** 开发组和空桌原件按原任务约定在队内交接，不上传公开仓库。
 
-确认 Check 通过、目标为单块 PG2L200H、网络已隔离后，如板上还没有运行对应的原图固件，执行一次下方命令。Load 会替换 SRAM 中的程序，不写 Flash。已加载同一镜像时可直接预览。
+## 通过 Git 交付进度
 
-~~~powershell
-pwsh -NoProfile -File .\docs\v9_verify\bench.ps1 -Mode Load -IsolatedCable
-~~~
+- 拍完后运行一次 05，核对最新 `submissions/field_*.md`。此处只记录开发组和空桌的通过数、异常数与待补数。05 不上传文件，不读取盲测样本，不生成新压缩包。
+- 从仓库根目录新建采集分支，例如 `git switch -c field/vga-capture`。执行 05 输出的那一条 `git add -- teammate_field_kit/submissions/field_….md`，用 `git diff --cached` 确认只包含该份摘要。请勿批量添加原始数据。
+- `git commit -m "docs: report VGA acquisition progress (refs #1)"` 后运行 `git push -u origin HEAD`，向 main 提交 PR 并关联已有的 #1。PR 说明是否通过对齐快检、哪些条件待补、盲测是否已封存。项目组核对机位和数据后再合并。无需重复开 Issue。
 
-松开测试按键，等待相机稳定。单独运行预览，遮挡左眼确认顺序，用文字检查正像。等待预览退出后再采集，避免同时占用 52008。若眼序确实反了，标定和实拍命令都加 `-SwapLR`。
+## 本轮数量保持不变
 
-~~~powershell
-pwsh -NoProfile -File .\docs\v9_verify\bench.ps1 -Mode Live -Seconds 15 -Preview
-~~~
+| 距离 | 开发组 | 盲测组 | 拍摄重点 |
+|---|---:|---:|---|
+| 0.35～0.5 m | 4 | 4 | 有字快递盒、白盒、薄盒，正放与斜放，明暗变化 |
+| 1 m | 3 | 4 | 两种材质和不同角度，完整露出桌面 |
+| 2 m | 2 | 3 | 建议 150～220 mm 纸箱，正常光、斜摆、较暗光 |
+| 3 m | 1 | 4 | 先保证清晰的正常光开发样本，两眼均能看清边界 |
+| 合计 | 10 | 15 | 另有 2～3 组无物体的空桌，选择 empty_ref |
 
-## 按原清单采集
-
-从解压根目录依次运行以下三条。第一步输入用尺子实测的单格边长，单位 mm。相机、分辨率、镜头和安装位置全程固定。请按[拍摄手册中的距离与分组表](TEAMMATE_FIELD_MANUAL.md)执行。
-
-~~~powershell
-pwsh -NoProfile -File .\teammate_field_kit\run_1_calib_capture.ps1 -Mode osv8
-pwsh -NoProfile -File .\teammate_field_kit\run_2_box_capture.ps1 -Mode osv8
-pwsh -NoProfile -File .\teammate_field_kit\run_3_check_captured_data.ps1
-~~~
-
-- **棋盘格**用 9×6 内角点，20–25 个姿态，净有效对至少 15。VGA 双目 RMS 应不超过 0.35 px，基线 27.5–33 mm，方向正确，审核为 PASS。
-- **空桌与实物**拍 2–3 组空桌，以及分布在 0.35–0.5、1、2、3 m 的 10 组开发和 15 组盲测。每组静止拍 8 对。填写实测长宽高、到箱体中心的实测距离、姿态、光照和材质。长度单位为 mm。
-- **先交开发包**。保留 `captures/calib_*`、`captures/boxes_*/empty_*`、`captures/boxes_*/box_dev_tune_*` 的原目录层级，以及 `audit_runs/<时间戳>/CAPTURE_AUDIT_REPORT.md`。查看是否有异常和缺组，退出码不能代替报告。自检默认跳过盲测，报告中的盲测数不代表实际采集量。没有外部数据集不影响现场采集。
-- **盲测独立封存**。`box_blind_eval_*` 的图像与尺寸留给保管人，等算法和参数冻结后再交付。不要把采集目录推入 Git。
-
-出现超时先检查双眼原图是否稳定、眼序、网卡实际协商速率和端口占用。COM9 同步诊断、OSV9 和 OSC9 深度固件均不能替代本包的原图固件。
+- 每组静止 8 对双目原图。双眼都要看全目标，四周留桌面，优先放在画面中央。改变相机的整体俯角或换桌面后，尽量在新机位补一组空桌。不要只交均值图、单眼照片或截图。
+- 距离档位与实测距离分开填。**从左右镜头连线中点量至箱体几何中心**，不要量到近侧表面。L 和 W 是当前摆放的两条底边，L ≥ W，H 是垂直桌面的高度，单位 mm。记录材质、光照、偏航、俯角和箱号。
+- 每次抓拍先移开手和尺子，静置一秒。相机朝向可整体平移或转动，两只镜头不能相对移动。照明要均匀，避免纸箱顶部过曝。位置变化时不要把前后两次画面合成一组。
+- 快检显示 INSUFFICIENT 时换成有字包装或棋盘。EYE_ORDER 时先核实眼序，REVIEW 时先检查反光、模糊、缩放和镜头松动。若多次仍异常，保留日志并联系项目组。只在镜头相对位置、焦距、分辨率、裁切、眼序改变或复核持续失败时安排重标。不要把新旧机位数据混放。
+- 仓库中的 `same_rig/calib_640x480.json` 是原装置冻结参数，基线 30.185 mm，校正焦距 613.25 px，留验 324 对角点的垂直误差 P95 为 0.277 px。原始图发回后再跑 FPGA 同算法或 RTL 与上位机几何求解。这里没有实时深度流，不能声称已用采集工具完成尺寸验收。
+- 若需重标，在新的空目录按[通用手册](TEAMMATE_FIELD_MANUAL.md)操作，并将新标定与原标定分别保存。请勿将原参数绑定到新机位。

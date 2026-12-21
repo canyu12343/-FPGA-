@@ -2,3 +2,14 @@
 board_test_kit/results_v9/** -text linguist-generated=true
 teammate_field_kit/*.zip binary
 teammate_field_kit/*.png binary
+# Keep the V10 verification sources stable across Windows and Unix checkouts.
+teammate_field_kit/same_rig/** text eol=lf
+teammate_field_kit/*.cmd text eol=crlf
+docs/v10_verify/** text eol=lf
+fpga_core/*_v10.v* text eol=lf
+fpga_core/v10_live/** text eol=lf
+host_pc/*_v10.* text eol=lf
+host_pc/geometry_v10/** text eol=lf
+host_pc/geometry_v10/*.cmd text eol=crlf
+pds_board_vga64/contest_v10/** text eol=lf
+pds_board_vga64/lab_v10/** text eol=lf

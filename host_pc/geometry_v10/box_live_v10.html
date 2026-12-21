@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>纸箱识别与三维重建 · OmniStereo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#13263e;font:14px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main{width:min(1440px,100%);margin:auto;padding:0 clamp(13px,2.6vw,42px)}
+header,.row,.tools,.head,.title,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:59px}.brand{font-size:18px;letter-spacing:-.5px;font-weight:720;display:flex;align-items:center;gap:10px}svg{color:#155bd5}
+small,#fps,.help{font-size:12px;color:#586f86}.badge{font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;color:#8d5204;background:#fff2db}
+.ok{background:#ddf6ec;color:#007b5c}h1{font-size:clamp(19px,2vw,26px);margin:0;font-weight:700;letter-spacing:-.45px}
+.title{margin:8px 0 15px;flex-wrap:wrap}.head{height:49px;padding:0 15px}h2{margin:0;font-size:15px}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section,.strip{background:white;border:1px solid #dbe3ec;border-radius:13px;min-width:0;overflow:hidden;box-shadow:0 3px 10px #23355204}
+button{border:1px solid #d2ddeb;border-radius:7px;font:inherit;color:#2e4660;cursor:pointer;background:white;font-weight:550;font-size:12px;line-height:1.45;padding:5px 11px}button:disabled{opacity:.5;cursor:default}button:hover{background:#f1f6ff}button.on{background:#e9f1ff;border-color:#bad2f9;color:#114dae}
+.tools{gap:5px}.viewport{width:100%;position:relative;aspect-ratio:4/3;max-height:min(54vh,520px);background:#101c2d;overflow:hidden;display:flex;justify-content:center}
+canvas{width:100%;height:100%;display:block;object-fit:contain}#model{touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,#1c3554 0%,#101e31 90%)}#model:active{cursor:grabbing}
+.float{position:absolute;left:12px;top:12px;color:#def0ff;padding:4px 8px;background:rgba(6,21,40,.76);font-size:12px;border-radius:5px;pointer-events:none}
+.legend{min-height:42px;padding:10px 14px;color:#506783;font-size:12px;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:6px}.dot{display:inline-block;width:8px;height:8px;line-height:1;border-radius:50%;background:#0cb28e}.blue{background:#3677ec}
+.strip{margin-top:14px;display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr;padding:16px 0}
+.strip div{padding:0 17px;border-right:1px solid #e5ecf0}.strip div:last-child{border:0}.strip strong{display:block;font-size:clamp(15px,1.8vw,23px);margin-top:3px;font-weight:650}
+.scan{gap:10px;display:flex;align-items:center;flex-wrap:wrap;padding:13px 1px 0}.scan small{margin-right:auto}#take{color:white;background:#135bcf;border-color:#135bcf}.foot{display:flex;gap:12px;align-items:flex-start;margin:14px 2px 18px;color:#435974;font-size:13px}.foot span{flex-shrink:0}#hint{align-self:center}
+@media(max-width:880px){.head,.legend{padding-left:10px;padding-right:10px}.panes{gap:8px}.strip div{padding:0 8px}.head h2{font-size:13px}.legend{font-size:11px;gap:3px}.head button{padding:4px 7px}.brand small{display:none}}
+@media(max-width:650px){.panes{grid-template-columns:1fr}.brand{font-size:15px}header{height:46px}#fps{font-size:11px}.title{margin-top:4px}.viewport{max-height:34vh;aspect-ratio:unset;height:66vw}.strip{grid-template-columns:1fr 1fr;row-gap:14px}.strip div:nth-child(2){border:none}.legend{min-height:32px;padding:6px 10px}.head{height:41px}}
+details{color:#4d667f;font-size:12px;margin:12px 2px 20px}summary{cursor:pointer;font-weight:600}.scan label{font-size:12px;color:#445d78;cursor:pointer}.scan input{vertical-align:-2px;margin:0 5px 0 0;accent-color:#155bd5}.tools{flex-wrap:wrap}button:focus-visible,summary:focus-visible{outline:2px solid #176dec;outline-offset:2px}@media(max-width:460px){.head button{font-size:11px;padding:4px 6px}.row{gap:5px}.brand svg{width:22px}.brand{gap:4px}h2{white-space:nowrap}.title{gap:4px}#fps{white-space:nowrap;font-size:10px}#toggle{padding:4px 7px}.strip strong{font-size:14px}.scan small{width:60%}}
+@media(min-width:651px) and (max-height:790px){header{height:44px}.title{margin:3px 0 10px}h1{font-size:21px}.head{height:42px}.legend{min-height:34px;padding-block:7px}.strip{margin-top:9px;padding:10px 0}.strip strong{font-size:20px}.scan{padding-top:8px}.foot{margin:9px 1px 12px}.viewport{max-height:min(52vh,420px)}}
+.head{min-height:49px;height:auto;padding-block:7px;gap:4px;flex-wrap:wrap}.tools{flex-wrap:wrap} .tools button{padding:5px 8px}
+#inspect{background:#164fae;color:white;border-color:#164fae}#inspect:disabled{opacity:.45}
+@media(max-width:600px){.brand small,#fps{display:none}.row{gap:5px}.head{padding-inline:10px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="29" height="31" viewBox="0 0 29 31" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.3"><path d="M2 8 14.5 1.5 27 8 27 22 14.5 29 2 22Z M2 8 14.5 15 27 8 M14.5 15V29 M8.25 4.75 20.75 11.5"/></svg>OmniStereo <small>PG200 · 双目视觉</small></div>
+<div class="row"><span id="fps">等待真板</span><button id="inspect" disabled title="获取新的完整 VGA 帧，定格后显示结果">取一帧精拟合</button><button id="toggle">暂停</button></div></header>
+<main>
+<div class="title"><h1>纸箱识别与三维重建</h1><span class="badge" id="state" role="status">正在连接相机</span></div>
+<div class="panes">
+<section><div class="head"><h2>实物定位</h2><div class="tools"><button id="left" class="on">左目</button><button id="right">右目</button><button id="outline" class="on">轮廓</button></div></div>
+<div class="viewport"><canvas width="640" height="480" id="camera" aria-label="真板左右目，候选面的拟合四角"></canvas><div class="float" id="seq">等待新帧</div></div>
+<div class="legend"><span><i class="dot"></i><b id="legend">左目拟合轮廓</b></span><span id="location">—</span></div></section>
+<section><div class="head"><h2 id="which">三维模型</h2><div class="tools"><button id="world">全景</button><button id="points" class="on">点云</button><button id="face" class="on">拟合面</button><button id="texture" class="on">纹理</button><button id="reset">复位</button></div></div>
+<div class="viewport"><canvas id="model" width="800" height="600" aria-label="当前目标的相对三维点云与拟合面，可拖动旋转"></canvas><div class="float" id="view">拖动旋转 · 滚轮缩放</div></div>
+<div class="legend"><span><i class="dot blue"></i>FPGA 视差点</span><span id="dim">相对形状 · 无毫米标定</span></div></section>
+</div>
+<div class="strip">
+<div><small>可见面投影 / px</small><strong id="span">—</strong></div>
+<div><small>中位视差 / px</small><strong id="disp">—</strong></div>
+<div><small>主面支撑点</small><strong id="samples">—</strong></div>
+<div><small id="metricTitle">三维边长比</small><strong id="size">—</strong></div>
+</div>
+<div class="scan"><b>双姿态补全</b><small id="record">等待稳定</small><label title="只有把盒子换了一个底面摆放时才勾选"><input id="flipBase" type="checkbox">已翻面</label><button id="take" disabled>记录主面</button><button id="discard" disabled>清除记录</button></div>
+<div class="foot"><span class="badge">相对重建</span><div id="hint">只使用本机 FPGA 的实时视差。等待目标进入双目共同视野。</div></div>
+<details><summary>本帧依据</summary><p id="details">—</p><p>全景每隔 3 行和 3 列抽取可信 Q6 样本，颜色由相对远近决定。取一帧精拟合会定格新帧，使用两幅全分辨率校正图和同一帧的视差。纹理取自本帧左目，背面只画推算轮廓。相对重建采用名义视角。记录主面只在本页暂存 2 分钟，暂停时可保留当前画面供查看。</p></details>
+</main>
+<script>
+'use strict';
+const $=name=>document.getElementById(name),say=(id,s)=>$(id).textContent=s,deg=Math.PI/180;
+let yaw=0,pitch=0,zoom=1,drag=null,eye=0,drawEdge=true,cloud=true,surface=true,hold=false,m=null,last=0,touched=0,frames=[],generation=0;
+const pixels=[0,1].map(()=>{let b=document.createElement('canvas');b.width=320;b.height=240;const c=b.getContext('2d');return [b,c,c.createImageData(320,240)]});
+
+// Both inputs are finite plane fits in baseline units. No access to images,
+// truth labels, saved poses, fixed object dimensions or camera controls.
+const medianBox=a=>{let b=[...a].sort((x,y)=>x-y),i=b.length>>1;return b.length%2?b[i]:(b[i-1]+b[i])*.5};
+const tickGap=(a,b)=>BigInt.asUintN(64,BigInt(a)-BigInt(b));
+const frameGap=(a,b)=>(a-b)>>>0;
+function observation(m,time){
+ const f=m?.face;
+ if(!f||f.clipped||f.alignment<.8||f.n<155||f.coverage<.52||m.loc_error||m.dim||!f.lengths||f.edges.filter(v=>v===2).length<3)return null;
+ let j=f.upright, w=f.lengths[1-j],h=f.lengths[j];
+ if(!(w>.01&&h>.01&&f.disp>1&&f.disp<96&&f.res<.65))return null;
+ let dir=f.corners[j?3:1].map((x,i)=>(x-f.corners[0][i])/h);
+ if(dir[1]<0)dir=dir.map(v=>-v);
+ if(!dir.every(Number.isFinite)||Math.abs(Math.hypot(...dir)-1)>.02)return null;
+ return {w,h,x:f.center[0],y:f.center[1],d:f.disp,n:f.n,epoch:m.epoch,run:m.run,seq:m.seq,tick:m.tick,time,dir};
+}
+const aligned=(a,b)=>Math.abs(a.reduce((v,x,k)=>v+x*b[k],0));
+function stableFrame(stats,x){
+ if(!x){stats.length=0;return null}
+ let p=stats.at(-1);
+ if(p){
+  let dt=tickGap(x.tick,p.tick),gap=frameGap(x.seq,p.seq);
+  if(dt<=0n||dt>17010000n||!gap||gap>19||x.time<=p.time||x.time-p.time>630||
+     p.epoch!==x.epoch||p.run!==x.run||Math.hypot(p.x-x.x,p.y-x.y)>13||
+     Math.abs(x.d-p.d)>1.8||Math.abs(x.w/p.w-1)>.073||Math.abs(x.h/p.h-1)>.065||aligned(x.dir,p.dir)<.986)stats.length=0
+ }
+ stats.push(x);
+ while(stats.length>11||x.time-stats[0].time>1800||tickGap(x.tick,stats[0].tick)>48600000n)stats.shift();
+ const a=stats.filter(r=>Math.hypot(x.x-r.x,x.y-r.y)<12&&Math.abs(x.d-r.d)<1.6&&Math.abs(x.w/r.w-1)<.068&&Math.abs(x.h/r.h-1)<.062&&aligned(x.dir,r.dir)>.986);
+ if(a.length<5)return null;
+ const r={epoch:x.epoch,run:x.run,start:a[0].seq,seq:x.seq,tick:x.tick,firstTick:a[0].tick,count:a.length,time:x.time,dir:x.dir.slice()};
+ for(let name of ['w','h','d','x','y','n'])r[name]=medianBox(a.map(v=>v[name]));
+ r.mad=Math.max(...['w','h'].map(k=>medianBox(a.map(v=>Math.abs(v[k]/r[k]-1)))));
+ return r.mad<=.027?r:null;
+}
+function sameRun(a,m,t){
+ if(!a||!m||a.epoch!==m.epoch||a.run!==m.run||t-a.time>120000||t<a.time)return false;
+ return tickGap(m.tick,a.tick)<=3240000000n
+}
+function pairFit(a,b,flip){
+ if(!a||!b||!sameRun(a,b,b.time)||a.count<5||b.count<5)return {reason:'waiting'};
+ const dt=tickGap(b.firstTick,a.tick);
+ if(dt<8100000n||dt>3240000000n||!frameGap(b.start,a.seq)||frameGap(b.start,a.seq)>=0x80000000)return {reason:'turn'};
+ let matches=[],cross=false;
+ const diff=(u,v)=>2*Math.abs(u-v)/(u+v);
+ for(let i of [0,1])for(let j of [0,1]){
+  const common1=[a.w,a.h][i],other1=[a.h,a.w][i],common2=[b.w,b.h][j],other2=[b.h,b.w][j];
+  const shared=diff(common1,common2);
+  if(shared>.073||diff(other1,other2)<.12)continue;
+  if(!flip&&(i!==1||j!==1)){cross=true;continue}
+  if(!flip&&aligned(a.dir,b.dir)<.965)continue;
+  const ratio=[a.w/a.h,1,(other2/common2)*(common1/a.h)];
+  matches.push({z:other1*common2/common1,shared,ratio,i,j})
+ }
+ matches.sort((x,y)=>x.shared-y.shared);
+ if(!matches.length)return {reason:cross?'axis':diff(a.h,b.h)>.073?'disagree':'turn'};
+ if(matches.length>1&&matches[1].shared-matches[0].shared<.04)return {reason:'ambiguous'};
+ return {match:matches[0],reason:'ok'}
+}
+let memory=null,stats=[],scan=null,flipBase=false,skin=true;
+function recent(f){
+ if(memory&&!sameRun(memory,m,touched))memory=null;
+ return stableFrame(stats,observation(m,touched))
+}
+function updateGuide(){
+ const f=m?.face;
+ const allow=!!scan&&!hold&&performance.now()-touched<550;
+ $('take').disabled=!allow;
+ $('discard').disabled=!memory;
+ $('take').textContent=!memory?'记录主面':'重记主面';
+ $('flipBase').checked=flipBase;
+ say('record',!memory?(!allow?'对准完整主面，静止 5 帧':'主面已稳定，可记录比例'):'主面 #'+memory.start+'–'+memory.seq+'　宽高比 '+(memory.w/memory.h).toFixed(2)+' ∶ 1');
+ const pair=pairFit(memory,scan,flipBase),bind=pair.match;
+ let kind='';
+ if(f){
+  delete f.rear;delete f.fromPair;f.full=false;f.depth=null;f.partial=false;
+  if(f.side&&!f.clipped){f.depth=f.side.distance;f.full=f.side.back;f.partial=!f.full;kind=f.full?(f.ground?'桌面约束 · '+(2+(f.extra?.length??0))+' 面':'双目双面'):'相邻面局部'}
+  if(!f.full&&bind&&(!f.partial||bind.z>=.89*f.depth)){f.full=true;f.partial=false;f.depth=bind.z;kind='两次摆放';f.fromPair=true}
+  if(f.depth&&f.axis)f.rear=f.corners.map(p=>p.map((x,i)=>x+f.axis[i]*f.depth));
+ }
+ let observed=f?f.n:0;
+ say('samples',observed?observed.toLocaleString():'—');
+ if(!f){say('size','—');say('metricTitle','三维边长比');say('dim','相对形状 · 无毫米标定');return}
+ const caution=f.clipped?'目标靠近边界':f.edges.filter(v=>v===2).length<2?'边界待确认':'';
+ const stage=caution||(!f.full?(f.partial?'已识别部分侧面':'主面已定位'):'长方体拟合 · '+kind);
+ if(!hold)status(stage,!caution);
+ say('dim',f.full?'虚线为几何推算边':f.partial?'橙色为侧面实测点':'相对形状 · 无毫米标定');
+ let scale=f.lengths[f.upright];
+ if(f.full){
+  const dims=f.fromPair?bind.ratio:[f.lengths[1-f.upright]/scale,1,f.depth/scale];
+  say('metricTitle','主面宽 ∶ 主面高 ∶ 厚度');
+  say('size',dims.map(x=>x.toFixed(2)).join(' ∶ '));
+ }else{say('metricTitle','主面宽 ∶ 高');say('size',caution?'—':(f.lengths[1-f.upright]/scale).toFixed(2)+' ∶ 1')}
+ if(caution){say('hint',f.clipped?'主面超出双目视野，暂缓建模。':'检测到平面，仍需两条边在双目中相互印证。');return}
+ const reason={
+   waiting:'等候短面稳定。请让同一盒子的短侧面完整正对相机。',
+   disagree:'公共竖边长度或方向不一致，暂不推算厚度。请确认盒底和两次轮廓。',
+   axis:'只有横边和竖边能对上。若确实换了底面，可勾选“已翻面”，否则请检查完整轮廓。',
+   turn:'保持盒底不动，将同一盒子转约 90°，让相邻短面正对相机。',
+   ambiguous:'有多个相近的公共边，无法确定同一条边，暂缓配准。',
+   ok:'本帧侧面比配准厚度更长，暂不合并。'
+ };
+ let msg=f.full?(f.fromPair?'两次摆放的'+(bind.i?'竖':'横')+'边与'+(bind.j?'竖':'横')+'边相差 '+(100*bind.shared).toFixed(1)+'%。公共边匹配仅供相对建模。':'可见面由同一帧拟合，背面由长方体约束推算。'):
+    memory?reason[pair.reason]:
+    f.partial?'侧面有实测点，后沿还不确定，暂不封闭。':f.visible?'侧面点数或跨度不足。可记录主面，再转动同一盒子补全。':'双目缺少共同可见的相邻面。先记录主面，再转动同一盒子。';
+ say('hint',msg+' VGA 未标定，不报毫米与体积。')
+}
+$('take').onclick=()=>{if(hold||!scan||performance.now()-touched>550)return;memory={...scan};scan=null;stats=[];flipBase=false;updateGuide();camera();model()};
+$('discard').onclick=()=>{memory=null;scan=null;stats=[];flipBase=false;updateGuide();camera();model()};
+$('flipBase').onchange=()=>{flipBase=$('flipBase').checked;updateGuide();camera();model()};
+function image(data,i){let [b,c,a]=pixels[i],z=a.data;for(let k=0,j=0;k<data.length;k++,j+=4){z[j]=z[j+1]=z[j+2]=data[k];z[j+3]=255}c.putImageData(a,0,0)}
+function loop(g,q,line,fill,w=2,dot=4){g.lineWidth=w;g.strokeStyle=line;g.fillStyle=fill;g.beginPath();q.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.stroke();if(dot)for(let [x,y] of q){g.fillStyle='#f4fffd';g.beginPath();g.arc(x,y,dot,0,7);g.fill();g.stroke()}}
+let world=false,working=false;
+const fullPts=800*600;
+const plotFrame=$('model').getContext('2d').createImageData(800,600);
+const plotPixels=plotFrame.data;
+const plotDepth=new Float32Array(fullPts);
+const colors=Array.from({length:256},(_,i)=>{
+  let h=i/255;
+  let stops=[[68,98,213],[62,170,252],[61,225,198],[218,236,112],[255,154,77],[255,85,64]];
+  let k=Math.min(4,Math.floor(5*h)),a=5*h-k;
+  return stops[k].map((v,j)=>Math.round((1-a)*v+a*stops[k+1][j]));
+});
+function cloudLayer(g){
+ const a=m.grid;if(!a)return false;
+ const camera=m.face?.optics??{fx:594,fy:594,cx:320,cy:240,dc:0};
+ const {fx,fy,cx,cy,dc}=camera;
+ if(!m.ref){
+  let h=new Uint32Array(384),n=0;
+  for(let i=0;i<a.length;i++)if(a[i]>0&&a[i]<6144){h[a[i]>>4]++;n++}
+  if(!n)return false;
+  let k=0,j=0;while(k<383&&j+h[k]<n*.52)j+=h[k++];
+  m.ref={d:Math.max(1.25,(k+.5)*.25-dc),n};
+ }
+ const ref=m.ref,mid=fx/ref.d,k0=1.13*zoom;
+ let c=Math.cos(yaw+.13),s=Math.sin(yaw+.13),p=Math.cos(pitch+.05),r=Math.sin(pitch+.05);
+ plotDepth.fill(Infinity);plotPixels.fill(0);
+ const stride=214,rad=zoom>=1.35?2:1;
+ for(let i=0;i<a.length;i++){
+  const d=a[i]/64-dc;if(!(a[i]&&a[i]<6144&&d>0))continue;
+  const u=3*(i%stride),v=3*Math.floor(i/stride),x=(u-cx)/d,y=(v-cy)*fx/fy/d,z=fx/d-mid;
+  let X=c*x+s*z,Z=c*z-s*x,Y=p*y-r*Z,dep=mid+r*y+p*Z;
+  if(dep<=.08*mid)continue;
+  let px=Math.round(400+k0*fx*X/dep),py=Math.round(300+k0*fy*Y/dep);
+  if(px<rad||py<rad||px>=800-rad||py>=600-rad)continue;
+  let t=d/(d+ref.d);
+  const col=colors[Math.max(0,Math.min(255,Math.round((t-.18)*390)))];
+  for(let j=py-rad;j<=py+rad;j++)for(let l=px-rad;l<=px+rad;l++){
+   let off=j*800+l;
+   if(dep>=plotDepth[off])continue;
+   plotDepth[off]=dep;
+   let b=off*4;plotPixels[b]=col[0];plotPixels[b+1]=col[1];plotPixels[b+2]=col[2];plotPixels[b+3]=235
+  }
+ }
+ g.putImageData(plotFrame,0,0);
+ const count=ref.n.toLocaleString();
+ say('view','当前帧 · '+count+' 个深度点　拖动旋转');
+ return true
+}
+function drawCameraFace(g,f,index,col,fill){
+ let k=index,d=(k+1)%4,q=eye?f.rpoly:f.poly;
+ let {fx,fy,cx,cy,dc}=f.optics??{fx:f.f,fy:f.f,cx:320,cy:240,dc:0};
+ let rear=f.rear.map(v=>[cx+fx*(v[0]-eye)/v[2]-eye*dc,cy+fy*v[1]/v[2]]);
+ loop(g,[q[k],q[d],rear[d],rear[k]],col,fill,2,2)
+}
+function camera(){
+ let g=$('camera').getContext('2d');g.clearRect(0,0,640,480);if(!m)return;
+ g.drawImage(pixels[eye][0],0,0,640,480);
+ if(m.face&&drawEdge){let q=eye?m.face.rpoly:m.face.poly;let f=m.face;if(f.side?.back&&f.rear&&!f.fromPair){drawCameraFace(g,f,f.side.k,'#ffbb48','#ffbe432d');for(let s of f.extra??[])drawCameraFace(g,f,s.k,'#91bbff','#7eb6ff27')}
+ g.shadowColor='#071e28';g.shadowBlur=5;loop(g,q,m.face.clipped?'#ffbe59':'#28ffcd','rgba(0,255,191,.063)',3,5);g.shadowBlur=0}
+}
+
+// Texture is rectified from this frame's left thumbnail in memory only.
+// It is never applied to an unseen face, the captured first scan or a back.
+const tiles=[0,1,2,3,4].map(()=>{let b=document.createElement('canvas');b.width=212;b.height=158;let c=b.getContext('2d');return {b,c,img:c.createImageData(212,158),tag:null}});
+function texture(g,U,P,id,f){
+ if(!skin)return;
+ let tile=tiles[id],w=tile.b.width,h=tile.b.height;
+ if(tile.tag!==m.uid){
+  const {fx,fy,cx,cy}=f.optics??{fx:f.f,fy:f.f,cx:320,cy:240};
+  const O=U[0],X=U[1].map((v,i)=>(v-O[i])/w),Y=U[3].map((v,i)=>(v-O[i])/h);
+  let src=pixels[0][2].data,z=tile.img.data;
+  for(let v=0,j=0;v<h;v++){
+   let x=O[0]+(v+.5)*Y[0]-.5*X[0],y=O[1]+(v+.5)*Y[1]-.5*X[1],d=O[2]+(v+.5)*Y[2]-.5*X[2];
+   for(let u=0;u<w;u++,j+=4){
+    x+=X[0];y+=X[1];d+=X[2];
+    const i=.5*(cx+fx*x/d)-.25,l=.5*(cy+fy*y/d)-.25;
+    if(i<0||i>=319||l<0||l>=239||d<=0){z[j+3]=0;continue}
+    const a=i|0,b=l|0,p=(a+b*320)*4,r=i-a,t=l-b;
+    const c=(src[p]*(1-r)+src[p+4]*r)*(1-t)+(src[p+1280]*(1-r)+src[p+1284]*r)*t;
+    z[j]=z[j+1]=z[j+2]=c;z[j+3]=255
+   }
+  }
+  tile.c.putImageData(tile.img,0,0);tile.tag=m.uid;
+ }
+ let [A,B,D,E]=P;
+ g.save();g.transform((B[0]-A[0])/w,(B[1]-A[1])/w,(E[0]-A[0])/h,(E[1]-A[1])/h,A[0],A[1]);
+ g.globalAlpha=.92;g.drawImage(tile.b,0,0);g.restore();
+}
+function model(){
+ let g=$('model').getContext('2d');g.clearRect(0,0,800,600);
+ const showCloud=m?.grid&&(world||!m.face);
+ on('world',!!showCloud);
+ $('world').disabled=!m?.face||!m?.grid;
+ $('world').textContent=showCloud&&m?.face?'看模型':'全景';
+ for(const id of ['points','face','texture'])$(id).disabled=!m?.face||!!showCloud;
+ say('which',showCloud?'全景点云':'三维模型');
+ say('view','拖动旋转 · 滚轮缩放');
+ if(showCloud&&cloudLayer(g))return;
+ plotPixels.fill(0);plotDepth.fill(Infinity);
+ if(!m?.face){g.fillStyle='#a9c2d8';g.font='21px Microsoft YaHei';g.textAlign='center';g.fillText(!m?'等待实时数据':'寻找可拟合的矩形面',400,300);return}
+ let f=m.face,V=f.corners,all=f.rear?V.concat(f.rear):V,C=[0,1,2].map(i=>all.reduce((s,p)=>s+p[i],0)/all.length);
+ let size=Math.max(...all.map(a=>Math.hypot(...a.map((x,i)=>x-C[i])))),k=zoom*264/size;
+ // Canonical local basis for display only. The physical coordinates,
+ // projected camera overlay and Q6 samples remain unchanged.
+ const unit=v=>{let r=Math.hypot(...v);return v.map(x=>x/r)};
+ const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+ const diff=(p,q)=>p.map((s,i)=>s-q[i]);
+ const cross=([x,y,z],[s,t,u])=>[y*u-z*t,z*s-x*u,x*t-y*s];
+ const back=unit(f.axis);
+ let down=unit(diff(V[f.upright?3:1],V[0]));
+ if(down[1]<0)down=down.map(x=>-x);
+ const right=unit(cross(down,back));
+ down=unit(cross(back,right));
+ let angle=f.fromPair?43:(f.rear?33:19),rise=f.rear?21:13;
+ if(f.side&&!f.fromPair){
+  let j=f.side.k,q=V[j].map((v,i)=>(v+V[(j+1)%4][i])*.5-C[i]);
+  if(Math.abs(dot(q,right))>Math.abs(dot(q,down)))angle*=Math.sign(dot(q,right));
+  else rise*=-Math.sign(dot(q,down))
+ }
+ const spin=yaw+angle*deg,tilt=pitch+rise*deg;
+ let a=Math.cos(spin),b=Math.sin(spin),c=Math.cos(tilt),d=Math.sin(tilt);
+ function xyz(p){let q=diff(p,C);return [dot(q,right),dot(q,down),dot(q,back)]}
+ function display(x,y,z){return [400+k*(a*x+b*z),300+k*(c*y-d*(a*z-b*x))]}
+ function uv(p){return display(...xyz(p))}
+ const ground=Math.max(...all.map(p=>xyz(p)[1]))+.08*size;
+ function floor(x,z){return display(size*x,ground,size*z)}
+ function range(p){let [x,y,z]=xyz(p);return y*d+c*(a*z-b*x)}
+ g.strokeStyle='#c2e5ff18';g.lineWidth=1;g.beginPath();
+ for(let i=-2;i<2.1;i+=.2){g.moveTo(...floor(-2,i));g.lineTo(...floor(2,i));g.moveTo(...floor(i,-2));g.lineTo(...floor(i,2))}g.stroke();
+ let faces=[];
+ function add(U,kind){
+   const p=U.map(uv),order=U.reduce((v,r)=>v+range(r),0)*.25;
+   faces.push({U,p,kind,order})
+ }
+ add(V,1);
+ if(f.full&&f.rear)add(f.rear,0);
+ if(f.rear)for(let j=0;j<4;j++){
+  const next=(j+1)%4,observed=f.side&&!f.fromPair&&f.side.k===j;
+  const other=(f.extra??[]).findIndex(row=>row.k===j);
+  if(f.full||observed)add([V[j],V[next],f.rear[next],f.rear[j]],observed?2:other<0?0:3+other)
+ }
+ faces.sort((a,b)=>b.order-a.order);
+ function drawPoints(group,shade){
+  g.fillStyle=shade;
+  const {fx,fy,cx,cy,dc}=f.optics??{fx:f.f,fy:f.f,cx:320,cy:240,dc:0};
+  for(let [x,y,q] of group){let d=q/64-dc;if(!(d>0))continue;let [u,v]=uv([(x-cx)/d,(y-cy)*fx/(fy*d),fx/d]);g.fillRect(u-1.55,v-1.55,3.1,3.1)}
+ }
+ for(const {U,p,kind,order} of faces){
+  if(surface&&!(kind===2&&f.partial)){
+   if(kind===0){
+    const bright=Math.min(1,Math.abs(order)/size);
+    g.setLineDash([9,6]);
+    loop(g,p,order>0?'#97b8dc99':'#b1d3ff','rgba(72,141,206,'+(.12+.17*bright)+')',1.8,0);
+    g.setLineDash([])
+   }else{
+    if(order<=0||!f.full)texture(g,U,p,kind-1,f);
+    loop(g,p,kind===1?'#4aefcf':'#ffba58',kind===1?'#36a1e71c':'#ffb33922',2.85,4.4);
+   }
+  }
+  if(cloud&&kind)drawPoints(kind===1?f.points:kind===2?f.side.points:f.extra[kind-3].points,kind===1?(skin&&surface?'#76d9ffd9':'#84d0ff'):'#ffc05a');
+ }
+}
+function status(s,ok){say('state',s);$('state').className=ok?'badge ok':'badge'}
+function clear(s){
+ if(m?.grid)m.grid.fill(0);
+ m=null;plotPixels.fill(0);plotDepth.fill(Infinity);$('inspect').disabled=true;frames=[];stats=[];scan=null;memory=null;flipBase=false;
+ for(let [b,c,im] of pixels){c.clearRect(0,0,b.width,b.height);im.data.fill(0)}
+ for(let t of tiles){t.c.clearRect(0,0,t.b.width,t.b.height);t.tag=null;t.img.data.fill(0)}
+ updateGuide();status(s);
+ for(let id of ['seq','location','span','disp','samples','fps','details'])say(id,'—');
+ say('hint','等待实板完整帧。连接中断时清空模型和主面记录。');camera();model()
+}
+function paint(data,buf){
+ if(m&&m.run===data.run&&m.epoch===data.epoch){
+  let dt=tickGap(data.tick,m.tick),gap=frameGap(data.seq,m.seq);
+  if(dt<=0n||dt>=(1n<<63n)||!gap||gap>=0x80000000||data.uid<=m.uid)return;
+ }else if(m){clear('重新连接')}
+ m=data;$('inspect').disabled=working||hold||!m.precision;last=m.uid;touched=performance.now();frames.push(touched);while(frames.length>1&&frames[0]<touched-2500)frames.shift();
+ let rate=(frames.length-1)*1000/(touched-frames[0]);say('fps','接收 '+(m.rx?.toFixed(1)??'—')+' · 处理 '+(frames.length>2?rate.toFixed(1):'—')+' fps');
+ say('seq','#'+m.seq+'  ·  '+m.seen);let f=m.face;
+ image(buf.subarray(0,76800),0);image(buf.subarray(76800),1);
+ status(m.loc_error?'板上定位异常':m.dim?'光线不足':!f?'搜索纸箱表面':f.clipped?'目标靠近边界':'已定位一个候选面',f&&!f.clipped);
+ say('span',f?f.span.map(x=>Math.round(x)).join(' × '):'—');
+ say('disp',f?f.disp.toFixed(2):'—');
+ say('location',f?'左目中心  '+f.center.map(Math.round).join(', ')+' px':'—');
+ say('details','VGA · D96 / Q6　帧校验 '+m.code+'　拟合 '+m.fit.toFixed(1)+' ms'+(m.glare?'　存在高光':'')+
+     (f?'　主面 '+f.n+' 点，覆盖 '+(100*f.coverage).toFixed(0)+'%　中位残差 '+f.res.toFixed(2)+' px　双目印证 '+f.edges.filter(v=>v===2).length+'/4 条边'+(f.side?'　相邻面 '+f.side.n+' 点':''):''));
+ say('hint',m.loc_error?'板上定位状态异常，本帧暂缓建模。':m.dim?'相机画面过暗，请改善照明。':!f?'让有纹理的盒面完整出现在两只相机中。':f.clipped?'目标靠近边界，轮廓可能不完整。':'厚度还缺相邻面的观测。');
+ if(m.path&&!f&&!m.dim&&!m.loc_error){
+  const hints={clipped:'轮廓触边，请让两只相机都看到完整盒子。',foreground:'已识别桌面，尚未分离出可信前景。',support:'双目证据不足，未发布盒体。',no_front:'缺少实测竖直面，请斜放纸盒，露出相邻面。',unconfirmed_edges:'表面有深度，双目边界未确认。',no_relief:'没有足够的可信点高出桌面。'};
+  if(hints[m.path])say('hint',hints[m.path])
+ }
+ if(m.latency!=null)say('details',$('details').textContent+'　板内采集至提交 '+m.latency.toFixed(2)+' ms　缺帧 '+m.absent+'　无效 '+m.invalid.toFixed(1)+'%');
+ scan=recent(f);updateGuide();camera();model()
+}
+let active=null;
+async function receive(mode,gen){
+ const still=mode==='inspect',ctl=new AbortController(),start=performance.now();
+ const timer=setTimeout(()=>ctl.abort(),still?6000:1000);active=ctl;
+ try{
+  let r=await fetch('/'+mode+'/'+last,{method:'POST',cache:'no-store',headers:{'X-OSC9':'v10'},signal:ctl.signal});
+  if(r.status!==200)return false;
+  let b=await r.arrayBuffer();
+  if(b.byteLength<4)return false;
+  let n=new DataView(b).getUint32(0,true);
+  if(n>260000||4+n+153600+68480!==b.byteLength)return false;
+  let rec=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  if(hold||gen!==generation||document.hidden||rec.uid===last||rec.metric!==false||
+     rec.preview!==true||rec.inspect!==still||!(rec.ms>=0&&rec.fit>=0)||
+     !(rec.ms+Math.max(performance.now()-start,rec.fit)<(still?5500:590))||
+     typeof rec.tick!=='string'||!/^\d{1,20}$/.test(rec.tick))return false;
+  rec.grid=new Uint16Array(b.slice(n+4+153600));
+  if(rec.grid.some(x=>x>=6144))return false;
+  paint(rec,new Uint8Array(b,n+4,153600));return m===rec;
+ }finally{clearTimeout(timer);if(active===ctl)active=null}
+}
+async function next(){
+ let wait=16;
+ if(!hold&&!working&&!document.hidden){
+  try{if(await receive('scene',generation))wait=1}
+  catch{wait=130}
+ }
+ setTimeout(next,hold||working||document.hidden?110:wait)
+}
+$('inspect').onclick=async()=>{
+ if(hold||working||!m?.precision||document.hidden)return;
+ working=true;let gen=++generation;world=false;
+ active?.abort();
+ $('toggle').disabled=$('inspect').disabled=$('take').disabled=true;
+ $('inspect').textContent='拟合中…';status('正在获取新帧');
+ say('fps','等待双目拟合');clear('正在取一帧 · 请保持静止');
+ try{
+   for(let i=0;i<4&&gen===generation;i++){
+    if(await receive('inspect',gen)){
+      hold=true;say('toggle','继续');say('fps','静帧 · '+m.fit.toFixed(0)+' ms');
+      status(m.face?.static?'已定格 · 全分辨率拟合':m.face?'已定格 · 仅实时估计':'已定格 · 证据不足',!!m.face?.static);
+      if(m.face&&!m.face.static)say('hint','全分辨率拟合未确认。仅显示同一帧的快速估计，不能读出毫米值。');
+      $('take').disabled=true;return
+    }
+    await new Promise(r=>setTimeout(r,105))
+   }
+   if(gen===generation)clear('等待稳定新帧');
+ }catch{if(gen===generation)clear('未能完成精细拟合')}
+ finally{
+    working=false;$('toggle').disabled=false;
+    $('inspect').textContent='取一帧精拟合';$('inspect').disabled=hold||!m?.precision
+ }
+};
+setInterval(()=>{
+ if(!hold&&!working&&!document.hidden&&!m&&performance.now()-touched>1800)status('等待实板完整帧');
+ if(!hold&&!working&&!document.hidden&&m){
+  let age=performance.now()-touched;
+  if(age>550)$('take').disabled=true;
+  if(age>810)clear('等待新帧')
+ }
+},100);
+document.onvisibilitychange=()=>{generation++;active?.abort();if(document.hidden&&!hold)clear('等待新帧')};
+$('world').onclick=()=>{if(!m?.face||!m.grid)return;world=!world;model()};
+$('toggle').onclick=()=>{if(working)return;generation++;hold=!hold;$('inspect').disabled=hold||!m?.precision;active?.abort();say('toggle',hold?'继续':'暂停');if(hold){$('take').disabled=true;status('已暂停 · 静帧');say('fps','暂停')}else clear('等待新帧')};
+function on(id,v){$(id).classList.toggle('on',v)}
+for(let i of [0,1])$(i?'right':'left').onclick=()=>{eye=i;on('right',i);on('left',!i);say('legend',i?'右目反投影轮廓':'左目拟合轮廓');camera()};
+$('outline').onclick=()=>{on('outline',drawEdge=!drawEdge);camera()};
+$('points').onclick=()=>{on('points',cloud=!cloud);if(!cloud)on('face',surface=true);model()};
+$('texture').onclick=()=>{on('texture',skin=!skin);if(skin)on('face',surface=true);model()};
+$('face').onclick=()=>{on('face',surface=!surface);if(!surface)on('points',cloud=true);model()};
+$('reset').onclick=()=>{yaw=0;pitch=0;zoom=1;model()};
+const el=$('model');el.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.011;pitch=drag[3]-(e.clientY-drag[1])*.011;model()}};
+el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>drag=null;
+el.onwheel=e=>{e.preventDefault();zoom=Math.max(.45,Math.min(3.5,zoom*Math.exp(-e.deltaY*.001)));model()};
+model();next();
+</script></body></html>

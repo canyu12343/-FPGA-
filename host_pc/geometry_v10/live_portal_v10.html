@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';base-uri 'none';form-action 'none'">
+<title>OmniStereo · PG200 实板观测台</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#0c1219;color:#edf5fc;font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1430px;margin:auto;padding:0 clamp(12px,3vw,44px) 48px}header,nav,.row,.line,.toolbar,.brand,.status,.eyelabel,.buttons,footer{display:flex;align-items:center;gap:12px}
+header{padding:16px 0;border-bottom:1px solid #26313d;justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.4px}.brand span{font-weight:500;color:#92a7ba;font-size:14px;letter-spacing:.4px}
+nav{gap:8px}a,button{font:inherit;color:#cbdce8;text-decoration:none;cursor:pointer;transition:background .18s,border-color .18s}
+a{color:#83d9cc}a:hover{color:white}nav a,nav b,button{background:#192633;border:1px solid #2e4050;border-radius:7px;padding:7px 13px;font-weight:500;white-space:nowrap}
+nav b,button.on{background:#15413f;color:#91f1d8;border-color:#2a695d}button:hover,nav a:hover{background:#2c4356}
+button:focus-visible,a:focus-visible{outline:2px solid #66efc1;outline-offset:3px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(19px,2vw,24px);font-weight:600;letter-spacing:.4px}
+h2{font-size:16px;font-weight:600}small,.hint,footer{color:#9bafbf;font-size:13px}
+.row,.line,.toolbar,footer{justify-content:space-between;flex-wrap:wrap}.toolbar{margin:17px 0 12px}.buttons{gap:5px;flex-wrap:wrap}
+.status{gap:8px;color:#f1c37f}.status i{width:8px;height:8px;background:currentColor;border-radius:50%}.status.live{color:#70e2be}
+#seq,code,.n{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.chip{padding:4px 9px;background:#31281e;color:#efd095;border-radius:5px;font-size:12px;white-space:nowrap}
+.numbers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:12px 0;border:1px solid #263645;background:#121d28;border-radius:10px;margin-bottom:14px}
+.numbers>div{border-left:1px solid #2a3845;padding:0 clamp(8px,1.6vw,24px)}.numbers>div:first-child{border:none}
+.n{font-weight:500;font-size:clamp(17px,2vw,26px);letter-spacing:-.4px;white-space:nowrap;color:#f4f9ff}
+.numbers>div:first-child .n{color:#77ead3}.unit{font-size:12px;margin-left:5px;color:#9dafbe}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(246px, .32fr);gap:16px;align-items:start}
+figure,aside,.paper{background:#121c27;border:1px solid #283747;border-radius:10px;overflow:hidden}
+.line{padding:11px 14px;gap:8px}.stage{position:relative;background:#060b11;display:grid;grid-template-columns:2fr 1fr;gap:2px;padding:2px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}.view{position:relative;min-width:0}.eyes{display:grid;gap:2px;align-content:center}.eyelabel{position:absolute;top:9px;left:10px;background:#0b1521da;color:#f0f6ff;border-radius:4px;padding:3px 8px;font-size:12px;pointer-events:none}
+#field{cursor:crosshair}#cover{position:absolute;inset:0;background:#0b111af2;display:grid;place-items:center;text-align:center;color:#b8cad9;font-size:15px;padding:20px}
+[hidden]{display:none!important}#target{position:absolute;width:16px;height:16px;border:2px solid white;box-shadow:0 0 0 1px #122536,0 0 12px #061625;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#legend{width:150px;display:inline-block;height:7px;border-radius:3px;background:linear-gradient(90deg,#440154,#46327e,#365c8d,#277f8e,#1fa187,#4ac16d,#a0da39,#fde725)}
+.measure{padding:12px 14px;border-top:1px solid #253342;font:14px/1.6 "Microsoft YaHei UI",sans-serif;color:#dce9f4;min-height:47px}
+aside{padding:15px}dl{margin:8px 0 6px}dl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:13px}
+dt{color:#a6b9ca}dd{margin:0;color:#ecf7ff;font-family:Consolas,"Microsoft YaHei UI",monospace;text-align:right}
+main hr{border:0;border-top:1px solid #293847;margin:14px 0}.bar{display:block;height:6px;background:#283948;border-radius:3px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:#65d7b7;width:0}#advice{font-size:13px;color:#ccdce7;line-height:1.7}.num{font:600 17px Consolas,monospace;color:#8cebd1}
+.results{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:13px}.paper{padding:16px 18px}.paper label{font-size:12px;color:#85b9d7;letter-spacing:.5px}.paper b{display:block;font-size:21px;margin:6px 0;font-weight:600}
+.paper p,footer{color:#a6bacb;font-size:13px;line-height:1.7}
+footer{margin-top:16px}.short{font-size:13px;padding:6px 9px}
+@media(max-width:1120px){.workspace{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}aside hr{display:none}dl{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.stage{max-height:unset}.numbers>div{padding:0 12px}.n{font-size:21px}}
+@media(max-width:800px){header{gap:10px;padding:11px 0}.brand{font-size:19px}.brand span{font-size:13px}nav a,nav b,button{font-size:13px;padding:6px 9px}.numbers{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.numbers>div:nth-child(4){border:none}.line{padding:9px}.results{grid-template-columns:1fr}aside{display:block}aside hr{display:block}#legend{width:84px}.n{font-size:20px}.toolbar{margin-top:12px}#seq{font-size:12px}}
+@media(max-width:540px){main{padding:0 10px 24px}.numbers small,.unit{font-size:11px}.numbers>div{padding:0 8px}.n{font-size:17px}.stage{grid-template-columns:1fr}.eyes{grid-template-columns:1fr 1fr}.line small{font-size:12px}.measure{font-size:12px}dl div{font-size:12px}.brand span{font-size:12px}dl{grid-template-columns:1fr}.chip{font-size:11px}.short{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="37" height="28" viewBox="0 0 37 28" fill="none" aria-hidden="true"><circle cx="13" cy="14" r="10" stroke="#71e7c4" stroke-width="3"/><circle cx="24" cy="14" r="10" stroke="#8abaf6" stroke-width="3"/></svg>OmniStereo <span>PG200　/　双目观测台</span></div>
+<nav><b>实板预览</b><a href="http://127.0.0.1:18610/f_08/view.html">三维示例 ↗</a><a href="http://127.0.0.1:18610/">80 例复核 ↗</a></nav></header>
+<div class="toolbar"><div class="buttons"><h1>双目与视差</h1>　<span class="chip">行校正 · 未标定毫米</span></div>
+<div class="row"><span class="status" id="status"><i></i><span id="state">正在连接</span></span><span id="seq">—</span><button id="pause" class="short">暂停预览</button></div></div>
+<div class="numbers">
+<div><small>完整接收</small><div><span class="n" id="rx">—</span><span class="unit">FPS</span></div></div>
+<div><small>网页绘制</small><div><span class="n" id="shown">—</span><span class="unit">FPS</span></div></div>
+<div><small>双目核对通过</small><div><span class="n" id="supported">—</span><span class="unit">%</span></div></div>
+<div><small>双目行偏差</small><div><span class="n" id="skew">—</span><span class="unit">行</span></div></div>
+<div><small>板上提交耗时</small><div><span class="n" id="commit">—</span><span class="unit">ms</span></div></div>
+<div><small>中心灰度 L / R</small><div><span class="n" id="means">—</span></div></div>
+</div>
+<div class="workspace">
+<figure>
+<div class="line"><div class="buttons" role="group" aria-label="视差模式"><button class="on" data-mode="0">核对视差</button><button data-mode="1">原始视差</button><button data-mode="2">左目</button><button data-mode="3">视差立体图</button></div><button id="tone" class="short">看原始双目</button></div>
+<div class="stage">
+<div class="view"><canvas width="640" height="480" id="field" aria-label="当前 FPGA 视差图，单击选取像素"></canvas><span class="eyelabel" id="layer">Q6 · 双目核对</span><span id="target" hidden></span></div>
+<div class="eyes"><div class="view"><canvas id="left" width="320" height="240" aria-label="当前左目"></canvas><span class="eyelabel" id="lh">左 · 行校正</span></div><div class="view"><canvas id="right" width="320" height="240" aria-label="当前右目"></canvas><span class="eyelabel" id="rh">右 · 行校正</span></div></div>
+<div id="cover">正在核验固件和来帧</div>
+</div>
+<div class="line"><small id="explain">彩色为当前帧核对通过的视差，灰色为左目底图</small><small id="legendBox">0　<i id="legend"></i>　96 px</small></div>
+<div id="probe" class="measure">单击主图，在固定像素查看原始 Q6 码、视差和置信字。</div>
+</figure>
+<aside>
+<div><div class="row"><h2>链路状态</h2><small>OSC9 · UDP</small></div>
+<dl>
+<div><dt>输入</dt><dd>640 × 480</dd></div><div><dt>视差</dt><dd>D96 / Q6</dd></div>
+<div><dt>已收完整帧</dt><dd id="got">—</dd></div><div><dt>残帧 / 缺帧号</dt><dd id="miss">—</dd></div><div><dt>CRC 错误</dt><dd id="errors">—</dd></div>
+<div><dt>帧 CRC32</dt><dd id="code">—</dd></div><div><dt>行校正版本</dt><dd id="cfg">—</dd></div>
+<div><dt>最后更新</dt><dd id="seen">—</dd></div>
+</dl></div>
+<hr>
+<div><div class="row"><h2>画面质量</h2><span id="quality" class="num">—</span></div>
+<span class="bar"><i id="qualitybar"></i></span><p id="advice">等待两路图像通过校验。</p>
+<dl><div><dt>无效视差</dt><dd id="invalid">—</dd></div><div><dt>精化标志</dt><dd id="refined">—</dd></div></dl>
+<p class="hint">双目缩略图按 2×2 取均值。增亮仅供观察，视差取自 FPGA 当前帧，无补点。</p></div>
+</aside>
+</div>
+<div class="toolbar"><h2>工程验证记录</h2><small>以下为独立实验，数值不会随直播变化</small></div>
+<section class="results">
+<div class="paper"><label>01　实板 · 180 秒原生窗口</label><b>29.95 / 29.94 FPS</b><p>完整接收与窗口提交，累计收齐 5,391 帧。3 帧缺失，清屏 0 次。网页速率以上方实测为准。</p></div>
+<div class="paper"><label>02　720p · Verilator 开发集</label><b>54 → 68 / 80</b><p>同一组开发样本，从原三维复核到引入空桌参照的单视角实验。长、宽、高和体积同时达标。</p><a href="http://127.0.0.1:18610/">查看原复核的逐例结果 →</a></div>
+<div class="paper"><label>03　双视角 · 几何实验</label><b>37 / 40 对</b><p>两次观测共享尺寸，2 米为 18/20，3 米为 19/20。仅限合成开发场景，真机尺寸仍待验证。</p></div>
+</section>
+<footer><span>仅本机回环访问 · 页面隐藏后会释放接收端口 · 画面不写盘</span><span>OV5640 × 2　/　PG2L200H　/　Gigabit Ethernet</span></footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), put=(id,x)=>{$(id).textContent=x};
+const W=640,H=480,N=W*H,HEADER=1024,decoder=new TextDecoder();
+const screenParts=["field","left","right"].map(id=>{
+  const canvas=$(id),ctx=canvas.getContext("2d",{alpha:false}),buf=ctx.createImageData(canvas.width,canvas.height);
+  return {ctx,buf,px:new Uint32Array(buf.data.buffer)}
+});
+const rgb=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
+const gray=Uint32Array.from({length:256},(_,i)=>rgb(i,i,i));
+const ramp=[[68,1,84],[70,50,126],[54,92,141],[39,127,142],[31,161,135],[74,193,109],[160,218,57],[253,231,37]];
+const colors=Uint32Array.from({length:256},(_,i)=>{
+  const z=Math.max(0,i-1)/254*7,j=Math.min(6,Math.floor(z)),k=z-j;
+  return rgb(...ramp[j].map((a,t)=>Math.round(a*(1-k)+ramp[j+1][t]*k)))
+});
+const explanation=["彩色为核对通过的视差，灰色为左目底图","所有合法 Q6 码均着色，包含低置信度点","主图为行校正左目，取样坐标与视差相同","拖动旋转 · 三轴均为像素 u、v、视差 d · 不是毫米模型"];
+let mode=0,raw=false,paused=false,latest=null,mark=null,lastUID=0,historyTimes=[],lastDraw=0,request=null,epoch=0,lastKey="",waiting="正在核验固件和来帧";
+const hint="单击主图，在固定像素查看原始 Q6 码、视差和置信字。";
+let yaw=.32,tilt=.69,drag=null,pop=0;
+const shadow=new Float32Array(W*H);
+const ISO=Int32Array.from({length:6144},(_,d)=>colors[1+Math.round(254*Math.sqrt(d/6144))]);
+function terrain(buf){
+  const g=screenParts[0],z=new Uint16Array(buf.buffer,buf.byteOffset+N/2),context=g.ctx;
+  const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(tilt),s=Math.sin(tilt);
+  const proj=(u,v,d)=>{
+    const x=(u-320)*.72,y=(v-240)*.72,h=(d-32)*2;
+    const zz=(y*a+x*b);
+    return [320+x*a-y*b,251+zz*c-h*s,zz*s+h*c]
+  };
+  g.px.fill(rgb(9,19,29));shadow.fill(-1e6);
+  pop=0;
+  for(let j=0,v=0;v<480;v+=3)for(let u=0;u<640;u+=3,j++){
+    const q=z[j];if(!q||q>=6144)continue;
+    const x=(u-320)*.72,y=(v-240)*.72,ht=q/32-64,zz=(y*a+x*b);
+    const U=(320+x*a-y*b)|0,V=(251+zz*c-ht*s)|0,D=zz*s+ht*c;
+    if(U<1||U>=639||V<1||V>=479)continue;
+    pop++;
+    const pos=V*640+U;
+    for(let r=0;r<2;r++)for(let k=0;k<2;k++){
+      const t=pos+r*640+k;
+      if(D>shadow[t]){shadow[t]=D;g.px[t]=ISO[q]}
+    }
+  }
+  context.putImageData(g.buf,0,0);
+  context.save();context.strokeStyle="#648293";context.lineWidth=1;context.fillStyle="#b7d7e4";context.font="15px Segoe UI";
+  const start=proj(0,0,0);
+  for(const [x,y,d,label] of [[640,0,0,"u"],[0,480,0,"v"],[0,0,96,"d"]]){
+    const end=proj(x,y,d);context.beginPath();context.moveTo(...start.slice(0,2));context.lineTo(...end.slice(0,2));context.stroke();context.fillText(label,end[0]+5,end[1]+3)
+  }
+  context.restore()
+}
+function probe(){
+  if(mode===3&&latest){
+    $("target").hidden=true;
+    put("probe","当前取样 "+pop.toLocaleString("zh-CN")+" 点　·　每 3 像素取样　·　仅展示核对通过的 Q6 码　·　双击复位");
+    return
+  }
+  if(!latest||!mark){put("probe",hint);$("target").hidden=true;return}
+  const {x,y}=mark,p=latest.m.pick;
+  if(p&&p[0]===x&&p[1]===y){
+    const d=p[2],c=p[3],code=d>0&&d<6144?(d/64).toFixed(3)+" px":"无效";
+    put("probe","("+x+", "+y+")　Q6 "+d+"　·　"+code+"　·　0x"+c.toString(16).padStart(2,"0").toUpperCase()+"　·　"+(p[4]?"双目核对通过":"未通过核对"))
+  }else put("probe","等待下一完整帧取样…");
+  $("target").hidden=false;
+  $("target").style.left=(100*(x+.5)/640)+"%";$("target").style.top=(100*(y+.5)/480)+"%";
+}
+$("field").onclick=e=>{
+  if(!latest||mode===3)return;
+  const r=e.target.getBoundingClientRect();
+  mark={x:Math.min(639,Math.max(0,Math.floor((e.clientX-r.left)*640/r.width))),y:Math.min(479,Math.max(0,Math.floor((e.clientY-r.top)*480/r.height)))};
+  probe()
+};
+$("field").onpointerdown=e=>{
+  if(mode!==3)return;
+  drag=[e.clientX,e.clientY,yaw,tilt];$("field").setPointerCapture(e.pointerId)
+};
+$("field").onpointermove=e=>{
+  if(drag&&mode===3){yaw=drag[2]+(e.clientX-drag[0])*.008;tilt=Math.max(.06,Math.min(1.51,drag[3]+(e.clientY-drag[1])*.007))}
+};
+$("field").onpointerup=$("field").onpointercancel=$("field").onlostpointercapture=()=>{drag=null};
+$("field").ondblclick=()=>{if(mode===3){yaw=.32;tilt=.69}};
+function render(){
+  const {m,b}=latest,view=screenParts[0].px,L=screenParts[1].px,R=screenParts[2].px;
+  for(let j=0;j<N/4;j++){L[j]=gray[b[j]];R[j]=gray[b[j+N/4]]}
+  const start=N/2;
+  if(mode===3)terrain(b);
+  else{
+    if(mode===2)for(let j=0;j<N;j++)view[j]=gray[b[j+start]];
+    if(mode===1)for(let j=0;j<N;j++)view[j]=b[j+start]?colors[b[j+start]]:gray[7];
+    if(mode===0)for(let j=0;j<N;j++){
+      const idx=b[j+start];
+      view[j]=(b[start+N+(j>>3)]&(1<<(j&7)))?colors[idx]:gray[idx]
+    }
+    screenParts[0].ctx.putImageData(screenParts[0].buf,0,0)
+  }
+  for(let k=1;k<=2;k++)screenParts[k].ctx.putImageData(screenParts[k].buf,0,0);
+  put("explain",explanation[mode]);put("layer",["Q6 · 双目核对","Q6 · 原始码","左目 · 行校正","视差立体图 · 非计量"][mode]);$("legendBox").hidden=mode===2;
+  put("lh",raw?"左 · 原始":"左 · 行校正");put("rh",raw?"右 · 原始":"右 · 行校正");
+  probe()
+}
+for(const btn of document.querySelectorAll("[data-mode]"))btn.onclick=()=>{
+  mode=Number(btn.dataset.mode);mark=null;drag=null;
+  $("field").style.cursor=mode===3?"grab":"crosshair";
+  $("field").style.touchAction=mode===3?"none":"auto";
+  document.querySelectorAll("[data-mode]").forEach(el=>el.classList.toggle("on",el===btn))
+};
+$("tone").onclick=()=>{
+  raw=!raw;put("tone",raw?"看行校正增亮图":"看原始双目")
+};
+function status(text,live){
+  if($("state").textContent!==text)put("state",text);
+  $("status").classList.toggle("live",live)
+}
+function clearView(note){
+  if(latest){for(const x of screenParts){x.px.fill(0);x.ctx.clearRect(0,0,W,H)}}
+  latest=null;lastKey="";historyTimes=[];lastDraw=0;mark=null;probe();
+  for(const id of ["rx","shown","supported","skew","commit","means","got","miss","errors","code","cfg","seen","quality","invalid","refined","seq"])put(id,"—");
+  $("qualitybar").style.width="0%";put("advice","当前没有可用的实板数据。");
+  $("cover").hidden=false;put("cover",note);status(note,false)
+}
+function refresh(m){
+  const t=performance.now();historyTimes.push(t);
+  while(historyTimes.length&&historyTimes[0]<t-3000)historyTimes.shift();
+  const v=historyTimes.length<5?"—":((historyTimes.length-1)*1000/(t-historyTimes[0])).toFixed(1);
+  put("rx",m.rx===null?"—":m.rx.toFixed(1));put("shown",v);
+  put("seq","#"+m.seq);put("supported",m.supported.toFixed(1));put("skew",m.t.toFixed(3));put("commit",m.commit.toFixed(2));put("means",Math.round(m.L)+" / "+Math.round(m.R));
+  put("got",m.got.toLocaleString("zh-CN"));put("miss",m.incomplete+" / "+m.absent);put("errors",m.crc);put("code",m.code);put("cfg","E"+m.epoch);put("seen",m.seen);
+  put("quality",m.dim?"光线过暗":m.glare?"高光溢出":m.loc_error?"定位异常":m.low?"暗部增亮":"核对 "+m.supported.toFixed(1)+"%");
+  $("qualitybar").style.width=m.supported+"%";put("refined",m.refined.toFixed(1)+"%");put("invalid",m.invalid.toFixed(1)+"%");
+  put("advice",m.dim?"当前两路中心信号过弱，建议均匀照亮桌面。":m.glare?"建议避开强反光，减小直射光。":m.loc_error?"板上定位异常，仅供诊断。":"双目核对通过率是画面着色比例，不能代表尺寸精度。");
+  status("实板直播",true);$("cover").hidden=true;lastDraw=t
+}
+const messages={check:"正在核验实板配置",idle:"启动接收",listening:"等待完整双目帧",paused:"实板测试中，预览暂时让出网口",busy:"接收端口已占用",error:"配置或接收异常",wait:"等待完整双目帧"};
+function allowed(){return !paused&&document.visibilityState==="visible"}
+function reset(){
+  epoch++;if(request)request.abort();
+  waiting="正在核验固件和来帧";lastUID=0;clearView(paused?"预览已暂停":allowed()?waiting:"页面已隐藏");
+  if(allowed())cycle(epoch)
+}
+async function cycle(e){
+  if(e!==epoch||!allowed())return;
+  const started=performance.now();let delay=0;
+  const op=new AbortController();request=op;const timer=setTimeout(()=>op.abort(),1450);
+  try{
+    const resp=await fetch(["","display",lastUID,mode,Number(raw),mark?mark.x:999,mark?mark.y:999].join("/"),{method:"POST",headers:{"X-OSC9":"v10"},cache:"no-store",credentials:"omit",signal:op.signal});
+    if(!resp.ok)throw Error("请求被拒绝");
+    if(resp.headers.get("Content-Type")==="application/json"){
+      const a=await resp.json();if(epoch!==e)return;
+      waiting=messages[a.state]||"等待实板";
+      if(!latest||["paused","busy","error"].includes(a.state))clearView(waiting);
+      delay=["paused","error","busy"].includes(a.state)?550:50
+    }else{
+      const buf=await resp.arrayBuffer();if(epoch!==e||!allowed())return;
+      if(buf.byteLength<HEADER)throw Error("消息头不完整");
+      const m=JSON.parse(decoder.decode(new Uint8Array(buf,0,HEADER)));
+      if(m.mode!==mode||Boolean(m.raw)!==raw)return;
+      if(buf.byteLength!==HEADER+N/2+[N+N/8,N,N,160*214*2][mode])throw Error("图像尺寸异常");
+      const key=m.seq+"-"+m.tick+"-"+m.code;
+      lastUID=m.uid;
+      if(m.ms+performance.now()-started<300&&key!==lastKey){
+        latest={m,b:new Uint8Array(buf,HEADER)};lastKey=key;render();refresh(m);waiting="等待完整双目帧"
+      }
+    }
+  }catch(error){
+    if(epoch!==e)return;waiting="本机接收服务暂不可用";delay=750;if(!latest)clearView(waiting)
+  }finally{
+    clearTimeout(timer);if(request===op)request=null;
+    if(e===epoch&&allowed())setTimeout(()=>cycle(e),delay)
+  }
+}
+setInterval(()=>{
+  if(!allowed()||!latest)return;
+  const dt=performance.now()-lastDraw;
+  if(dt>=500)clearView(waiting);
+  else if(dt>=150)status("上一帧 · 等待更新",false)
+},50);
+$("pause").onclick=()=>{paused=!paused;put("pause",paused?"继续预览":"暂停预览");reset()};
+document.addEventListener("visibilitychange",reset);
+window.addEventListener("pagehide",()=>{epoch++;if(request)request.abort();clearView("已离开预览")});
+window.addEventListener("pageshow",e=>{if(e.persisted)reset()});
+reset()
+</script>
+</body></html>

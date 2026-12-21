@@ -1,0 +1,229 @@
+{
+  "board": false,
+  "clock_name": "clk_core",
+  "core_only": true,
+  "cycles": 942167,
+  "frames": 30,
+  "maximum_nominal_mhz": 111.11111111111111,
+  "physical_fps": null,
+  "recipe": {
+    "configuration": {
+      "BUF_ROWS": 64,
+      "CX_INT": 640,
+      "CY_INT": 360,
+      "DMAX": 96,
+      "ENABLE_V5_CTRL": 1,
+      "FB_MM_Q4": 2250240,
+      "FB_MODE_II2": 0,
+      "FRAC": 6,
+      "FX_INT": 1172,
+      "FY_INT": 1172,
+      "IMG_H": 720,
+      "IMG_W": 1280,
+      "STRICT_C63": 1,
+      "STRICT_MASK": 1,
+      "USE_PLANE_GATE": 1,
+      "USE_PLANE_SUB": 0,
+      "USE_REMAP_SCHED": 1,
+      "USE_SWAP_BUF": 1,
+      "USE_V5_FB": 0,
+      "USE_V6_FB": 1,
+      "USE_ZNCC": 1
+    },
+    "design": "octet",
+    "fanout": 32,
+    "fdc": "e64291b9509d3a89a33d5eec1aac9a43a0861bf25e9cd9feed956961cf329fc7",
+    "files": {
+      "fpga_core/ad_census7_omni.v": "df0e905a37b12cb8359aab54c0263b1ed63beaf2f1cca366a87643027763a5da",
+      "fpga_core/ccl_3d_locator.v": "8851c4bac984b6b154f5dd4e4db1d0df8673e1721bdae0135d2e4d1cb48f3d36",
+      "fpga_core/fwd_line_swap_v5.v": "b95e0db48d5ddf1436d8b698b291d654a4e68d36227344705442737a4b476774",
+      "fpga_core/grid_lut_interp.v": "f00fc30c65403819181579b89a781a349c320e02cc66045268186d92fc4efe0f",
+      "fpga_core/hole_fill_guided.v": "8746285c1a6030c32c5837097fe8088e886ebbd8e1a646be04c3c42a5010374b",
+      "fpga_core/log2_q16_v5.v": "c2f1b7fd91ea5faecf3040abaa26a492c714d88ba3ab3c75bcc0bbc4091d6654",
+      "fpga_core/plane_gate_v5.v": "244ad9f64edc2645f615c299389774294a74e00ec5244ef9397de15069be3ccd",
+      "fpga_core/remap_bilinear.v": "3ce4612d9e7ee2c5ec7c08d89e61b69338ba08e00714b6aefa6e1e7531408ba4",
+      "fpga_core/sgm_5path_wta_fused.v": "0829f6d04ae803cc24d4a8ad0326472e1ca7f47a666b55674371122c431fc470",
+      "fpga_core/sgm_feedback_v5.v": "2347bc38cdeb2ac18661d2fe8438b11b96bd1bb196fa084438fb3975cf5a1d99",
+      "fpga_core/sgm_feedback_v6.v": "e27dde319cced65dbd0de7d90c8d2a90f5fe06fca19f4809ef2f25635ba4dd8e",
+      "fpga_core/zncc11_refine_v6.v": "5c5f9d67b956e2bec9ac6bf1fc27e93e658e42311cc2eb766eba00d8027f6f7d",
+      "fpga_sys/crc16_ccitt.v": "23f98136fb94f781d74a4db4176a4bef8293d4ec3287cd9cce482d6a01bb078a",
+      "fpga_sys/grid_commit_v9.v": "63eb01077448121abf9a95d15f5d085a3a606cb08ab22cf43ff42a48920ce153",
+      "fpga_sys/hdmi_hud_quad.v": "a697a641ac4b304dea758848be3bfd3ab015d725902be59789a1a8e54a93c62e",
+      "fpga_sys/obstacle_5sector.v": "c59c5578227bd6e8fdabd1672e1554456d7a5bdb46d59ff39d6c19381f0f4ebd",
+      "fpga_sys/rect_join_v6.v": "36a3ca117eda385fdaffd765d9ce93bba089b7dbc9c622df8f42980ae86ae7e2",
+      "fpga_sys/remap_scheduler_v6.v": "047a321227aed07d502356c96314b0bffbea1abe34007eaf39a443f9c8acda3b",
+      "fpga_sys/static_pair_accum_v6.v": "3018d809cda078c5207bc33693f87c326851ab6edef678e0892b2e7a1925d2bd",
+      "fpga_sys/stereo_sync_align.v": "6ba70ad62adaf3db817cd9101228d975a3d6ee1d30c1b2f94091dff8d658f7f7",
+      "fpga_sys/stereo_vision_top.v": "51f476a10baa0c5a232f47a64ee4e602768bb42619911f192614595fb61d4d02",
+      "fpga_sys/turbo_cmap_lut.v": "9cd8efaa083cae786c742d9d056aae6e960b7c662a0621c98014fcf93548503d",
+      "fpga_sys/udp_ipg_pacer.v": "cbffe2f3898e28c71e28fc38b386d94128db966426efb27b3fd6a2ea7a9ff9ac",
+      "fpga_sys/udp_packet_framer.v": "4abbaa51deda73ed4adf12c27726873cfef5e202ec6af1bae02f0adcfc410b1c",
+      "fpga_sys/udp_v5_framer.v": "85a01937a83fbebefe33e787a875a3cd8520542f914eea62171704007f70a252",
+      "pds_championship/championship_v6_wrap.v": "97f886a9beff9b7ec39f1cf5d7702c961d0ed32b82f0182c48b36f3cf88b0632"
+    },
+    "normalized_build": "fedc13a693894b72ac14481f46680702de68e5934fc5f04e69f9ecb97746db76",
+    "period_ps": 9000,
+    "top": "3478ebd38f2fe1448375ffb75ec89645659ac5da018c1317e474cefeaf1fee63"
+  },
+  "recipe_hash": "b99a40732d6246aabbf7913bb61bd2ced01c7c9a22deec3ab50c9700d6316d36",
+  "replay_sha256": "b398dbb052dd72eb5aa535b6c12828ea46861074776e6a8bd1c6910e39286490",
+  "results": [
+    {
+      "fmax": 111.4454,
+      "receipt": "21ea410466ad9e24c6403706cd78f72da24df91f4c313ee2cb21973b35c1bf61",
+      "run": "20261221_110711_585",
+      "seed": 1,
+      "timing": {
+        "Fast Hold": {
+          "endpoints": 271604,
+          "slack": 0.055,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Minimum Pulse Width": {
+          "endpoints": 60424,
+          "slack": 3.845,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Setup": {
+          "endpoints": 271604,
+          "slack": 2.973,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Hold": {
+          "endpoints": 271604,
+          "slack": 0.073,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Minimum Pulse Width": {
+          "endpoints": 60424,
+          "slack": 3.54,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Setup": {
+          "endpoints": 271604,
+          "slack": 0.027,
+          "total_slack": 0.0,
+          "violations": 0
+        }
+      },
+      "util": {
+        "apm": 432,
+        "drm_grid": 321,
+        "ff": 75900,
+        "logic_lut": 87653,
+        "lutm": 0,
+        "physical_lut": 94873
+      }
+    },
+    {
+      "fmax": 114.8633,
+      "receipt": "9bea4a688916a408094899339d489e2959087687e0f8e76ec69322a36b9421ac",
+      "run": "20261221_110711_585",
+      "seed": 2,
+      "timing": {
+        "Fast Hold": {
+          "endpoints": 271373,
+          "slack": 0.048,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Minimum Pulse Width": {
+          "endpoints": 60346,
+          "slack": 3.845,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Setup": {
+          "endpoints": 271373,
+          "slack": 3.244,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Hold": {
+          "endpoints": 271373,
+          "slack": 0.066,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Minimum Pulse Width": {
+          "endpoints": 60346,
+          "slack": 3.54,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Setup": {
+          "endpoints": 271373,
+          "slack": 0.294,
+          "total_slack": 0.0,
+          "violations": 0
+        }
+      },
+      "util": {
+        "apm": 432,
+        "drm_grid": 320,
+        "ff": 75904,
+        "logic_lut": 87572,
+        "lutm": 0,
+        "physical_lut": 95053
+      }
+    },
+    {
+      "fmax": 113.8045,
+      "receipt": "ccdb33b31d159c1a51b2793a0c5d4451ff8c96df8041e6a4673a2aea5f151f19",
+      "run": "20261221_101357_691",
+      "seed": 3,
+      "timing": {
+        "Fast Hold": {
+          "endpoints": 271643,
+          "slack": 0.045,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Minimum Pulse Width": {
+          "endpoints": 60436,
+          "slack": 3.845,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Fast Setup": {
+          "endpoints": 271643,
+          "slack": 3.106,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Hold": {
+          "endpoints": 271643,
+          "slack": 0.094,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Minimum Pulse Width": {
+          "endpoints": 60436,
+          "slack": 3.54,
+          "total_slack": 0.0,
+          "violations": 0
+        },
+        "Slow Setup": {
+          "endpoints": 271643,
+          "slack": 0.213,
+          "total_slack": 0.0,
+          "violations": 0
+        }
+      },
+      "util": {
+        "apm": 432,
+        "drm_grid": 320,
+        "ff": 75907,
+        "logic_lut": 87439,
+        "lutm": 0,
+        "physical_lut": 95004
+      }
+    }
+  ],
+  "sha256": "7c52323357eaa557e50d079c81613eb6a3b5072132bf218b1a5a1a3e79668463"
+}
