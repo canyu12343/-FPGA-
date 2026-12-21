@@ -1,4 +1,4 @@
-"""Read-only, single-station attachment for a previously programmed E92/E93/E94 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
@@ -18,10 +18,11 @@ def decode(wired):
     require(root.resolve()==root,"session path")
     w=get(root/"verified.json")
     run=w["run"]
+    is95=run.startswith("bus_")
     is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene|light)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
@@ -40,13 +41,29 @@ def decode(wired):
     d=PDS/run
     bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
     require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
-            sha(d/("light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+            sha(d/("bus.json" if is95 else "light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
             "image changed")
     prop=get(d/"src/depth_profile.json")
     require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
             prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
             "calibration changed")
-    if is94:
+    if is95:
+        from bus_stage import payload as payload95
+        from geometry_v11.turnaround import FrameGeometry
+        grid=payload95(d,prop)
+        parents=[]
+        folder=d
+        for version,ancestor in (("bus","light"),("light","scene"),("scene","optical")):
+            receipt=folder/(version+".json")
+            require(sha(receipt)==w["ancestry"][version]["manifest"],"wrong parent table")
+            parent=get(receipt)["parent"]
+            require(re.fullmatch(ancestor+r"_\d{8}_\d{6}_\d{6}_s[123]",parent),"wrong epoch")
+            folder=PDS/parent
+            path=folder/"src/depth_profile.json"
+            require(path.resolve()==path and sha(path)==w["ancestry"][version]["profile"],"wrong profile")
+            parents.append(get(path))
+        geom=FrameGeometry(prop,*parents)
+    elif is94:
         from light_stage import payload as payload94
         from geometry_v11.highlight import FrameGeometry
         grid=payload94(d,prop)
@@ -112,10 +129,13 @@ class Tap(mi.MetricDecoder):
         return f
 
 @contextlib.contextmanager
-def live(geom,grid,tap=False):
+def live(geom,grid,tap=False,*,decoder=None):
     key=hashlib.sha256(grid).hexdigest()
     rx=mi.MetricInput(geom.wire,grid,key)
     if tap:rx.dec=Tap(geom.wire,grid,key)
+    if decoder is not None:
+        require(not tap and issubclass(decoder,mi.MetricDecoder),"expected diagnostic decoder")
+        rx.dec=decoder(geom.wire,grid,key)
     stop=threading.Event()
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
         s.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,16<<20)

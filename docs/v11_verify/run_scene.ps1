@@ -1,11 +1,11 @@
-param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
 # Single isolated implementation. No programmer, real camera or network side effects.
 $ErrorActionPreference='Stop'
 $homeDir=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $out=Join-Path $homeDir ".sim_out/pds_v10/$Run"
 Set-Location -LiteralPath $homeDir
 $kind=$Run.Split('_')[0]
-$version=@{scene=93;light=94}[$kind]
+$version=@{scene=93;light=94;bus=95}[$kind]
 $cfg=Get-Content -LiteralPath "$out/$kind.json" -Raw|ConvertFrom-Json
 if($cfg.run_type -ne "staged_$kind" -or $cfg.name -ne $Run -or $cfg.epoch -ne $version -or !$cfg.cell){throw 'Physical cell stage required'}
 if((Test-Path -LiteralPath "$out/status.log") -or (Test-Path -LiteralPath "$out/build.log") -or (Test-Path -LiteralPath "$out/prj_tasks")){throw 'Already started'}

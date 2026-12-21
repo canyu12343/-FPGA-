@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session,fixed_session,live_roi,face_native,recency,follow
+from . import measure,capture_guard,live_roi,face_native,recency,follow
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -85,13 +85,13 @@ class Pipeline:
     def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False):
         self.rx=rx
         self.geom=geom
-        self.compiled=bool(compiled and geom.wire.epoch in (93,94))
+        self.compiled=bool(compiled and geom.wire.epoch in (93,94,95))
         if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
         self.candidates=Counter()
         self.latency=deque(maxlen=3600)
         self.follow=follow.Follow(self)
-        self.pair=pair_session.Session(self)
-        self.bench=fixed_session.Bench(self)
+        self.pair=capture_guard.Adjacent(self)
+        self.bench=capture_guard.Bench(self)
         self.stop=threading.Event()
         self.lock=threading.Lock()
         self.ready=threading.Condition(self.lock)
@@ -131,7 +131,7 @@ class Pipeline:
             estimate=face_native.current(f,self.geom)
             return dict(estimate,method="fast",frame=measure.identity(f),accuracy_verified=False,
                         kernel="native",ms=1000.*(time.perf_counter()-start))
-        if method=="fast" and self.geom.wire.epoch in (93,94):
+        if method=="fast" and self.geom.wire.epoch in (93,94,95):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def solve(self,method):
@@ -175,7 +175,7 @@ class Pipeline:
                 traceback.print_exc()
                 self.stop.wait(.5)
             if accelerated:continue
-            self.stop.wait((.010 if self.geom.wire.epoch in (93,94) else .065) if method=="fast" else .25)
+            self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95) else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.,aligned=False):
         deadline=time.perf_counter()+poll
         while True:

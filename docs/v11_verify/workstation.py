@@ -5,12 +5,12 @@ from geometry_v10 import box_native_v10 as box_native
 import argparse, webbrowser, os
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
     binding,geom,grid=current()
     kernels={}
     if not reference:
         if box_native.attach():kernels["box"]=sha(box_native.MODULE)
-        if geom.wire.epoch in (93,94) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
+        if geom.wire.epoch in (93,94,95) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE]
@@ -19,7 +19,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False):
           files={p.name:sha(p) for p in files},seconds=seconds))
     begin=time.perf_counter()
     print(dest.name,flush=True)
-    with live(geom,grid) as rx:
+    with live(geom,grid,decoder=monitor) as rx:
         pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels)
         with dashboard.Server(pipe,port) as srv:
             srv.timeout=.1
@@ -46,6 +46,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False):
               sent=pipe.n_out,udp=dict(rx.dec.counts),complete=rx.dec.validated,spool=rx.details(),
               failure=rx.failure,peak=rx.high_water))
     if rx.failure:raise RuntimeError(rx.failure)
+    return dest,rx.dec
 
 
 if __name__=="__main__":
