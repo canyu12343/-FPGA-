@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session,fixed_session,live_roi,face_native,recency
+from . import measure,pair_session,fixed_session,live_roi,face_native,recency,follow
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -89,6 +89,7 @@ class Pipeline:
         if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
         self.candidates=Counter()
         self.latency=deque(maxlen=3600)
+        self.follow=follow.Follow(self)
         self.pair=pair_session.Session(self)
         self.bench=fixed_session.Bench(self)
         self.stop=threading.Event()
@@ -100,6 +101,7 @@ class Pipeline:
         self.n={k:0 for k in methods}
         self.started=time.perf_counter()
         self.threads=[threading.Thread(target=self.solve,args=(k,),daemon=True,name=k) for k in methods]
+        self.threads.append(threading.Thread(target=self.follow.run,daemon=True,name="following"))
         self.threads.append(threading.Thread(target=self.maintain,daemon=True,name="receipts"))
         self.hz=0.
         self.n_out=0
@@ -136,6 +138,10 @@ class Pipeline:
         accelerated=self.compiled and method=="fast"
         prev=None
         while not self.stop.is_set():
+            if method=="rigid" and self.follow.active():
+                with self.lock:self.last.pop(method,None)
+                self.stop.wait(.02)
+                continue
             gen,f,_,_=self.latest()
             if f is None or tag(f)==prev or time.perf_counter()-f["seconds"]>.12:
                 self.stop.wait(.002 if accelerated else .015)
@@ -219,6 +225,15 @@ class Pipeline:
             use["fast"][2]["frame"]==meta["frame"] and use["fast"][1] is f)
         meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
+        if kind in ("live","status"):
+            state,current=self.follow.snapshot(f,.012 if kind=="live" else 0.)
+            if state:
+                meta["tracking"]=state
+                meta["shots"].pop("rigid",None)
+                if current:
+                    meta["shots"]["track"]=dict(current,age_ms=(time.perf_counter()-f["seconds"])*1000)
+            if time.perf_counter()-f["seconds"]>=FRESH or self.rx.closed:
+                return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
         if kind=="status":return meta,None
         self.n_out+=1
         return meta,f["raw"]
@@ -265,12 +280,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             h=self.headers
             fixed=self.path in ("/empty","/parcel","/recheck","/forget")
-            if (not fixed and self.path not in ("/front","/adjacent","/clear") or
+            moving=self.path in ("/follow","/unfollow")
+            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
                 self.close_connection=True
                 return self.reply(403,"text/plain")
+            if moving:
+                return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
+            if self.server.pipe.follow.active():
+                return self.deliver(dict(ok=False,why="following"),None)
             session=self.server.pipe.bench if fixed else self.server.pipe.pair
             meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
             return self.deliver(meta,raw)
@@ -300,5 +320,6 @@ class Handler(BaseHTTPRequestHandler):
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
         if raw is None:return self.reply(200,"application/json",encode(meta))
+        self.server.pipe.follow.offer(meta,raw)
         header=encode(meta)
         self.reply(200,"application/octet-stream",struct.pack("<I",len(header))+header,raw)

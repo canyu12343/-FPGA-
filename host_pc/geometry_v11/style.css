@@ -63,3 +63,7 @@ body.cloud aside,body.cloud .strap,body.cloud footer,body.cloud #pop{display:non
 #margin{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 #angle{font-variant-numeric:tabular-nums;line-height:1.6}
 body.cloud #placement{display:none}
+#tracker{margin-top:10px;background:#10202a;border:1px solid var(--edge);border-radius:6px;padding:7px 10px}
+#tracker p{font-size:12px;color:var(--warn);margin:0;line-height:1.6}
+#tracker button{margin-top:5px}
+.output.inherited .dims b,.output.inherited #vol{color:var(--warn)}

@@ -42,7 +42,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False):
     if len(recent):
         for j,key in enumerate(("kernel_ms","rx_to_localization_ms")):
             extra[key]=dashboard.np.percentile(recent[:,j],[50,95,100]).tolist()
-    store(dest/"summary.json",dict(surface=extra,elapsed=time.perf_counter()-begin,shots=pipe.n,errors=pipe.errors,
+    store(dest/"summary.json",dict(surface=extra,tracking=dict(pipe.follow.counts),elapsed=time.perf_counter()-begin,shots=pipe.n,errors=pipe.errors,
               sent=pipe.n_out,udp=dict(rx.dec.counts),complete=rx.dec.validated,spool=rx.details(),
               failure=rx.failure,peak=rx.high_water))
     if rx.failure:raise RuntimeError(rx.failure)

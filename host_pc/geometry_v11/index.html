@@ -87,6 +87,10 @@
   <p class="small">尺寸及中心距离均为 mm，以双目中点计距。隐藏面按刚体推算。</p>
   <p id="modelId">等待独立几何拟合</p>
   <button id="inspect" class="wide" disabled>查看建模原帧与线框</button>
+  <div id="tracker" hidden>
+   <p id="trackingHint" role="status"></p>
+   <button class="wide" id="tracking">确认同箱，开始跟踪位置</button>
+  </div>
   <details id="turn">
    <summary>只有一个面时，分两次测量</summary>
    <p id="turnGuide">同一长方体，底面不变。让一面正对两只镜头，保持静止。只保留数值 3 分钟。</p>
@@ -112,7 +116,7 @@
     <dt>采集 → 片上定位结束</dt><dd id="locTime">—</dd>
     <dt>首个深度 → 预警提交</dt><dd id="alertTime">—</dd>
     <dt>接收完毕 → 表面定位</dt><dd id="hostTime">—</dd>
-    <dt>单次箱体求解</dt><dd id="fitTime">—</dd>
+    <dt id="modelCost">单次箱体求解</dt><dd id="fitTime">—</dd>
    </dl>
   </section>
  </aside>
