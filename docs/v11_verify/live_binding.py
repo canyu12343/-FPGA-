@@ -1,8 +1,10 @@
-"""Read-only, single-station attachment for a previously programmed E92 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
 from optical_gate import payload, timing
+from scene_stage import payload as payload93
+from geometry_v11 import scene
 from udp_contest_v9 import CLOCK, SOURCE, reliable
 from collections import Counter, deque
 import os, socket, time, threading, contextlib, hashlib
@@ -16,13 +18,15 @@ def decode(wired):
     require(root.resolve()==root,"session path")
     w=get(root/"verified.json")
     run=w["run"]
-    require(re.fullmatch(r"optical_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    is93=run.startswith("scene_")
+    epoch,mode=(93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
-            w["port"]==SOURCE[1] and w["epoch"]==92 and w["mode"]=="optical_trial" and
+            w["port"]==SOURCE[1] and w["epoch"]==epoch and w["mode"]==mode and
             w["private"] and r["sta"]["internal_pass"] and r["queue"]["count"]==24,
-            "not a routed E92 SRAM trial")
+            "not a routed optical SRAM trial")
     receipt=(root/"result.txt").read_text(encoding="utf-8-sig").strip().split()
     require(len(receipt)==3 and receipt[1:]==[run,"DONE=1"],"unconfirmed image")
     for name in ("scan","load"):
@@ -35,15 +39,23 @@ def decode(wired):
     d=PDS/run
     bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
     require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
-            sha(d/"optic.json")==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+            sha(d/("scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
             "image changed")
     prop=get(d/"src/depth_profile.json")
     require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
             prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
             "calibration changed")
-    grid=payload(d,prop)
-    geom=mg.FrameGeometry(prop)
-    binding=dict(wired=wired,run=run,receipt=w["receipt"],bit=w["sha"],grid=w["grid"],epoch=92,
+    if is93:
+        grid=payload93(d,prop)
+        parent=get(d/"scene.json")["parent"]
+        require(re.fullmatch(r"optical_\d{8}_\d{6}_\d{6}_s[123]",parent),"scene parent")
+        p=PDS/parent/"src/depth_profile.json"
+        require(p.resolve()==p and sha(p)==w["parent_profile"],"parent calibration changed")
+        geom=scene.FrameGeometry(prop,get(p))
+    else:
+        grid=payload(d,prop)
+        geom=mg.FrameGeometry(prop)
+    binding=dict(wired=wired,run=run,receipt=w["receipt"],bit=w["sha"],grid=w["grid"],epoch=epoch,
                  calibration=w["profile"],wire_id=w["wire_id"],program=sha(root/"verified.json"),
                  done=sha(root/"result.txt"),accuracy_verified=False)
     return binding,geom,grid

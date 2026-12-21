@@ -48,3 +48,7 @@ body.cloud aside,body.cloud .strap,body.cloud footer,body.cloud #pop{display:non
 @media(max-width:1220px){.strap,.metrics span:first-child{display:none}main{gap:7px;padding:8px}body{font-size:13px}aside,article{padding:10px}.switch button{padding:6px 9px}.quality{gap:5px}.readings b{font-size:17px}}
 @media(max-width:1080px){main{grid-template-columns:1fr 1fr}article{grid-column:1/-1;grid-row:1}header{gap:10px;flex-wrap:wrap}.metrics b{font-size:14px}.metrics{gap:12px}footer{flex-wrap:wrap}}
 @media(max-width:660px){main{display:flex;flex-direction:column}article{order:-1}.metrics{order:4;margin:0}#pop{display:none}.switch button{padding:6px}.scale{gap:6px}.quality{font-size:11px}}
+#turn{margin-top:10px;padding:9px 11px;background:#0a1823;border:1px solid var(--edge);border-radius:6px}
+#turn summary{cursor:pointer;color:var(--blue);font-size:13px}
+#turn p{font-size:12px;line-height:1.6}
+#turnNote{color:var(--warn)}#turn div{display:flex;gap:6px}#front{flex:1}

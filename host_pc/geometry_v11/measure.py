@@ -123,6 +123,36 @@ def solve(f,geom,method,data=None):
         cam=camera(geom)
         if method=="fast":out=fast(data,cam)
         elif method=="rigid":out=rigid(data,cam)
+        elif method in ("anchored","live_fast"):
+            from .anchored import localize
+            if method=="live_fast":
+                c=f["certificate"]
+                hw={k:c[k] for k in ("x0","y0","x1","y1","z_mm")} if (
+                    c["found"] and c["loc_ok"] and not c["loc_error"]) else None
+            else:hw=geom.check(f)["proposal"]
+            if hw and check_signal(f["raw_left"],f["raw_right"],False)[1]:
+                out=dict(reason="dim",surface=dict(found=False),box=None)
+            else:
+                out=localize(data,cam,hw)
+                if method=="live_fast" and not out["surface"]["found"]:
+                    trial=out["reason"]
+                    out=dict(fast(data,cam),hardware_review=trial)
+        elif method=="live_model":
+            # Validate the board proposal independently of the host solver.
+            # A missed hardware candidate cannot create or confirm a dimension.
+            from .visible import estimate
+            meta_check=geom.check(f)
+            if check_signal(f["raw_left"],f["raw_right"],False)[1]:
+                out=dict(reason="dim",surface=dict(found=False),box=None)
+            else:
+                out=rigid(data,cam)
+                if out.get("box") is None:
+                    candidate=estimate(data,cam,meta_check["proposal"])
+                    if candidate.get("plane"):
+                        candidate.update(state="surface",primary_reason=out.get("reason"))
+                        out=candidate
+                    elif not out["surface"]["found"]:
+                        out.update(surface_reason=candidate["reason"])
         elif method=="panels":
             from . import panels
             out=panels.evaluate(data,cam)

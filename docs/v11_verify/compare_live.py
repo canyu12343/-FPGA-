@@ -4,7 +4,7 @@ from live_binding import (current, live, RESULTS, stamp, sha, store, require, st
 from geometry_v11 import measure
 import argparse
 
-DEFAULT=("fast","hardware_gate","joint_H","v7","rigid","panels")
+DEFAULT=("fast","hardware_gate","joint_H","v7","rigid","panels","live_model","anchored","live_fast")
 
 
 def summary(data,methods):
@@ -34,6 +34,7 @@ def run(count,methods):
     print(d.name,flush=True)
     store(d/"start.json",dict(binding=binding,methods=methods,n=count,reader=mi.version(),
                     entry=sha(Path(__file__)),solver=sha(Path(measure.__file__)),
+                    geometry={p.name:sha(p) for p in Path(measure.__file__).parent.glob("*.py")},
                     camera=measure.camera(geom),known_truth=False))
     samples=[]
     rxrows=[]

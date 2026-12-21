@@ -14,5 +14,6 @@ host_pc/geometry_v10/*.cmd text eol=crlf
 pds_board_vga64/contest_v10/** text eol=lf
 pds_board_vga64/lab_v10/** text eol=lf
 docs/v11_verify/** text eol=lf
+fpga_core/v11_live/** text eol=lf
 host_pc/geometry_v11/** text eol=lf
 host_pc/geometry_v11/*.cmd text eol=crlf

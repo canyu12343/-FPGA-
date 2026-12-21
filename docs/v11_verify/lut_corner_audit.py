@@ -1,6 +1,7 @@
 """Fixed-map, held-out corner transfer. No pose fitting, calibration, thresholds or board traffic."""
 from live_binding import ROOT,RESULTS,store,stamp,sha,get,Path,np,cv2,require,stats
 from optical_gate import payload,stage
+import scene_stage
 from physical_profile_v10 import pad
 from field_optics import undo,project
 import argparse
@@ -47,11 +48,12 @@ def summarize(p,q,cam):
 
 
 def audit(run):
-    cfg=stage.check(run)
+    is93=run.startswith("scene_")
+    cfg=(scene_stage if is93 else stage).check(run)
     root=stage.PDS/run
     p=get(root/"src/depth_profile.json")
-    require(p["proof"]["kind"]=="ipad" and cfg["epoch"]==92,"bound tablet profile")
-    grid=payload(root,p)
+    require(p["proof"]["kind"]=="ipad" and cfg["epoch"]==(93 if is93 else 92),"bound tablet profile")
+    grid=(scene_stage.payload if is93 else payload)(root,p)
     d,training,held,_=pad.read(p["proof"]["key"])
     a=get(d/"calib_640x480.json")
     require(sha(d/"calib_640x480.json")==p["source_sha256"] and
@@ -64,7 +66,7 @@ def audit(run):
         v,w=invert(grid,eye,y)
         mapped.append((ideal,v,w))
     left,right=mapped
-    result=dict(run=run,binding=sha(root/"optic.json"),grid=p["payload_sha256"],profile=cfg["profile"],
+    result=dict(run=run,binding=sha(root/("scene.json" if is93 else "optic.json")),grid=p["payload_sha256"],profile=cfg["profile"],
                 train_count=len(training),hold_count=len(held),n=len(raw[0]),
                 raw_vertical_px=stats(abs(raw[0][:,1]-raw[1][:,1]).tolist()),
                 ideal=summarize(left[0],right[0],a),nodes=summarize(left[1],right[1],a),

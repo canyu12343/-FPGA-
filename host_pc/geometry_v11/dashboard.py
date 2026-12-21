@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure
+from . import measure,pair_session
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -81,6 +81,7 @@ class Pipeline:
     def __init__(self,rx,geom,methods=("fast","rigid")):
         self.rx=rx
         self.geom=geom
+        self.pair=pair_session.Session(self)
         self.stop=threading.Event()
         self.lock=threading.Lock()
         self.last={}
@@ -102,6 +103,7 @@ class Pipeline:
     def maintain(self):
         # Always drain metadata, even if all tabs close.
         while not self.stop.wait(.05):
+            self.pair.expire()
             rows,hz=self.rx.drain()
             if rows:self.hz=hz
             if self.rx.closed:return
@@ -109,6 +111,10 @@ class Pipeline:
         gen,ring,rate,counts=self.rx.read(time.perf_counter())
         return gen,ring[-1] if ring and not self.rx.closed else None,rate,counts
     def review(self,gen,f,method):
+        if method=="rigid":
+            return dict(measure.solve(f,self.geom,"live_model"),method="rigid")
+        if method=="fast" and self.geom.wire.epoch==93:
+            return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def solve(self,method):
         prev=None
@@ -141,7 +147,7 @@ class Pipeline:
                     self.active.pop(method,None)
                 traceback.print_exc()
                 self.stop.wait(.5)
-            self.stop.wait(.065 if method=="fast" else .25)
+            self.stop.wait((.010 if self.geom.wire.epoch==93 else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.):
         deadline=time.perf_counter()+poll
         while True:
@@ -198,6 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
     def reply(self,code,mime,body=b"",extra=b""):
         self.send_response(code)
+        if self.close_connection:self.send_header("Connection","close")
         self.send_header("Content-Type",mime)
         self.send_header("Content-Length",str(len(body)+len(extra)))
         self.send_header("Cache-Control","no-store")
@@ -210,6 +217,19 @@ class Handler(BaseHTTPRequestHandler):
         if extra:self.wfile.write(extra)
     def handle(self):
         try:super().handle()
+        except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
+            self.close_connection=True
+    def do_POST(self):
+        try:
+            h=self.headers
+            if (self.path not in ("/front","/adjacent","/clear") or
+                "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
+                h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
+                or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
+                self.close_connection=True
+                return self.reply(403,"text/plain")
+            meta,raw=self.server.pipe.pair.take(self.path[1:],h.get("X-Observation",""))
+            return self.deliver(meta,raw)
         except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
             self.close_connection=True
     def do_GET(self):
@@ -226,11 +246,13 @@ class Handler(BaseHTTPRequestHandler):
         if path.path in self.server.assets:
             raw,mime=self.server.assets[path.path]
             return self.reply(200,mime,raw)
-        if h.get("X-OmniStereo")!="E92":return self.reply(403,"text/plain")
+        if h.get("X-OmniStereo")!="osc9-v11":return self.reply(403,"text/plain")
         if path.path not in ("/live","/fast","/rigid","/status"):return self.reply(404,"text/plain")
         query=parse_qs(path.query)
         kind=path.path[1:]
         meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.)
+        return self.deliver(meta,raw)
+    def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
         if raw is None:return self.reply(200,"application/json",encode(meta))
         header=encode(meta)

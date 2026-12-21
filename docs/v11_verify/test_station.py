@@ -188,13 +188,13 @@ def web(cam,browser):
         try:
             h=HTTPConnection("127.0.0.1",server.server_port,timeout=5)
             def get(url,code=200,headers=None):
-                h.request("GET",url,headers={"X-OmniStereo":"E92"} if headers is None else headers)
+                h.request("GET",url,headers={"X-OmniStereo":"osc9-v11"} if headers is None else headers)
                 r=h.getresponse()
                 assert r.status==code and r.getheader("Cache-Control")=="no-store"
                 return r.read()
             get("/live",403,{})
-            get("/live",403,{"X-OmniStereo":"E92","Host":"example.invalid"})
-            get("/live",403,{"X-OmniStereo":"E92","Sec-Fetch-Site":"cross-site"})
+            get("/live",403,{"X-OmniStereo":"osc9-v11","Host":"example.invalid"})
+            get("/live",403,{"X-OmniStereo":"osc9-v11","Sec-Fetch-Site":"cross-site"})
             get("/../active_optical.json",404)
             assert b"OmniStereo" in get("/")
             pkt=get("/rigid")

@@ -90,11 +90,27 @@ function wire(c,a,shadow=true){
   c.strokeStyle='#65ffcb'; c.lineWidth=1.6;c.stroke();
   c.restore();
 }
-function mini(box,key){
+function outline(c,a){
+  c.save();c.beginPath();for(const p of a)c.lineTo(...p);c.closePath();
+  c.lineWidth=4;c.strokeStyle='rgba(4,14,20,.65)';c.stroke();
+  c.lineWidth=2;c.strokeStyle='#ffcf65';c.stroke();c.restore();
+}
+function mini(box,key,plane=null){
   if(key===lastModelKey)return;
   lastModelKey=key;
   const canvas=$('model'),c=canvas.getContext('2d');
   c.clearRect(0,0,canvas.width,canvas.height);
+  if(!box&&plane){
+    const [u,v,w]=plane.xyz;
+    const xy=plane.corners.map(([x,y,z])=>[(x-u)*.95-(z-w)*.31,(y-v)*.93+(z-w)*.36]);
+    const s=1/Math.max(...xy.map(([x,y])=>Math.max(Math.abs(x)/132,Math.abs(y)/61)));
+    const uv=xy.map(([x,y])=>[150+x*s,72+y*s]);
+    c.fillStyle='rgba(249,199,96,.12)';
+    c.beginPath();for(const p of uv)c.lineTo(...p);c.closePath();c.fill();
+    outline(c,uv);c.fillStyle='#ffd878';c.textAlign='center';c.font='15px sans-serif';
+    c.fillText('投影 '+plane.observed.map(q=>num(q)).join(' × ')+' mm',150,174);
+    c.textAlign='start';return;
+  }
   if(!box){
     c.fillStyle='#7893a9';c.font='16px sans-serif';
     c.fillText('暂无完整立体观测',72,99);
@@ -143,7 +159,7 @@ function cloud(s,shot){
     }
   }
   ctx.putImageData(view,0,0);
-  if(box)wire(ctx,box.corners.map(([x,y,z])=>{
+  if(box||shot?.plane)(box?wire:outline)(ctx,(box||shot.plane).corners.map(([x,y,z])=>{
     x-=ox;y-=oy;z-=oz;
     return [cx+scale*(ca*x+sa*z),cy+scale*(cb*y-sb*(ca*z-sa*x))];
   }));
@@ -185,7 +201,8 @@ function draw(){
   }
   const left=[2,4,5].includes(viewMode);
   if(box&&(left||viewMode===3))wire(ctx,viewMode===3?box.right:box.left);
-  if(shot?.surface?.found&&left){
+  if(shot?.plane&&(left||viewMode===3))outline(ctx,viewMode===3?shot.plane.right:shot.plane.left);
+  if(!shot?.plane&&shot?.surface?.found&&left){
     const [x,y,x1,y1]=shot.surface.roi;
     ctx.save();ctx.strokeStyle='#ffd878';ctx.setLineDash([5,4]);
     ctx.strokeRect(x,y,x1-x,y1-y);
@@ -200,7 +217,7 @@ function draw(){
     ctx.stroke();ctx.restore();
   }
   write('hint',viewMode===5?'显示全部有效视差码，低置信点不计量':left?
-    (box?'绿色为拟合线框，虚线为可见面范围':'左校正坐标 · 单击测距 · 空格定格 / 恢复'):
+    (shot?.plane?'黄线为平面投影，厚度待观测':box?'绿色为拟合线框，虚线为可见面范围':'左校正坐标 · 单击测距 · 空格定格 / 恢复'):
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
 const reasonText={
@@ -213,7 +230,9 @@ const reasonText={
 const explain=k=>reasonText[k]||'当前证据不足';
 function report(s){
   const m=s.m,c=m.cam,shots=m.shots;
-  const a=shots.fast||shots.rigid, pos=a?.surface, b=shots.rigid, box=b?.box;
+  const b=shots.rigid,box=b?.box;
+  const a=box?b:shots.fast?.plane?shots.fast:b?.surface?.found?b:shots.fast||b;
+  const plane=a?.plane, pos=a?.surface;
   write('seq','#'+m.frame.id);
   write('invalid',num(m.invalid,2)+'%');write('trust',num(m.trusted,2)+'%');
   write('skew',num(m.dt,3)+' 行');write('crc',m.counts.crc||0);
@@ -231,18 +250,19 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',box?'几何估计':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
-  mini(box,box?b.key:'none');
-  const t=b?'#'+b.frame.id+' · '+num(b.age_ms/1000,1)+' 秒前　':'';
-  write('modelId',m.errors.rigid?'几何求解异常，已停止本次输出':
-        box?t+'同帧模型，待实物核验':b?t+explain(b.reason):'等待完整且静止的目标');
+  mini(box,box||plane?a.key:'none',plane);
+  const tag=plane?a:b;
+  const t=tag?'#'+tag.frame.id+' · '+num(tag.age_ms/1000,1)+' 秒前　':'';
+  write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
+        b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
   $('inspect').disabled=!(box||pos?.found)||paused;
-  write('inspect',box?'查看建模原帧与线框':pos?.found?'查看定位原帧与范围':'等待目标定位');
+  write('inspect',box?'查看建模原帧与线框':plane?'查看原帧与单面轮廓':pos?.found?'查看定位原帧与范围':'等待目标定位');
   let tip='';
   if(paused)tip='已定格 #'+m.frame.id+'，画面、坐标与预警为该帧记录。点恢复返回实时流。';
   else if(m.dim)tip='双目原图过暗。请增加照明后再做尺寸核验。';
@@ -251,6 +271,7 @@ function report(s){
   write('banner',tip);$('banner').hidden=!tip;
 }
 function status(){
+  faceControls();
   write('live',paused?'已定格':online?(document.body.dataset.test?'合成测试':'硬件在线'):'等待输入');
   $('live').className='pill'+(paused?' warn':online?'':' mute');
   write('freeze',paused?'恢复':'定格');$('freeze').disabled=!shown;
@@ -296,14 +317,17 @@ function pause(on){
 }
 function centerView(){spinX=-.18;spinY=.18;zoom=1;panX=0;panY=0;draw();}
 async function read(path){
-  const res=await fetch(path,{cache:'no-store',headers:{'X-OmniStereo':'E92'},signal:AbortSignal.timeout(1400)});
+  const res=await fetch(path,{cache:'no-store',headers:{'X-OmniStereo':'osc9-v11'},signal:AbortSignal.timeout(1400)});
   if(res.status===204)return undefined;
   if(!res.ok)throw Error('HTTP '+res.status);
   if(!res.headers.get('content-type').startsWith('application/octet-stream'))return null;
+  return unpack(res);
+}
+async function unpack(res){
   const buffer=await res.arrayBuffer();
   const n=new DataView(buffer).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   const p=new Uint8Array(buffer,4+n);
-  if(p.length!==7*N||m.frame.epoch!==92||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
+  if(p.length!==7*N||![92,93].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
   if(m.source!=='live'&&m.shots[m.source]?.key!==m.key)throw Error('unaligned snapshot');
   return {m,p};
 }
@@ -326,10 +350,65 @@ async function run(){
     }
   }
 }
+let firstFace='',firstAt=0,pending=false;
+const pairHints={
+  busy:'正在处理上一组数据',unavailable:'等待实时输入',missing_frames:'需要连续 8 帧，请静置后重试',
+  discontinuity:'这组帧有缺失，请重新采集',moved_surface:'表面不稳定，请放稳并移开手',
+  insufficient_views:'需完整看到四边和背景，请改善照明',lost_last_face:'未稳定识别完整矩形面',
+  turn_to_front:'请将这一面摆正，尽量居中，让两个镜头都正对它',
+  duplicate_view:'这是同一帧，请换相邻面',similar_views:'两次轮廓太相近，无法确认已转到邻面',
+  different_base:'请保持同一底面，勿倾斜箱子',different_support:'两次的底部高度不符，请勿抬起箱子',
+  height_conflict:'公共竖边长度不一致，请检查两个面是否完整',different_profile:'相机配置已变更',
+  expired:'两次采集需间隔 1 秒到 3 分钟，请重试',unknown_capture:'记录已失效，请重新记录第一面',
+  clipped_stereo:'有角点超出双目共同视野，请移远',eye_disagreement:'两目轮廓分歧，请调整姿态',
+  dim:'照明不足，请补光',not_upright:'需要一个竖直正对相机的侧面',profile_change:'帧不连续，请静置重试'
+};
+function faceControls(){
+  $('front').disabled=paused||!online||pending;
+  $('clear').hidden=!firstFace;$('clear').disabled=pending;
+  write('front',pending?'核对 8 帧…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
+}
+function forgetFace(note){
+  firstFace='';firstAt=0;write('turnNote',note);faceControls();
+}
+async function pairRequest(mode){
+  if(pending)return;
+  pending=true;faceControls();
+  const e=lockEpoch;
+  try{
+    const res=await fetch('/'+mode,{method:'POST',cache:'no-store',
+      headers:{'X-OmniStereo':'osc9-v11','X-Observation':firstFace},signal:AbortSignal.timeout(12000)});
+    if(!res.ok)throw Error('pair failed');
+    if(res.headers.get('content-type').startsWith('application/json')){
+      const reply=await res.json();
+      if(!reply.ok){
+        if(['unknown_capture','expired','different_profile'].includes(reply.why))forgetFace('');
+        write('turnNote',pairHints[reply.why]||'未能确认，请重新摆好同一盒子后再试。');
+      }else if(mode==='clear')forgetFace('已清除第一面');
+      else{
+        firstFace=reply.token;firstAt=performance.now();
+        write('turnNote','第一面 #'+reply.frame+' 已记录。原地转 90°，同一底面，邻面正对镜头，静置后确认。');
+      }
+      return;
+    }
+    const s=await unpack(res);
+    if(!s.m.shots.rigid?.observations||s.m.shots.rigid.single_frame!==false)throw Error('unlinked');
+    forgetFace('双面估计已定格。隐藏轮廓由相邻面推算，非单帧实测。');
+    if(e!==lockEpoch||paused)return;
+    lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
+  }catch(err){write('turnNote','未收到完整回复，请重试。');}
+  finally{pending=false;faceControls();}
+}
+$('front').onclick=()=>pairRequest(firstFace?'adjacent':'front');
+$('clear').onclick=()=>pairRequest('clear');
+setInterval(()=>{
+  if(!pending&&firstFace&&performance.now()-firstAt>180000)forgetFace('已过 3 分钟，请重录。');
+},1000);
 $('inspect').onclick=async()=>{
   if(paused||!shown)return;
   const e=lockEpoch;
-  const which=shown.m.shots.rigid?.box?'rigid':'fast';
+  const {rigid:b,fast:a}=shown.m.shots;
+  const which=(b?.box||(!a?.plane&&b?.surface?.found))?'rigid':'fast';
   try{
     const s=await read('/'+which);
     if(e!==lockEpoch||paused)return;

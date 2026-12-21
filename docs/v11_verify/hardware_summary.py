@@ -20,7 +20,7 @@ def transport(name):
     require(dict(result,timing=a["timing"])==a,"receipt comparison")
     r=a["rate"]
     src=a["sensor"]
-    fields=("invalid_pct","trusted_pct","location_ms","alert_ms","commit_ms","skew_lines")
+    fields=("invalid_pct","trusted_pct","location_ms","alert_ms","commit_ms","skew_lines","support_rows","found")
     speed={k:r[k] for k in ("wall_hz","delivered_hz","sensor_hz","missing","reordered","max_frame_gap","period_ms") if k in r}
     summary=dict(hardware_matches=a["hardware_matches"],continuous=a["continuous"],
               elapsed_s=round(t["elapsed"],4),validated=t["validated"],checked=a["sampled"],matched=a["matched"],
@@ -44,7 +44,7 @@ def route(binding):
         require(len(a)==6 and all(v["violations"]==0 and v["slack"]>=0 for v in a.values()),"timing")
         clock[k]={label:x["slack"] for label,x in a.items()}
     require(len(clock)==5,"clock count")
-    return dict(target="PG2L200H-6 FBB676",epoch=92,seed=sta["seed"],resources=sta["resources"],
+    return dict(target="PG2L200H-6 FBB676",epoch=report["epoch"],seed=sta["seed"],resources=sta["resources"],
                 internal_timing=sta["internal_pass"],gates=sta["gates"],slack_ns=clock,
                 queue_dffs=report["queue"]["count"],io_constraints=sta["delays"],
                 unknown_port_count=len(sta["unconstrained"]),external_timing=sta["external_pass"],

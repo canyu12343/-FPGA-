@@ -8,7 +8,7 @@ def serve(port=18613,open_view=False,seconds=0):
     binding,geom,grid=current()
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
-    files=[Path(__file__),Path(dashboard.measure.__file__),Path(dashboard.__file__)]
+    files=[Path(__file__),*dashboard.HERE.glob("*.py")]
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     store(dest/"start.json",dict(binding=binding,reader=mi.version(),port=port,
           files={p.name:sha(p) for p in files},seconds=seconds))

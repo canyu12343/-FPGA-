@@ -1,8 +1,9 @@
-"""Cross-check real E92 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
+"""Cross-check calibrated E92/E93 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
 from live_binding import (decode, promote, live, RESULTS, require, store, stamp, sha, Path, stats, rates,
                           mg, mi, np, time, threading, Counter, json, CLOCK, reliable)
 from region_live_v10 import port_check, Parser, read_uart, compare, serial, FIELDS
 from geometry_v10.region_oracle import topology
+from geometry_v11 import scene
 import argparse
 
 
@@ -12,8 +13,7 @@ def witness(geom,f):
     c=f["certificate"]
     q=f["disp_q"]
     conf=f["conf"]
-    active,support=mg.desk_strip_v10.foreground(q,conf)
-    candidates,meta=mg.workcell_v10.admitted(np.where(active,q,np.uint16(0)))
+    candidates,meta,support=scene.candidates(geom,q,conf)
     ref=topology(candidates)
     ref.update(meta)
     ref["support_rows"]=support

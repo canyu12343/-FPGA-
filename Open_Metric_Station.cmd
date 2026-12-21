@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title OmniStereo PG200 - E92
+title OmniStereo PG200 - Calibrated OSC9
 echo PG200 live calibrated station. Keep this window open. Press Ctrl+C to release the receiver.
 python -s -B -X utf8 -u docs\v11_verify\workstation.py --open
 if errorlevel 1 (

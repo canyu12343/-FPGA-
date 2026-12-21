@@ -24,6 +24,21 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     }else{
       // Numeric DOM assertions only. Never screenshot, trace, record, or export the camera feed.
       await page.waitForTimeout(3100);
+      if(process.env.CHECK_TURN==='1'){
+        await page.locator('#turn summary').click();
+        await page.click('#front');
+        await page.waitForFunction(()=>!pending&&firstFace.length>0);
+        console.log('first front verified');
+        await page.waitForTimeout(1300);
+        // No motion of the real target. The repeat must not be accepted.
+        await page.click('#front');
+        await page.waitForFunction(()=>!pending);
+        assert(await page.evaluate(()=>!paused&&firstFace.length>0));
+        console.log('repeat control',await page.locator('#turnNote').textContent());
+        await page.click('#clear');
+        await page.waitForFunction(()=>!pending&&!firstFace);
+        await page.locator('#turn summary').click();
+      }
     }
     const fields=await page.evaluate(()=>['seq','fps','hz','skew','invalid','trust','alertTime','locTime'].map(k=>document.getElementById(k).textContent));
     assert(fields[0].startsWith('#'));
@@ -56,6 +71,23 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     }else{
       await page.click('#freeze');
       await page.waitForFunction(()=>!paused&&online);
+      if(process.env.CHECK_SURFACE==='1'){
+        await page.waitForFunction(()=>shown?.m.shots.fast?.plane||shown?.m.shots.rigid?.plane||shown?.m.shots.rigid?.box);
+        await page.click('#inspect');
+        await page.waitForFunction(()=>paused&&shown.m.shots[shown.m.source]?.key===shown.m.key);
+        const scan=await page.evaluate(()=>{
+          const x=shown.m.shots[shown.m.source];
+          return {frame:x.frame.id,plane:!!x.plane,printedVolume:$('vol').textContent,
+            range:x.surface?.xyz?.[2],corners:(x.plane||x.box).corners.length,frameLock:shown.m.key===x.key};
+        });
+        if(scan.plane)assert.equal(scan.printedVolume,'—');
+        assert.equal(scan.corners,scan.plane?4:8);assert(scan.frameLock);
+        console.log('bound geometry',scan);
+        await page.locator('nav [data-view="6"]').click();
+        await page.click('#isolate');
+        assert(await page.evaluate(()=>focus===true));
+        await page.click('#freeze');
+      }
       const side=await browser.newPage({viewport:{width:1280,height:900}});
       side.on('pageerror',e=>problems.push(e.message));
       await side.goto(url+'/?cloud',{waitUntil:'domcontentloaded'});

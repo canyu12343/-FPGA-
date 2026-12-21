@@ -81,6 +81,12 @@
   <p class="small">尺寸及中心距离均为 mm，以双目中点计距。隐藏面按刚体推算。</p>
   <p id="modelId">等待独立几何拟合</p>
   <button id="inspect" class="wide" disabled>查看建模原帧与线框</button>
+  <details id="turn">
+   <summary>只有一个面时，分两次测量</summary>
+   <p id="turnGuide">同一长方体，底面不变。让一面正对两只镜头，保持静止。只保留数值 3 分钟。</p>
+   <div><button id="front" disabled>记录第一面</button><button id="clear" hidden>重置</button></div>
+   <p id="turnNote" role="status"></p>
+  </details>
   <section>
    <div class="heading"><h2>目标定位</h2><span id="posId" class="fixed"></span></div>
    <p id="surface">等待可见面识别</p>
@@ -98,6 +104,6 @@
   </section>
  </aside>
 </main>
-<footer><span>OV5640 × 2　/　640 × 480　/　AD-Census · SGM · ZNCC11</span><span id="cal">E92</span><span>实测标定 · 尺寸精度待实物核验</span></footer>
+<footer><span>OV5640 × 2　/　640 × 480　/　AD-Census · SGM · ZNCC11</span><span id="cal">等待标定</span><span>实测标定 · 尺寸精度待实物核验</span></footer>
 </body>
 </html>
