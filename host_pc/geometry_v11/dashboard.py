@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session,fixed_session,live_roi,face_native
+from . import measure,pair_session,fixed_session,live_roi,face_native,recency
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -45,7 +45,9 @@ def compatible(a,b,roi=None):
             if not delta.size or np.mean(delta>20)>.09 or float(delta.mean())>11.:return False
         q,r=a[2][where],b[2][where]
         use=a[3][where]&b[3][where]&(q>0)&(r>0)&(q<6144)&(r<6144)
-        if use.sum()>=64 and np.mean((np.abs(q-r)>112)[use])>.24:return False
+        shared=int(use.sum())
+        if shared==0:return False
+        if shared>=64 and np.mean((np.abs(q-r)>112)[use])>.24:return False
     return True
 
 
@@ -56,7 +58,8 @@ def eligible(shot,f,gen,now,view=None):
     age=now-base["seconds"]
     if not -.002<=age<TTL[analysis["method"]] or now-f["seconds"]>=FRESH:return False
     if analysis["frame"]!=measure.identity(base):return False
-    return compatible(test,view if view is not None else scene(f),analysis.get("surface",{}).get("roi"))
+    return (compatible(test,view if view is not None else scene(f),analysis.get("surface",{}).get("roi"))
+            and recency.retain(base,f,analysis))
 
 
 def encode_shot(v,now):
