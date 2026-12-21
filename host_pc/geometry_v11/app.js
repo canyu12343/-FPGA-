@@ -169,6 +169,28 @@ function cloud(s,shot){
   ctx.fillText(num(mm,mm<1?1:0)+' mm',20,449);
   write('hint','拖动旋转 · 滚轮缩放 · Shift 平移　采样 '+step+' px');
 }
+let annotate=true;
+function overlay(m,n){
+  // Coordinates refer to the *left rectified* raster in this response.
+  return !!(annotate&&[2,4,5].includes(n)&&m.source==='live'&&m.hw_visible&&
+            m.hw&&m.loc_ok&&!m.loc_error&&!m.dim);
+}
+function liveOutline(c,hw){
+  const {x0:x,y0:y,x1,y1}=hw,w=x1+1-x,h=y1+1-y;
+  const d=Math.min(14,w*.33,h*.33);
+  c.save();c.lineWidth=2;c.strokeStyle='#90ffe8';c.shadowColor='#071c25';c.shadowBlur=2;
+  c.beginPath();
+  for(const [X,Y,s,t] of [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){
+    c.moveTo(X+s*d,Y);c.lineTo(X,Y);c.lineTo(X,Y+t*d);
+  }
+  c.stroke();c.restore();
+}
+$('proposal').onclick=()=>{
+  annotate=!annotate;
+  $('proposal').setAttribute('aria-pressed',String(annotate));
+  $('proposal').classList.toggle('on',annotate);
+  draw();
+};
 function draw(){
   const s=shown;if(!s)return;
   const m=s.m, which=m.source;
@@ -180,6 +202,7 @@ function draw(){
   $('reset').hidden=$('isolate').hidden=viewMode!==6;
   $('isolate').disabled=!box&&!shot?.surface?.found;
   $('isolate').classList.toggle('on',focus);
+  $('proposal').hidden=which!=='live'||![2,4,5].includes(viewMode);
   $('palette').disabled=viewMode<4;
   $('lower').parentElement.hidden=viewMode<4;
   write('lower',viewMode===5?'96 px':'近 · 200 mm');
@@ -200,6 +223,7 @@ function draw(){
     ctx.putImageData(view,0,0);
   }
   const left=[2,4,5].includes(viewMode);
+  if(overlay(m,viewMode))liveOutline(ctx,m.hw);
   if(box&&(left||viewMode===3))wire(ctx,viewMode===3?box.right:box.left);
   if(shot?.plane&&(left||viewMode===3))outline(ctx,viewMode===3?shot.plane.right:shot.plane.left);
   if(!shot?.plane&&shot?.surface?.found&&left){
@@ -216,7 +240,7 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',viewMode===5?'显示全部有效视差码，低置信点不计量':left?
+  write('hint',overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
     (shot?.plane?'黄线为平面投影，厚度待观测':box?'绿色为拟合线框，虚线为可见面范围':'左校正坐标 · 单击测距 · 空格定格 / 恢复'):
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
@@ -328,7 +352,7 @@ async function unpack(res){
   const buffer=await res.arrayBuffer();
   const n=new DataView(buffer).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   const p=new Uint8Array(buffer,4+n);
-  if(p.length!==7*N||![92,93].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
+  if(p.length!==7*N||![92,93,94].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
   if(m.source!=='live'&&m.shots[m.source]?.key!==m.key)throw Error('unaligned snapshot');
   return {m,p};
 }

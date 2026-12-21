@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session,fixed_session
+from . import measure,pair_session,fixed_session,live_roi
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -153,7 +153,8 @@ class Pipeline:
     def get(self,after="",kind="live",poll=0.):
         deadline=time.perf_counter()+poll
         while True:
-            gen,f,rate,counts=self.latest()
+            gen,ring,rate,counts=self.rx.read(time.perf_counter())
+            f=ring[-1] if ring and not self.rx.closed else None
             now=time.perf_counter()
             if f is None or now-f["seconds"]>=FRESH:
                 return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
@@ -177,6 +178,9 @@ class Pipeline:
             # The payload and the model both come from the ORIGINAL frame.
             f=use[kind][1]
         meta=info(self.geom,f,rate,self.hz,counts,now)
+        # Never transfer a screen-space annotation from a newer frame to
+        # a locked model view, or draw a delayed model on a live frame.
+        meta["hw_visible"]=bool(kind in ("live","status") and not meta["dim"] and live_roi.stable(ring))
         meta.update(live=True,available=True,source=kind,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
         if kind=="status":return meta,None

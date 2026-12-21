@@ -16,6 +16,19 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     if(synthetic){
       await page.waitForFunction(()=>document.querySelector('#len').textContent!=='—');
       assert.equal(await page.locator('#len').textContent(),'168.0');
+      const profiles=await page.evaluate(async()=>{
+        const outcomes=[];
+        for(const epoch of [92,93,94,1,0,99]){
+          const m={...shown.m,frame:{...shown.m.frame,epoch}};
+          const h=new TextEncoder().encode(JSON.stringify(m)),size=new Uint32Array([h.length]);
+          try{
+            await unpack(new Response(new Blob([size,h,shown.p])));
+            outcomes.push(epoch);
+          }catch(e){if(!/frame metadata/.test(e.message))throw e;}
+        }
+        return outcomes;
+      });
+      assert.deepEqual(profiles,[92,93,94]);
       if(process.env.CHECK_TEST_LAYOUT==='1'){
         const a=await page.evaluate(()=>[shown.m.frame.cal,shown.m.frame.crc,shown.m.frame.tick]);
         assert.deepEqual(a,[2669364899,727374064,'4321']);
@@ -24,10 +37,26 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     }else{
       // Numeric DOM assertions only. Never screenshot, trace, record, or export the camera feed.
       await page.waitForTimeout(3100);
+      if(process.env.CHECK_ROI==='1'){
+        await page.waitForFunction(()=>online&&overlay(shown.m,4),null,{timeout:12000});
+        const local=await page.evaluate(()=>{
+          const m=shown.m;
+          return [0,1,2,3,4,5,6].map(i=>overlay(m,i)).concat(
+            overlay({...m,source:'rigid'},4),overlay({...m,hw_visible:false},4));
+        });
+        assert.deepEqual(local,[false,false,true,false,true,true,false,false,false]);
+        await page.click('#proposal');
+        assert(await page.evaluate(()=>!annotate&&!overlay(shown.m,4)));
+        await page.click('#proposal');
+        assert(await page.evaluate(()=>annotate));
+        console.log('PASS current-frame FPGA proposal, left-raster coordinates, switch');
+      }
       if(process.env.CHECK_TURN==='1'){
         await page.locator('#turn summary').click();
         await page.click('#front');
-        await page.waitForFunction(()=>!pending&&firstFace.length>0);
+        await page.waitForFunction(()=>!pending);
+        console.log('first response',await page.locator('#turnNote').textContent());
+        assert(await page.evaluate(()=>firstFace.length>0));
         console.log('first front verified');
         await page.waitForTimeout(1300);
         // No motion of the real target. The repeat must not be accepted.
