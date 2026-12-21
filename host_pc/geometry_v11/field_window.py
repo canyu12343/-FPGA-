@@ -1,4 +1,4 @@
-"""Opt-in cold metrology trial. No images, pixel arrays or ground truth.
+"""Opt-in measurement trials. Cold and fixed-plane modes remain distinct. No images, pixel arrays or ground truth.
 
 The board's capture clock, socket clock and estimator timings remain
 separate. Input eligibility is determined by its receive timestamp,
@@ -54,7 +54,8 @@ def percentiles(values):
     return np.percentile(values,[5,50,95],axis=0).round(5).tolist()
 
 
-def summarize(receipts,rows):
+def summarize(receipts,rows,kind="rigid"):
+    if kind not in ("rigid","refit"):raise ValueError("trial mode")
     # Rate is computed on interior tick intervals. Also give absolute
     # count per real wall interval so a long initial outage is visible.
     source={key(r) for r in receipts}
@@ -69,14 +70,14 @@ def summarize(receipts,rows):
     span=sum(t for d,t in diffs)/float(CLOCK) if ordered else None
     ids=sum(d for d,t in diffs)
     accepted=[r for r in rows if r.get("eligible")]
-    full=[r["box"] for r in accepted if r["kind"]=="rigid" and r.get("box")]
+    full=[r["box"] for r in accepted if r["kind"]==kind and r.get("box")]
     if any(key(r) not in source for r in rows):faults.append("unknown_frame")
     if len(set((r["kind"],key(r)) for r in rows))!=len(rows):faults.append("duplicate_solve")
     if any(r.get("fault") for r in rows):faults.append("worker_error")
     if any(not r["loc_ok"] for r in receipts):faults.append("locator_fault")
     if len(receipts)<2 or span is None or span<SECONDS-.25:faults.append("short_capture")
     per={}
-    for k in ("fast","rigid"):
+    for k in ("fast",kind):
         seq=[r for r in rows if r["kind"]==k]
         used=[r for r in seq if r.get("eligible")]
         per[k]=dict(attempts=len(seq),published=len(used),surfaces=sum(bool(r["surface"]) for r in used),
@@ -84,7 +85,11 @@ def summarize(receipts,rows):
                elapsed_ms=percentiles([r["ms"] for r in seq if "ms" in r]),
                from_rx_ms=percentiles([r["host_ms"] for r in seq if "host_ms" in r]),
                reasons=dict(Counter(r.get("reason","fault") for r in seq)))
-    if not per["rigid"]["attempts"]:faults.append("no_solver_attempt")
+    if not per[kind]["attempts"]:faults.append("no_solver_attempt")
+    if kind=="refit":
+        seen={key(r) for r in rows if r["kind"]==kind}
+        if source!=seen:faults.append("missing_outcomes")
+        per[kind]["not_attempted"]=sum(r.get("skipped",False) for r in rows if r["kind"]==kind)
     return dict(faults=faults,n=len(receipts),span_s=span,board_hz=ids/span if span else None,
         complete_hz=len(diffs)/span if span else None,gaps=ids-len(diffs) if ordered else None,
         absolute_hz=len(receipts)/SECONDS,found=sum(r["found"] for r in receipts),
@@ -110,19 +115,24 @@ class Window:
             if self.busy:return dict(self.state,remaining=round(max(0.,self.end-self.clock()),2))
             return dict(self.state)
 
-    def begin(self,pipe):
+    def begin(self,pipe,expected=None):
         with self.gate:
             if self.busy:return dict(ok=False,why="busy")
             gen,f,_,_=pipe.latest()
             now=self.clock()
             if not f or pipe.rx.closed or not 0<=now-f["seconds"]<.2:
                 return dict(ok=False,why="missing_frames")
-            if pipe.follow.active():return dict(ok=False,why="following")
+            self.ref=None
+            if pipe.follow.active():
+                self.ref=pipe.follow.trial_anchor(SECONDS)
+                if not self.ref:return dict(ok=False,why="following")
+            self.kind="refit" if self.ref else "rigid"
+            if expected is not None and expected!=self.kind:return dict(ok=False,why="mode_changed")
             pipe.geom.identity(f)
             self.name="trial_"+secrets.token_hex(6)
             self.started=now
             self.end=now+SECONDS
-            self.state=dict(status="active",name=self.name,seconds=SECONDS)
+            self.state=dict(status="active",name=self.name,kind=self.kind,seconds=SECONDS)
             self.gen=gen
             self.frames=[]
             self.results=[]
@@ -133,7 +143,7 @@ class Window:
     def started_solve(self,method,g,f):
         if not self.busy:return
         with self.gate:
-            if self.busy and self.started<=f["seconds"]<self.end:
+            if self.busy and method in ("fast",self.kind) and self.started<=f["seconds"]<self.end:
                 self.ongoing[method]=dict(kind=method,frame=identity(f),arrival=f["seconds"],gen=g)
 
     def solved(self,method,valid,result=None,error=None):
@@ -145,7 +155,15 @@ class Window:
                 if error or not isinstance(result,dict):raise ValueError(error or "missing")
                 if result["frame"]!=obs["frame"] or result["method"]!=method:raise ValueError("bad_identity")
                 if result.get("inherited_dimensions"):raise ValueError("inherited")
-                box=model(result) if valid and method=="rigid" else None
+                if method=="refit":
+                    if (result.get("label")!="remeasured" or result.get("source_method")!="bench"
+                            or result.get("inherited_dimensions") is not False
+                            or result.get("empty")!=self.ref["empty"]
+                            or result.get("source_frame")!=self.ref["seed"]
+                            or result["depth_proof"]["cells"]<4):
+                        raise ValueError("wrong_refit")
+                    obs["verified_cells"]=int(result["depth_proof"]["cells"])
+                box=model(result) if valid and method==self.kind else None
                 obs.update(eligible=bool(valid),surface=bool((result.get("surface") or {}).get("found")),
                    ms=float(result["ms"]),host_ms=float(result["host_ms"]),box=box,
                    reason=(str(result.get("reason") or "ok")[:72] if valid else "stale"))
@@ -176,7 +194,14 @@ class Window:
         if self.ongoing:
             for record in self.ongoing.values():
                 self.results.append(dict(record,eligible=False,fault="unfinished"))
-        report=summarize(self.frames,self.results)
+        if self.kind=="refit":
+            done={key(r) for r in self.results if r["kind"]=="refit"}
+            for f in self.frames:
+                if key(f) not in done:
+                    self.results.append(dict(kind="refit",eligible=False,frame=f["frame"],arrival=f["arrival"],
+                          gen=self.gen,reason="no_refit",skipped=True))
+            self.results.sort(key=lambda r:r["arrival"])
+        report=summarize(self.frames,self.results,self.kind)
         if closing:report["faults"].append("interrupted")
         if any(row["gen"]!=self.gen for row in self.results):report["faults"].append("generation_change")
         if self.dest!=self.dest.resolve():raise ValueError("linked destination")
@@ -184,10 +209,11 @@ class Window:
         if manifest.resolve()!=manifest:raise ValueError("linked source")
         header=digest(manifest.read_bytes())
         item=dict(version=SCHEMA,run=self.dest.name,trial=self.name,station=header,start=self.started,end=self.end,
-           gen=self.gen,mode="cold_live",verified_accuracy=False,frames=self.frames,attempts=self.results,report=report)
+           gen=self.gen,mode="fixed_refit" if self.kind=="refit" else "cold_live",reference=self.ref,
+           verified_accuracy=False,frames=self.frames,attempts=self.results,report=report)
         doc=encoded(item)
         sha=digest(doc)
         path=self.dest/(self.name+".json")
         with path.open("xb") as f:f.write(doc)
         with path.with_suffix(".sha256").open("x",encoding="ascii") as f:f.write(sha+"\n")
-        self.state=dict(status="done",station=self.dest.name,name=self.name,summary=report,sha=sha)
+        self.state=dict(status="done",station=self.dest.name,name=self.name,kind=self.kind,summary=report,sha=sha)

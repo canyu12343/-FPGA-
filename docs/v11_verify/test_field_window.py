@@ -68,7 +68,33 @@ def run():
         assert win.begin(source)["ok"]
         win.collect([],True)
         assert "interrupted" in win.read()["summary"]["faults"]
-    print("PASS numeric only, entire interval, profile, stop, stale, rollover, missing and late observations")
+        # A second, disjoint mode deliberately counts frames after loss and
+        # raw gaps separately. One missing proof must never become a pass.
+        ref=dict(empty=identity(row(-40)),seed=identity(row(-25)))
+        source.follow=Obj(active=lambda:True,trial_anchor=lambda seconds:None)
+        assert win.begin(source)["why"]=="following"
+        source.follow.trial_anchor=lambda seconds:ref
+        assert win.begin(source,"rigid")["why"]=="mode_changed"
+        assert win.begin(source,"refit")["kind"]=="refit"
+        for ix in (1,4,5):
+            f=row(ix)
+            win.started_solve("refit",38,f)
+            obj=dict(dims=[150.,100.,80.],volume_cm3=1200.,xyz=[15.,0.,940.],rig_range_mm=940.)
+            job=dict(frame=identity(f),method="refit",box=obj,ms=12.,host_ms=25.,label="remeasured",
+                 source_frame=ref["seed"],empty=ref["empty"],depth_proof={"cells":4 if ix!=4 else 3},
+                 inherited_dimensions=ix==5,source_method="bench")
+            win.solved("refit",True,job)
+        # No cold shape may be counted inside a refit window.
+        offer(30,"rigid",True)
+        clock[0]=216.
+        win.collect(records)
+        d=win.read()
+        assert d["status"]=="done" and d["summary"]["full"]==1
+        v=d["summary"]["solvers"]["refit"]
+        assert v["attempts"]==450 and v["not_attempted"]==447 and v["faults"]==2
+        proof=json.loads((out/(d["name"]+".json")).read_bytes())
+        assert evaluate(proof,1000,[150.,100.,80.,940.])["object_and_center_rate"]==1./450.
+    print("PASS whole interval, cold and refit, stale, disjoint labels, lost track, stop, rollover and late results")
 
 
 if __name__=="__main__":run()

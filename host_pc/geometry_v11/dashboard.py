@@ -233,7 +233,18 @@ class Pipeline:
         meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
         if kind in ("live","status"):
-            state,current=self.follow.snapshot(f,.012 if kind=="live" else 0.)
+            # A live request can wait up to its own budget for this exact
+            # exposure. The receiver never blocks on the modelling thread.
+            # Do not interleave unmeasured frames with measured ones during
+            # a confirmed track. Lost state is always delivered immediately.
+            wait=max(0.,min(deadline-time.perf_counter(),2./30.)) if kind=="live" else 0.
+            state,current=self.follow.snapshot(f,wait)
+            if state and kind=="live" and poll>0:
+                if state["phase"]=="pending":return None,None
+                g,newest,_,_=self.latest()
+                if g!=gen or not newest or newest["generation"]!=f["generation"]:
+                    return None,None
+                meta["age_ms"]=max(0.,time.perf_counter()-f["seconds"])*1000.
             if state:
                 meta["tracking"]=state
                 meta["shots"].pop("rigid",None)
@@ -251,6 +262,7 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address=False
     def __init__(self,pipe,port=18613):
         self.pipe=pipe
+        self.command_gate=threading.Lock()
         self.assets={k:((HERE/name).read_bytes(),mime) for k,(name,mime) in STATIC.items()}
         super().__init__(("127.0.0.1",port),Handler)
         self.origin="http://127.0.0.1:"+str(self.server_port)
@@ -287,26 +299,30 @@ class Handler(BaseHTTPRequestHandler):
         try:
             h=self.headers
             fixed=self.path in ("/empty","/parcel","/recheck","/forget")
-            moving=self.path in ("/follow","/unfollow")
+            moving=self.path in ("/follow","/unfollow","/remeasure")
             if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear","/trial") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
                 self.close_connection=True
                 return self.reply(403,"text/plain")
-            trial=getattr(self.server.pipe,"trial",None)
-            if self.path=="/trial":
-                if trial is None:return self.reply(404,"text/plain")
-                return self.deliver(trial.begin(self.server.pipe),None)
-            if trial and trial.busy and self.path not in ("/unfollow","/forget","/clear"):
-                return self.deliver(dict(ok=False,why="field_trial"),None)
-            if moving:
-                return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
-            if self.server.pipe.follow.active():
-                return self.deliver(dict(ok=False,why="following"),None)
-            session=self.server.pipe.bench if fixed else self.server.pipe.pair
-            meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
-            return self.deliver(meta,raw)
+            if not self.server.command_gate.acquire(blocking=False):
+                return self.deliver(dict(ok=False,why="busy"),None)
+            try:
+                trial=getattr(self.server.pipe,"trial",None)
+                if self.path=="/trial":
+                    if trial is None:return self.reply(404,"text/plain")
+                    return self.deliver(trial.begin(self.server.pipe,h.get("X-Observation","rigid")),None)
+                if trial and trial.busy and self.path not in ("/unfollow","/forget","/clear"):
+                    return self.deliver(dict(ok=False,why="field_trial"),None)
+                if moving:
+                    return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
+                if self.server.pipe.follow.active():
+                    return self.deliver(dict(ok=False,why="following"),None)
+                session=self.server.pipe.bench if fixed else self.server.pipe.pair
+                meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
+                return self.deliver(meta,raw)
+            finally:self.server.command_gate.release()
         except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
             self.close_connection=True
     def do_GET(self):

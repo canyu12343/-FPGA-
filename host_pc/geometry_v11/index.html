@@ -90,6 +90,7 @@
   <button id="inspect" class="wide" disabled>查看建模原帧与线框</button>
   <div id="tracker" hidden>
    <p id="trackingHint" role="status"></p>
+   <button class="wide" id="remeasure" hidden>确认同箱，每帧重测三边</button>
    <button class="wide" id="tracking">确认同箱，开始跟踪位置</button>
   </div>
   <details id="turn">
@@ -107,7 +108,7 @@
   </details>
   <details id="field" hidden>
    <summary>实测记录 · 15 秒</summary>
-   <p>固定箱体和相机。全程记录自动测量与拒测次数，数值仅存本机，不保存画面。跟踪和辅助测量暂时停用。</p>
+   <p>固定箱体和相机。按当前模式记录自动建模或逐帧重测，保留拒测，数值仅存本机，不保存画面。</p>
    <button class="wide" id="fieldStart">开始独立测量</button>
    <p id="fieldResult" role="status"></p>
   </details>

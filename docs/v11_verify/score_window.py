@@ -16,7 +16,7 @@ def checked(path):
     r=get(path)
     start=root/"start.json"
     require(r["version"]==SCHEMA and r["station"]==sha(start) and r["run"]==root.name and
-       r["trial"]==path.stem and r["mode"]=="cold_live" and r["end"]-r["start"]==SECONDS and
+       r["trial"]==path.stem and r["mode"] in ("cold_live","fixed_refit") and r["end"]-r["start"]==SECONDS and
        r["verified_accuracy"] is False,"header")
     q=get(start)
     proof=q["binding"]
@@ -25,7 +25,12 @@ def checked(path):
         f=item["frame"]
         require(f["epoch"]==proof["epoch"] and f["cal"]==proof["wire_id"] and
                 r["start"]<=item["arrival"]<r["end"],"wrong profile or interval")
-    expected=summarize(r["frames"],r["attempts"])
+    refit=r["mode"]=="fixed_refit"
+    if refit:
+        require(r["reference"] and r["reference"]["empty"]!=r["reference"]["seed"] and
+            all(not t.get("eligible") or t["kind"]!="refit" or
+                t.get("verified_cells",0)>=4 for t in r["attempts"]),"refit provenance")
+    expected=summarize(r["frames"],r["attempts"],"refit" if refit else "rigid")
     require(set(expected["faults"])<=set(r["report"]["faults"]),"hidden fault")
     extra=set(r["report"]["faults"])-set(expected["faults"])
     require(extra<=set(["interrupted","generation_change"]),"error flags")
@@ -56,8 +61,10 @@ def evaluate(r,nominal,truth):
     threshold=TARGET[nominal]
     ref=np.r_[goal,np.prod(goal[:3])*.001]
     rows=[]
+    mode=r["mode"]
+    kind="refit" if mode=="fixed_refit" else "rigid"
     for row in r["attempts"]:
-        if row["kind"]!="rigid":continue
+        if row["kind"]!=kind:continue
         v=dict(id=row["frame"]["id"],accepted=False,passed=False,volume_pass=False)
         obj=row.get("box")
         if row.get("eligible") and obj is not None and not row.get("fault"):
@@ -71,7 +78,7 @@ def evaluate(r,nominal,truth):
         rows.append(v)
     usable=[v for v in rows if v["accepted"]]
     rate=sum(v["passed"] for v in rows)/max(len(rows),1)
-    result=dict(attempts=len(rows),models=len(usable),object_and_center_rate=rate,
+    result=dict(mode=mode,attempts=len(rows),models=len(usable),object_and_center_rate=rate,
             including_volume=sum(v["passed"] and v["volume_pass"] for v in rows),
             threshold_pct=threshold,nominal=nominal,reference=ref.tolist(),rows=rows,
             faults=r["report"]["faults"],gaps=r["report"]["gaps"])
@@ -99,7 +106,7 @@ def score(path):
         record=checked(p)
         result=evaluate(record,int(item["nominal_mm"]),list(map(float,[item[k] for k in COLUMNS[-4:]])))
         output[name]=dict(result,source=sha(p))
-        print(name,result["nominal"],"mm",result["models"],"/",result["attempts"],
+        print(name,result["mode"],result["nominal"],"mm",result["models"],"/",result["attempts"],
               "joint",result["object_and_center_rate"],"faults",result["faults"])
     result=group/("score_"+stamp()+".json")
     store(result,dict(units="mm, cm3",order=["L","W","H","center_range","volume"],labels=sha(path),

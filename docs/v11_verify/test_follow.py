@@ -153,7 +153,10 @@ class Monitor:
         return 1,[sample(i) for i in range(end-7,end+1)],30.,dict(complete=end)
 
 
-def browser(series,label):
+def browser(series,label,remeasure=False):
+    if remeasure:
+        from geometry_v11 import table_native
+        require(table_native.attach(),"build current shape kernel")
     geom,frames,_=next(inputs(series,label))
     rx=Monitor(frames)
     pipe=rx.pipe=ui.Pipeline(rx,geom,methods=())
@@ -167,7 +170,7 @@ def browser(series,label):
         worker=threading.Thread(target=pipe.follow.run,daemon=True)
         worker.start()
         try:
-            subprocess.run(["node",str(Path(__file__).with_name("check_follow.cjs")),srv.origin],timeout=80,check=True)
+            subprocess.run(["node",str(Path(__file__).with_name("check_remeasure.cjs" if remeasure else "check_follow.cjs")),srv.origin],timeout=80,check=True)
         finally:
             pipe.stop.set();worker.join(1);srv.shutdown()
             print("frames",pipe.follow.counts)
@@ -178,5 +181,7 @@ if __name__=="__main__":
     cli.add_argument("series")
     cli.add_argument("label")
     cli.add_argument("--browser",action="store_true")
+    cli.add_argument("--remeasure",action="store_true")
     a=cli.parse_args()
-    (browser if a.browser else exact)(a.series,a.label)
+    if a.browser or a.remeasure:browser(a.series,a.label,a.remeasure)
+    else:exact(a.series,a.label)

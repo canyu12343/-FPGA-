@@ -185,7 +185,10 @@ function surfaceNow(m){
 function followNow(m){
   const x=m.shots?.track;
   if(!x)return null;
-  const ok=m.source==='live'&&m.tracking?.phase==='live'&&x.inherited_dimensions&&x.label==='pose'&&
+  const inherited=m.tracking?.mode==='pose'&&x.inherited_dimensions===true&&x.label==='pose';
+  const fresh=m.tracking?.mode==='measure'&&x.inherited_dimensions===false&&x.label==='remeasured'&&
+    x.source_method==='bench'&&x.depth_proof?.cells>=4&&x.empty?.cal===m.frame.cal;
+  const ok=m.source==='live'&&m.tracking?.phase==='live'&&(inherited||fresh)&&
     x.key===m.key&&x.source_frame.id===m.tracking.seed&&['id','cal','epoch','generation','crc','tick'].every(k=>x.frame[k]===m.frame[k])&&
     ['cal','epoch','generation'].every(k=>x.source_frame[k]===m.frame[k]);
   if(!ok)throw Error('unaligned pose');
@@ -257,7 +260,8 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',shot?.inherited_dimensions&&(left||viewMode===3)?'绿色为当前姿态 · 尺寸沿用参考帧':which==='live'&&shot?.plane&&(left||viewMode===3)?
+  write('hint',shot?.label==='remeasured'&&(left||viewMode===3)?'绿色为当前帧重测线框':
+        shot?.inherited_dimensions&&(left||viewMode===3)?'绿色为当前姿态 · 尺寸沿用参考帧':which==='live'&&shot?.plane&&(left||viewMode===3)?
     (left?'青色为片上候选 · 黄线为同帧平面投影':'黄线为同帧右目投影'):overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
     (shot?.plane?'黄线为平面投影，厚度待观测':box?'绿色为拟合线框，虚线为可见面范围':'左校正坐标 · 单击测距 · 空格定格 / 恢复'):
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
@@ -277,6 +281,12 @@ function placement(s,a){
   let cue='',edge='',title='摆位检查',action='让箱体完整入画，桌面四周留白。抬高双目支架并俯拍，让顶面和侧面同时可见。';
   if(!m)action='等待实测画面';
   else if(m.dim)action='原图过暗。请增加漫射光，确认左右镜头无遮挡。';
+  else if(a?.label==='remeasured'){
+    title='本帧重测三边　#'+m.frame.id;
+    edge='参考桌面 #'+a.empty.id;
+    action='保持桌面和相机固定。当前帧双目轮廓与原始视差均通过核查。';
+    cue='内部深度一致 '+a.depth_proof.agree+' / '+a.depth_proof.trusted+' 点 · '+a.contour_steps+' 次迭代';
+  }
   else if(a?.inherited_dimensions){
     title='只跟踪位置　#'+m.frame.id;
     edge='参考 #'+a.source_frame.id;
@@ -305,9 +315,9 @@ function placement(s,a){
 }
 function report(s){
   const m=s.m,c=m.cam,shots=m.shots;
-  const tracking=followNow(m);
+  const tracking=followNow(m),renewed=tracking?.label==='remeasured';
   const b=tracking||shots.rigid,box=b?.box;
-  document.querySelector('.output').classList.toggle('inherited',!!tracking);
+  document.querySelector('.output').classList.toggle('inherited',!!tracking?.inherited_dimensions);
   const a=box?b:shots.fast?.plane?shots.fast:b?.surface?.found?b:shots.fast||b;
   const plane=a?.plane, pos=a?.surface;
   placement(s,a);
@@ -317,7 +327,7 @@ function report(s){
   write('fps',num(m.fps,2));write('sensor',num(m.sensor_window_hz,2));
   write('light','平均亮度 '+list(m.luma,0));
   write('locTime',num(m.location_ms,2));write('alertTime',num(m.alert_ms,2));
-  write('hostTime',num(a?.host_ms,1));write('modelCost',tracking?'单次姿态跟踪':'单次箱体求解');write('fitTime',num(b?.ms,tracking?1:0));
+  write('hostTime',num(a?.host_ms,1));write('modelCost',renewed?'单帧重测耗时':tracking?'单次姿态跟踪':'单次箱体求解');write('fitTime',num(b?.ms,tracking?1:0));
   write('cal','B '+num(c.baseline_mm,3)+' mm　f '+num(c.fx,2)+' px　E'+m.frame.epoch);
   write('severity',['通畅','注意','近距离','数据不足'][m.level]+(paused?' · 定格':''));
   Array.from($('zones').children).forEach((n,i)=>n.className='l'+(m.level===3?3:m.sectors[i]));
@@ -328,21 +338,22 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane);
   const tag=plane?a:b;
   const t=tag?'#'+tag.frame.id+' · '+num(tag.age_ms/1000,1)+' 秒前　':'';
   write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
+        renewed?'三边与体积重测 #'+m.frame.id+' · 初始姿态 #'+tracking.source_frame.id:
         tracking?'尺寸与体积取自 #'+tracking.source_frame.id+' · 当前姿态 #'+m.frame.id:
         b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
   $('inspect').disabled=!!m.tracking||!(box||pos?.found)||paused;
-  write('inspect',tracking?'同帧跟踪中，可按空格定格':box?'查看建模原帧与线框':plane?'查看原帧与单面轮廓':pos?.found?'查看定位原帧与范围':'等待目标定位');
+  write('inspect',renewed?'连续重测中，可按空格定格':tracking?'同帧跟踪中，可按空格定格':box?'查看建模原帧与线框':plane?'查看原帧与单面轮廓':pos?.found?'查看定位原帧与范围':'等待目标定位');
   let tip='';
   if(paused)tip='已定格 #'+m.frame.id+'，画面、坐标与预警为该帧记录。点恢复返回实时流。';
   else if(m.dim)tip='双目原图过暗。请增加照明后再做尺寸核验。';
@@ -512,28 +523,35 @@ function followControls(){
   $('tracker').hidden=!(state||offer||disabled);
   $('tracking').hidden=!!disabled&&!offer&&!state;
   $('tracking').disabled=pending||!online;
+  $('remeasure').hidden=!(offer&&meta.can_remeasure&&!state);
+  $('remeasure').disabled=pending||!online;
   if(state){
     for(const id of ['empty','parcel','front','recheck','clear','forget'])$(id).disabled=true;
     const lost=state.phase==='lost';
     write('trackingHint',lost?'本次跟踪已停止。画面、深度或帧序不再连续，请重新测量。':
-        (paused?'已定格，后台仍在跟踪。':'')+'当前只更新位姿，尺寸和体积沿用 #'+state.seed+'。');
-    write('tracking',lost?'返回独立测量':'停止跟踪');
+        (paused?'画面已定格。':'')+(state.mode==='measure'?'每帧重新测量三边，初始姿态来自 #'+state.seed+'。':
+          '当前只更新位姿，尺寸和体积沿用 #'+state.seed+'。'));
+    write('tracking',lost?'返回独立测量':state.mode==='measure'?'停止重测':'停止跟踪');
   }else if(offer){
-    write('trackingHint','需保持同一箱体静止。确认后可在原桌面缓慢平移或转动，沿用此帧尺寸。30 秒内有效。');
+    write('trackingHint',meta.can_remeasure?
+       '保持同一包裹静止，30 秒内选择。重测会重新拟合三边，位置跟踪沿用本帧尺寸。':
+       '需保持同一箱体静止。确认后可在原桌面缓慢平移或转动，沿用此帧尺寸。30 秒内有效。');
     write('tracking','确认同箱，开始跟踪位置');
   }else if(disabled)write('trackingHint','双目棱线或视差不足以连续跟踪此姿态。');
 }
-$('tracking').onclick=async()=>{
+$('tracking').onclick=()=>startTrack(false);
+$('remeasure').onclick=()=>startTrack(true);
+async function startTrack(renew){
   if(pending||!shown)return;
   const m=shown.m,stop=!!m.tracking,e=lockEpoch;
   if(!stop&&!(paused&&m.source==='rigid'&&m.track_offer))return;
   pending=true;faceControls();
   try{
-    const res=await fetch(stop?'/unfollow':'/follow',{method:'POST',cache:'no-store',
+    const res=await fetch(stop?'/unfollow':renew?'/remeasure':'/follow',{method:'POST',cache:'no-store',
       headers:{'X-OmniStereo':'osc9-v11','X-Observation':stop?'':m.track_offer},signal:AbortSignal.timeout(2400)});
     if(!res.ok)throw Error('request');
     const result=await res.json();
-    if(!result.ok||(!stop&&result.seed!==m.frame.id))throw Error('stale');
+    if(!result.ok||(!stop&&(result.seed!==m.frame.id||result.mode!==(renew?'measure':'pose'))))throw Error('stale');
     if(e===lockEpoch){
       if(paused)pause(false);
       else{lockEpoch++;erase();}

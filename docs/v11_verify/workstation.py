@@ -1,6 +1,6 @@
 """Live hardware entry. Run only after routing, volatile programming and successful optical audit."""
 from live_binding import (current, live, mi, RESULTS, WORK, stamp, store, sha, Path, time, threading)
-from geometry_v11 import dashboard,face_native,field_window
+from geometry_v11 import dashboard,face_native,field_window,table_native
 from geometry_v10 import box_native_v10 as box_native
 import argparse, webbrowser, os
 
@@ -9,6 +9,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
     binding,geom,grid=current()
     kernels={}
     if not reference:
+        if table_native.attach():kernels["table"]=sha(table_native.MODULE)
         if box_native.attach():kernels["box"]=sha(box_native.MODULE)
         if geom.wire.epoch in (93,94,95) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
     dest=RESULTS/("station_"+stamp())

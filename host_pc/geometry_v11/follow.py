@@ -1,6 +1,7 @@
 """Operator-initiated table motion after a verified, locked acquisition.
 
-Use the observed reference spans only. Every accepted position requires
+Pose mode inherits the reference spans. A separate, explicit operation
+solves them again on each exposure. Every accepted position requires
 both eyes on this exposure, fresh hardware Q6 and a consecutive wire ID.
 No user data can specify dimensions, pose, image buffers or a seed frame.
 """
@@ -9,6 +10,7 @@ import secrets,threading,time,zlib
 import numpy as np
 from . import measure as m, fixed_session as fs, edge_motion as em
 from .panels import need
+from . import table_native
 from udp_contest_v9 import CLOCK
 
 
@@ -62,7 +64,8 @@ def step(geom,session,frame,prev=None,p=None):
              "old_reference")
     need(not m.describe(frame)["dim"] and frame["certificate"]["loc_ok"] and
          not frame["certificate"]["loc_error"],"bad_input")
-    a=session["anchor"].locate(m.planes(frame),p,mode="pose")
+    data=m.planes(frame)
+    a=session["anchor"].locate(data,p,mode="pose")
     need(a["inherited_dimensions"] and np.allclose(session["dims"],a["box"]["dims"],atol=.001,rtol=0.),
          "changed_shape")
     if prev is None:
@@ -71,6 +74,15 @@ def step(geom,session,frame,prev=None,p=None):
         old=session["anchor"]
         uv=old.frame.project(np.asarray(a["p"]))["uv"]
         need(np.max(np.linalg.norm(uv-old.home,axis=2))<2.,"moved_before_start")
+    if "work" in session:
+        # Use only the rigid displacement to start this fit. The optimizer
+        # measures all three dimensions from the current stereo exposure.
+        fresh=session["work"].measure(data,a["p"])
+        need(fresh["inherited_dimensions"] is False and fresh["depth_proof"]["cells"]>=4,
+             "invalid_measurement")
+        a=dict(box=fresh["box"],label="remeasured",p=a["p"],inherited_dimensions=False,
+               empty=session["empty"],depth_proof=fresh["depth_proof"],stats=fresh["stats"],
+               contour_steps=fresh["steps"],verified_lines=a["verified_lines"],accuracy_verified=False)
     end=time.perf_counter()
     return dict(a,method="track",source_frame=seed,source_method=session["origin"],frame=ident,
                 ms=(end-start)*1000.,host_ms=(end-frame["seconds"])*1000.,key=identity_key(ident))
@@ -106,6 +118,28 @@ class Follow:
                 self.offered=pending
                 self.reason=""
                 meta["track_offer"]=pending["token"]
+                # Refit requires the live empty-table capture and the
+                # exact converged first pose it produced, never a cold box.
+                if (table_native.LIB is not None and pending["origin"]=="bench" and
+                       model.get("standalone") and model.get("views")==[pending["seed"]]
+                       and model.get("empty")):
+                    pending["empty"]=dict(model["empty"])
+                    meta["can_remeasure"]=True
+
+    def rebind(self,job,now):
+        from .current_shape import LiveFit
+        desk=getattr(self.pipe,"bench",None)
+        need(desk and "empty" in job and desk.lock.acquire(blocking=False),"missing_desk")
+        try:
+            need(desk.initial and now<desk.expires and desk.empty_id==job["empty"] and
+                 desk.pose_id==job["seed"] and desk.initial[0]["standalone"],"expired")
+            q=desk.initial[0]
+            need(q["frame"]==job["seed"] and q["empty"]==job["empty"] and
+                 np.array_equal(q["box"]["dims"],job["dims"]),"changed_source")
+            fit=LiveFit.from_capture(desk.initial,m.camera(self.pipe.geom))
+            need(time.perf_counter()<desk.expires,"expired")
+            job.update(work=fit,valid_until=desk.expires)
+        finally:desk.lock.release()
 
     def command(self,action,token):
         with self.cv:
@@ -114,11 +148,14 @@ class Follow:
                 return dict(ok=True)
             now=time.perf_counter()
             p=self.offered
-            if action!="follow" or not p or not secrets.compare_digest(p["token"].encode(),token.encode()):
+            if action not in ("follow","remeasure") or not p or not secrets.compare_digest(p["token"].encode(),token.encode()):
                 return dict(ok=False,why="invalid_source")
             if now-p["at"]>30.:
                 self.offered=None
                 return dict(ok=False,why="expired")
+            if action=="remeasure":
+                try:self.rebind(p,now)
+                except m.NUMERIC as exc:return dict(ok=False,why=str(exc)[:70])
             self.job=p
             p.update(start=now,previous=None,p=None)
             self.offered=None
@@ -126,10 +163,17 @@ class Follow:
             self.reason=""
             self.counts["requested"]+=1
             self.cv.notify_all()
-            return dict(ok=True,seed=p["seed"]["id"])
+            return dict(ok=True,seed=p["seed"]["id"],mode="measure" if "work" in p else "pose")
 
     def active(self):
         with self.cv:return self.job is not None
+
+    def trial_anchor(self,seconds):
+        with self.cv:
+            job=self.job
+            if (job is None or "work" not in job or job["previous"] is None
+                    or time.perf_counter()+seconds>=job["valid_until"]):return None
+            return dict(seed=dict(job["seed"]),empty=dict(job["empty"]))
 
     def snapshot(self,frame,wait=0.):
         with self.cv:
@@ -145,14 +189,15 @@ class Follow:
             if self.job is not job:
                 return (dict(phase="lost",reason=self.reason) if self.reason else None),None
             current=next((r for r in self.history if r["frame"]==ident),None)
-            state=dict(phase="live" if current else "pending",seed=job["seed"]["id"])
+            state=dict(phase="live" if current else "pending",seed=job["seed"]["id"],
+                       mode="measure" if "work" in job else "pose")
             return state,current
 
     def tick(self,job):
         now=time.perf_counter()
         gen,frames,_,_=self.pipe.rx.read(now)
         need(not self.pipe.rx.closed and frames and -.003<=now-frames[-1]["seconds"]<.16,"stream_lost")
-        need(now-job["start"]<180.,"expired")
+        need(now-job["start"]<180. and now<job.get("valid_until",float("inf")),"expired")
         prev=job["previous"]
         if prev is not None:
             last=m.identity(frames[-1])
@@ -163,16 +208,22 @@ class Follow:
             need(frame is not None,"discontinuity")
         else:frame=frames[-1]
         need(-.003<=now-frame["seconds"]<.16,"backlog")
+        trial=getattr(self.pipe,"trial",None) if "work" in job else None
+        if trial:trial.started_solve("refit",gen,frame)
         estimate=step(self.pipe.geom,job,frame,prev,job["p"])
         need(time.perf_counter()-frame["seconds"]<.16,"backlog")
+        need(time.perf_counter()<job.get("valid_until",float("inf")),"expired")
         from .dashboard import encode
         encode(estimate)
         with self.cv:
-            if job is self.job:
+            live=(job is self.job)
+            if live:
                 job.update(previous=estimate["frame"],p=estimate["p"])
                 self.history.append(estimate)
                 self.counts["positions"]+=1
+                if "work" in job:self.counts["remeasured"]+=1
                 self.cv.notify_all()
+        if trial:trial.solved("refit",live,dict(estimate,method="refit"))
         return True
 
     def run(self):
@@ -187,6 +238,8 @@ class Follow:
                 if not self.tick(job):self.pipe.stop.wait(.002)
             except Exception as e:
                 expected=isinstance(e,m.NUMERIC)
+                trial=getattr(self.pipe,"trial",None) if "work" in job else None
+                if trial:trial.solved("refit",False,error=str(e)[:72] if expected else type(e).__name__)
                 with self.cv:
                     if self.job is job:self.clear(str(e)[:72] if expected else "solver_exception")
                 if not expected:
