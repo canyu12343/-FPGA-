@@ -104,30 +104,6 @@ def verify_pair(previous,current,result,a,b,cam):
     return result
 
 
-def single(frames,geom,ref):
-    # The empty table may be averaged. Depth never is: exactly one
-    # original, verified exposure drives both the model and the cloud.
-    from . import reference
-    observe(frames,geom)
-    f=frames[-1]
-    geom.check(f)
-    data=m.planes(f)
-    model,bundle=reference.solve(data,m.camera(geom),ref)
-    model["depth_proof"]=verify_box(model,data,m.camera(geom))
-    return model,bundle
-
-
-def combined(initial,second,cam):
-    from . import reference
-    def individual(bundle):
-        _,rec,_,work=bundle
-        return dict(box=reference.box(work["fit"],reference.unpack(rec["table"]),cam))
-    first,last=map(individual,(initial,second))
-    need(view_difference(first["box"],last["box"])>10.,"angle_difference")
-    result=reference.pair(initial,second,cam,linked=True)
-    return verify_pair(first,last,result,initial[0],second[0],cam)
-
-
 class Bench:
     def __init__(self,owner):
         self.owner=owner
@@ -155,7 +131,7 @@ class Bench:
         finally:self.lock.release()
 
     def capture(self,mode,token):
-        from . import dashboard as d
+        from . import dashboard as d, coupled
         p=self.owner
         t0=time.perf_counter()
         if mode=="empty":self.clear()
@@ -179,9 +155,10 @@ class Bench:
         else:
             capture_scope.validate(self.empty_id,seq,self.start_gen,gen)
             if mode=="recheck":capture_scope.validate(self.pose_id,seq,self.start_gen,gen)
-            model,bundle=single(frames[-8:],p.geom,self.back)
+            observation=coupled.single(frames[-8:],p.geom,self.back)
+            model=observation[0]
             if mode=="recheck":
-                model=combined(self.initial,bundle,m.camera(p.geom))
+                model=coupled.joint(self.initial,observation,m.camera(p.geom),linked=True)
         now=time.perf_counter()
         g,cur,_,_=p.latest()
         need(cur and g==gen and now-cur["seconds"]<.30 and now-f["seconds"]<10. and
@@ -194,6 +171,11 @@ class Bench:
             self.expires=now+180.
             return dict(ok=True,token=self.token,frame=f["frame_id"]),None
         need(now<self.expires,"expired")
+        if mode=="parcel" and not model["standalone"]:
+            # Keep the measured evidence for joint optimization in RAM.
+            # Never put this tentative geometry in a response to the browser.
+            self.initial,self.pose_id=observation,seq
+            return dict(ok=True,pending_pose=True,frame=seq["id"]),None
         model.update(frame=seq,empty=self.empty_id,views=([self.pose_id,seq] if mode=="recheck" else [seq]),
                      single_frame=False,host_ms=1.e3*(now-f["seconds"]),ms=1.e3*(now-t0),
                      key=d.tag(f),age_ms=1.e3*(now-f["seconds"]))
@@ -202,6 +184,6 @@ class Bench:
                     errors={},done={},active={})
         d.encode(meta)
         if mode=="parcel":
-            self.initial,self.pose_id=bundle,seq
+            self.initial,self.pose_id=observation,seq
         else:self.clear()
         return meta,f["raw"]

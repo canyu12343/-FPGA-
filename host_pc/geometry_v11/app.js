@@ -367,6 +367,8 @@ const pairHints={
 let benchKey='',benchAt=0,canRotate=false;
 const benchHints={
   duplicate_view:'两次采集重叠或图像重复。请确认位置已改变并静置。',
+  incompatible_parcels:'两次独立测量的三边不相容。请确认同一箱体、底面不变、无遮挡。',
+  different_contours:'两个角度的轮廓无法对应，请确认是同一箱体且没有遮挡。',joint_fit_failed:'两个视角无法组成稳定模型，请再换角度。',
   weak_background:'请使用有纹理的桌面，避免反光。',reference_changed:'相机或背景已变化，请重新拍空桌。',
   no_closed_foreground:'未分离到完整物体。',no_supported_pair:'双目未同时找到物体。',ambiguous_pair:'画面里有多个候选，请只保留一个包裹。',
   unregistered_desk:'桌面配准不稳定，请检查光照与纹理。',unconfirmed_planes:'有效视差不足，请调整摆位。',
@@ -398,6 +400,9 @@ async function benchRequest(mode){
       if(!a.ok){
         if(['unknown_capture','expired','different_profile'].includes(a.why))resetBench('');
         write('benchNote',benchHints[a.why]||pairHints[a.why]||'无法可靠区分桌面和箱体。请调整光照和摆位。');
+      }else if(mode==='parcel'&&a.pending_pose){
+        canRotate=true;
+        write('benchNote','首姿态 #'+a.frame+' 未收敛，未报尺寸。请转动同一个箱体，静置后点同箱复核。');
       }else if(mode==='empty'){
         benchKey=a.token;benchAt=performance.now();
         write('benchNote','空桌 #'+a.frame+' 已记录。请放上包裹，待画面静止后测量。');
@@ -409,7 +414,7 @@ async function benchRequest(mode){
     if(mode==='parcel'){
       canRotate=true;
       write('benchNote','首姿态已定格。可按空格恢复，原地转约 30°，静置后点同箱复核。');
-    }else resetBench('已按两种姿态复核。结果来自共享三边的联合估计。');
+    }else resetBench('两次摆位夹角约 '+num(b.view_change_deg,1)+'°。两次视差和轮廓均已复核。');
     if(e!==lockEpoch||paused)return;
     lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
   }catch(err){write('benchNote','未收到完整结果。请重试。');}

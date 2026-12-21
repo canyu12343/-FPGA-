@@ -26,12 +26,13 @@ class ThreePoses:
                       certificate=dict(f["certificate"],tick=899517*i)) for i in range(last-7,last+1)],30.,{"complete":24}
 
 
-def run(tag):
-    root=folder(tag)/"group_00"
+def run(tag,pending=False):
+    root=folder(tag)/("group_04" if pending else "group_00")
     v=get(root/"summary.json")
     _,_,geom,_,_,proof=identity(v["inputs"]["key"])
     require(v["inputs"]==proof and proof["generated_in_memory"] and not proof["physically_captured"],"source")
-    frames=[restore(root,r,geom) for r in v["frames"][:3]]
+    offset=3 if pending else 0
+    frames=[restore(root,r,geom) for r in v["frames"][offset:offset+3]]
     rx=ThreePoses(frames)
     rx.pipe=dash.Pipeline(rx,geom)
     with dash.Server(rx.pipe,0) as server:
@@ -42,11 +43,13 @@ def run(tag):
         t=threading.Thread(target=server.serve_forever,daemon=True)
         t.start()
         try:
-            subprocess.run(["node",Path(__file__).with_name("check_bench.cjs"),server.origin],timeout=90,check=True)
+            subprocess.run(["node",Path(__file__).with_name("check_bench.cjs"),server.origin,"pending" if pending else "regular"],timeout=90,check=True)
             require(rx.pipe.bench.initial is None and rx.pipe.bench.back is None,"expired captures")
         finally:server.shutdown()
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()
     cli.add_argument("generated")
-    run(cli.parse_args().generated)
+    cli.add_argument("--pending",action="store_true")
+    a=cli.parse_args()
+    run(a.generated,a.pending)
