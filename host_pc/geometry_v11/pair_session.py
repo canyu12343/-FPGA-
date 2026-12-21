@@ -2,7 +2,7 @@
 import secrets
 import threading
 import time
-from . import measure,turn
+from . import measure,turn,capture_scope
 
 
 class Session:
@@ -10,6 +10,7 @@ class Session:
         self.owner=owner
         self.lock=threading.Lock()
         self.first=None
+        self.start_gen=None
 
     def expire(self):
         if not self.lock.acquire(blocking=False):return
@@ -44,6 +45,8 @@ class Session:
         if p.rx.closed or len(frames)<8 or t0-frames[-1]["seconds"]>.2:
             raise ValueError("missing_frames")
         f=frames[-1]
+        if mode=="adjacent":
+            capture_scope.validate(self.first[2]["frame"],measure.identity(f),self.start_gen,gen)
         view=turn.take(frames[-8:],p.geom)
         now=time.perf_counter()
         g,cur,_,_=p.latest()
@@ -51,6 +54,7 @@ class Session:
             not d.compatible(d.scene(f),d.scene(cur))):raise ValueError("moved_surface")
         if mode=="front":
             token=secrets.token_hex(12)
+            self.start_gen=gen
             self.first=(token,now,view)
             return dict(ok=True,token=token,frame=view["frame"]["id"],n=view["samples"]),None
         first=self.first[2]

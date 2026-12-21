@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,pair_session
+from . import measure,pair_session,fixed_session
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -82,6 +82,7 @@ class Pipeline:
         self.rx=rx
         self.geom=geom
         self.pair=pair_session.Session(self)
+        self.bench=fixed_session.Bench(self)
         self.stop=threading.Event()
         self.lock=threading.Lock()
         self.last={}
@@ -104,6 +105,7 @@ class Pipeline:
         # Always drain metadata, even if all tabs close.
         while not self.stop.wait(.05):
             self.pair.expire()
+            self.bench.expire()
             rows,hz=self.rx.drain()
             if rows:self.hz=hz
             if self.rx.closed:return
@@ -222,13 +224,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             h=self.headers
-            if (self.path not in ("/front","/adjacent","/clear") or
+            fixed=self.path in ("/empty","/parcel","/recheck","/forget")
+            if (not fixed and self.path not in ("/front","/adjacent","/clear") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
                 self.close_connection=True
                 return self.reply(403,"text/plain")
-            meta,raw=self.server.pipe.pair.take(self.path[1:],h.get("X-Observation",""))
+            session=self.server.pipe.bench if fixed else self.server.pipe.pair
+            meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
             return self.deliver(meta,raw)
         except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
             self.close_connection=True

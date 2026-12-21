@@ -88,8 +88,11 @@ class Tap(mi.MetricDecoder):
         super().__init__(*args)
         self.fifo=deque(maxlen=5)
     def push(self,*args):
+        first=self.t0 if self.current is not None else None
         f=super().push(*args)
-        if f is not None:self.fifo.append(f)
+        if f is not None:
+            if first is not None:f["transport_ms"]=1000.*(f["seconds"]-first)
+            self.fifo.append(f)
         return f
 
 @contextlib.contextmanager

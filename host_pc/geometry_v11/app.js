@@ -250,16 +250,17 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane);
   const tag=plane?a:b;
   const t=tag?'#'+tag.frame.id+' · '+num(tag.age_ms/1000,1)+' 秒前　':'';
   write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
+        b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
   $('inspect').disabled=!(box||pos?.found)||paused;
   write('inspect',box?'查看建模原帧与线框':plane?'查看原帧与单面轮廓':pos?.found?'查看定位原帧与范围':'等待目标定位');
@@ -358,15 +359,69 @@ const pairHints={
   turn_to_front:'请将这一面摆正，尽量居中，让两个镜头都正对它',
   duplicate_view:'这是同一帧，请换相邻面',similar_views:'两次轮廓太相近，无法确认已转到邻面',
   different_base:'请保持同一底面，勿倾斜箱子',different_support:'两次的底部高度不符，请勿抬起箱子',
-  height_conflict:'公共竖边长度不一致，请检查两个面是否完整',different_profile:'相机配置已变更',
+  height_conflict:'公共竖边长度不一致，请检查两个面是否完整',different_profile:'相机配置或连接已变更，请重新采集',
   expired:'两次采集需间隔 1 秒到 3 分钟，请重试',unknown_capture:'记录已失效，请重新记录第一面',
   clipped_stereo:'有角点超出双目共同视野，请移远',eye_disagreement:'两目轮廓分歧，请调整姿态',
   dim:'照明不足，请补光',not_upright:'需要一个竖直正对相机的侧面',profile_change:'帧不连续，请静置重试'
 };
+let benchKey='',benchAt=0,canRotate=false;
+const benchHints={
+  duplicate_view:'两次采集重叠或图像重复。请确认位置已改变并静置。',
+  weak_background:'请使用有纹理的桌面，避免反光。',reference_changed:'相机或背景已变化，请重新拍空桌。',
+  no_closed_foreground:'未分离到完整物体。',no_supported_pair:'双目未同时找到物体。',ambiguous_pair:'画面里有多个候选，请只保留一个包裹。',
+  unregistered_desk:'桌面配准不稳定，请检查光照与纹理。',unconfirmed_planes:'有效视差不足，请调整摆位。',
+  did_not_converge:'几何求解未收敛，本次不输出尺寸。',angle_difference:'请原地转动约 30°，不要转满 90°。',
+  depth_conflict:'视差与箱体不一致。',partial:'箱体有部分出画。',expired:'空桌参照已过期，请重采。'
+};
+function benchControls(){
+  $('empty').disabled=pending||!online||paused;
+  $('parcel').disabled=pending||!online||paused||!benchKey;
+  $('recheck').disabled=pending||!online||paused;
+  $('recheck').hidden=!canRotate;$('forget').hidden=!benchKey;
+  $('forget').disabled=pending;
+}
+function resetBench(note){
+  benchKey='';benchAt=0;canRotate=false;write('benchNote',note);benchControls();
+}
+async function benchRequest(mode){
+  if(pending)return;
+  if(mode==='empty')resetBench('');
+  if(mode==='parcel')canRotate=false;
+  pending=true;faceControls();write('benchNote','正在核对当前观测…');
+  const e=lockEpoch;
+  try{
+    const res=await fetch('/'+mode,{method:'POST',cache:'no-store',
+      headers:{'X-OmniStereo':'osc9-v11','X-Observation':benchKey},signal:AbortSignal.timeout(14000)});
+    if(!res.ok)throw Error('request');
+    if(res.headers.get('content-type').startsWith('application/json')){
+      const a=await res.json();
+      if(!a.ok){
+        if(['unknown_capture','expired','different_profile'].includes(a.why))resetBench('');
+        write('benchNote',benchHints[a.why]||pairHints[a.why]||'无法可靠区分桌面和箱体。请调整光照和摆位。');
+      }else if(mode==='empty'){
+        benchKey=a.token;benchAt=performance.now();
+        write('benchNote','空桌 #'+a.frame+' 已记录。请放上包裹，待画面静止后测量。');
+      }else resetBench('已清除本次参照和首姿态。');
+      return;
+    }
+    const s=await unpack(res),b=s.m.shots.rigid;
+    if(!b?.empty||!b?.views||b.views.at(-1).id!==s.m.frame.id)throw Error('source');
+    if(mode==='parcel'){
+      canRotate=true;
+      write('benchNote','首姿态已定格。可按空格恢复，原地转约 30°，静置后点同箱复核。');
+    }else resetBench('已按两种姿态复核。结果来自共享三边的联合估计。');
+    if(e!==lockEpoch||paused)return;
+    lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
+  }catch(err){write('benchNote','未收到完整结果。请重试。');}
+  finally{pending=false;faceControls();}
+}
+for(const k of ['empty','parcel','recheck','forget'])$(k).onclick=()=>benchRequest(k);
+setInterval(()=>{if(!pending&&benchKey&&performance.now()-benchAt>180000)resetBench('参照已过期，请重采。');},1000);
 function faceControls(){
+  benchControls();
   $('front').disabled=paused||!online||pending;
   $('clear').hidden=!firstFace;$('clear').disabled=pending;
-  write('front',pending?'核对 8 帧…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
+  write('front',pending?'处理中…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
 }
 function forgetFace(note){
   firstFace='';firstAt=0;write('turnNote',note);faceControls();

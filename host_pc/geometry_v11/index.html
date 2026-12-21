@@ -87,6 +87,13 @@
    <div><button id="front" disabled>记录第一面</button><button id="clear" hidden>重置</button></div>
    <p id="turnNote" role="status"></p>
   </details>
+  <details id="bench">
+   <summary>固定机位，空桌参照测量</summary>
+   <p>保持相机和桌面不动。先移开所有包裹，采空桌，再放回单个箱体并静置。参照和首姿态只在本机内存保留 3 分钟。</p>
+   <div><button id="empty" disabled>采空桌</button><button id="parcel" disabled>测当前包裹</button></div>
+   <div><button id="recheck" hidden>确认同箱转角复核</button><button id="forget" hidden>清除</button></div>
+   <p id="benchNote" role="status"></p>
+  </details>
   <section>
    <div class="heading"><h2>目标定位</h2><span id="posId" class="fixed"></span></div>
    <p id="surface">等待可见面识别</p>

@@ -52,3 +52,8 @@ body.cloud aside,body.cloud .strap,body.cloud footer,body.cloud #pop{display:non
 #turn summary{cursor:pointer;color:var(--blue);font-size:13px}
 #turn p{font-size:12px;line-height:1.6}
 #turnNote{color:var(--warn)}#turn div{display:flex;gap:6px}#front{flex:1}
+#bench{margin-top:10px;padding:9px 11px;background:#0a1823;border:1px solid var(--edge);border-radius:6px}
+#bench summary{cursor:pointer;color:var(--blue);font-size:13px}
+#bench p{font-size:12px;line-height:1.6}
+#benchNote{color:var(--warn)}#bench div{display:flex;gap:6px}#parcel{flex:1}
+#bench div{margin-top:6px}#benchNote:empty,#turnNote:empty{display:none}
