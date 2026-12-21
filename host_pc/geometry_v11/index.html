@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>OmniStereo · 双目三维测量</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header>
+ <div class="mark"><i></i><i></i></div>
+ <h1>OmniStereo</h1>
+ <div class="strap">PG200<span>双目三维测量</span></div>
+ <div id="live" class="pill mute">连接中</div>
+ <div class="metrics">
+  <span>采集间隔换算<b id="sensor">—</b></span>
+  <span>整帧接收<b id="fps">—</b></span>
+  <span>页面更新<b id="hz">—</b></span>
+ </div>
+ <button id="pop" title="在新窗口显示点云">点云副屏 ↗</button>
+</header>
+<div id="banner" hidden></div>
+<main>
+ <aside class="inputs">
+  <div class="heading"><h2>双目输入</h2><span class="fixed" id="seq">等待同帧数据</span></div>
+  <div class="grid2">
+    <button class="eye" data-view="0"><canvas width="640" height="480" id="e0"></canvas><span>左原图</span></button>
+    <button class="eye" data-view="1"><canvas width="640" height="480" id="e1"></canvas><span>右原图</span></button>
+    <button class="eye" data-view="2"><canvas width="640" height="480" id="e2"></canvas><span>左校正</span></button>
+    <button class="eye" data-view="3"><canvas width="640" height="480" id="e3"></canvas><span>右校正</span></button>
+  </div>
+  <div class="pairnote"><button id="gain">原始亮度</button><span id="light">点击任一图放大</span></div>
+  <section>
+   <div class="heading"><h2>像素测距</h2><span class="fixed" id="pixel">左校正坐标</span></div>
+   <p id="guide">在深度图或左校正图点选，可锁定当前帧。</p>
+   <div class="readings"><div>视差<b id="d">—</b> px</div><div>光轴深度<b id="z">—</b> mm</div></div>
+   <div class="small" id="clickXYZ">仅使用当前像素的原始 Q6</div>
+  </section>
+  <section>
+   <div class="heading"><h2>硬件预警</h2><span id="severity" class="fixed">等待深度</span></div>
+   <div class="levels" id="zones"><i>左</i><i>左前</i><i>中</i><i>右前</i><i>右</i></div>
+   <p id="near">最近可信点</p>
+   <div class="small">黄 ≤ 1200 mm　红 ≤ 600 mm　每区 ≥ 24 点</div>
+  </section>
+ </aside>
+ <article>
+  <nav class="switch">
+   <button data-view="4" class="on">深度</button>
+   <button data-view="5">视差</button>
+   <button data-view="2">左校正</button>
+   <button data-view="6">三维点云</button>
+   <button id="palette">配色</button>
+   <button id="freeze">定格</button>
+  </nav>
+  <div id="stage">
+   <canvas id="main" width="640" height="480"></canvas>
+   <span id="mode">FPGA · D96 · Q6</span>
+   <span id="frameSrc"></span>
+   <div id="none"><b>等待有效整帧</b><span>输入限定为已标定的 PG200 硬件数据</span></div>
+  </div>
+  <div class="scale">
+   <span id="lower">近 · 200 mm</span><canvas id="legend" width="256" height="8"></canvas><span id="upper">3000 mm · 远</span>
+  </div>
+  <div class="help"><span id="hint">暗色区域缺少可信视差</span><button id="reset">复位视角</button><button id="isolate">目标特写</button></div>
+  <div class="quality">
+   <span>同步偏差 <strong id="skew">—</strong></span>
+   <span>无效点 <strong id="invalid">—</strong></span>
+   <span>可信点 <strong id="trust">—</strong></span>
+   <span>CRC 错误 <strong id="crc">—</strong></span>
+  </div>
+ </article>
+ <aside class="output">
+  <div class="heading"><h2>箱体建模</h2><span class="pill warn" id="fitState">待观测</span></div>
+  <div class="boxrow">
+   <canvas id="model" width="300" height="190"></canvas>
+   <div><div class="label">中心距离</div><div class="big" id="distance">—</div>
+    <div class="label">体积 · L</div><div class="big" id="vol">—</div></div>
+  </div>
+  <div class="dims"><span>长 L<b id="len">—</b></span><span>宽 W<b id="wid">—</b></span><span>高 H<b id="hei">—</b></span></div>
+  <p class="small">尺寸及中心距离均为 mm，以双目中点计距。隐藏面按刚体推算。</p>
+  <p id="modelId">等待独立几何拟合</p>
+  <button id="inspect" class="wide" disabled>查看建模原帧与线框</button>
+  <section>
+   <div class="heading"><h2>目标定位</h2><span id="posId" class="fixed"></span></div>
+   <p id="surface">等待可见面识别</p>
+   <div class="small" id="center">左相机坐标 X 向右、Y 向下、Z 向前</div>
+   <div class="small" id="hardware">硬件候选独立报告</div>
+  </section>
+  <section>
+   <div class="heading"><h2>链路时延</h2><span class="fixed">ms</span></div>
+   <dl>
+    <dt>采集 → 片上定位结束</dt><dd id="locTime">—</dd>
+    <dt>首个深度 → 预警提交</dt><dd id="alertTime">—</dd>
+    <dt>接收完毕 → 表面定位</dt><dd id="hostTime">—</dd>
+    <dt>单次箱体求解</dt><dd id="fitTime">—</dd>
+   </dl>
+  </section>
+ </aside>
+</main>
+<footer><span>OV5640 × 2　/　640 × 480　/　AD-Census · SGM · ZNCC11</span><span id="cal">E92</span><span>实测标定 · 尺寸精度待实物核验</span></footer>
+</body>
+</html>

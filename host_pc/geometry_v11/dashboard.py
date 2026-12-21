@@ -1,0 +1,237 @@
+"""Loopback dashboard. Input is a live, physically bound receiver only."""
+from collections import deque
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+import json, time, threading, struct, socket, traceback
+from urllib.parse import urlsplit, parse_qs
+from . import measure
+from .measure import np, cv2
+from udp_contest_v9 import CLOCK
+
+HERE=Path(__file__).resolve().parent
+FRESH=.30
+TTL={"fast":1.4,"rigid":7.5}
+STATIC={"/":("index.html","text/html; charset=utf-8"),
+        "/app.js":("app.js","text/javascript; charset=utf-8"),
+        "/style.css":("style.css","text/css; charset=utf-8")}
+
+
+def encode(v):
+    return json.dumps(v,allow_nan=False,ensure_ascii=False,separators=(",",":")).encode()
+
+
+def tag(f):
+    return "%08x-%016x-%08x"%(f["frame_id"],f["certificate"]["tick"],f["crc32"])
+
+
+def scene(f):
+    # A change detector only. These values never replace a measured point.
+    return (f["left"][2::5,2::5].astype(np.int16), f["right"][2::5,2::5].astype(np.int16),
+            f["disp_q"][2::5,2::5].astype(np.int32),
+            ((f["conf"][2::5,2::5]&0x12)==2))
+
+
+def compatible(a,b,roi=None):
+    # Check lighting and geometry on each image and inside the detector ROI.
+    # IDs never cross even if a scene is static. No propagation of masks or XYZ.
+    rows=[(slice(None),slice(None))]
+    if roi is not None:
+        u,v,w,h=map(int,roi)
+        rows.append((slice(max(0,v//5),h//5+1),slice(max(0,u//5),w//5+1)))
+    for where in rows:
+        for k in [0,1]:
+            delta=np.abs(a[k][where]-b[k][where])
+            if not delta.size or np.mean(delta>20)>.09 or float(delta.mean())>11.:return False
+        q,r=a[2][where],b[2][where]
+        use=a[3][where]&b[3][where]&(q>0)&(r>0)&(q<6144)&(r<6144)
+        if use.sum()>=64 and np.mean((np.abs(q-r)>112)[use])>.24:return False
+    return True
+
+
+def eligible(shot,f,gen,now,view=None):
+    if shot is None or not f:return False
+    g,base,analysis,test=shot
+    if g!=gen or base["generation"]!=f["generation"]:return False
+    age=now-base["seconds"]
+    if not -.002<=age<TTL[analysis["method"]] or now-f["seconds"]>=FRESH:return False
+    if analysis["frame"]!=measure.identity(base):return False
+    return compatible(test,view if view is not None else scene(f),analysis.get("surface",{}).get("roi"))
+
+
+def encode_shot(v,now):
+    g,f,a,_=v
+    return dict(a,age_ms=round(1000*(now-f["seconds"]),1),key=tag(f))
+
+
+def info(geom,f,rate,hz,counts,now):
+    r=measure.describe(f)
+    c=f["certificate"]
+    near=None
+    if c["max_q"]:
+        # At-pixel code and coordinates validated in the OSC9 terminal certificate.
+        near=dict(z_mm=geom.cam["fx"]*geom.cam["baseline_mm"]/(c["max_q"]/64.-geom.cam["d_cx"]),
+                  u=c["max_x"],v=c["max_y"],q6=c["max_q"])
+    return dict(r,cam=measure.camera(geom),key=tag(f),sectors=c["sectors"],level=c["global_alert"],
+                nearest=near,commit_ms=c["commit_ms"],loc_ok=c["loc_ok"],loc_error=c["loc_error"],
+                fps=rate,sensor_window_hz=hz,counts=counts,age_ms=max(0.,now-f["seconds"])*1000,
+                accuracy_verified=False)
+
+
+class Pipeline:
+    def __init__(self,rx,geom,methods=("fast","rigid")):
+        self.rx=rx
+        self.geom=geom
+        self.stop=threading.Event()
+        self.lock=threading.Lock()
+        self.last={}
+        self.errors={}
+        self.active={}
+        self.n={k:0 for k in methods}
+        self.started=time.perf_counter()
+        self.threads=[threading.Thread(target=self.solve,args=(k,),daemon=True,name=k) for k in methods]
+        self.threads.append(threading.Thread(target=self.maintain,daemon=True,name="receipts"))
+        self.hz=0.
+        self.n_out=0
+        self.stat=deque(maxlen=60)
+    def start(self):
+        for t in self.threads:t.start()
+        return self
+    def close(self):
+        self.stop.set()
+        for t in self.threads:t.join(timeout=8)
+    def maintain(self):
+        # Always drain metadata, even if all tabs close.
+        while not self.stop.wait(.05):
+            rows,hz=self.rx.drain()
+            if rows:self.hz=hz
+            if self.rx.closed:return
+    def latest(self):
+        gen,ring,rate,counts=self.rx.read(time.perf_counter())
+        return gen,ring[-1] if ring and not self.rx.closed else None,rate,counts
+    def review(self,gen,f,method):
+        return measure.solve(f,self.geom,method)
+    def solve(self,method):
+        prev=None
+        while not self.stop.is_set():
+            gen,f,_,_=self.latest()
+            if f is None or tag(f)==prev or time.perf_counter()-f["seconds"]>.12:
+                self.stop.wait(.015)
+                continue
+            prev=tag(f)
+            try:
+                with self.lock:self.active[method]=f["frame_id"]
+                snap=scene(f)
+                result=self.review(gen,f,method)
+                result["host_ms"]=(time.perf_counter()-f["seconds"])*1000
+                # Reject non-serializable, wrong-frame or non-finite predictions here.
+                encode(result)
+                cand=(gen,f,result,snap)
+                g,cur,_,_=self.latest()
+                good=eligible(cand,cur,g,time.perf_counter())
+                with self.lock:
+                    self.n[method]+=1
+                    self.active.pop(method,None)
+                    self.errors.pop(method,None)
+                    if good:self.last[method]=cand
+                    else:self.last.pop(method,None)
+            except Exception as exc:
+                with self.lock:
+                    self.errors[method]=type(exc).__name__
+                    self.last.pop(method,None)
+                    self.active.pop(method,None)
+                traceback.print_exc()
+                self.stop.wait(.5)
+            self.stop.wait(.065 if method=="fast" else .25)
+    def get(self,after="",kind="live",poll=0.):
+        deadline=time.perf_counter()+poll
+        while True:
+            gen,f,rate,counts=self.latest()
+            now=time.perf_counter()
+            if f is None or now-f["seconds"]>=FRESH:
+                return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
+            if kind!="live" or tag(f)!=after:break
+            if now>=deadline:return None,None
+            self.stop.wait(.002)
+        with self.lock:
+            cache=self.last.copy()
+            active=self.active.copy()
+            errors=self.errors.copy()
+            done=self.n.copy()
+        view=scene(f)
+        use={}
+        for k,v in cache.items():
+            if eligible(v,f,gen,now,view):use[k]=v
+            else:
+                with self.lock:
+                    if self.last.get(k) is v:self.last.pop(k,None)
+        if kind in TTL:
+            if kind not in use:return dict(live=True,available=False),None
+            # The payload and the model both come from the ORIGINAL frame.
+            f=use[kind][1]
+        meta=info(self.geom,f,rate,self.hz,counts,now)
+        meta.update(live=True,available=True,source=kind,done=done,active=active,errors=errors,
+                    shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
+        if kind=="status":return meta,None
+        self.n_out+=1
+        return meta,f["raw"]
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads=True
+    allow_reuse_address=False
+    def __init__(self,pipe,port=18613):
+        self.pipe=pipe
+        self.assets={k:((HERE/name).read_bytes(),mime) for k,(name,mime) in STATIC.items()}
+        super().__init__(("127.0.0.1",port),Handler)
+        self.origin="http://127.0.0.1:"+str(self.server_port)
+    def server_bind(self):
+        if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        super().server_bind()
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version="HTTP/1.1"
+    def log_message(self,*args):pass
+    def setup(self):
+        self.request.settimeout(4)
+        self.request.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+        super().setup()
+    def reply(self,code,mime,body=b"",extra=b""):
+        self.send_response(code)
+        self.send_header("Content-Type",mime)
+        self.send_header("Content-Length",str(len(body)+len(extra)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Cross-Origin-Resource-Policy","same-origin")
+        self.send_header("Content-Security-Policy",
+            "default-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'")
+        self.end_headers()
+        if body:self.wfile.write(body)
+        if extra:self.wfile.write(extra)
+    def handle(self):
+        try:super().handle()
+        except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
+            self.close_connection=True
+    def do_GET(self):
+        try:self.dispatch()
+        except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError,TimeoutError):
+            self.close_connection=True
+    def dispatch(self):
+        h=self.headers
+        if ("http://"+h.get("Host","")!=self.server.origin or
+            h.get("Origin",self.server.origin)!=self.server.origin or
+            h.get("Sec-Fetch-Site","none") not in ("same-origin","none")):
+            return self.reply(403,"text/plain")
+        path=urlsplit(self.path)
+        if path.path in self.server.assets:
+            raw,mime=self.server.assets[path.path]
+            return self.reply(200,mime,raw)
+        if h.get("X-OmniStereo")!="E92":return self.reply(403,"text/plain")
+        if path.path not in ("/live","/fast","/rigid","/status"):return self.reply(404,"text/plain")
+        query=parse_qs(path.query)
+        kind=path.path[1:]
+        meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.)
+        if meta is None:return self.reply(204,"text/plain")
+        if raw is None:return self.reply(200,"application/json",encode(meta))
+        header=encode(meta)
+        self.reply(200,"application/octet-stream",struct.pack("<I",len(header))+header,raw)

@@ -1,0 +1,118 @@
+"""Read-only, single-station attachment for a previously programmed E92 application."""
+from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
+sys.path.insert(0,str(ROOT/"docs/v10_verify"))
+from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
+from optical_gate import payload, timing
+from udp_contest_v9 import CLOCK, SOURCE, reliable
+from collections import Counter, deque
+import os, socket, time, threading, contextlib, hashlib
+
+ACTIVE=WORK/"active_optical.json"
+PDS=ROOT/".sim_out/pds_v10"
+
+def decode(wired):
+    require(re.fullmatch(r"wired_\d{8}_\d{6}_\d{3}",wired),"SRAM session")
+    root=RESULTS/wired
+    require(root.resolve()==root,"session path")
+    w=get(root/"verified.json")
+    run=w["run"]
+    require(re.fullmatch(r"optical_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    r=get(timing(run))
+    require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
+            w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
+            w["port"]==SOURCE[1] and w["epoch"]==92 and w["mode"]=="optical_trial" and
+            w["private"] and r["sta"]["internal_pass"] and r["queue"]["count"]==24,
+            "not a routed E92 SRAM trial")
+    receipt=(root/"result.txt").read_text(encoding="utf-8-sig").strip().split()
+    require(len(receipt)==3 and receipt[1:]==[run,"DONE=1"],"unconfirmed image")
+    for name in ("scan","load"):
+        value=(root/(name+".log")).read_text(encoding="utf-8-sig",errors="replace")
+        require("cfg_scan_chain successfully" in value and not re.search(r"^E:",value,re.M)
+                and len(re.findall(r"^PG2L200H\s*$",value,re.M))==1 and
+                len(re.findall(r"^Cable index ",value,re.M))==1,"wrong board")
+        if name=="load":
+            require("cfg_program successfully" in value and "The done bit is 1" in value,"SRAM failed")
+    d=PDS/run
+    bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
+    require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
+            sha(d/"optic.json")==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+            "image changed")
+    prop=get(d/"src/depth_profile.json")
+    require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
+            prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
+            "calibration changed")
+    grid=payload(d,prop)
+    geom=mg.FrameGeometry(prop)
+    binding=dict(wired=wired,run=run,receipt=w["receipt"],bit=w["sha"],grid=w["grid"],epoch=92,
+                 calibration=w["profile"],wire_id=w["wire_id"],program=sha(root/"verified.json"),
+                 done=sha(root/"result.txt"),accuracy_verified=False)
+    return binding,geom,grid
+
+def promote(wired,folder):
+    binding,_,_=decode(wired)
+    path=folder/"summary.json"
+    a=get(path)
+    require(folder.resolve()==folder and folder.parent==RESULTS and
+            re.fullmatch(r"optics_\d{8}_\d{6}_\d{6}",folder.name) and
+            a["binding"]==binding and a["hardware_matches"] and a["matched"]>=120 and
+            a["validated"]>=120 and a["hardware_errors"]=={},"no live hardware proof")
+    temp=WORK/("candidate_"+stamp()+".json")
+    store(temp,dict(binding=binding,source=folder.name,proof=sha(path)))
+    os.replace(temp,ACTIVE)
+
+def current():
+    v=get(ACTIVE)
+    require(re.fullmatch(r"optics_\d{8}_\d{6}_\d{6}",v["source"]),"invalid session")
+    path=RESULTS/v["source"]/"summary.json"
+    binding,geom,grid=decode(v["binding"]["wired"])
+    a=get(path)
+    require(v["binding"]==a["binding"]==binding and sha(path)==v["proof"] and a["hardware_matches"],
+            "expired hardware proof")
+    return binding,geom,grid
+
+class Tap(mi.MetricDecoder):
+    """A bounded in-memory audit queue, separate from the real-time viewer."""
+    def __init__(self,*args):
+        super().__init__(*args)
+        self.fifo=deque(maxlen=5)
+    def push(self,*args):
+        f=super().push(*args)
+        if f is not None:self.fifo.append(f)
+        return f
+
+@contextlib.contextmanager
+def live(geom,grid,tap=False):
+    key=hashlib.sha256(grid).hexdigest()
+    rx=mi.MetricInput(geom.wire,grid,key)
+    if tap:rx.dec=Tap(geom.wire,grid,key)
+    stop=threading.Event()
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,16<<20)
+        if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):s.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        s.settimeout(.045)
+        s.bind(("",SOURCE[1]))
+        worker=threading.Thread(target=rx.run,args=(s,stop),daemon=True)
+        worker.start()
+        try:yield rx
+        finally:
+            stop.set()
+            worker.join(3)
+            require(not worker.is_alive(),"UDP reader still active")
+
+def stats(x):
+    if not x:return None
+    a=np.asarray(x,dtype=np.float64)
+    return {n:round(float(v),6) for n,v in zip(("min","p50","p95","max"),np.percentile(a,[0,50,95,100]))}
+
+def rates(rows,duration):
+    if len(rows)<2:return dict(wall_hz=len(rows)/duration)
+    ids=[r["frame_id"] for r in rows]
+    ticks=[r["certificate"]["tick"] for r in rows]
+    gaps=[(b-a)&0xffffffff for a,b in zip(ids,ids[1:])]
+    step=[(b-a)&0xffffffffffffffff for a,b in zip(ticks,ticks[1:])]
+    span=sum(step)
+    return dict(wall_hz=len(rows)/duration,delivered_hz=(len(rows)-1)*CLOCK/span if span else None,
+                sensor_hz=sum(gaps)*CLOCK/span if span and max(gaps)<1<<31 else None,
+                missing=sum(d-1 for d in gaps if 0<d<1<<31),reordered=sum(not 0<d<1<<31 for d in gaps),
+                max_frame_gap=max(gaps),period_ms=stats([v*1000./CLOCK for v in step]),
+                first=ids[0],last=ids[-1])
