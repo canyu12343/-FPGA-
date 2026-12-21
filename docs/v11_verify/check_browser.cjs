@@ -16,6 +16,7 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     if(synthetic){
       await page.waitForFunction(()=>document.querySelector('#len').textContent!=='—');
       assert.equal(await page.locator('#len').textContent(),'168.0');
+      assert((await page.textContent('#aim')).includes('已拟合 #'));
       const profiles=await page.evaluate(async()=>{
         const outcomes=[];
         for(const epoch of [92,93,94,1,0,99]){
@@ -129,6 +130,13 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         if(scan.plane)assert.equal(scan.printedVolume,'—');
         assert.equal(scan.corners,scan.plane?4:8);assert(scan.frameLock);
         console.log('bound geometry',scan);
+        const guide=await page.evaluate(()=>['aim','margin','action','angle'].map(k=>$(k).textContent));
+        assert(guide[0].endsWith('#'+scan.frame)&&guide[2].length>6);
+        if(scan.plane){
+          assert(guide[1].includes('留边')&&guide[3].includes('上沿高亮'));
+          assert(!guide.join('').includes('NaN'));
+        }
+        console.log('placement',guide);
         await page.locator('nav [data-view="6"]').click();
         await page.click('#isolate');
         assert(await page.evaluate(()=>focus===true));

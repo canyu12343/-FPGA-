@@ -5,6 +5,7 @@
 <title>OmniStereo · 双目三维测量</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/style.css">
+<script defer src="/viewguide.js"></script>
 <script defer src="/app.js"></script>
 </head>
 <body>
@@ -68,6 +69,11 @@
    <span>无效点 <strong id="invalid">—</strong></span>
    <span>可信点 <strong id="trust">—</strong></span>
    <span>CRC 错误 <strong id="crc">—</strong></span>
+  </div>
+  <div id="placement">
+   <div><strong id="aim">摆位检查</strong><span id="margin"></span></div>
+   <p id="action">确保两目都能看到箱体四周的桌面，尽量露出顶面和侧面。</p>
+   <div class="small" id="angle" title="沿所见面的背向法线假想延伸 10 mm，取两目上沿投影较小值。仅指导摆位，不参与计量。"></div>
   </div>
  </article>
  <aside class="output">

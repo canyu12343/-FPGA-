@@ -260,11 +260,40 @@ const reasonText={
  no_interior_component:'参考区内没有完整目标',unverified_seed:'缺少第二项几何证据'
 };
 const explain=k=>reasonText[k]||'当前证据不足';
+function placement(s,a){
+  if(sub)return;
+  const m=s?.m;
+  const g=m&&a?.plane?viewGuide(a.plane,m.cam,a.key===m.key?s.p:null):null;
+  let cue='',edge='',title='摆位检查',action='让箱体完整入画，桌面四周留白。抬高双目支架并俯拍，让顶面和侧面同时可见。';
+  if(!m)action='等待实测画面';
+  else if(m.dim)action='原图过暗。请增加漫射光，确认左右镜头无遮挡。';
+  else if(a?.box){
+    title='已拟合 #'+a.frame.id;
+    action='查看原帧上的八角线框，确认棱线与包裹对齐。用第二个角度复核遮挡边。';
+    const r=a.box.rig_range_mm;
+    if(r<500||r>3000)edge='中心超出 0.5–3 m';
+  }else if(g){
+    title='单面 #'+a.frame.id;
+    edge='双目最小留边 '+num(g.margin,0)+' px';
+    const light=g.top.bright;
+    const stripe=light.every(Number.isFinite)?' · 上沿高亮 '+list(light,0)+' %':'';
+    cue='假设厚度增加 10 mm，上沿约展开 '+num(g.top.sweep,2)+' px'+stripe;
+    if(g.margin<11)action='轮廓紧贴边界。先把箱体移向两目画面中央，保留完整四边。';
+    else if(g.range<500)action='可见面距双目约 '+num(g.range,0)+' mm。请后移至 0.5 m 以外，抬高机位俯拍，或分两次测量。';
+    else if(g.range>3000)action='可见面超过 3 m。请移近，让目标在两幅图中占据更多像素。';
+    else if(light.some(v=>v!==null&&v>20))action='上沿高亮区域较多。避开直射反光，再检查棱线是否能分开。';
+    else if(g.best.sweep<1)action='从两目看，厚度方向的投影都很短。请抬高机位向下俯拍，或分两次测量。';
+    else if(g.top.sweep<1)action='上沿几乎重叠。请抬高支架向下俯拍，并保持两镜头相对位置不变。';
+    else action='请将箱体斜摆露出相邻两面，移开手后静置。仍只有一面时可分两次测量。';
+  }
+  write('aim',title);write('margin',edge);write('action',action);write('angle',cue);
+}
 function report(s){
   const m=s.m,c=m.cam,shots=m.shots;
   const b=shots.rigid,box=b?.box;
   const a=box?b:shots.fast?.plane?shots.fast:b?.surface?.found?b:shots.fast||b;
   const plane=a?.plane, pos=a?.surface;
+  placement(s,a);
   write('seq','#'+m.frame.id);
   write('invalid',num(m.invalid,2)+'%');write('trust',num(m.trusted,2)+'%');
   write('skew',num(m.dt,3)+' 行');write('crc',m.counts.crc||0);
@@ -319,6 +348,7 @@ function erase(){
         'hostTime','fitTime','severity','near','hardware','posId','surface','center','distance','vol','len',
         'wid','hei','modelId','cal'])write(k,'—');
     for (const t of $('zones').children)t.className='';
+    placement(null,null);
     write('fitState','无数据');$('inspect').disabled=true;
   }
   online=false;shown=null;previous='';selected=null;frames=[];focus=false;
