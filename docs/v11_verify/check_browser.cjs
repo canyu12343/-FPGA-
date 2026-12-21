@@ -19,7 +19,7 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
       assert((await page.textContent('#aim')).includes('已拟合 #'));
       const profiles=await page.evaluate(async()=>{
         const outcomes=[];
-        for(const epoch of [92,93,94,1,0,99]){
+        for(const epoch of [92,93,94,95,1,0,96,99]){
           const m={...shown.m,frame:{...shown.m.frame,epoch}};
           const h=new TextEncoder().encode(JSON.stringify(m)),size=new Uint32Array([h.length]);
           try{
@@ -29,7 +29,7 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         }
         return outcomes;
       });
-      assert.deepEqual(profiles,[92,93,94]);
+      assert.deepEqual(profiles,[92,93,94,95]);
       const matching=await page.evaluate(()=>{
         const m={...shown.m,exact_surface:true,source:'live'};
         function bind(change={}){

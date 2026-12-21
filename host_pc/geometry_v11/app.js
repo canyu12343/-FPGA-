@@ -410,7 +410,7 @@ async function unpack(res){
   const buffer=await res.arrayBuffer();
   const n=new DataView(buffer).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   const p=new Uint8Array(buffer,4+n);
-  if(p.length!==7*N||![92,93,94].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
+  if(p.length!==7*N||![92,93,94,95].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
   if(m.source!=='live'&&m.shots[m.source]?.key!==m.key)throw Error('unaligned snapshot');
   followNow(m);
   return {m,p};

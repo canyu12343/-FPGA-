@@ -1,0 +1,47 @@
+'use strict';
+// Field trials record numerical observations for a fixed duration.
+// No labels or request body are sent by the browser.
+(()=>{
+  const box=document.getElementById('field'),btn=document.getElementById('fieldStart');
+  const say=s=>document.getElementById('fieldResult').textContent=s;
+  if(!box||sub)return;
+  let checking=false,running=false;
+  async function request(post){
+    if(checking)return;
+    checking=true;btn.disabled=true;
+    try{
+      const r=await fetch('/trial',{method:post?'POST':'GET',cache:'no-store',
+        headers:{'X-OmniStereo':'osc9-v11'},signal:AbortSignal.timeout(2500)});
+      if(!r.ok)throw Error('trial');
+      const a=await r.json();
+      if(a.status==='disabled')return;
+      box.hidden=false;
+      if(post&&!a.ok){
+        say(a.why==='following'?'先停止跟踪。':a.why==='busy'?'另一窗口已开始。':'暂无连续输入。');
+        running=a.why==='busy';
+        return;
+      }
+      running=a.status==='active';
+      if(running)say('请保持箱体静止，剩余 '+Math.ceil(a.remaining??a.seconds)+' 秒。');
+      if(a.status==='done'){
+        const v=a.summary,fit=v.solvers.rigid;
+        const first=v.faults.length?'记录不完整，请核查。':'';
+        const span=v.full?'中位尺寸 '+v.sides[1].map(x=>x.toFixed(1)).join(' × ')+' mm。':'未测出三边。';
+        say(first+'收到 '+v.n+' 帧，自动建模 '+v.full+' / '+fit.attempts+' 次。'+span+
+           ' 记录 '+a.name+'。尚未与实测尺寸核对。');
+      }
+      if(a.status==='failed')say('本地记录未完成。请检查磁盘和程序日志。');
+    }catch(e){say('工作站没有响应。请检查连接。');}
+    finally{
+      checking=false;
+      btn.disabled=running;
+      if(running)setTimeout(()=>request(false),900);
+    }
+  }
+  btn.onclick=()=>{
+    if(paused||!online||pending){say('请恢复实时画面，等待当前操作完成。');return;}
+    request(true);
+  };
+  box.ontoggle=()=>{if(box.open&&!running)request(false);};
+  request(false);
+})();

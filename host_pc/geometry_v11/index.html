@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/style.css">
 <script defer src="/viewguide.js"></script>
 <script defer src="/app.js"></script>
+<script defer src="/field.js"></script>
 </head>
 <body>
 <header>
@@ -103,6 +104,12 @@
    <div><button id="empty" disabled>采空桌</button><button id="parcel" disabled>测当前包裹</button></div>
    <div><button id="recheck" hidden>确认同箱转角复核</button><button id="forget" hidden>清除</button></div>
    <p id="benchNote" role="status"></p>
+  </details>
+  <details id="field" hidden>
+   <summary>实测记录 · 15 秒</summary>
+   <p>固定箱体和相机。全程记录自动测量与拒测次数，数值仅存本机，不保存画面。跟踪和辅助测量暂时停用。</p>
+   <button class="wide" id="fieldStart">开始独立测量</button>
+   <p id="fieldResult" role="status"></p>
   </details>
   <section>
    <div class="heading"><h2>目标定位</h2><span id="posId" class="fixed"></span></div>

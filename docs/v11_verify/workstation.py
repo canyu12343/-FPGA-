@@ -1,6 +1,6 @@
 """Live hardware entry. Run only after routing, volatile programming and successful optical audit."""
 from live_binding import (current, live, mi, RESULTS, WORK, stamp, store, sha, Path, time, threading)
-from geometry_v11 import dashboard,face_native
+from geometry_v11 import dashboard,face_native,field_window
 from geometry_v10 import box_native_v10 as box_native
 import argparse, webbrowser, os
 
@@ -20,7 +20,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None):
     begin=time.perf_counter()
     print(dest.name,flush=True)
     with live(geom,grid,decoder=monitor) as rx:
-        pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels)
+        pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest))
         with dashboard.Server(pipe,port) as srv:
             srv.timeout=.1
             print(srv.origin,flush=True)

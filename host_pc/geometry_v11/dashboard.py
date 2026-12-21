@@ -13,6 +13,7 @@ FRESH=.30
 TTL={"fast":1.4,"rigid":7.5}
 STATIC={"/":("index.html","text/html; charset=utf-8"),
         "/app.js":("app.js","text/javascript; charset=utf-8"),
+        "/field.js":("field.js","text/javascript; charset=utf-8"),
         "/viewguide.js":("viewguide.js","text/javascript; charset=utf-8"),
         "/style.css":("style.css","text/css; charset=utf-8")}
 
@@ -82,7 +83,8 @@ def info(geom,f,rate,hz,counts,now):
 
 
 class Pipeline:
-    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False):
+    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False,trial=None):
+        self.trial=trial
         self.rx=rx
         self.geom=geom
         self.compiled=bool(compiled and geom.wire.epoch in (93,94,95))
@@ -112,12 +114,14 @@ class Pipeline:
     def close(self):
         self.stop.set()
         for t in self.threads:t.join(timeout=8)
+        if self.trial:self.trial.collect([],closing=True)
     def maintain(self):
         # Always drain metadata, even if all tabs close.
         while not self.stop.wait(.05):
             self.pair.expire()
             self.bench.expire()
             rows,hz=self.rx.drain()
+            if self.trial:self.trial.collect(rows)
             if rows:self.hz=hz
             if self.rx.closed:return
     def latest(self):
@@ -148,6 +152,7 @@ class Pipeline:
                 continue
             prev=tag(f)
             try:
+                if self.trial:self.trial.started_solve(method,gen,f)
                 with self.lock:self.active[method]=f["frame_id"]
                 snap=scene(f)
                 result=self.review(gen,f,method)
@@ -157,6 +162,7 @@ class Pipeline:
                 cand=(gen,f,result,snap)
                 g,cur,_,_=self.latest()
                 good=eligible(cand,cur,g,time.perf_counter())
+                if self.trial:self.trial.solved(method,good,result)
                 with self.lock:
                     self.n[method]+=1
                     if accelerated:
@@ -168,6 +174,7 @@ class Pipeline:
                     else:self.last.pop(method,None)
                     if accelerated:self.ready.notify_all()
             except Exception as exc:
+                if self.trial:self.trial.solved(method,False,error=type(exc).__name__)
                 with self.lock:
                     self.errors[method]=type(exc).__name__
                     self.last.pop(method,None)
@@ -281,12 +288,18 @@ class Handler(BaseHTTPRequestHandler):
             h=self.headers
             fixed=self.path in ("/empty","/parcel","/recheck","/forget")
             moving=self.path in ("/follow","/unfollow")
-            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear") or
+            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear","/trial") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
                 self.close_connection=True
                 return self.reply(403,"text/plain")
+            trial=getattr(self.server.pipe,"trial",None)
+            if self.path=="/trial":
+                if trial is None:return self.reply(404,"text/plain")
+                return self.deliver(trial.begin(self.server.pipe),None)
+            if trial and trial.busy and self.path not in ("/unfollow","/forget","/clear"):
+                return self.deliver(dict(ok=False,why="field_trial"),None)
             if moving:
                 return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
             if self.server.pipe.follow.active():
@@ -311,6 +324,9 @@ class Handler(BaseHTTPRequestHandler):
             raw,mime=self.server.assets[path.path]
             return self.reply(200,mime,raw)
         if h.get("X-OmniStereo")!="osc9-v11":return self.reply(403,"text/plain")
+        if path.path=="/trial":
+            trial=getattr(self.server.pipe,"trial",None)
+            return self.deliver(trial.read() if trial else dict(status="disabled"),None)
         if path.path not in ("/live","/fast","/rigid","/status"):return self.reply(404,"text/plain")
         query=parse_qs(path.query)
         kind=path.path[1:]

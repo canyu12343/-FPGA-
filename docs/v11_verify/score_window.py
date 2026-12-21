@@ -1,0 +1,117 @@
+"""Independent ruler join. Never import truth in the workstation or a solver."""
+import argparse,csv,re
+from dev_pixels import Path,RESULTS,get,np,sha,require,store,stamp
+from geometry_v11.field_window import summarize,SCHEMA,SECONDS,key
+from range_score import TARGET
+
+COLUMNS=("station","trial","sha256","nominal_mm","L_mm","W_mm","H_mm","rig_to_center_mm")
+
+
+def checked(path):
+    root=path.parent
+    require(root.parent==RESULTS and re.fullmatch(r"station_[0-9]{8}_[0-9]{6}_[0-9]{6}",root.name)
+         and path.resolve()==path and re.fullmatch(r"trial_[a-f0-9]{12}\.json",path.name),"trial path")
+    tag=path.with_suffix(".sha256")
+    require(tag.resolve()==tag and tag.read_text("ascii").strip()==sha(path),"digest")
+    r=get(path)
+    start=root/"start.json"
+    require(r["version"]==SCHEMA and r["station"]==sha(start) and r["run"]==root.name and
+       r["trial"]==path.stem and r["mode"]=="cold_live" and r["end"]-r["start"]==SECONDS and
+       r["verified_accuracy"] is False,"header")
+    q=get(start)
+    proof=q["binding"]
+    require(proof["epoch"] in (92,93,94,95) and proof["accuracy_verified"] is False,"station")
+    for item in r["frames"]+r["attempts"]:
+        f=item["frame"]
+        require(f["epoch"]==proof["epoch"] and f["cal"]==proof["wire_id"] and
+                r["start"]<=item["arrival"]<r["end"],"wrong profile or interval")
+    expected=summarize(r["frames"],r["attempts"])
+    require(set(expected["faults"])<=set(r["report"]["faults"]),"hidden fault")
+    extra=set(r["report"]["faults"])-set(expected["faults"])
+    require(extra<=set(["interrupted","generation_change"]),"error flags")
+    expected["faults"]=r["report"]["faults"]
+    require(expected==r["report"],"unverifiable totals")
+    return r
+
+
+def blank(folder):
+    group=RESULTS/folder
+    require(group.is_dir() and group.parent==RESULTS and group.resolve()==group,"station")
+    rows=[]
+    for file in sorted(group.glob("trial_*.json")):
+        checked(file)
+        rows.append([folder,file.stem,sha(file),"","","","",""])
+    require(rows,"no trials")
+    dest=group/("ruler_"+stamp()+".csv")
+    with dest.open("x",encoding="utf-8-sig",newline="") as f:
+        w=csv.writer(f)
+        w.writerow(COLUMNS)
+        w.writerows(rows)
+    print(dest)
+
+def evaluate(r,nominal,truth):
+    goal=np.asarray(truth,float)
+    require(nominal in TARGET and goal.shape==(4,) and min(goal)>0 and np.isfinite(goal).all()
+                   and goal[0]>=goal[1],"truth units or order")
+    threshold=TARGET[nominal]
+    ref=np.r_[goal,np.prod(goal[:3])*.001]
+    rows=[]
+    for row in r["attempts"]:
+        if row["kind"]!="rigid":continue
+        v=dict(id=row["frame"]["id"],accepted=False,passed=False,volume_pass=False)
+        obj=row.get("box")
+        if row.get("eligible") and obj is not None and not row.get("fault"):
+            sides=obj["dims"]
+            trial=np.r_[sides,obj["distance_mm"],obj["volume_cm3"]]
+            require(np.isfinite(trial).all() and np.min(trial)>0 and
+                    np.isclose(trial[4],np.prod(trial[:3])*.001),"numeric model")
+            error=100.*(trial/ref-1.)
+            v.update(accepted=True,measured=trial.tolist(),error_pct=error.tolist(),
+                passed=bool(max(abs(error[:4]))<threshold),volume_pass=bool(abs(error[4])<threshold))
+        rows.append(v)
+    usable=[v for v in rows if v["accepted"]]
+    rate=sum(v["passed"] for v in rows)/max(len(rows),1)
+    result=dict(attempts=len(rows),models=len(usable),object_and_center_rate=rate,
+            including_volume=sum(v["passed"] and v["volume_pass"] for v in rows),
+            threshold_pct=threshold,nominal=nominal,reference=ref.tolist(),rows=rows,
+            faults=r["report"]["faults"],gaps=r["report"]["gaps"])
+    if usable:
+        errors=np.array([v["error_pct"] for v in usable])
+        result.update(median_signed_pct=np.median(errors,axis=0).tolist(),
+                      p95_abs_pct=np.percentile(abs(errors),95,axis=0).tolist())
+    return result
+
+def score(path):
+    require(path.resolve()==path and path.parent.parent==RESULTS and path.suffix.lower()==".csv","ruler csv")
+    with path.open(encoding="utf-8-sig",newline="") as f:
+        rdr=csv.DictReader(f)
+        require(tuple(rdr.fieldnames)==COLUMNS,"headings")
+        table=list(rdr)
+    group=path.parent
+    files={p.stem:p for p in group.glob("trial_*.json")}
+    require(files and len(files)==len(table) and set(files)=={row["trial"] for row in table},
+            "all trials in this station must be included exactly once")
+    output={}
+    for item in table:
+        name=item["trial"]
+        p=files[name]
+        require(item["station"]==group.name and sha(p)==item["sha256"],"trial digest")
+        record=checked(p)
+        result=evaluate(record,int(item["nominal_mm"]),list(map(float,[item[k] for k in COLUMNS[-4:]])))
+        output[name]=dict(result,source=sha(p))
+        print(name,result["nominal"],"mm",result["models"],"/",result["attempts"],
+              "joint",result["object_and_center_rate"],"faults",result["faults"])
+    result=group/("score_"+stamp()+".json")
+    store(result,dict(units="mm, cm3",order=["L","W","H","center_range","volume"],labels=sha(path),
+                         code=sha(Path(__file__)),trials=output))
+    print(result)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    cli=p.add_mutually_exclusive_group(required=True)
+    cli.add_argument("--station")
+    cli.add_argument("--csv",type=Path)
+    a=p.parse_args()
+    if a.station:blank(a.station)
+    else:score(a.csv.absolute())
