@@ -33,6 +33,10 @@ def checked(path):
             if a["kind"]!="rigid" or not a.get("eligible"):continue
             require(a["empty"]==ref["empty"] and a["desk_revision"]==ref["revision"] and
                 (not a.get("box") or (a["verified_cells"]>=4 and a["fit"]=="outline")),"desk proof")
+            if a.get("box") and ("desk_evidence" in q or "solid" in a):
+                from geometry_v11.bench_monitor import confirmed
+                require(q.get("desk_evidence")=="relief_wall_v1" and confirmed(a.get("solid")),
+                        "unconfirmed solid")
     else:
         require(all("desk_revision" not in a for a in r["attempts"]),"mixed desk attempts")
     refit=r["mode"]=="fixed_refit"

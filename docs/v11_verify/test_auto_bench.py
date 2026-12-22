@@ -62,6 +62,8 @@ def transitions(geom,frames):
     fresh=at(12,frames[1])
     result=auto.review(1,fresh)
     require(auto.accepts(result) and result["box"] and result["frame"]==m.identity(fresh),"wrong exposure")
+    require(bench_monitor.confirmed(result["solid"]) and not bench_monitor.confirmed(None) and
+            not bench_monitor.confirmed(dict(kind="point",wins=100,cells=0)),"solid evidence")
     capture=(1,fresh,result,ui.scene(fresh))
     fresh["seconds"]=time.perf_counter()
     gone=dict(at(13,frames[0]),seconds=fresh["seconds"])
@@ -110,7 +112,8 @@ def browser(geom,frames):
             require(a["empty"]==doc["reference"]["empty"] and a["desk_revision"]==doc["reference"]["revision"],
                     "changed background")
             if a.get("box"):
-                require(a.get("fit")=="outline" and a["verified_cells"]>=4,"no proof")
+                require(a.get("fit")=="outline" and a["verified_cells"]>=4 and
+                        bench_monitor.confirmed(a.get("solid")),"no proof")
                 groups[int((a["arrival"]-doc["start"])//5.)].append(a)
         counts=[len(a) for a in groups]
         require(counts[0]>0 and counts[2]>0 and counts[1]==0,"stale after removal")

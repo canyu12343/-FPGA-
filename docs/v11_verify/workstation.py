@@ -32,7 +32,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     if solver:files.append(parcel_native.SOURCE)
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
-    store(dest/"start.json",dict(lanes=lanes,cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
+    store(dest/"start.json",dict(lanes=lanes,desk_evidence="relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
           files={p.name:sha(p) for p in files},seconds=seconds,area_detector=bool(complement and "surface" in kernels)))
     print(dest.name,flush=True)
     with ((area_worker.Pool(geom,lanes) if lanes else nullcontext()) as pool,

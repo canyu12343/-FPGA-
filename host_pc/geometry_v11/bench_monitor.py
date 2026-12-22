@@ -52,13 +52,31 @@ def setup(geom,frames):
     return desk
 
 
+def confirmed(evidence):
+    """Recheck the reason a solid won over an otherwise plausible flat print."""
+    from . import solid_wall
+    if not isinstance(evidence,dict):return False
+    try:
+        kind=evidence["kind"]
+        if kind=="point":
+            return (evidence["separated"]>=max(24,.25*evidence["points"]) and
+                    evidence["wins"]>.5*evidence["separated"] and evidence["cells"]>=4 and
+                    min(evidence["rows"],evidence["cols"])>=2)
+        if kind=="wall":return solid_wall.accept(evidence)
+        if kind=="patches":return solid_wall.spread(evidence)
+    except (TypeError,KeyError,ValueError):return False
+    return False
+
+
 def isolated(desk,geom,f):
-    from . import bench_solid
+    from . import bench_solid,solid_wall
     result=bench_solid.read(desk,geom,f,MODEL)
     need(result["frame"]==m.identity(f) and result["empty"]==desk.origin and
          not result["inherited_dimensions"] and result["depth_proof"]["cells"]>=4 and
          not result["accuracy_verified"] and result["stats"]["converged"],"desk_witness")
-    return dict(box=result["box"],depth_proof=result["depth_proof"],reason="desk_measured",
+    evidence=solid_wall.certify(result["box"],m.planes(f),desk.table,desk.noise)
+    need(confirmed(evidence),"flat_or_unverified")
+    return dict(box=result["box"],depth_proof=result["depth_proof"],reason="desk_measured",solid=evidence,
              single_frame=False,blur=result["stats"]["blur"],fit=MODEL)
 
 

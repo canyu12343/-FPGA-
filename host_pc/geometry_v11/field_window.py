@@ -220,6 +220,9 @@ class Window:
                             if proof["cells"]<4 or result.get("fit")!="outline" or not result.get("desk_revision"):
                                 raise ValueError("missing_desk_evidence")
                             obs["verified_cells"]=int(proof["cells"])
+                            from .bench_monitor import confirmed
+                            if not confirmed(result.get("solid")):raise ValueError("missing_solid_proof")
+                            obs["solid"]=dict(result["solid"])
                             obs["fit"]=result["fit"]
                     elif "desk_revision" in result:raise ValueError("mixed_measurements")
                 if result.get("support") is not None:
