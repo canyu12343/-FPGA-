@@ -11,6 +11,10 @@ from .panels import need
 from . import burst
 
 
+def measurable(d,fb):
+    return (d>fb/9000.)&(d<fb/135.)
+
+
 def pool(q,c,cam,limit=12):
     h,w=q.shape[1:]
     fx,fy,b,cx,cy=(cam[k] for k in ("fx","fy","baseline_mm","cx","cy"))
@@ -21,7 +25,7 @@ def pool(q,c,cam,limit=12):
     d=disp[-1]
     # The confidence flags identify texture and ZNCC curvature. Neither
     # is a substitute for the board's valid code and confidence checks.
-    stable=native[-1] & (d>fb/9000.) & (d<fb/135.) & ((c[-1]&192)==192) & (votes>=3)
+    stable=native[-1] & measurable(d,fb) & ((c[-1]&192)==192) & (votes>=3)
     y,x=np.nonzero(stable)
     cells=(y//limit)*((w+limit-1)//limit)+x//limit
     rng=np.random.default_rng(44013)
@@ -61,10 +65,16 @@ def one(q,c,cam):
         weights=np.sqrt(weight)*np.maximum(0.,1-(error/2.)**2)
         plane,_,rank,_=np.linalg.lstsq(rays*weights[:,None],d*weights,rcond=None)
         need(rank==3,"floor_singular")
-    residual=d-rays@plane
-    accepted=abs(residual)<tolerance
+    # A ray above the horizon cannot hit the floor in front of either camera.
+    # Use exactly the native range of pool() on *both* sides of the vote.
+    # A measured wall cannot add votes for the ground just behind the horizon.
+    predicted=rays@plane
+    visible=measurable(predicted,fb)
+    eligible=int(visible.sum())
+    residual=d-predicted
+    accepted=visible&(abs(residual)<tolerance)
     n=int(accepted.sum())
-    need(n>=max(50,len(d)*.12),"weak_floor_consensus")
+    need(n>=max(50,eligible*.12),"weak_floor_consensus")
     u,v=x[accepted],y[accepted]
     need(np.ptp(u)>.42*w and np.ptp(v)>.19*h and (v>.55*h).sum()>=30,"no_lower_span")
     counts=np.histogram(u,6,(0,w))[0]
@@ -73,7 +83,7 @@ def one(q,c,cam):
     normal=plane/magnitude
     need(normal[1]>.45 and normal[2]>.04 and abs(normal[0])<.45,"wall_or_ceiling")
     sigma=max(1./64.,1.4826*float(np.median(abs(residual[accepted]-np.median(residual[accepted])))))
-    return plane,dict(sigma_px=sigma,selected=n,total=len(d),height_mm=float(fb/magnitude),
+    return plane,dict(sigma_px=sigma,selected=n,total=len(d),eligible=eligible,height_mm=float(fb/magnitude),
                  down_deg=float(np.rad2deg(np.arcsin(normal[2]))),normal=(-normal).tolist())
 
 def estimate(frames,cam):

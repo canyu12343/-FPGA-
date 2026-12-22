@@ -36,9 +36,15 @@ def reject(frames,cam,allowed):
 
 def run():
     cv2.setNumThreads(1)
-    for h,theta,r in ((260.,21.,0.),(410.,14.,-3.),(810.,25.,5.),(1050.,30.,4.)):
+    require(list(support.measurable(np.array([-5.,0.,1.,2.,5.,140.]),18000.))==
+            [False,False,False,False,True,False],"forward projective range")
+    for h,theta,r in ((260.,21.,0.),(445.,11.,1.5),(410.,14.,-3.),(810.,25.,5.),(1050.,30.,4.)):
         frames,cam=case(h,theta,r)
         _,_,v=support.estimate(frames,cam)
+        for trial in [v,*v["splits"]]:
+            require(50<=trial["selected"]<=trial["eligible"]<=trial["total"],"invalid visibility count")
+            if theta==11.:
+                require(trial["eligible"]<trial["total"],"horizon did not mask distant rays")
         print(h,theta,round(v["height_mm"],2),round(v["down_deg"],2))
         require(abs(v["height_mm"]/h-1.)<.01 and abs(v["down_deg"]-theta)<.3,"tilt or height")
     f,cam=case(350.,16.)
