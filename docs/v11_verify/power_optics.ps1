@@ -1,10 +1,10 @@
-param([Parameter(Mandatory)][ValidatePattern('^(?:scene|optical|light|bus|preview|resync)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|optical|light|bus|preview|resync|rebuild|axial)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run)
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath "$PSScriptRoot/../.."
 $root=(Get-Location).Path
 $source="$root/.sim_out/pds_v10/$Run"
 $receipt=Get-Content -LiteralPath "$root/board_test_kit/results_v11/timing/$Run.json" -Raw|ConvertFrom-Json
-if(!$receipt.pass_internal -or !$receipt.metric -or $receipt.run -ne $Run -or $receipt.epoch -notin (92,93,94,95,96,97)){throw "No route receipt"}
+if(!$receipt.pass_internal -or !$receipt.metric -or $receipt.run -ne $Run -or $receipt.epoch -notin (92,93,94,95,96,97,98)){throw "No route receipt"}
 $top="contest_board_v9"
 $path="$root/.sim_out/v11/power_$(Get-Date -Format yyyyMMdd_HHmmss_fff)"
 if(Get-Process -Name pds_shell -ErrorAction SilentlyContinue){throw 'Other PDS job is active'}
