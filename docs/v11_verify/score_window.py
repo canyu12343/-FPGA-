@@ -57,6 +57,8 @@ def checked(path):
         kernels=q.get("kernels",{})
         voting=bool(kernels.get("support_vote"))
         require(not voting or (kernels.get("wall") and not kernels.get("island")),"inconsistent station")
+        corner=bool(kernels.get("corner"))
+        require(not corner or voting,"missing wall kernel")
         guarded=voting or bool(kernels.get("island"))
         for a in r["attempts"]:
             if a["kind"]!=kind:continue
@@ -74,10 +76,26 @@ def checked(path):
                        not a.get("surface") and not a.get("box") and
                        a.get("reason") in ("occluded_carton","near_surface") and
                        type(a.get("near_samples")) is int and 1<=a["near_samples"]<=42,"invalid foreground cue")
-            if ((a.get("box") and voting) or a.get("proposal") in ("upright_votes","upright_front")
+            if ("side_witness" in a or a.get("proposal")=="measured_side" or a.get("reason")=="visible_side"):
+                from geometry_v11.side_measure import face_record
+                require(corner and a.get("eligible") and a.get("engine")=="native_roof" and
+                        a.get("proposal")=="measured_side" and a.get("reason")=="visible_side" and
+                        a.get("surface") and not a.get("box") and face_record(a.get("side_witness")) and
+                        a["side_witness"]["points"]==a.get("face_points"),"invalid partial measurement")
+            if "exterior" in a:
+                from geometry_v11.side_measure import exterior_ok
+                require(corner and a.get("box") and exterior_ok(a["exterior"]) and
+                         a.get("proposal") in ("upright_votes","upright_front"),"unsupported exterior")
+            if "closure" in a or "ends" in a or a.get("proposal")=="independent_side":
+                from geometry_v11.side_measure import complete_record
+                require(corner and a.get("box") and not any(k in a for k in ("rim_votes","support_fit")) and
+                        complete_record(a) and a["closure"]["rear_cells"]==a.get("rear_cells"),
+                        "missing independent side evidence")
+            elif ((a.get("box") and voting) or a.get("proposal") in ("upright_votes","upright_front")
                     or any(k in a for k in ("wall","support_fit","return_face","rim_votes","top_check"))):
                 from geometry_v11.return_gate import direct_record,return_record
                 require(voting and a.get("box") and "visibility" in a and
+                        (not corner or "exterior" in a) and
                         (direct_record(a) or return_record(a)),"incomplete upright evidence")
             if "island" in a or a.get("proposal")=="q6_island":
                 from geometry_v11.island_native import valid_proposal

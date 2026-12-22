@@ -25,7 +25,7 @@ assert(Number.isInteger(seconds)&&seconds>=5&&seconds<=120&&process.argv[3]==='-
     await page.goto(origin+'/?carton=1',{waitUntil:'domcontentloaded',timeout:12000});
     await page.waitForFunction(()=>online&&shown?.m?.shots?.carton&&!paused,null,{timeout:9000});
     const result=await page.evaluate(async ms=>{
-      const counters={page:0,face:0,box:0,miss:0,malformed:0,unseen:0,q6:0,occluded:0,guided:0,direct:0,adjacent:0};
+      const counters={page:0,face:0,box:0,miss:0,malformed:0,unseen:0,q6:0,occluded:0,guided:0,direct:0,adjacent:0,side:0,closed:0};
       const reasons={},engines={},gaps=[],compute=[],age=[],sizes=[];
       const t0=performance.now();
       let prior=shown.m.frame,prev=t0,start=prior,firstComplete=shown.m.counts.complete;
@@ -59,6 +59,18 @@ assert(Number.isInteger(seconds)&&seconds>=5&&seconds<=120&&process.argv[3]==='-
           counters.adjacent++;
           if(!r.visibility||r.return_face?.confirmed!==1||!(r.rim_votes?.back>=14)||
              !$('modelId').textContent.includes('相邻双面复核'))counters.malformed++;
+        }
+        if(r.proposal==='independent_side'){
+          counters.closed++;
+          if(!r.box||!r.visibility||r.closure?.accepted!==1||
+             !$('modelId').textContent.includes('侧棱与顶面复核'))counters.malformed++;
+        }
+        if(r.side_witness||r.reason==='visible_side'){
+          counters.side++;
+          const u=r.side_witness;
+          if(r.box||r.guide||!r.plane||!u||$('fitState').textContent!=='已测侧面'||
+             !$('modelId').textContent.includes('侧面跨度 '+num(u.span)+' mm · 高 '+num(u.height)+' mm')||
+             ['len','wid','hei','vol','distance'].some(k=>$(k).textContent!=='—'))counters.malformed++;
         }
         if(r.guide||r.reason==='near_surface'){
           counters.guided++;

@@ -227,7 +227,30 @@ class Window:
                                 not checked_hint(result.get("guide")) or not result["guide"]["near"]):
                             raise ValueError("invalid_guide")
                         if valid:obs["near_samples"]=len(result["guide"]["near"])
-                    if (any(k in result for k in ("wall","support_fit","return_face","rim_votes","top_check")) or
+                    if ("side_witness" in result or result.get("proposal")=="measured_side"
+                            or result["reason"]=="visible_side"):
+                        from .side_measure import face_record
+                        w=result.get("side_witness")
+                        if (not face_record(w) or result.get("box") or result.get("guide") or
+                                result.get("proposal")!="measured_side" or result["reason"]!="visible_side" or
+                                not result["surface"]["found"] or obs["engine"]!="native_roof" or
+                                w["points"]!=result["face_support"] or
+                                not np.allclose([w["span"],w["height"]],result["plane"]["observed"],
+                                    atol=1.e-4,rtol=0.)):
+                            raise ValueError("invalid_measured_side")
+                        if valid:obs.update(proposal="measured_side",side_witness=w,face_points=w["points"])
+                    if ("closure" in result or "ends" in result or result.get("proposal")=="independent_side"):
+                        from .side_measure import complete_record
+                        if (not complete_record(result) or
+                                any(k in result for k in ("support_fit","rim_votes","exterior")) or
+                                result["checks"]["foot_offset"]!=result["closure"]["contact_mm"] or
+                                result["checks"]["lid_fit"]["tiles"]!=result["closure"]["tiles"] or
+                                result["lid"]["rear_cells"]!=result["closure"]["rear_cells"]):
+                            raise ValueError("invalid_side_proof")
+                        if valid:
+                            for k in ("proposal","wall","closure","return_face","ends","top_check"):
+                                obs[k]=result[k]
+                    elif (any(k in result for k in ("wall","support_fit","return_face","rim_votes","top_check","exterior")) or
                             result.get("box") and result.get("proposal") in ("upright_front","upright_votes")):
                         from .return_gate import direct_record,return_record
                         if (not result.get("box") or "visibility" not in result or
@@ -238,6 +261,10 @@ class Window:
                                 result["folds"]["tried"]!=result["support_fit"]["starts"] or
                                 result["checks"]["lid_fit"]["tiles"]!=result["support_fit"]["lid_tiles"]):
                             raise ValueError("invalid_return_proof")
+                        if "exterior" in result:
+                            from .side_measure import exterior_ok
+                            if not exterior_ok(result["exterior"]):raise ValueError("blocked_end")
+                            if valid:obs["exterior"]=result["exterior"]
                         if valid:
                             obs.update(proposal=result["proposal"],wall=dict(result["wall"]))
                             for k in ("support_fit","return_face","rim_votes","top_check"):

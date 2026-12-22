@@ -239,7 +239,7 @@ function outline(c,a){
   c.lineWidth=4;c.strokeStyle='rgba(4,14,20,.65)';c.stroke();
   c.lineWidth=2;c.strokeStyle='#ffcf65';c.stroke();c.restore();
 }
-function mini(box,key,plane=null){
+function mini(box,key,plane=null,side=false){
   if(key===lastModelKey)return;
   lastModelKey=key;
   const canvas=$('model'),c=canvas.getContext('2d');
@@ -252,7 +252,7 @@ function mini(box,key,plane=null){
     c.fillStyle='rgba(249,199,96,.12)';
     c.beginPath();for(const p of uv)c.lineTo(...p);c.closePath();c.fill();
     outline(c,uv);c.fillStyle='#ffd878';c.textAlign='center';c.font='15px sans-serif';
-    c.fillText('投影 '+plane.observed.map(q=>num(q)).join(' × ')+' mm',150,174);
+    c.fillText((side?'侧面 ':'投影 ')+plane.observed.map(q=>num(q)).join(' × ')+' mm',150,174);
     c.textAlign='start';return;
   }
   if(!box){
@@ -351,6 +351,19 @@ function parcelNow(m){
   if(a.guide&&(a.box||a.plane||a.surface||m.dim||m.loc_error||!m.loc_ok||
      !['near_surface','occluded_carton'].includes(a.reason)||!(a.guide.near?.length>=1)||
      !(a.guide.agrees>=64&&a.guide.cells>=5&&a.guide.known>=96)))throw Error('guide evidence');
+  const s=a.side_witness;
+  const clear=o=>o?.near<=4&&o.known>=16&&o.far*2>o.known&&o.far>=12;
+  if(s||a.reason==='visible_side'||a.proposal==='measured_side'){
+    if(!s||a.box||a.guide||!a.plane||a.reason!=='visible_side'||a.proposal!=='measured_side'||
+        !clear(s.end)||!s.opposite||clear(s.opposite)||s.end.corner+s.opposite.corner!==6||
+        s.side?.confirmed!==1||s.points!==a.face_support||!(s.tiles>=5&&s.known>=96&&s.agree>=64)||
+        ![s.span,s.height].every((x,i)=>x>0&&Math.abs(x-a.plane.observed[i])<1e-4))throw Error('side observation');
+  }
+  if(a.closure||a.ends||a.proposal==='independent_side'){
+    if(!a.box||a.proposal!=='independent_side'||a.wall?.accepted!==1||a.return_face?.confirmed!==1||
+        a.closure?.accepted!==1||a.closure.stage!==13||!a.visibility||
+        a.ends?.length!==2||!a.ends.every(clear))throw Error('side proof');
+  }
   if(a.box&&a.proposal==='upright_front'&&(!a.visibility||a.wall?.accepted!==1))throw Error('front evidence');
   if(a.box&&a.proposal==='upright_votes'&&(!a.visibility||a.wall?.accepted!==1||
      a.support_fit?.accepted!==1||a.return_face?.tested!==1||!a.rim_votes||
@@ -445,7 +458,7 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',shot?.guide&&left?'虚线是候选面范围 · 红点是近景实测点':shot?.guide&&viewMode===3?'虚线是同帧候选面投影':parcel&&left&&annotate?(box?'绿色为同帧纸盒线框 · 单击测距':shot?.plane?'黄色为实测正面 · 厚度待确认':'等待完整盒面'):shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
+  write('hint',shot?.side_witness&&(left||viewMode===3)?'黄线为本帧测得的侧面 · 另一端待确认':shot?.guide&&left?'虚线是候选面范围 · 红点是近景实测点':shot?.guide&&viewMode===3?'虚线是同帧候选面投影':parcel&&left&&annotate?(box?'绿色为同帧纸盒线框 · 单击测距':shot?.plane?'黄色为实测正面 · 厚度待确认':'等待完整盒面'):shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
         shot?.label==='remeasured'&&(left||viewMode===3)?'绿色为当前帧重测线框':
         shot?.inherited_dimensions&&(left||viewMode===3)?'绿色为当前姿态 · 尺寸沿用参考帧':which==='live'&&shot?.plane&&(left||viewMode===3)?
     (left?'青色为片上候选 · 黄线为同帧平面投影':'黄线为同帧右目投影'):overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
@@ -541,7 +554,7 @@ function report(s){
   write('fitState',box&&b?.desk_revision?'工位自动':m.desk?.phase==='blocked'?'参照失效':m.desk?.phase==='on'?'等待包裹':b?.support?.selected==='quality'?'同帧复核':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
-  mini(box,box||plane?a.key:'none',plane);
+  mini(box,box||plane?a.key:'none',plane,!!parcel?.side_witness);
   const tag=plane||a?.kernel==='desk'?a:b;
   const t=tag?'#'+tag.frame.id+' · '+num(tag.age_ms/1000,1)+' 秒前　':'';
   write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
@@ -572,7 +585,7 @@ function report(s){
   if(parcel){
     write('fitState',box?'纸盒 · 估计':plane?'已找到正面':m.dim?'光线不足':'寻找纸盒');
     write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':reasonText[parcel.reason]||'未确认完整盒面'));
-    if(!box&&!plane&&parcel.reason==='occluded_carton'){
+    if(!box&&!plane&&['occluded_carton','blocked_end'].includes(parcel.reason)){
       write('fitState','遮挡待排除');
       write('aim','轮廓深度冲突');
       write('action','两眼都需要看清纸盒的左右边缘。请移开手或紧靠箱体的物体。');
@@ -609,7 +622,18 @@ function report(s){
     if(box&&parcel.proposal==='q6_island'&&parcel.island?.accepted===1){
       write('modelId','#'+m.frame.id+'　Q6 区域定位 · 双目复核 · 待量尺');
     }else if(sides&&box)write('modelId','#'+m.frame.id+'　双目侧边复核 · 待量尺');
-    if(plane){
+    if(box&&parcel.proposal==='independent_side'){
+      write('modelId','#'+m.frame.id+'　侧棱与顶面复核 · 待量尺');
+      write('surface','同帧侧棱 '+parcel.closure.samples+' 点 · 顶面 '+parcel.closure.tiles+' 区');
+    }
+    if(plane&&parcel.side_witness){
+      const p=parcel.side_witness;
+      write('fitState','已测侧面');
+      write('modelId','#'+m.frame.id+'　侧面跨度 '+num(p.span)+' mm · 高 '+num(p.height)+' mm');
+      write('aim',p.opposite.near>4?'另一端有近景':'另一端待确认');
+      write('margin','侧面 Q6 支持 '+p.points+' 点');
+      write('action','黄线内只测得一个侧面。请让两眼看清另一端，才能确定整箱长宽与体积。');
+    }else if(plane){
       write('aim','已识别正面 · 等待厚度');
       write('action','正面已在两眼中定位。本帧未确认完整箱体，三边与体积暂不报数。');
     }
