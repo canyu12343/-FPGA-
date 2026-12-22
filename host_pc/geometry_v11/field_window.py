@@ -127,12 +127,19 @@ class Window:
                 self.ref=pipe.follow.trial_anchor(SECONDS)
                 if not self.ref:return dict(ok=False,why="following")
             self.kind="refit" if self.ref else "rigid"
-            if expected is not None and expected!=self.kind:return dict(ok=False,why="mode_changed")
+            desk=pipe.auto_desk.state() if hasattr(pipe,"auto_desk") else dict(phase="off")
+            self.desk=desk["phase"]=="on"
+            if self.desk:
+                if self.ref or desk["seconds"]<=SECONDS+1:return dict(ok=False,why="desk_expired")
+                self.ref=dict(empty=desk["empty"],revision=desk["revision"])
+            elif desk["phase"]!="off":return dict(ok=False,why="desk_expired")
+            mode="desk" if self.desk else self.kind
+            if expected is not None and expected!=mode:return dict(ok=False,why="mode_changed")
             pipe.geom.identity(f)
             self.name="trial_"+secrets.token_hex(6)
             self.started=now
             self.end=now+SECONDS
-            self.state=dict(status="active",name=self.name,kind=self.kind,seconds=SECONDS)
+            self.state=dict(status="active",name=self.name,kind=self.kind,seconds=SECONDS,desk=self.desk)
             self.gen=gen
             self.frames=[]
             self.results=[]
@@ -163,6 +170,21 @@ class Window:
                             or result["depth_proof"]["cells"]<4):
                         raise ValueError("wrong_refit")
                     obs["verified_cells"]=int(result["depth_proof"]["cells"])
+                if method=="rigid":
+                    if self.desk:
+                        if (result.get("desk_revision")!=self.ref["revision"] or
+                             result.get("empty")!=self.ref["empty"] or
+                             result.get("inherited_dimensions") is not False or
+                             result.get("accuracy_verified") is not False):
+                            raise ValueError("changed_empty_reference")
+                        obs.update(desk_revision=result["desk_revision"],empty=result["empty"])
+                        if result.get("box"):
+                            proof=result["depth_proof"]
+                            if proof["cells"]<4 or result.get("fit")!="outline" or not result.get("desk_revision"):
+                                raise ValueError("missing_desk_evidence")
+                            obs["verified_cells"]=int(proof["cells"])
+                            obs["fit"]=result["fit"]
+                    elif "desk_revision" in result:raise ValueError("mixed_measurements")
                 if result.get("support") is not None:
                     proof=result["support"]
                     retry=proof["selected"]=="quality"
@@ -223,11 +245,12 @@ class Window:
         if manifest.resolve()!=manifest:raise ValueError("linked source")
         header=digest(manifest.read_bytes())
         item=dict(version=SCHEMA,run=self.dest.name,trial=self.name,station=header,start=self.started,end=self.end,
-           gen=self.gen,mode="fixed_refit" if self.kind=="refit" else "cold_live",reference=self.ref,
+           gen=self.gen,mode=("fixed_desk" if self.desk else "fixed_refit" if self.kind=="refit" else "cold_live"),
+           reference=self.ref,
            verified_accuracy=False,frames=self.frames,attempts=self.results,report=report)
         doc=encoded(item)
         sha=digest(doc)
         path=self.dest/(self.name+".json")
         with path.open("xb") as f:f.write(doc)
         with path.with_suffix(".sha256").open("x",encoding="ascii") as f:f.write(sha+"\n")
-        self.state=dict(status="done",station=self.dest.name,name=self.name,kind=self.kind,summary=report,sha=sha)
+        self.state=dict(status="done",station=self.dest.name,name=self.name,kind=self.kind,summary=report,sha=sha,desk=self.desk)

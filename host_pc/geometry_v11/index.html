@@ -104,7 +104,10 @@
   </details>
   <details id="bench">
    <summary>固定机位，空桌参照测量</summary>
-   <p>保持相机和桌面不动。先移开所有包裹，采空桌，再放回单个箱体并静置。参照和首姿态只在本机内存保留 3 分钟。</p>
+   <p>固定支架，双目俯视有纹理的桌面。清空桌面后启动，每次只放一件，露出顶面和侧面。参照仅在内存保留 3 分钟。</p>
+   <button class="wide" id="deskAuto" disabled>确认空桌，开始自动测箱</button>
+   <p id="deskNote" role="status"></p>
+   <p id="manualHint">也可以手动采空桌，测量单件并转角复核。</p>
    <div><button id="empty" disabled>采空桌</button><button id="parcel" disabled>测当前包裹</button></div>
    <div><button id="recheck" hidden>确认同箱转角复核</button><button id="forget" hidden>清除</button></div>
    <p id="benchNote" role="status"></p>

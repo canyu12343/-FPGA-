@@ -4,7 +4,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json, time, threading, struct, socket, traceback
 from urllib.parse import urlsplit, parse_qs
-from . import measure,capture_guard,live_roi,face_native,recency,follow,consensus_shot,current_position
+from . import bench_monitor,measure,capture_guard,live_roi,face_native,recency,follow,consensus_shot,current_position
 from .measure import np, cv2
 from udp_contest_v9 import CLOCK
 
@@ -60,7 +60,8 @@ def eligible(shot,f,gen,now,view=None):
     if not -.002<=age<TTL[analysis["method"]] or now-f["seconds"]>=FRESH:return False
     if analysis["frame"]!=measure.identity(base):return False
     return (compatible(test,view if view is not None else scene(f),analysis.get("surface",{}).get("roi"))
-            and recency.retain(base,f,analysis))
+            and recency.retain(base,f,analysis) and ("desk_revision" not in analysis or
+                 bench_monitor.unchanged(base,f,analysis)))
 
 
 def encode_shot(v,now):
@@ -101,6 +102,7 @@ class Pipeline:
         self.pair=capture_guard.Adjacent(self)
         self.bench=capture_guard.Bench(self)
         self.stop=threading.Event()
+        self.auto_desk=bench_monitor.Monitor(self)
         self.lock=threading.Lock()
         self.ready=threading.Condition(self.lock)
         self.last={}
@@ -119,6 +121,7 @@ class Pipeline:
         return self
     def close(self):
         self.stop.set()
+        self.auto_desk.end()
         for t in self.threads:t.join(timeout=8)
         if self.trial:self.trial.collect([],closing=True)
     def maintain(self):
@@ -126,6 +129,7 @@ class Pipeline:
         while not self.stop.wait(.05):
             self.pair.expire()
             self.bench.expire()
+            self.auto_desk.state()
             rows,hz=self.rx.drain()
             if self.trial:self.trial.collect(rows)
             if rows:self.hz=hz
@@ -136,9 +140,13 @@ class Pipeline:
     def review(self,gen,f,method):
         if method=="rigid":
             from . import same_exposure,table_native
+            rev=self.auto_desk.state()["revision"]
+            item=self.auto_desk.review(gen,f)
+            if item is not None:return item
             if self.compiled and table_native.LIB is not None:
-                return dict(same_exposure.review(f,self.geom),method="rigid")
-            return dict(measure.solve(f,self.geom,"live_model"),method="rigid")
+                item=same_exposure.review(f,self.geom)
+            else:item=measure.solve(f,self.geom,"live_model")
+            return dict(item,method="rigid",free_revision=rev)
         if method=="fast" and self.compiled:
             start=time.perf_counter()
             estimate=current_position.locate(f,self.geom,self.complement)
@@ -155,6 +163,7 @@ class Pipeline:
         cand=(gen,f,result,snap)
         g,cur,_,_=self.latest()
         good=eligible(cand,cur,g,time.perf_counter())
+        if method=="rigid" and not self.auto_desk.accepts(result):good=False
         if self.trial:self.trial.solved(method,good,result,slot=slot)
         with self.lock:
             self.n[method]+=1
@@ -240,6 +249,9 @@ class Pipeline:
                 traceback.print_exc()
                 self.stop.wait(.5)
             if accelerated:continue
+            if method=="rigid" and self.auto_desk.state()["phase"]=="on":
+                self.stop.wait(.008)
+                continue
             self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97) else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.,aligned=False):
         deadline=time.perf_counter()+poll
@@ -296,7 +308,7 @@ class Pipeline:
         use={}
         for k,v in cache.items():
             if v[1]["seconds"]>f["seconds"]:continue
-            if eligible(v,f,gen,now,view):use[k]=v
+            if (k!="rigid" or self.auto_desk.accepts(v[2])) and eligible(v,f,gen,now,view):use[k]=v
             else:
                 with self.lock:
                     if self.last.get(k) is v:self.last.pop(k,None)
@@ -314,6 +326,7 @@ class Pipeline:
         meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
         meta["exact_position"]=current_position.exact(meta,use.get("fast"),f)
+        meta["desk"]=self.auto_desk.state()
         if kind in ("live","status"):
             # A live request can wait up to its own budget for this exact
             # exposure. The receiver never blocks on the modelling thread.
@@ -382,7 +395,8 @@ class Handler(BaseHTTPRequestHandler):
             h=self.headers
             fixed=self.path in ("/empty","/parcel","/recheck","/forget")
             moving=self.path in ("/follow","/unfollow","/remeasure")
-            if (not fixed and not moving and self.path not in ("/front","/adjacent","/clear","/trial","/static8") or
+            auto=self.path in ("/desk_start","/desk_end")
+            if (not fixed and not moving and not auto and self.path not in ("/front","/adjacent","/clear","/trial","/static8") or
                 "http://"+h.get("Host","")!=self.server.origin or h.get("Origin")!=self.server.origin or
                 h.get("Sec-Fetch-Site","same-origin")!="same-origin" or h.get("X-OmniStereo")!="osc9-v11"
                 or "Transfer-Encoding" in h or h.get("Content-Length","0")!="0"):
@@ -397,6 +411,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.deliver(trial.begin(self.server.pipe,h.get("X-Observation","rigid")),None)
                 if trial and trial.busy and self.path not in ("/unfollow","/forget","/clear"):
                     return self.deliver(dict(ok=False,why="field_trial"),None)
+                monitor=getattr(self.server.pipe,"auto_desk",None)
+                if auto:
+                    if monitor is None or h.get("X-Observation",""):return self.reply(400,"text/plain")
+                    return self.deliver(monitor.begin() if self.path=="/desk_start" else monitor.end(),None)
+                if monitor and monitor.engaged() and self.path not in ("/clear","/forget","/unfollow"):
+                    return self.deliver(dict(ok=False,why="desk_active"),None)
                 if moving:
                     return self.deliver(self.server.pipe.follow.command(self.path[1:],h.get("X-Observation","")),None)
                 if self.server.pipe.follow.active():
@@ -437,6 +457,6 @@ class Handler(BaseHTTPRequestHandler):
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
         if raw is None:return self.reply(200,"application/json",encode(meta))
-        self.server.pipe.follow.offer(meta,raw)
+        if (meta.get("desk") or {}).get("phase","off")=="off":self.server.pipe.follow.offer(meta,raw)
         header=encode(meta)
         self.reply(200,"application/octet-stream",struct.pack("<I",len(header))+header,raw)

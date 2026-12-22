@@ -16,7 +16,7 @@ def checked(path):
     r=get(path)
     start=root/"start.json"
     require(r["version"]==SCHEMA and r["station"]==sha(start) and r["run"]==root.name and
-       r["trial"]==path.stem and r["mode"] in ("cold_live","fixed_refit") and r["end"]-r["start"]==SECONDS and
+       r["trial"]==path.stem and r["mode"] in ("cold_live","fixed_refit","fixed_desk") and r["end"]-r["start"]==SECONDS and
        r["verified_accuracy"] is False,"header")
     q=get(start)
     proof=q["binding"]
@@ -25,6 +25,16 @@ def checked(path):
         f=item["frame"]
         require(f["epoch"]==proof["epoch"] and f["cal"]==proof["wire_id"] and
                 r["start"]<=item["arrival"]<r["end"],"wrong profile or interval")
+    if r["mode"]=="fixed_desk":
+        ref=r["reference"]
+        require(ref and ref["empty"]["epoch"]==proof["epoch"] and ref["empty"]["cal"]==proof["wire_id"] and
+                q.get("kernels",{}).get("radiometry") and ref["revision"]>0,"desk identity")
+        for a in r["attempts"]:
+            if a["kind"]!="rigid" or not a.get("eligible"):continue
+            require(a["empty"]==ref["empty"] and a["desk_revision"]==ref["revision"] and
+                (not a.get("box") or (a["verified_cells"]>=4 and a["fit"]=="outline")),"desk proof")
+    else:
+        require(all("desk_revision" not in a for a in r["attempts"]),"mixed desk attempts")
     refit=r["mode"]=="fixed_refit"
     if refit:
         require(r["reference"] and r["reference"]["empty"]!=r["reference"]["seed"] and

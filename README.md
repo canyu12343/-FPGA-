@@ -4,6 +4,8 @@
 
 本机实物演示用 [Open_Metric_Station.cmd](Open_Metric_Station.cmd)。先看[现场操作与已验证范围](docs/V11_BOARD_AND_MEASUREMENT.md)、[整机启动与标定](docs/V11_LIVE_CHAIN.md)及[赛题与精度选型](docs/V11_CONTEST_ACCURACY.md)。演示需本机已校验的 SRAM 程序及接收配置。
 
+固定工作台可按[自动换箱与尺寸测量](docs/V11_AUTOMATIC_DESK.md)操作。更换电脑或网卡见[同机 E97 源码重建](docs/V11_SAME_CAMERA_BUILD.md)。现场实物与开发回放分开统计。
+
 历史进展见 [V10 纸箱定位与建模](docs/V10_BOX_RECONSTRUCTION.md)、[内核和算法对照](docs/V10_CORE_AND_GEOMETRY.md)、[真机传输记录](docs/V10_WIRED_BRINGUP.md)、[V9 交接单](docs/OMNISTEREO_V9_HANDOFF.md)与[千兆网整机时序](docs/V9_BOARD_GBE.md)。合成结果和实物精度分开记录。原始数据、盲测与本机 PDS 目录留在队内。
 
 第十一届全国大学生集成电路创新创业大赛（集创赛）· 紫光同创杯 · 方向一  

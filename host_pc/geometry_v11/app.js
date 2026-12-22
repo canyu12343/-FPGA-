@@ -370,16 +370,17 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',b?.support?.selected==='quality'?'同帧高可信点重算 · 原始视差通过 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',box&&b?.desk_revision?'空桌 #'+b.empty.id+' · 本次视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.support?.selected==='quality'?'同帧高可信点重算 · 原始视差通过 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',b?.support?.selected==='quality'?'同帧复核':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',box&&b?.desk_revision?'工位自动':m.desk?.phase==='blocked'?'参照失效':m.desk?.phase==='on'?'等待包裹':b?.support?.selected==='quality'?'同帧复核':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane);
   const tag=plane||a?.kernel==='desk'?a:b;
   const t=tag?'#'+tag.frame.id+' · '+num(tag.age_ms/1000,1)+' 秒前　':'';
   write('modelId',m.errors.rigid&&!plane?'几何求解异常，已停止本次输出':
+        box&&b?.desk_revision?t+'工位自动测量 · 待量尺':
         renewed?'三边与体积重测 #'+m.frame.id+' · 初始姿态 #'+tracking.source_frame.id:
         tracking?'尺寸与体积取自 #'+tracking.source_frame.id+' · 当前姿态 #'+m.frame.id:
         a?.kernel==='desk'?t+'区域定位，三边待确认':
@@ -504,6 +505,44 @@ const benchHints={
   did_not_converge:'几何求解未收敛，本次不输出尺寸。',angle_difference:'请原地转动约 30°，不要转满 90°。',
   depth_conflict:'视差与箱体不一致。',partial:'箱体有部分出画。',expired:'空桌参照已过期，请重采。'
 };
+let autoNotice='';
+function autoControls(){
+  const desk=shown?.m.desk;
+  const active=!!desk&&desk.phase!=='off';
+  $('bench').dataset.auto=active?'on':'off';
+  $('deskAuto').dataset.busy=active?'1':'0';
+  $('deskAuto').disabled=pending||!online||paused||!!shown?.m.tracking||!!(!active&&(benchKey||firstFace));
+  write('deskAuto',active?'停止自动测箱':'确认空桌，开始自动测箱');
+  if(active){
+    for(const id of ['static8','empty','parcel','front','recheck'])$(id).disabled=true;
+    const shot=shown.m.shots.rigid;
+    const waiting=shot?.reason;
+    let hint=shot?.box?'取走后再放下一件。':waiting==='moved_desk'||waiting==='reference_not_global'?
+      '机位或照明有变化，请停止后重采空桌。':'请放一件包裹，松手后静置。';
+    if(desk.phase==='blocked')hint='参照失效。请先停止，再清空桌面重新开始。';
+    if(desk.phase==='preparing')hint='核对双目空桌…';
+    const mark=desk.phase==='on'?'空桌 #'+desk.empty.id+' · 剩余 '+desk.seconds+' 秒。':'';
+    write('deskNote',mark+hint);
+  }else write('deskNote',autoNotice||((benchKey||firstFace)?'先清除手动记录，再切换到自动测量。':''));
+}
+$('deskAuto').onclick=async()=>{
+  if(paused||!online||pending)return;
+  const end=shown?.m.desk&&shown.m.desk.phase!=='off';
+  pending=true;autoNotice=end?'正在清除参照…':'保持桌面清空，正在验证…';
+  faceControls();
+  try{
+    const r=await fetch(end?'/desk_end':'/desk_start',{method:'POST',cache:'no-store',
+      headers:{'X-OmniStereo':'osc9-v11'},signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw Error('request');
+    const a=await r.json();
+    const hints={desk_occupied:'桌上可能还有物体，请清空并露出支撑面。',missing_radiometry:'请先构建计量库再启动。',
+      field_trial:'请等 15 秒记录结束。',desk_unavailable:'当前配置没有启用原生计量。',
+      following:'请先结束跟踪。',moved_surface:'检测到运动，请退出画面后再试。'};
+    autoNotice=a.ok?(end?'已停止，参照已清除。':''):hints[a.why]||benchHints[a.why]||
+      '没有可靠的空桌平面。请向下俯拍有纹理的桌面，确认两台相机位置固定。';
+  }catch{autoNotice='请求未完成，请核对工作站状态。';}
+  finally{pending=false;faceControls();}
+};
 function benchControls(){
   $('empty').disabled=pending||!online||paused;
   $('parcel').disabled=pending||!online||paused||!benchKey;
@@ -606,6 +645,7 @@ function faceControls(){
   $('clear').hidden=!firstFace;$('clear').disabled=pending;
   write('front',pending?'处理中…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
   followControls();
+  autoControls();
 }
 function forgetFace(note){
   firstFace='';firstAt=0;write('turnNote',note);faceControls();
@@ -683,7 +723,11 @@ $('inspect').onclick=async()=>{
     if(e!==lockEpoch||paused)return;
     if(s){
       lockEpoch++;paused=true;selected=null;
-      show(s);change(2);readings();
+      show(s);
+      if(s.m.shots.rigid?.desk_revision&&s.m.shots.rigid.box){
+        change(6);focus=true;centerView();
+      }else change(2);
+      readings();
     }
   }catch(err){if(!paused)erase();}
 };

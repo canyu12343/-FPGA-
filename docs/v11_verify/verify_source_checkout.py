@@ -66,10 +66,10 @@ sys.path.insert(0,str(here/"docs/v11_verify"))
 import portable_pins as pins
 import live_binding,bringup,rebuild_gate,workstation
 from geometry_v11 import (dashboard,grid_cache,table_native,face_native,recovery_profile,
-                          same_exposure,field_window,queued_reader)
+                          same_exposure,field_window,queued_reader,radiometry,bench_monitor,bench_solid)
 from geometry_v10 import box_native_v10
 from contest_native_v9 import library
-assert all(f.attach() for f in (table_native,grid_cache,face_native,box_native_v10))
+assert all(f.attach() for f in (table_native,grid_cache,face_native,box_native_v10,radiometry))
 assert library()
 assert len(pins.stimuli())==640*480*2*5
 assert all(x.ROOT==here for x in (grid_cache,live_binding,box_native_v10))

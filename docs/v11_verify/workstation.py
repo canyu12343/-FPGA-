@@ -5,7 +5,7 @@ import argparse,webbrowser
 
 def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct"):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
-    from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker
+    from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
     if isolated:
         from geometry_v11 import isolated_input as bridge
@@ -16,11 +16,12 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     kernels={}
     if not reference:
         if table_native.attach():kernels["table"]=sha(table_native.MODULE)
+        if radiometry.attach():kernels["radiometry"]=sha(radiometry.MODULE)
         if box_native.attach():kernels["box"]=sha(box_native.MODULE)
         if geom.wire.epoch in (93,94,95,96,97) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
-    files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE]
+    files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE,*radiometry.SOURCES]
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
     store(dest/"start.json",dict(lanes=lanes,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,

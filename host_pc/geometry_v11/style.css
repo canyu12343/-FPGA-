@@ -58,7 +58,12 @@ body.cloud aside,body.cloud .strap,body.cloud footer,body.cloud #pop{display:non
 #bench summary{cursor:pointer;color:var(--blue);font-size:13px}
 #bench p{font-size:12px;line-height:1.6}
 #benchNote{color:var(--warn)}#bench div{display:flex;gap:6px}#parcel{flex:1}
-#bench div{margin-top:6px}#benchNote:empty,#turnNote:empty{display:none}
+#bench div{margin-top:6px}#benchNote:empty,#turnNote:empty,#deskNote:empty{display:none}
+#deskAuto{margin-top:7px;color:var(--accent);border-color:#286757}
+#deskAuto[data-busy="1"]{color:var(--warn);border-color:#745931}
+#deskNote{margin:6px 0;color:var(--blue)}
+#bench #manualHint{margin-top:10px;color:var(--muted)}
+#bench[data-auto="on"] div,#bench[data-auto="on"] #manualHint{display:none}
 #placement{border-top:1px solid var(--edge);margin-top:12px;padding:12px 0 0}
 #placement>div:first-child{display:flex;justify-content:space-between;gap:8px;color:var(--accent)}
 #placement p{font-size:13px;color:var(--ink);line-height:1.6;margin:6px 0}
