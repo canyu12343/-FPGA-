@@ -55,7 +55,7 @@ def call(raw,cam,mode=1):
     im=np.frombuffer(raw,"u1")
     coeff=np.array([cam[k] for k in measure.PARAMS],"d")
     out=np.zeros(112,"d")
-    if im.shape!=(640*480*7,) or coeff.shape!=(6,) or not np.isfinite(coeff).all() or mode not in (0,1):
+    if im.shape!=(640*480*7,) or coeff.shape!=(6,) or not np.isfinite(coeff).all() or mode not in (0,1,2):
         raise ValueError("invalid parcel input")
     rc=LIB.parcel_now(*(v for a in (im,coeff,out) for v in (a.ctypes.data,a.size)),mode)
     if not 0<=rc<len(ERRORS) or rc in (1,15) or not np.isfinite(out).all():
@@ -66,7 +66,8 @@ def call(raw,cam,mode=1):
 
 def analyze(meta,raw,mode=1):
     cam=meta["cam"]
-    v=dict(method="carton",engine="native_lid" if mode else "native_ridge")
+    if mode not in (0,1,2):raise ValueError("unknown parcel method")
+    v=dict(method="carton",engine=("native_ridge","native_lid","native_folds")[mode])
     if meta["dim"]:return dict(v,reason="dim")
     if not meta["loc_ok"] or meta["loc_error"]:return dict(v,reason="locator_fault")
     rc,x=call(raw,cam,mode)
@@ -83,6 +84,8 @@ def analyze(meta,raw,mode=1):
         surface=dict(found=True,roi=roi.tolist(),xyz=xyz.tolist(),uv=panels.project(xyz,cam).tolist(),
                      range_mm=float(np.linalg.norm(xyz))))
     if rc:return v
+    if mode==2:
+        v["folds"]=dict(tried=int(x[87]),accepted=int(x[90]),chosen=int(x[88]),height=float(x[89]))
     box=measure.geometry(x[[24,26,25]],pts,cam)
     return dict(v,box=box,checks=dict(foot_offset=float(x[29]),
         lid_fit=dict(tiles=int(x[36]),correction=float(x[37]),mad=float(x[38]),

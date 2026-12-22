@@ -338,7 +338,7 @@ Rects proposals(const Model &c){
 
 struct Frame {
     P o,u,v,w;
-    double step,left,right,top,offset,residual;
+    double step,left,right,top,offset,residual,lowU,highU,highV;
     P map(double x,double y,double z=0.) const{return o+u*x+v*y+w*z;}
 };
 Frame panel(const Model &c,const Desk &d,Rect r){
@@ -404,7 +404,21 @@ Frame panel(const Model &c,const Desk &d,Rect r){
     o=o+u*mid;
     double size=o.z/c.fx;
     need(size>0&&min(b-a,h)>16.*size&&high-low>.24*h,Small);
-    return {o,u,v,w,size,a-mid,b-mid,h,offset,scale};
+    // The corners of an axis-aligned image proposal can lie on the
+    // desk, lid or a return face. Test the recovered span against
+    // independent Q6 inliers of this plane instead of those corners.
+    Values xs,ys;
+    for(const auto &s:samples){
+        if(std::abs(s.d-dot(s.ray,t))>=max(.25,3.*scale))continue;
+        const double scale_ray=dot(s.ray,w);
+        if(scale_ray<=.10)continue;
+        P r=s.ray*(offset/scale_ray)-o;
+        xs.push_back(dot(r,u));
+        ys.push_back(dot(r,v));
+    }
+    need(xs.size()>=20,TooSparse);
+    return {o,u,v,w,size,a-mid,b-mid,h,offset,scale,
+            quantile(xs,.03),quantile(xs,.97),quantile(ys,.97)};
 }
 struct Peak {double pos,score,fraction;};
 using Peaks=std::vector<Peak>;
@@ -557,7 +571,7 @@ int verify_face(const Model &c,const Parcel &p,double *out){
     out[24]=p.L;out[25]=p.Ht;out[27]=ok;out[28]=used;
     return ok;
 }
-Parcel visible_panel(const Model &c,const Frame &f,double *out){
+Parcel visible_panel(const Model &c,const Frame &f,double *out,Peaks &crest,bool use_plane){
     double s=f.step,r=min(.35*(f.right-f.left),max(18.*s,.15*(f.right-f.left)));
     auto edge=[&](double x){
         Peaks p=scan(c,f.o,f.map(0,f.top),f.u,x-r,x+r,.55*s);
@@ -567,12 +581,19 @@ Parcel visible_panel(const Model &c,const Frame &f,double *out){
     const double l=edge(f.left),h=edge(f.right);
     const double width=h-l;
     if(out[66]==1){out[72]=f.left;out[73]=f.right;out[74]=l;out[75]=h;out[76]=s;out[77]=f.top;}
-    need(l<=f.left+.10*(f.right-f.left)&&h>=f.right-.10*(f.right-f.left)&&width>16*s,Interior);
+    double tolerance=2.*s;
+    out[84]=f.lowU;out[85]=f.highU;out[86]=f.highV;
+    if(use_plane){
+        need(l<=f.lowU+tolerance&&h>=f.highU-tolerance&&width>16*s,Interior);
+    }else{
+        need(l<=f.left+.10*(f.right-f.left)&&h>=f.right-.10*(f.right-f.left)&&width>16*s,Interior);
+    }
     const P a=f.map(l,0),b=f.map(h,0);
     Peaks foot=scan(c,a,b,f.v,-10*s,10*s,.55*s);
-    Peaks crest=scan(c,a,b,f.v,f.top*.77,f.top+max(.24*f.top,20*s),.55*s);
+    crest=scan(c,a,b,f.v,use_plane?min(f.top*.77,f.highV-2*s):f.top*.77,f.top+max(.24*f.top,20*s),.55*s);
     need(min(foot[0].fraction,crest[0].fraction)>.40,WeakRim);
     const double base=joint(c,foot,s,a,b,f.v),top=joint(c,crest,s,a,b,f.v);
+
     need(top-base>=16*s&&std::abs(base)<min(9*s,.15*(top-base)),Adjacent);
     out[29]=base;out[30]=top;out[31]=s;out[32]=f.residual;
     Parcel p={f.map(l,base),f.u,f.v,f.w,width,top-base,0.};
@@ -737,18 +758,50 @@ void locate(const Model &c,double *out,int mode){
         try{
             Frame f=panel(c,d,r);
             out[66]=visits;out[67]=r.l;out[68]=r.t;out[69]=r.r;out[70]=r.b;
-            Parcel body=visible_panel(c,f,out);
-            // A verified front is sufficient for position. Do not replace a
-            // rejected back with a more convenient internal panel.
+            Peaks peaks;
+            Parcel base=visible_panel(c,f,out,peaks,mode>=2);
             out[71]=1.;
-            initial_roof(c,body,out);
-            if(mode)refine_roof(c,body,out);
-            top_test(c,body,out);
-            solid(c,d,body,out);
-            verify_face(c,body,out);
-            for(int i=4;i<8;i++)save(out+3*i,body.corner(i));
-            out[26]=body.D;
-            out[71]=2.;
+            Fault why=WeakRim;
+            Values starts{base.Ht};
+            if(mode>=2)for(const auto &k:peaks)if(k.fraction>.40 && k.pos>=f.highV-2.*f.step &&
+                 std::abs(k.pos-(base.Ht+out[29]))>f.step)starts.push_back(k.pos-out[29]);
+            // A roof can create two strong horizontal edges. Each proposed
+            // front crease must still pass all binocular and Q6 checks on
+            // its own. Never promote the outer silhouette directly to a box.
+            std::array<double,State> winner;
+            bool found=false,conflict=false;
+            int valid=0;
+            for(size_t j=0;j<starts.size();++j){
+                std::array<double,State> trial;
+                std::copy_n(out,State,trial.begin());
+                double *t=trial.data();
+                try{
+                    Parcel body=base;
+                    body.Ht=starts[j];
+                    need(body.Ht>=16.*f.step,Small);
+                    initial_roof(c,body,t);
+                    if(mode)refine_roof(c,body,t);
+                    top_test(c,body,t);
+                    solid(c,d,body,t);
+                    verify_face(c,body,t);
+                    for(int i=4;i<8;i++)save(t+3*i,body.corner(i));
+                    t[26]=body.D;
+                    t[71]=2.;
+                    t[87]=double(starts.size());
+                    t[88]=double(j);
+                    t[89]=starts[j]+t[29];
+                    // Two peaks may converge to the same physical fold.
+                    // A disagreement exceeding two pixels is unresolved.
+                    if(found&&(std::abs(t[25]-winner[25])>2*f.step||
+                        std::abs(t[26]-winner[26])>2*max(t[33],winner[33])))conflict=true;
+                    if(!found||t[53]<winner[53])winner=trial;
+                    found=true;++valid;
+                }catch(Fault failure){why=failure;}
+            }
+            if(!found)throw why;
+            need(!conflict,Back);
+            winner[90]=valid;
+            std::copy_n(winner.begin(),State,out);
             return;
         }catch(Fault reason){
             if(out[71]>0.)throw;
@@ -760,7 +813,7 @@ void locate(const Model &c,double *out,int mode){
 }
 extern "C" PGAPI int parcel_now(const std::uint8_t *raw,std::size_t size,
         const double *cal,std::size_t nc,double *output,std::size_t len,int mode){
-    if(!raw||!cal||!output||size!=Input||nc!=6||len!=State||mode<0||mode>1)return InputInvalid;
+    if(!raw||!cal||!output||size!=Input||nc!=6||len!=State||mode<0||mode>2)return InputInvalid;
     std::fill_n(output,State,0.);
     try{
         const Model c(cal,raw);

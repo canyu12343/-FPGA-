@@ -60,7 +60,7 @@ def endpoint(raw,meta):
             require(buf is raw,"changed optical data")
             a=out["shots"]["carton"]
             require(a["frame"]==field and a["key"]=="live:25" and not a["inherited_dimensions"]
-                    and a["accuracy_verified"] is False and a["engine"]=="native_lid","carton identity")
+                    and a["accuracy_verified"] is False and a["engine"]=="native_folds","carton identity")
         return out
     state=dict(meta,age_ms=0.,key="live:25",frame=field,rx_generation=70)
     pipe.get=lambda *a,**kw:(state,raw)
@@ -96,7 +96,7 @@ def run():
         raw=scene(cam,**options).tobytes()
         res=parcel_route.solve(meta,raw)
         box=res.get("box")
-        require(box and not box["accuracy_verified"] and res["engine"]=="native_lid"
+        require(box and not box["accuracy_verified"] and res["engine"]=="native_folds"
                 and res["relief"]["cells"]>=4 and res["lid"]["rear_cells"]>=2,"missing 3D")
         dims=np.asarray(options.get("dims",(157.,83.,114.)))
         require(np.max(abs(dims-box["dims"]))<3.,"wrong dimensions")

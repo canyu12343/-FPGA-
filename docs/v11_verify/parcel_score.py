@@ -23,6 +23,8 @@ def projected_target(series,k,i,cam):
     require(np.min(xyz[:,2])>0.,"behind lens")
     p=xyz[:,:2]/xyz[:,2:]*[cam["fx"],cam["fy"]]+[cam["cx"],cam["cy"]]
     return dict(truth,roi=np.r_[p.min(0),p.max(0)].tolist()),z
+
+
 def gather(series,label):
     root,geom,proof=acquire(series)
     digest=pins()

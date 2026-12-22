@@ -1,11 +1,11 @@
 """Compare parcel solvers using only verified synthetic development pixels."""
 from facet_predict import (get,acquire,require,sha,Path,argparse,SIZE,restore,versions,
                          original_pins,intake,store,cv2,np,m,plan,table_native,native)
-from geometry_v11 import carton_now,parcel_native
+from geometry_v11 import carton_now,parcel_native,parcel_route
 from upright_survey import versions as current
 import time
 
-NAMES=("python","ridge","lid")
+NAMES=("python","ridge","lid","folds","route")
 
 
 def comparisons(meta,raw):
@@ -13,14 +13,16 @@ def comparisons(meta,raw):
     values={}
     for k,name in enumerate(NAMES):
         t=time.perf_counter()
-        v=carton_now.analyze(meta,data) if k==0 else parcel_native.analyze(meta,raw,k-1)
+        if k==0:v=carton_now.analyze(meta,data)
+        elif name=="route":v=parcel_route.solve(meta,raw)
+        else:v=parcel_native.analyze(meta,raw,k-1)
         values[name]=dict(v,ms=1000*(time.perf_counter()-t),
                            inherited_dimensions=False,accuracy_verified=False)
     return values
 
 
 def pins():
-    files=[Path(__file__),Path(carton_now.__file__),Path(parcel_native.__file__),
+    files=[Path(__file__),Path(carton_now.__file__),Path(parcel_native.__file__),Path(parcel_route.__file__),
            parcel_native.SOURCE,parcel_native.MODULE]
     return dict(context=original_pins(),solver=current(),added={p.name:sha(p) for p in files})
 
