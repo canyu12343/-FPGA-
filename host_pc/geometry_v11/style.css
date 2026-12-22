@@ -74,3 +74,9 @@ body.cloud #placement{display:none}
 #tracker p{font-size:12px;color:var(--warn);margin:0;line-height:1.6}
 #tracker button{margin-top:5px}
 .output.inherited .dims b,.output.inherited #vol{color:var(--warn)}
+.pixelpair{gap:6px;flex-wrap:wrap}
+#lineNote{border-left:2px solid var(--accent);padding:4px 0 4px 9px;margin-top:8px;font-size:12px;line-height:1.55}
+#lineLength{font-size:15px;color:var(--accent)}
+#lineSupport{color:var(--muted)}
+#lineNote[data-confirmed="0"] #lineLength{color:var(--warn)}
+#faceLength{color:var(--blue)}

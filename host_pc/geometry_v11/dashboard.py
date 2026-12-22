@@ -14,6 +14,7 @@ TTL={"fast":1.4,"rigid":7.5}
 STATIC={"/":("index.html","text/html; charset=utf-8"),
         "/app.js":("app.js","text/javascript; charset=utf-8"),
         "/field.js":("field.js","text/javascript; charset=utf-8"),
+        "/caliper.js":("caliper.js","text/javascript; charset=utf-8"),
         "/viewguide.js":("viewguide.js","text/javascript; charset=utf-8"),
         "/style.css":("style.css","text/css; charset=utf-8")}
 

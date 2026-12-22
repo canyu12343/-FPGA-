@@ -147,6 +147,51 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
     assert(overlayTest[2]>=overlayTest[0]&&overlayTest[0]>=overlayTest[1]);
     if(synthetic)assert(overlayTest[2]>overlayTest[0]&&overlayTest[0]>overlayTest[1]&&overlayTest[1]>0);
     console.log('same exposure coverage and raw readout',overlayTest);
+    const picks=await page.evaluate(()=>{
+      let a=null,b=null;
+      for(let y=160;y<320;y+=3){
+        for(let x=155;x<485;x+=3){
+          const hit=point(x,y,shown);
+          if(!hit.xyz||!(hit.c&64))continue;
+          if(!a)a=[x,y];
+          if(a&&x>a[0]+105){b=[x,y];break;}
+        }
+        if(b)break;
+        a=null;
+      }
+      if(!b)throw Error("not enough actual points");
+      return [a,b];
+    });
+    const hit=async([u,v])=>{
+      await page.locator('#main').scrollIntoViewIfNeeded();
+      const r=await page.locator('#main').boundingBox();
+      await page.mouse.click(r.x+r.width*(u+.5)/640,r.y+r.height*(v+.5)/480);
+    };
+    await hit(picks[0]);await page.click('#caliper');await hit(picks[1]);
+    const segmentProof=await page.evaluate(()=>{
+      if(!paused||!segment||endpoint?.exposure!==shown||$('lineNote').hidden||
+         !$('lineLength').textContent.endsWith('#'+shown.m.frame.id))throw Error('crossed caliper');
+      const p=[segment.first,segment.second].map(({x,y})=>{
+        const idx=7*(640*y+x),q=shown.p[idx+4]+256*shown.p[idx+5],c=shown.m.cam;
+        const baseline=c.baseline_mm/(q/64-c.d_cx);
+        return [(x-c.cx)*baseline,(y-c.cy)*baseline*c.fx/c.fy,c.fx*baseline];
+      });
+      const dist=Math.sqrt(p[0].reduce((sum,z,i)=>sum+(z-p[1][i])**2,0));
+      return {frame:shown.m.frame.id,line:segment.length,agree:Math.abs(dist-segment.length)<1.e-7};
+    });
+    assert(segmentProof.agree&&segmentProof.line>0);
+    await page.click('nav [data-view="6"]');
+    assert.equal(await page.evaluate(()=>segment?.length),segmentProof.line);
+    await page.click('nav [data-view="4"]');
+    await page.click('#caliper');
+    assert(await page.evaluate(()=>!endpoint&&!segment&&$('lineNote').hidden));
+    await page.click('#caliper');
+    assert(await page.evaluate(()=>!!endpoint));
+    await page.click('#freeze');
+    await page.waitForFunction(()=>!paused&&online&&!endpoint&&!segment&&$('lineNote').hidden);
+    await page.click('#freeze');
+    assert(await page.evaluate(()=>!selected&&!endpoint&&!segment&&$('caliper').disabled));
+    console.log('PASS two measured points, event and cloud binding, clearing',segmentProof);
     await page.locator('nav [data-view="5"]').click();
     assert(await page.locator('#quality').isHidden());
     const rawOK=await page.evaluate(()=>{

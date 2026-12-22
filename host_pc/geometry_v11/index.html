@@ -5,6 +5,7 @@
 <title>OmniStereo · 双目三维测量</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/style.css">
+<script defer src="/caliper.js"></script>
 <script defer src="/viewguide.js"></script>
 <script defer src="/app.js"></script>
 <script defer src="/field.js"></script>
@@ -37,7 +38,15 @@
    <div class="heading"><h2>像素测距</h2><span class="fixed" id="pixel">左校正坐标</span></div>
    <p id="guide">在深度图或左校正图点选，可锁定当前帧。</p>
    <div class="readings"><div>视差<b id="d">—</b> px</div><div>光轴深度<b id="z">—</b> mm</div></div>
-   <div class="small" id="clickXYZ">仅使用当前像素的原始 Q6</div>
+   <div class="pairnote pixelpair"><div class="small" id="clickXYZ">仅使用当前像素的原始 Q6</div>
+    <button id="caliper" aria-pressed="false" disabled title="点选可信像素或同帧已核实的平面内点并设为 A，再选 B。原始点距与表面推算单列。">设为 A 点</button>
+   </div>
+   <div id="lineNote" aria-live="polite" hidden>
+    <b id="lineLength"></b>
+    <div id="lineDelta"></div>
+    <div id="lineSupport"></div>
+    <div id="faceLength"></div>
+   </div>
   </section>
   <section>
    <div class="heading"><h2>硬件预警</h2><span id="severity" class="fixed">等待深度</span></div>

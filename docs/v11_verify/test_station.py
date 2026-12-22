@@ -173,7 +173,16 @@ def web(cam,browser):
     assert not dash.compatible(a,b)
     now=time.perf_counter()
     f["seconds"]=now
-    p=dash.Pipeline(Synthetic(f),cam)
+    class FrozenReply(dash.Pipeline):
+        # Repeat precisely one artificial exposure. Previous timer writes
+        # could put the model timestamp *after* the current receiver read
+        # between get() and eligible(), spuriously invalidating /rigid.
+        serial=threading.Lock()
+        def get(self,*args,**kwargs):
+            with self.serial:
+                f["seconds"]=time.perf_counter()
+                return super().get(*args,**kwargs)
+    p=FrozenReply(Synthetic(f),cam)
     p.hz=30.
     shot=(3,f,rigid,a)
     assert dash.eligible(shot,f,3,now)
@@ -215,16 +224,8 @@ def web(cam,browser):
             h.close()
             if browser:
                 # Never open a real endpoint or write a camera image here.
-                # The fixture deliberately re-publishes its one synthetic exposure.
-                def refresh():
-                    while not stopped.wait(.10):
-                        f["seconds"]=time.perf_counter()
-                stopped=threading.Event()
-                threading.Thread(target=refresh,daemon=True).start()
-                try:
-                    subprocess.run(["node",Path(__file__).with_name("check_browser.cjs"),
-                                    server.origin,"--synthetic"],check=True,timeout=65)
-                finally:stopped.set()
+                subprocess.run(["node",Path(__file__).with_name("check_browser.cjs"),
+                                server.origin,"--synthetic"],check=True,timeout=65)
         finally:server.shutdown()
     print("PASS rigid cuboid, bad geometry, scene change, stale frames, closed HTTP contract")
 

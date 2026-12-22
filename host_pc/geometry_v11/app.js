@@ -68,7 +68,78 @@ function point(x,y,s){
   const i=7*(y*W+x),p=s.p,q=p[i+4]+256*p[i+5],c=p[i+6],cal=s.m.cam;
   return {x,y,q,c,xyz:trustworthy(q,c)?xyz(x,y,q,cal):null};
 }
+let endpoint=null,segment=null,planar=null;
+function pickedFace(){
+  if(!paused||!shown)return null;
+  const m=shown.m,f=m.shots.fast;
+  if(!f?.plane||f.key!==m.key||!(m.source==='fast'||m.source==='live'&&m.exact_surface)||
+    m.dim||!m.loc_ok||m.loc_error||!['id','cal','crc','tick','generation','epoch'].every(k=>f.frame[k]===m.frame[k]))
+    return null;
+  return f.plane;
+}
+function canProject(){
+  return selected&&Caliper.onFace(shown.m.cam,pickedFace(),selected);
+}
+function caliperStatus(){
+  if(!shown||!paused||endpoint?.exposure!==shown){endpoint=null;segment=null;planar=null;}
+  const on=!!endpoint,button=$('caliper');
+  button.disabled=!on&&!(paused&&shown&&(selected?.xyz||canProject()));
+  button.setAttribute('aria-pressed',String(on));
+  button.classList.toggle('on',on);
+  write('caliper',on?'清除 A 点':'设为 A 点');
+  $('lineNote').hidden=!on;
+  if(!on)return;
+  const {a}=endpoint;
+  const frame='#'+shown.m.frame.id;
+  const start='A ('+a.x+', '+a.y+')';
+  segment=Caliper.measure(shown.p,shown.m.cam,a,selected);
+  planar=Caliper.faceLine(shown.p,shown.m.cam,pickedFace(),a,selected);
+  write('faceLength',planar?'沿本帧已核实表面推算 '+num(planar.length,2)+' mm · '+planar.support+' 点支持':'');
+  $('lineNote').dataset.confirmed=segment?.fitted?'1':'0';
+  if(!segment){
+    write('lineLength',start+'　'+frame);
+    write('lineDelta',a.x===selected?.x&&a.y===selected?.y?'在同帧左校正图或深度图点选 B。':'端点缺少可信视差，原始点距不可用。');
+    write('lineSupport','');return;
+  }
+  const s=segment,b=s.second;
+  write('lineLength',(s.fitted?'原始点距 AB  ':'未核实点距  ')+num(s.length,2)+' mm　'+frame);
+  write('lineDelta',start+' → B ('+b.x+', '+b.y+')　ΔXYZ '+list(s.change,2)+' mm');
+  const step=Math.max(s.first.step??NaN,b.step??NaN);
+  const detail=Number.isFinite(step)?'端点深度每码最大变化 '+num(step,2)+' mm':'接近视差极限';
+  write('lineSupport',(s.fitted?'局部平面估计 '+num(s.fitted.length,2)+' mm':'端点不稳，请换点或检查遮挡')+' · '+detail);
+}
+function lineMarker(context,project){
+  if(!endpoint||endpoint.exposure!==shown||!paused)return;
+  const result=segment||planar;
+  const end=result?[result.first,result.second]:[endpoint.a];
+  const points=end.map(project);
+  if(!points.every(p=>p.every(Number.isFinite)))return;
+  context.save();
+  context.shadowColor='#001222';context.shadowBlur=3;
+  context.strokeStyle='#fff';context.lineWidth=1.5;
+  if(points.length===2){
+    if(!segment)context.setLineDash([5,4]);
+    context.beginPath();context.moveTo(...points[0]);context.lineTo(...points[1]);context.stroke();context.setLineDash([]);
+  }
+  points.forEach(([x,y],i)=>{
+    context.beginPath();context.arc(x,y,3.5,0,Math.PI*2);
+    context.fillStyle=i?'#ffd878':'#56e1b8';context.fill();context.stroke();
+    context.font='bold 13px Consolas';
+    context.fillText(i?'B':'A',x+(x>620?-16:7),y+(y<23?17:-7));
+  });
+  context.restore();
+}
+$('caliper').onclick=()=>{
+  if(!shown||!paused)return;
+  if(endpoint)endpoint=null;
+  else if(selected){
+    const a=Caliper.sample(shown.p,shown.m.cam,selected.x,selected.y)||canProject();
+    if(a)endpoint={a,exposure:shown};
+  }
+  caliperStatus();draw();
+};
 function readings(){
+  caliperStatus();
   const a=selected;
   write('pixel',a?'('+a.x+', '+a.y+')  #'+shown.m.frame.id:'左校正坐标');
   write('d',a&&a.q>0&&a.q<6144?num(a.q/64,3):'—');
@@ -176,6 +247,10 @@ function cloud(s,shot){
     x-=ox;y-=oy;z-=oz;
     return [cx+scale*(ca*x+sa*z),cy+scale*(cb*y-sb*(ca*z-sa*x))];
   }));
+  lineMarker(ctx,({p:[x,y,z]})=>{
+    x-=ox;y-=oy;z-=oz;
+    return [cx+scale*(ca*x+sa*z),cy+scale*(cb*y-sb*(ca*z-sa*x))];
+  });
   ctx.fillStyle='#afcbdf';ctx.font='12px Consolas';
   const mm=Math.pow(10,Math.floor(Math.log10(110/scale)));
   ctx.fillRect(20,455,mm*scale,2);
@@ -278,6 +353,7 @@ function draw(){
     ctx.strokeRect(x,y,x1-x,y1-y);
     ctx.restore();
   }
+  if(left)lineMarker(ctx,p=>[p.x+.5,p.y+.5]);
   if(selected&&left){
     const {x,y}=selected;
     ctx.save();
@@ -422,6 +498,7 @@ function erase(){
   readings();status();$('banner').hidden=true;
 }
 function show(s){
+  if(endpoint&&s!==endpoint.exposure){endpoint=null;segment=null;selected=null;readings();}
   shown=s;online=true;
   copyImages(s);draw();report(s);status();
   const now=performance.now();
