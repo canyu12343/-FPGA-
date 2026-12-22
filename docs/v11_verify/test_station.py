@@ -145,7 +145,13 @@ def burst(cam):
 
 def web(cam,browser):
     s=Feed()
-    f=compose(cam,s.q,s.conf,*s.pair)
+    # Exercise all three confidence tiers in the synthetic browser fixture.
+    # Keep the independent geometry flags, CRC and hardware certificate paired.
+    c=s.conf.copy()
+    c&=np.uint8(63)
+    c[:,1::3]|=np.uint8(64)
+    c[:,2::3]|=np.uint8(192)
+    f=compose(cam,s.q,c,*s.pair)
     fast=m.solve(f,cam,"fast")
     rigid=m.solve(f,cam,"rigid")
     assert fast["surface"]["found"] and rigid["surface"]["found"]

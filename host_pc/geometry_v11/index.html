@@ -43,7 +43,7 @@
    <div class="heading"><h2>硬件预警</h2><span id="severity" class="fixed">等待深度</span></div>
    <div class="levels" id="zones"><i>左</i><i>左前</i><i>中</i><i>右前</i><i>右</i></div>
    <p id="near">最近可信点</p>
-   <div class="small">黄 ≤ 1200 mm　红 ≤ 600 mm　每区 ≥ 24 点</div>
+   <div class="small" id="alertRule">黄 ≤ 1200 mm　红 ≤ 600 mm　每区 ≥ 24 点</div>
   </section>
  </aside>
  <article>
@@ -52,6 +52,7 @@
    <button data-view="5">视差</button>
    <button data-view="2">左校正</button>
    <button data-view="6">三维点云</button>
+   <button id="quality" title="切换显示筛选。原生有效、ZNCC 相关通过、峰值通过。点选、预警和计量仍读取硬件原始数据。">相关通过</button>
    <button id="palette">配色</button>
    <button id="freeze">定格</button>
   </nav>
@@ -68,7 +69,7 @@
   <div class="quality">
    <span>同步偏差 <strong id="skew">—</strong></span>
    <span>无效点 <strong id="invalid">—</strong></span>
-   <span>可信点 <strong id="trust">—</strong></span>
+   <span>原生有效 <strong id="trust">—</strong></span>
    <span>CRC 错误 <strong id="crc">—</strong></span>
   </div>
   <div id="placement">

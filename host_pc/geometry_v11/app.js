@@ -22,6 +22,10 @@ const palettes=[
   [[249,243,192],[254,162,85],[231,93,68],[177,42,99],[111,27,115],[53,17,97],[22,12,63]],
   [[244,251,246],[168,232,211],[62,207,182],[42,153,182],[48,99,167],[47,55,124],[42,27,72]]
 ];
+// Display masks are subsets of reliable measured codes. Picking always
+// uses the underlying original pixel from this exposure.
+const masks=[0,64,192], qualityTitles=['原生有效','相关通过','峰值通过'];
+let quality=1;
 let palette=0, exposure=0, viewMode=sub?6:4, paused=false, lockEpoch=0;
 let shown=null, online=false, previous='', lastArrival=0, focus=false, selected=null;
 let spinX=-.18,spinY=.18,zoom=1,drag=null,panX=0,panY=0, lastCam='';
@@ -52,6 +56,9 @@ function lut(cam){
   l.putImageData(a,0,0);
 }
 function trustworthy(q,c){return q>0&&q<6144&&(c&18)===2;}
+function visibleCode(q,c){
+  return trustworthy(q,c)&&(c&masks[quality])===masks[quality];
+}
 function zmm(q,c){return c.fx*c.baseline_mm/(q/64-c.d_cx);}
 function xyz(x,y,q,c){
   const z=zmm(q,c);
@@ -67,7 +74,8 @@ function readings(){
   write('d',a&&a.q>0&&a.q<6144?num(a.q/64,3):'—');
   write('z',a&&a.xyz?num(a.xyz[2]):'—');
   write('clickXYZ',a?(a.xyz?'XYZ  '+list(a.xyz)+' mm':'无可信深度，不补点'):'仅使用当前像素的原始 Q6');
-  write('guide',a?'Q6  '+a.q+'　置信标志 0x'+a.c.toString(16).padStart(2,'0'):'在深度图或左校正图点选，可锁定当前帧。');
+  write('guide',a?'Q6  '+a.q+'　置信 0x'+a.c.toString(16).padStart(2,'0')+
+    (a.xyz&&!visibleCode(a.q,a.c)?'　未过显示筛选':''):'在深度图或左校正图点选，可锁定当前帧。');
 }
 function copyImages(s){
   const p=s.p;
@@ -144,7 +152,7 @@ function cloud(s,shot){
   for(let v=0;v<H;v+=step){
     for(let u=0;u<W;u+=step){
       const j=7*(v*W+u),q=p[j+4]|p[j+5]<<8;
-      if(!trustworthy(q,p[j+6]))continue;
+      if(!visibleCode(q,p[j+6]))continue;
       const t=zmm(q,cal);
       if(t>4500)continue;
       const x=(u-cal.cx)*t/cal.fx-ox,y=(v-cal.cy)*t/cal.fy-oy,z=t-oz;
@@ -153,9 +161,14 @@ function cloud(s,shot){
       const i=Math.round(cx+scale*a),k=Math.round(cy+scale*dy);
       if(i<0||i>=W-1||k<0||k>=H-1)continue;
       const m=i+k*W;
-      if(zbuf[m]<=dz)continue;
-      zbuf[m]=dz;pts++;
-      heat[m]=heat[m+1]=heat[m+W]=heat[m+W+1]=depth[q];
+      // A farther surfel may overlap only part of a nearer one.
+      // Compare depth independently at all four covered screen pixels.
+      const value=depth[q];
+      if(zbuf[m]>dz){zbuf[m]=dz;heat[m]=value;}
+      if(zbuf[m+1]>dz){zbuf[m+1]=dz;heat[m+1]=value;}
+      if(zbuf[m+W]>dz){zbuf[m+W]=dz;heat[m+W]=value;}
+      if(zbuf[m+W+1]>dz){zbuf[m+W+1]=dz;heat[m+W+1]=value;}
+      pts++;
     }
   }
   ctx.putImageData(view,0,0);
@@ -167,7 +180,7 @@ function cloud(s,shot){
   const mm=Math.pow(10,Math.floor(Math.log10(110/scale)));
   ctx.fillRect(20,455,mm*scale,2);
   ctx.fillText(num(mm,mm<1?1:0)+' mm',20,449);
-  write('hint','拖动旋转 · 滚轮缩放 · Shift 平移　采样 '+step+' px');
+  write('hint','旋转 · 滚轮缩放 · Shift 平移　步长 '+step+' px · '+pts+' 个投影点');
 }
 let annotate=true;
 function overlay(m,n){
@@ -222,7 +235,10 @@ function draw(){
   const track=followNow(m);
   const shot=which==='rigid'||which==='fast'?m.shots[which]:track&&annotate?track:surfaceNow(m)||areaNow(m);
   const box=shot?.box;
-  write('mode',names[viewMode]);
+  const filtered=viewMode===4||viewMode===6;
+  $('quality').hidden=!filtered;
+  write('quality',qualityTitles[quality]);
+  write('mode',names[viewMode]+(filtered?' · '+qualityTitles[quality]:''));
   write('frameSrc',(which==='live'?'':'求解原帧 ')+'#'+m.frame.id);
   $('main').classList.toggle('orbit',viewMode===6);
   $('reset').hidden=$('isolate').hidden=viewMode!==6;
@@ -242,9 +258,13 @@ function draw(){
         const q=p[j]|p[j+1]<<8;heat[i]=q&&q<6144?hot[q]:bg;
       }
     }else{
+      let used=0;
       for(let i=0,j=4;i<N;i++,j+=7){
-        const q=p[j]|p[j+1]<<8;heat[i]=trustworthy(q,p[j+2])?depth[q]:bg;
+        const q=p[j]|p[j+1]<<8;
+        if(visibleCode(q,p[j+2])){heat[i]=depth[q];used++;}
+        else heat[i]=bg;
       }
+      write('mode',names[viewMode]+' · '+qualityTitles[quality]+' '+num(used*100/N,1)+'%');
     }
     ctx.putImageData(view,0,0);
   }
@@ -344,7 +364,7 @@ function report(s){
   write('severity',['通畅','注意','近距离','数据不足'][m.level]+(paused?' · 定格':''));
   Array.from($('zones').children).forEach((n,i)=>n.className='l'+(m.level===3?3:m.sectors[i]));
   const v=m.nearest;
-  write('near',v?'最近可信像素 Z '+num(v.z_mm)+' mm　('+v.u+', '+v.v+')':'当前没有可信视差');
+  write('near',v?'原生最近点 Z '+num(v.z_mm)+' mm　('+v.u+', '+v.v+')':'当前没有原生有效视差');
   const hw=m.hw;
   write('hardware',m.loc_error?'片上定位异常':hw?
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
@@ -667,6 +687,10 @@ $('inspect').onclick=async()=>{
   }catch(err){if(!paused)erase();}
 };
 $('freeze').onclick=()=>pause(!paused);
+$('quality').onclick=()=>{
+  if(![4,6].includes(viewMode)||!shown)return;
+  quality=(quality+1)%masks.length;draw();readings();
+};
 $('palette').onclick=()=>{palette=(palette+1)%palettes.length;if(shown)lut(shown.m.cam);draw();};
 $('gain').onclick=()=>{exposure=(exposure+1)%3;write('gain',['原始亮度','显示增亮','暗部增强'][exposure]);if(shown)copyImages(shown);draw();};
 $('reset').onclick=centerView;

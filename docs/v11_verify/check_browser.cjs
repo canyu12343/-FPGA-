@@ -40,7 +40,8 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
       assert.deepEqual(matching,[true,false,false,false,false,false,false]);
       if(process.env.CHECK_TEST_LAYOUT==='1'){
         const a=await page.evaluate(()=>[shown.m.frame.cal,shown.m.frame.crc,shown.m.frame.tick]);
-        assert.deepEqual(a,[2669364899,727374064,'4321']);
+        // CRC of the synthetic fixture with three disjoint confidence columns.
+        assert.deepEqual(a,[2669364899,950558690,'4321']);
         await page.screenshot({path:'.sim_out/v11/synthetic_test.png',fullPage:true});
       }
     }else{
@@ -100,6 +101,53 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         && (!s.xyz || Math.abs(s.xyz[2]-shown.m.cam.fx*shown.m.cam.baseline_mm/(s.q/64-shown.m.cam.d_cx))<1.e-8);
     });
     assert(q);
+    const overlayTest=await page.evaluate(()=>{
+      const read=()=>[selected.q,selected.c,selected.x,selected.y,$('d').textContent,
+             $('z').textContent,shown.m.key,$('near').textContent,$('severity').textContent];
+      const reference=JSON.stringify(read());
+      const reports=[];
+      if(viewMode!==4||!paused)throw Error('freeze mismatch');
+      for(const mode of [1,2,0]){
+        if(quality!==mode)throw Error('default display filter');
+        const p=shown.p;
+        let visible=0;
+        for(let j=0,k=4;j<640*480;j++,k+=7){
+          const q=p[k]|(p[k+1]<<8),flags=p[k+2];
+          const usable=q>0&&q<6144&&(flags&18)===2;
+          const keep=usable&&(mode===0||(mode===1?!!(flags&64):(flags&192)===192));
+          if(keep)visible++;
+          if(heat[j]!==((keep?depth[q]:bg)>>>0))throw Error('mask, palette or depth drift');
+        }
+        if(JSON.stringify(read())!==reference)throw Error('selection or hardware altered');
+        const percent=(visible*100/(640*480)).toFixed(1)+'%';
+        if(!$('mode').textContent.includes(percent))throw Error('coverage');
+        reports.push(visible);
+        $('quality').click();
+      }
+      if(quality!==1||JSON.stringify(read())!==reference)throw Error('filter cycle');
+      for(const code of [0,1,2345,6143,6144,65535]){
+        for(let flags=0;flags<256;flags++){
+          const eligible=code>0&&code<6144&&(flags&18)===2;
+          if(visibleCode(code,flags)!==(eligible&&!!(flags&64)))throw Error('confidence contract');
+        }
+      }
+      return reports;
+    });
+    assert(overlayTest[2]>=overlayTest[0]&&overlayTest[0]>=overlayTest[1]);
+    if(synthetic)assert(overlayTest[2]>overlayTest[0]&&overlayTest[0]>overlayTest[1]&&overlayTest[1]>0);
+    console.log('same exposure coverage and raw readout',overlayTest);
+    await page.locator('nav [data-view="5"]').click();
+    assert(await page.locator('#quality').isHidden());
+    const rawOK=await page.evaluate(()=>{
+      const p=shown.p;
+      for(let j=0,k=4;j<640*480;j++,k+=7){
+        const q=p[k]|(p[k+1]<<8);
+        if(heat[j]!==((q>0&&q<6144?hot[q]:bg)>>>0))return false;
+      }
+      return true;
+    });
+    assert(rawOK);
+    await page.locator('nav [data-view="4"]').click();
     await page.locator('#palette').click();
     await page.locator('nav [data-view="6"]').click();
     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-34,y-56);await page.mouse.up();
