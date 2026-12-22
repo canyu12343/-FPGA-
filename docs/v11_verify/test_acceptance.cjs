@@ -93,6 +93,27 @@ const file=pathToFileURL(path.resolve(__dirname,'../../board_test_kit/results_v1
      await pg.click('[data-set=desk]');
      await pg.click('details summary');
      await validate(1);
+     const stressReport=await pg.evaluate(()=>{
+       const all=[...document.querySelectorAll('[data-run]')];
+       const report={n:all.length,repaired:0,ok:0,miss:0,order:true};
+       for (const [i,item] of all.entries()){
+         item.click();
+         if(!document.querySelector('#stressId').textContent.startsWith('#'+String(i).padStart(2,'0'))||
+            document.querySelectorAll('[data-run][aria-pressed=true]').length!==1||
+            item.getAttribute('aria-pressed')!=='true'||
+            document.querySelectorAll('#stressCells tbody tr').length!==(i<40?6:2)||
+            /NaN|undefined|Infinity|\[object Object\]/.test(document.querySelector('.stressWrap').innerText)||
+            document.documentElement.scrollWidth>innerWidth+1)report.order=false;
+         report.repaired+=Number(item.classList.contains('repair'));
+         report.ok+=Number(item.classList.contains('pass'));
+         report.miss+=Number(item.classList.contains('off'));
+       }
+       return report;
+     });
+     assert.deepEqual(stressReport,{n:64,repaired:2,ok:15,miss:7,order:true});
+     await pg.click('[data-run="44"]');
+     assert((await pg.locator('#stressCause').textContent()).includes('已撤回'));
+     await validate(1);
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      console.log('OK',width,'E99 offline');
      await ctx.close();

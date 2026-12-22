@@ -76,12 +76,13 @@ def face8(frames, cam):
 def reconstruct(raw, cam, ref=(), *, fast=True):
     from ..joint import inference
     from ..optics import native, bootstrap
-    from ..quality import static_review, visibility as sight
+    from ..quality import static_review, solid_evidence, visibility as sight
     start = time.perf_counter()
     accelerated = bool(not ref and fast and native.connect())
     if accelerated:
         try:
-            result = bootstrap.initialize(raw, cam).result
+            discovery = bootstrap.initialize(raw, cam)
+            result = discovery.result
         except m.NUMERIC as exc:
             reason = str(exc)[:72]
             return None, dict(route="review", accelerated=True, used_reference=False,
@@ -99,18 +100,29 @@ def reconstruct(raw, cam, ref=(), *, fast=True):
     if "dims" not in box:
         return None, status
     try:
+        if accelerated:
+            eyes, observed = discovery.evidence.eyes, discovery.evidence.observed
+        else:
+            eyes, observed = solid_evidence.observations(raw)
+        status["perimeter"] = solid_evidence.check(box, cam, eyes, observed)
         if ref:
             sight.check(raw, cam, box)
         else:
             from ..quality import contact_check
             initial = box
             box = static_review.solve(raw, cam, result["floor"], initial)
+            solid_evidence.outside(box, cam, observed)
             status.update(boundary=box["review"], adjusted=box["review"]["applied"])
             # Never let an alternative contact solve replace the evaluated six-plane output.
             other, detail = contact_check.check(raw, cam, result["floor"], initial, box)
             if detail["applied"]:
-                checked = m.geometry(other["dims"], other["corners"], cam, other["xyz"])
-                detail["model"] = dict(checked, method=other["method"])
+                try:
+                    solid_evidence.outside(other, cam, observed)
+                    checked = m.geometry(other["dims"], other["corners"], cam, other["xyz"])
+                except m.NUMERIC as exc:
+                    detail = dict(kind=detail["kind"], applied=False, reason=str(exc)[:72])
+                else:
+                    detail["model"] = dict(checked, method=other["method"])
             status["contact"] = detail
     except m.NUMERIC as exc:
         status.update(combined=str(exc)[:72], visibility="not_confirmed")

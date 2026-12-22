@@ -8,7 +8,7 @@ from handling_trial import rig,trial_path,resolve,lock,capacity
 from room_verify import pixels,brief,refit
 from geometry_v11 import measure,burst
 from geometry_v11.studio import automatic
-from geometry_v11.quality import visibility,static_review
+from geometry_v11.quality import visibility,static_review,solid_evidence
 import static_review_score
 from geometry_v11.optics import native
 
@@ -17,6 +17,7 @@ def versions(folder):
     package=ROOT/"host_pc/geometry_v11"
     src=[Path(__file__),Path(__file__).with_name("room_verify.py"),
          Path(automatic.__file__),Path(visibility.__file__),native.SOURCE,native.SO,native.TAG]
+    src.append(Path(solid_evidence.__file__))
     src.extend(static_review_score.files())
     for sub in ("","field_lab","joint","optics"):
         src.extend((package/sub).glob("*.py"))
@@ -50,13 +51,14 @@ def one(raw,cam):
         require("dims" not in shape,"engine mismatch")
         return None,dict(original=shape,initial=shape,review=shape)
     try:
-        visibility.check(raw,cam,original)
+        automatic.confirm(raw,cam,original,engine)
     except measure.NUMERIC as exc:
         failure=dict(reason=str(exc)[:72])
         return None,dict(original=shape,initial=failure,review=failure)
     # Static re-evaluation must not replace the independent realtime engine.
     try:
         solved=static_review.solve(raw,cam,data["floor"],original)
+        solid_evidence.outside(solved,cam,solid_evidence.observations(raw)[1])
         second=dict(brief(solved),applied=solved["review"]["applied"])
     except measure.NUMERIC as exc:
         second=dict(reason=str(exc)[:72])

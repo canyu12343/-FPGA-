@@ -31,6 +31,11 @@
   unstable_edges:'边界变化太大，请保持相机和箱子静止',last_unsupported:'末帧没有独立支持',
   no_ground_direction:'未观测到支撑面',sparse_confirmed_floor:'地面可用深度不足',
   no_reference:'未设置空场',unverified_locator:'片上定位状态异常',moved_surface:'检测到移动，请松手静置后再试',
+  object_continues:'两侧边线外仍有大片近表面。请让箱子和背景分开，再测。',
+  unresolved_silhouette:'看不清箱体两边。请留出四周空隙。',unresolved_outer_edge:'箱边过短，请靠近一些。',
+  too_few_optical_lines:'两眼能共同确认的直边太少。请移开遮挡或改变摆放方向。',
+  no_roof_range:'顶面与侧面的实测深度不足，请让两眼看见箱顶。',
+  missing_wall_range:'两个立面的深度证据不足，请转动箱子露出相邻面。',
   side_reaches_border:'箱面可能伸出画面。请留出四周空隙，再静置。',occluding_layer:'前面有近物遮挡。移开遮挡物后再静置。',
   missing_views:'缺少相邻面或后沿证据',not_upright:'请保持原底面，正对相机',duplicate_view:'两次观测必须独立',
   turn_to_front:'请让要测的面正对镜头，并将它居中',different_support:'两次拍摄的箱底高度不一致',
@@ -244,7 +249,7 @@
  }
  function blocked(m){
    const reason=m?.solid?.reason||m?.evidence?.combined;
-   return ['side_reaches_border','occluding_layer'].includes(reason)?reason:null;
+   return ['side_reaches_border','occluding_layer','object_continues','unresolved_silhouette','unresolved_outer_edge','too_few_optical_lines','no_roof_range','missing_wall_range'].includes(reason)?reason:null;
  }
  function guideText(m){
    if(blocked(m))return why(blocked(m));

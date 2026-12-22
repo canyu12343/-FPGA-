@@ -21,7 +21,7 @@ def versions(guarded):
     paths += [pkg/"optics"/(name+".py") for name in
               ("__init__","bootstrap","support","native","projective","anchor","rim")]
     if guarded:
-        paths.append(pkg/"quality/visibility.py")
+        paths.extend([pkg/"quality/visibility.py",pkg/"quality/solid_evidence.py"])
     return dict(source=source.versions(),guarded=guarded,
                 fast={v.relative_to(ROOT).as_posix():sha(v) for v in paths})
 

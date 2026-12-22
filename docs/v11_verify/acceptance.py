@@ -13,6 +13,7 @@ import review_history as history
 import contact_history as contact
 import cloud_postroute
 import power_optics
+import challenge_history
 
 
 def directory(prefix,name):
@@ -113,7 +114,7 @@ def compile_page(optical,stream,power,runs):
     energy={k:w[k] for k in ("total_chip_w","static_w","dynamic_w","xyz8_dynamic_w",
            "matching_dynamic_subtotal_w","estimate")}
     return dict(version="E99",source=fired["run"],sync=summary,stream=sustained_stats,seeds=seeds,
-                power=energy,bench=geometry())
+                power=energy,bench=geometry(),challenge=challenge_history.records())
 
 
 def main():

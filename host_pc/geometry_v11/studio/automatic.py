@@ -32,13 +32,20 @@ def prime(raw, cam, *, accelerated):
     return engine, record
 
 
+def confirm(raw, cam, model, engine):
+    """The same image and frame packet must support both sides of the hull."""
+    from ..quality import solid_evidence, visibility
+    visibility.check(raw, cam, model)
+    eyes, observed = solid_evidence.observations(raw)
+    return solid_evidence.check(model, cam, eyes, observed, refit=engine)
+
+
 def guarded(raw, cam, *, accelerated):
     """Keep the solver separate from the physical evidence needed to release a hull."""
-    from ..quality import visibility
     engine, row = prime(raw, cam, accelerated=accelerated)
     if engine is None:
         return None, row
-    visibility.check(raw, cam, row["unassisted"])
+    confirm(raw, cam, row["unassisted"], engine)
     return engine, row
 
 

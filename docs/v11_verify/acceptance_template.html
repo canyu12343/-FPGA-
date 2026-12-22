@@ -71,6 +71,23 @@ footer{padding-block:16px 32px;font-size:12px}
  @media(max-width:650px){.scores{padding:10px}.scores table{font-size:11.5px}.scores button{max-width:42px;line-height:1.4}.scores td,.scores th{padding-inline:1px}.picks select{font-size:12px;padding-inline:2px}}
  @media(max-width:380px){.scores table{font-size:10.6px}.scores{padding:6px}.scores th{max-width:40px}.picks{gap:3px}.picks select{font-size:11px}}
  @media(max-width:360px){.method{display:grid;grid-template-columns:1fr 1fr}.method button{font-size:12px}}
+.stressWrap{display:grid;grid-template-columns:minmax(360px,1.25fr) minmax(320px,1fr)}
+.stressWrap>div{padding:20px 22px;min-width:0}
+.stressSide{border-left:1px solid var(--rule);background:var(--plate)}
+.stressSide h3{font-size:18px;margin:6px 0 5px}
+.stressSide table{margin-top:14px;width:100%}
+.stressSide p{line-height:1.7}
+.sweepRow{display:grid;grid-template-columns:minmax(100px,1.26fr) repeat(4,minmax(47px,1fr));align-items:center;gap:5px;margin-bottom:4px;text-align:center;font-size:13px}
+.sweepRow>span:first-child{text-align:left}
+.sweepRow button{font-size:12px;font-weight:600;border:1px solid transparent;padding:1px 0;min-height:30px;background:var(--soft);border-radius:5px}
+.sweepRow .pass{color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--plate))}
+.sweepRow .off{color:var(--alert);background:color-mix(in srgb,var(--alert) 12%,var(--plate))}
+.sweepRow .repair{color:var(--blue);background:color-mix(in srgb,var(--blue) 13%,var(--plate))}
+.sweepRow .nil{color:var(--secondary)}
+.sweepRow button[aria-pressed="true"],.sweepRow button:hover{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.sweepRow.divided{border-top:1px solid var(--rule);padding-top:8px;margin-top:8px}
+.stressNote{padding-top:14px;margin-top:15px;border-top:1px solid var(--rule);font-size:13px;color:var(--secondary)}
+@media(max-width:795px){.stressWrap{display:flex;flex-direction:column}.stressSide{border-left:0;border-top:1px solid var(--rule)}.stressWrap>div{padding:14px}.sweepRow{gap:3px;grid-template-columns:90px repeat(4,minmax(36px,1fr));font-size:12px}.sweepRow button{min-height:34px}}
 </style>
 </head>
 <body>
@@ -127,6 +144,27 @@ footer{padding-block:16px 32px;font-size:12px}
     </div>
    </div>
    <div class="blurb" id="sampleLimits"></div>
+ </section>
+ <section class="panel" aria-labelledby="stressTitle">
+  <div class="cap top"><div><h2 id="stressTitle">箱体压力测试</h2><p id="stressCount"></p></div><span class="tag">E98 匹配 RTL 仿真 · 832 帧合成图</span></div>
+  <div class="stressWrap">
+   <div>
+    <div class="sweepRow muted"><span>材质及朝向</span><span>0.5 m</span><span>1 m</span><span>2 m</span><span>3 m</span></div>
+    <div id="stressGrid"></div>
+    <small>点格子查看结果。上面为五种表面各两个朝向，下面为无效输入。拒表示没有发布三边。修复标记此前会误报的负例。</small>
+   </div>
+   <div class="stressSide">
+    <div aria-live="polite">
+     <span id="stressId" class="tag"></span>
+     <h3 id="stressMain"></h3><p id="stressCause" class="muted"></p>
+     <table id="stressCells"></table>
+    </div>
+    <div class="stressNote">
+     <p id="stressVeto"></p><p id="stressSweep"></p>
+     <p>数值来自程序生成的双目场景和硬件匹配逻辑。三边按内部门槛逐项判定，未出数记失败。实物数据见上方走廊记录。</p>
+    </div>
+   </div>
+  </div>
  </section>
  <section class="panel">
    <div class="cap top"><div><h2>三维点能否追溯到原始像素</h2><p>独立重算坐标，核对两眼数据、帧序号、曝光时刻与原生视差。</p></div><span class="meta" id="audit"></span></div>
@@ -427,7 +465,57 @@ $('clockBody').innerHTML=Object.entries(clockNames).map(([id,name])=>'<tr><td>'+
 const worst=key=>f(Math.min(...seeds.map(s=>Math.min(...['Fast','Slow'].map(corner=>s.worst[corner+' '+key])))),3);
 $('clockNote').textContent='最小保持裕量 '+worst('Hold')+' ns，最小脉宽裕量 '+worst('Minimum Pulse Width')+
  ' ns。上板版本有 '+board.unconstrained+' 个外部端口未约束。';
-for(const entry of [stream.trial+'　'+stream.sha,sync.trial+'　'+sync.sha,
+const stress=data.challenge,scenes=stress.rows,goalPx=[1,1.5,2,3],dist=['0.5','1','2','3'];
+const mat={kraft:'牛皮纸',dark:'深色',pale:'白色弱纹理',tape:'胶带',narrow:'薄箱',
+ empty:'空场',poster:'平面海报',crop_left:'左侧出画',crop_right:'右侧出画',obstruct:'前方遮挡',other_eye:'双目不一致'};
+const whyStress={missing_views:'相邻面或后沿缺少独立证据',weak_floor_consensus:'找不到两眼一致的支撑面',
+ competing_methods:'两种几何解不一致',no_roof_range:'顶面和侧面的原生深度不足',
+ object_continues:'两侧边线外仍有大片近表面',too_few_optical_lines:'缺少双目共同支持的边线',
+ side_reaches_border:'侧面延伸到画面边缘',occluding_layer:'物体前方有遮挡层'};
+const groupPass=(r,a)=>a&&Math.max(...a.slice(0,3).map(Math.abs))<goalPx[r.band];
+const idName=r=>'#'+String(r.id).padStart(2,'0')+' · '+mat[r.material]+(r.valid?(r.id%8<4?' A':' B'):'');
+function inspectScene(r){
+ for(const b of document.querySelectorAll('[data-run]'))b.setAttribute('aria-pressed',String(Number(b.dataset.run)===r.id));
+ $('stressId').textContent=idName(r)+' · '+dist[r.band]+' m';
+ const parts=e=>e?'输出':'拒测',dims=x=>x.map(v=>f(v,1)).join(' × ')+' mm';
+ const goal=goalPx[r.band],prior=r.valid?'初始解':'自动候选',fresh=r.valid?'六面复核':'静置测量';
+ const tag=(e)=>e?(groupPass(r,e)?'过线':'超差'):'拒测';
+ const score=e=>e?f(Math.max(...e.slice(0,3).map(Math.abs)))+'%':'—';
+ $('stressMain').textContent=r.valid?(r.review?'三边最大误差 '+score(r.first)+' → '+score(r.review):'缺少可发布的三边结果'):
+    ((r.static[0]||r.auto[0])?'曾误报，现已拦下':'两种模式均拒测');
+ $('stressCause').textContent=r.valid&&r.review?dims(r.dims)+'。后续 8 帧中有 '+r.sample+' 帧连续两次获得支持。':
+   (whyStress[r.cause]||'证据不足')+'。'+(r.prior?'修复前曾给出 '+dims(r.prior)+'，已撤回。':'');
+ $('stressCells').innerHTML=r.valid?'<thead><tr><th>绝对误差</th><th>'+prior+'</th><th>'+fresh+'</th></tr></thead><tbody>'+
+   ['长','宽','高','体积','中心距'].map((t,i)=>line(t,...[r.first,r.review].map(q=>q?f(Math.abs(q[i]))+'%':'—'))).join('')+
+   line('三边 < '+goal+'%',tag(r.first),tag(r.review))+'</tbody>':
+   '<thead><tr><th>检查</th><th>修复前</th><th>修复后</th></tr></thead><tbody>'+
+   line(prior,...r.auto.map(parts))+line(fresh,...r.static.map(parts))+'</tbody>';
+}
+const matrixRoot=$('stressGrid');
+for(let i=0;i<16;i++){
+ const row=document.createElement('div');
+ row.className='sweepRow';
+ const cases=scenes.slice(i*4,i*4+4);
+ const a=document.createElement('span');a.textContent=mat[cases[0].material]+(i<10?(i%2?' B':' A'):'');row.append(a);
+ if(i===10)row.classList.add('divided');
+ for(const r of cases){
+   const b=document.createElement('button');
+   b.dataset.run=r.id;
+   const after=r.valid?(!r.review?'拒':groupPass(r,r.review)?'达标':'超差'):(r.auto[0]||r.static[0]?'修复':'拒');
+   b.className=after==='达标'?'pass':after==='超差'?'off':after==='修复'?'repair':'nil';
+   b.textContent=after;
+   b.setAttribute('aria-label',idName(r)+' '+dist[r.band]+' 米 '+after);
+   b.onclick=()=>inspectScene(r);row.append(b);
+ }
+ matrixRoot.append(row);
+}
+const s=stress.summary;
+$('stressCount').textContent=s.initial+' / '+s.cases+' 组箱子有完整模型。三边达标从 '+s.pass_initial+' 组增加到 '+s.pass_review+' 组。';
+$('stressVeto').textContent='在 '+s.controls+' 个负例中，自动候选误报 '+scenes.slice(40).filter(v=>v.auto[0]).length+' → 0，静置误报 '+scenes.slice(40).filter(v=>v.static[0]).length+' → 0。';
+$('stressSweep').textContent='另取 '+s.opportunities+' 帧新曝光，逐帧重测成功 '+s.updated+' 帧，连续两次有支持的 '+s.two_votes+' 帧里有 '+s.pass_updated+' 帧三边过线。';
+inspectScene(scenes[44]);
+for(const entry of ['合成矩阵　'+stress.sha,...stress.scores.map((v,i)=>['自动初版','静置初版','自动修复','静置修复'][i]+'　'+v),
+  stream.trial+'　'+stream.sha,sync.trial+'　'+sync.sha,
   '走廊开发组对照　'+bench.sha,'接地与双立面　'+bench.check,'三次观测　'+rec.seal,'复测统计　'+rec.score,'已下载镜像　'+board.image,...seeds.map(s=>s.run+'　'+s.receipt),
   power.estimate+'　PDS 估算记录','三维视图按估计尺寸绘制，仅表示比例。六个面由刚体约束推断，无图像补全。',
   '建模数包含未达到尺寸目标的样本。分档按现场标记，箱心距仅在有尺量值的样本中统计。未使用封存盲测数据。']){
