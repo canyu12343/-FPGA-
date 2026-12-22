@@ -34,7 +34,43 @@ let quality=1;
 let palette=0, exposure=0, viewMode=sub?6:cartons?2:4, paused=false, lockEpoch=0;
 let shown=null, online=false, previous='', lastArrival=0, focus=false, selected=null;
 let spinX=-.18,spinY=.18,zoom=1,drag=null,panX=0,panY=0, lastCam='';
-let frames=[],lastModelKey='',lastShown=0;
+let lastModelKey='';
+function displayRates(){
+  let start=null,history=[],key='',last=null,models=0;
+  function reset(){start=last=null;history=[];key='';models=0;}
+  function observe(s,now){
+    const {frame:f,source}=s.m;
+    if(source!=='live')return null;
+    const shot=parcelNow(s.m),name=[f.cal,f.epoch,!!shot].join('/');
+    if(key!==name){reset();key=name;start=now;}
+    if(last!==null){
+      const advance=(f.id-last.id)>>>0;
+      if(!advance||advance>=0x80000000){
+        if(f.generation===last.gen)return null;
+        reset();key=name;start=now;
+      }
+    }
+    last={id:f.id,gen:f.generation};
+    // A half-open wall-time interval. Count the right endpoint only.
+    // Gaps count as elapsed time. A duplicate, a pose update or a held
+    // image never earns another measurement.
+    const cut=Math.max(start,now-15000);
+    if(now>start){
+      const full=!!shot?.box;
+      history.push({now,full});models+=Number(full);
+    }
+    while(history.length&&history[0].now<=cut)models-=Number(history.shift().full);
+    if(now-cut<500)return null;
+    const scale=1000/(now-cut);
+    return {draw:history.length*scale,fit:shot?models*scale:null,n:history.length,models};
+  }
+  return {observe,reset};
+}
+const rates=displayRates();
+function resetRates(){
+  rates.reset();write('hz','—');write('fitHz','—');
+}
+document.addEventListener('visibilitychange',resetRates);
 const rgb=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
 function colour(x){
   const p=palettes[palette],u=Math.min(1,Math.max(0,x))*(p.length-1),i=Math.min(Math.floor(u),p.length-2);
@@ -528,7 +564,7 @@ function erase(keep=false){
   }
   if(shown){
     mini(null,'none');
-    for(const k of ['sensor','fps','hz','seq','invalid','trust','skew','crc','light','locTime','alertTime',
+    for(const k of ['sensor','fps','hz','fitHz','seq','invalid','trust','skew','crc','light','locTime','alertTime',
         'hostTime','fitTime','severity','near','hardware','posId','surface','center','distance','vol','len',
         'wid','hei','modelId','cal'])write(k,'—');
     for (const t of $('zones').children)t.className='';
@@ -537,7 +573,7 @@ function erase(keep=false){
     write('modelCost','单次箱体求解');
     write('fitState','无数据');$('inspect').disabled=true;
   }
-  online=false;shown=null;selected=null;frames=[];focus=false;
+  online=false;shown=null;selected=null;focus=false;
   // Keep the last wire key across a brief gap. A repeated exposure is not a recovery.
   readings();status();$('banner').hidden=true;
 }
@@ -547,10 +583,13 @@ function show(s){
   shown=s;online=true;holdSince=0;
   copyImages(s);draw();report(s);status();
   const now=performance.now();
-  if(!paused){
-    if(!lastShown||now-lastShown>1000)frames=[];
-    lastShown=now;frames.push(now);if(frames.length>45)frames.shift();
-    write('hz',frames.length>1?num((frames.length-1)*1000/(now-frames[0])):'—');
+  if(paused||document.hidden){resetRates();return;}
+  const current=rates.observe(s,now);
+  if(current){
+    write('hz',num(current.draw,1));
+    write('fitHz',current.fit===null?'—':num(current.fit,1));
+  }else{
+    write('hz','—');write('fitHz','—');
   }
 }
 function change(n){
@@ -561,7 +600,7 @@ function change(n){
 }
 function pause(on){
   if(!shown||paused===on)return;
-  lockEpoch++;paused=on;
+  lockEpoch++;paused=on;resetRates();
   if(!on){
     write('staticNote','');previous='';selected=null;focus=false;erase(true);
   }else{report(shown);status();}
@@ -873,7 +912,7 @@ function parcelControls(){
 }
 $('cartonMode').onclick=()=>{
   if(paused||pending)return;
-  cartons=!cartons;lockEpoch++;previous='';parcelControls();
+  cartons=!cartons;lockEpoch++;previous='';resetRates();parcelControls();
 };
 $('pop').onclick=()=>window.open('/?cloud&carton='+(cartons?1:0),'_blank','noopener');
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>change(+b.dataset.view));

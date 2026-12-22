@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
     from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
@@ -14,6 +14,13 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     elif reader!="direct":raise ValueError("select isolated input for a queued reader")
     binding,geom,grid=current()
     kernels={}
+    solver=None
+    if fast_cartons:
+        if reference:raise ValueError("cannot combine --reference and --fast-cartons")
+        from geometry_v11 import parcel_native,parcel_route
+        if not parcel_native.attach():raise RuntimeError("run prepare_station.py before --fast-cartons")
+        solver=parcel_route.solve
+        kernels["parcel"]=sha(parcel_native.MODULE)
     if not reference:
         if table_native.attach():kernels["table"]=sha(table_native.MODULE)
         if radiometry.attach():kernels["radiometry"]=sha(radiometry.MODULE)
@@ -22,6 +29,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE,*radiometry.SOURCES]
+    if solver:files.append(parcel_native.SOURCE)
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
     store(dest/"start.json",dict(lanes=lanes,cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
@@ -33,6 +41,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
         pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest),
                                 complement=complement,pool=pool)
         pipe.cartons=cartons
+        pipe.parcel_solver=solver
         with dashboard.Server(pipe,port) as srv:
             srv.timeout=.1
             print(srv.origin,flush=True)
@@ -68,6 +77,7 @@ if __name__=="__main__":
     p.add_argument("--port",type=int,default=18613)
     p.add_argument("--open",action="store_true")
     p.add_argument("--cartons",action="store_true",help="Open in same-exposure parcel mode")
+    p.add_argument("--fast-cartons",action="store_true",help="Enable the native parcel solver with same-frame depth search")
     p.add_argument("--seconds",type=int,default=0)
     p.add_argument("--reference",action="store_true",help="Run the original Python comparison path")
     p.add_argument("--front-only",action="store_true",help="Compare to original fast plane localization")
@@ -75,4 +85,4 @@ if __name__=="__main__":
     p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     p.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons)

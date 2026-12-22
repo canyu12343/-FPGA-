@@ -14,20 +14,31 @@ assert.notEqual(new URL(origin).port,'18613');
     await page.goto(origin);
     await page.waitForFunction(()=>online&&document.body.dataset.test==='linked');
     await page.click('#turn summary');
+    const answer=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===origin+'/front');
     await page.click('#front');
-    await page.waitForFunction(()=>!pending&&firstFace.length>0&&online&&shown?.m.frame.id===407);
+    const one=await (await answer).json();
+    assert(one.ok&&one.frame>=107&&one.n===8);
+    await page.waitForFunction(id=>!pending&&firstFace.length>0&&online&&shown?.m.frame.id>=Math.max(407,id+8),one.frame);
+    const liveId=await page.evaluate(()=>shown.m.frame.id);
     await page.waitForTimeout(1250);
+    await page.waitForFunction(id=>online&&!paused&&shown.m.frame.id>id,liveId);
+    const next=page.waitForResponse(r=>r.request().method()==='POST'&&r.url()===origin+'/adjacent');
     await page.click('#front');
+    const payload=await (await next).body();
+    const n=payload.readUInt32LE();
+    assert.equal(payload.length,4+n+7*640*480);
+    const two=JSON.parse(payload.toString('utf8',4,4+n));
+    assert(two.ok&&two.frame.id>liveId&&two.shots.rigid.frame.id===two.frame.id);
     await page.waitForFunction(()=>!pending&&paused&&shown?.m?.shots?.rigid?.observations);
     const result=await page.evaluate(()=>({
       ids:shown.m.shots.rigid.observations.map(v=>v.frame.id),frame:shown.m.frame.id,
       dims:['len','wid','hei'].map(k=>Number($(k).textContent)),state:$('fitState').textContent,
       vol:$('vol').textContent,focus,viewMode,printed:$('modelId').textContent
     }));
-    assert.deepEqual(result.ids,[107,407]);assert.equal(result.frame,407);
+    assert.deepEqual(result.ids,[one.frame,two.frame.id]);assert.equal(result.frame,two.frame.id);
     assert.equal(result.state,'双面估计');assert.equal(result.viewMode,6);assert(result.focus);
     assert.deepEqual(result.dims,[146,72,88]);assert(Math.abs(Number(result.vol)-.925)<.002);
-    assert(result.printed.includes('107')&&result.printed.includes('407'));
+    assert(result.printed.includes(String(one.frame))&&result.printed.includes(String(two.frame.id)));
     await page.click('#freeze');
     await page.waitForFunction(()=>online&&!paused&&$('vol').textContent==='—');
     assert.deepEqual(errors,[]);

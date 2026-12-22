@@ -326,7 +326,7 @@ class Pipeline:
         meta["exact_surface"]=bool(kind=="live" and meta["hw_visible"] and self.compiled and
             "fast" in use and use["fast"][2].get("plane") and
             use["fast"][2]["frame"]==meta["frame"] and use["fast"][1] is f)
-        meta.update(live=True,available=True,source=kind,compiled=self.compiled,done=done,active=active,errors=errors,
+        meta.update(live=True,available=True,source=kind,rx_generation=gen,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
         meta["exact_position"]=current_position.exact(meta,use.get("fast"),f)
         meta["desk"]=self.auto_desk.state()
@@ -352,6 +352,7 @@ class Pipeline:
                 return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
         if kind=="status":return meta,None
         self.n_out+=1
+        meta["age_ms"]=max(0.,time.perf_counter()-f["seconds"])*1000.
         return meta,f["raw"]
 
 
@@ -362,6 +363,7 @@ class Server(ThreadingHTTPServer):
         self.pipe=pipe
         self.command_gate=threading.Lock()
         self.carton_gate=threading.Lock()
+        self.carton_result=None
         self.assets={k:((HERE/name).read_bytes(),mime) for k,(name,mime) in STATIC.items()}
         if getattr(pipe,"cartons",False):
             page,mime=self.assets["/"]
@@ -459,9 +461,7 @@ class Handler(BaseHTTPRequestHandler):
         query=parse_qs(path.query)
         kind=path.path[1:]
         if kind=="live" and query.get("carton")==["1"]:
-            if not self.server.carton_gate.acquire(timeout=.09):return self.reply(204,"text/plain")
-            try:meta,raw=self.parcel_frame(query.get("after",[""])[0])
-            finally:self.server.carton_gate.release()
+            meta,raw=self.parcel_frame(query.get("after",[""])[0])
             return self.deliver(meta,raw)
         meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.,
                                        aligned=query.get("align")==["1"])
@@ -472,16 +472,32 @@ class Handler(BaseHTTPRequestHandler):
         meta,raw=pipe.get(after,"live",.08,aligned=False)
         if raw is None or meta.get("tracking") or (meta.get("desk") or {}).get("phase","off")!="off":
             return meta,raw
-        start=time.perf_counter()
+        received=time.perf_counter()
         frame=meta["frame"]
-        v=carton_now.analyze(meta,carton_now.decoded(raw))
-        elapsed=1000*(time.perf_counter()-start)
-        age=meta["age_ms"]+elapsed
-        _,cur,_,_=pipe.latest()
-        if (cur is None or cur["generation"]!=frame["generation"] or
+        solver=getattr(pipe,"parcel_solver",None)
+        # Waiting for a new exposure must not prevent another viewer from
+        # reading the current one. Only the numerical solve is serialized.
+        signature=(meta["key"],meta["rx_generation"],frame.copy(),meta["cam"].copy(),meta["dim"],meta["loc_ok"],
+                   meta["loc_error"],solver)
+        if not self.server.carton_gate.acquire(timeout=.09):return None,None
+        try:
+            start=time.perf_counter()
+            if meta["age_ms"]+1000*(start-received)>=1000*FRESH:return None,None
+            cached=self.server.carton_result
+            shared=bool(cached and cached[0]==signature and 0.<=start-cached[1]<FRESH)
+            if shared:
+                _,_,v,elapsed=cached
+            else:
+                v=solver(meta,raw) if solver else carton_now.analyze(meta,carton_now.decoded(raw))
+                elapsed=1000*(time.perf_counter()-start)
+                self.server.carton_result=(signature,start,v,elapsed)
+        finally:self.server.carton_gate.release()
+        gen,cur,_,_=pipe.latest()
+        age=meta["age_ms"]+1000*(time.perf_counter()-received)
+        if (cur is None or gen!=meta["rx_generation"] or cur["generation"]!=frame["generation"] or
                 cur["calib_id"]!=frame["cal"] or cur["cfg_epoch"]!=frame["epoch"] or
                 age>=1000*FRESH):return None,None
-        item=dict(v,key=meta["key"],frame=frame,ms=elapsed,host_ms=age,age_ms=age,
+        item=dict(v,key=meta["key"],frame=frame,ms=elapsed,shared=shared,host_ms=age,age_ms=age,
                   accuracy_verified=False,inherited_dimensions=False)
         return dict(meta,age_ms=age,hw_visible=False,exact_surface=False,exact_position=False,
                     shots=dict(carton=item)),raw

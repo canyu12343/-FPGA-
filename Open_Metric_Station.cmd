@@ -9,7 +9,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo PG200 live calibrated station. Keep this window open. Press Ctrl+C to release the receiver.
-python -s -B -X utf8 -u docs\v11_verify\workstation.py --open --workers 2 --isolate-input
+python -s -B -X utf8 -u docs\v11_verify\workstation.py --open --workers 2 --isolate-input --cartons --fast-cartons
 if errorlevel 1 (
   echo Cannot start. Verify the local SRAM session and close any other receiver on UDP 52010.
   pause

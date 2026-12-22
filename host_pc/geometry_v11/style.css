@@ -8,7 +8,7 @@ h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-1px}h2{font-size:15px;font-we
 .strap,.small,.label,.fixed,.metrics,.pairnote,.scale,footer,.quality,dt{color:var(--muted);font-size:12px}.strap span{margin-left:9px}.fixed{font-family:Consolas,monospace}
 .pill{font-size:12px;color:var(--accent);background:#123b39;border-radius:5px;padding:4px 9px}
 .warn{background:#3b3023;color:var(--warn)}.mute{color:#b2c0cd;background:#253443}
-.metrics{margin-left:auto;display:flex;gap:2vw}.metrics b{margin-left:8px;color:var(--accent);font:600 17px Consolas}
+.metrics{margin-left:auto;display:flex;gap:1.5vw;white-space:nowrap}.metrics b{display:inline-block;min-width:4ch;text-align:right;margin-left:6px;color:var(--accent);font:600 17px Consolas}
 button{font:inherit;color:#bdd2e4;font-size:13px;cursor:pointer;border:1px solid #2a4253;border-radius:6px;padding:6px 11px;background:#162736;white-space:nowrap}
 button:hover:not(:disabled){background:#203c4e;color:white}
 button.on,#inspect:not(:disabled){color:#051f20;background:var(--accent);border-color:var(--accent);font-weight:600}
@@ -50,7 +50,7 @@ body.cloud main{display:block;max-width:calc((100vh - 245px)*1.3333 + 44px);marg
 body.cloud aside,body.cloud .strap,body.cloud footer,body.cloud #pop{display:none}
 @media(max-width:1220px){.strap,.metrics span:first-child{display:none}main{gap:7px;padding:8px}body{font-size:13px}aside,article{padding:10px}.switch button{padding:6px 9px}.quality{gap:5px}.readings b{font-size:17px}}
 @media(max-width:1080px){main{grid-template-columns:1fr 1fr}article{grid-column:1/-1;grid-row:1}header{gap:10px;flex-wrap:wrap}.metrics b{font-size:14px}.metrics{gap:12px}footer{flex-wrap:wrap}}
-@media(max-width:660px){main{display:flex;flex-direction:column}article{order:-1}.metrics{order:4;margin:0}#pop{display:none}.switch button{padding:6px}.scale{gap:6px}.quality{font-size:11px}}
+@media(max-width:660px){main{display:flex;flex-direction:column}article{order:-1}.metrics{order:4;margin:0;flex-wrap:wrap}#pop{display:none}.switch button{padding:6px}.scale{gap:6px}.quality{font-size:11px}}
 #turn{margin-top:10px;padding:9px 11px;background:#0a1823;border:1px solid var(--edge);border-radius:6px}
 #turn summary{cursor:pointer;color:var(--blue);font-size:13px}
 #turn p{font-size:12px;line-height:1.6}

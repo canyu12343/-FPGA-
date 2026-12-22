@@ -22,6 +22,26 @@ assert(process.argv[3]==='--synthetic'&&new URL(url).port!=='18613');
       catch(e){bad=e.message==='carton proof';}
       if(!bad)throw Error('accepted wrong frame '+k);
     }
+    const clock=displayRates();
+    function admit(id,ms,full,gen=0){
+      const frame={...m.frame,id,generation:gen};
+      const key=String(id);
+      const packet={...m,key,frame,dim:false,loc_ok:true,loc_error:0,shots:{carton:{
+        ...z,key,frame,reason:full?'verified_carton':'pending',face_support:80,
+        box:full?{}:null,plane:{},surface:{found:true},depth_proof:{cells:5},lid:{rear_cells:2}
+      }}};
+      return clock.observe({m:packet},ms);
+    }
+    if(admit(0xfffffffe,0,true)||admit(0xffffffff,200,false)||admit(0xffffffff,510,true))throw Error('duplicate rate');
+    const rate=admit(0,1000,true);
+    if(rate.draw!==2||rate.fit!==1||admit(0xfffffffe,1100,true))throw Error('bad wrap or duplicate');
+    const gap=admit(3,16000,false);
+    if(gap.n!==1||gap.fit!==0||admit(4,16200,true,1)?.n!==2||admit(0,16400,true,2))throw Error('stale or crossed rate');
+    clock.reset();
+    for(let i=0;i<=450;i++){
+      const t=admit(i,i*1000/30,i%3!==0);
+      if(i===450&&(t.fit!==20||t.draw!==30||t.models!==300))throw Error('rate totals');
+    }
     const signature=c=>{
       const p=c.getContext('2d').getImageData(0,0,640,480).data;
       let h=1,bright=0;
@@ -35,7 +55,7 @@ assert(process.argv[3]==='--synthetic'&&new URL(url).port!=='18613');
       const screen=signature(main);
       if(online||shown||!holdSince||$('held').hidden||!$('none').hidden||
          !$('freeze').disabled||!$('inspect').disabled||!$('static8').disabled||
-         ['len','wid','hei','vol','near','severity','distance','d','z'].some(k=>$(k).textContent!=='—'))
+         ['len','wid','hei','vol','near','severity','distance','d','z','fitHz','hz'].some(k=>$(k).textContent!=='—'))
         throw Error('readings or actions survived a gap');
       if(screen[1]===0||!raw[1]||signature(feeds[0])[0]!==raw[0])throw Error('flash to black');
       erase(true);

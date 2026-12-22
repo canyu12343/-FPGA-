@@ -16,10 +16,11 @@
  <h1>OmniStereo</h1>
  <div class="strap">PG200<span>双目三维测量</span></div>
  <div id="live" class="pill mute">连接中</div>
- <div class="metrics">
-  <span>采集间隔换算<b id="sensor">—</b></span>
+ <div class="metrics" title="单位为帧/秒。页面和建模统计当前可见窗口最近 15 秒，定格不计。">
+  <span title="按硬件采集时钟与帧号间隔换算">相机采集<b id="sensor">—</b></span>
   <span>整帧接收<b id="fps">—</b></span>
   <span>页面更新<b id="hz">—</b></span>
+  <span title="仅计页面绘制的新曝光中，通过三边检查的纸盒。单面、定格、跟踪沿用不计。">三边建模<b id="fitHz">—</b></span>
  </div>
  <button id="pop" title="在新窗口显示点云">点云副屏 ↗</button>
 </header>
