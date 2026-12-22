@@ -37,6 +37,18 @@ def test():
     f=mock_frame(7)
     f[1]["raw_right"][:]=28
     require(c.assess(frames[:-1]+[f])["issue"]=="not_static","motion in right eye")
+    # A small moving patch is almost invisible to a global mean check.
+    event=mock_frame(0)
+    event[1]["raw_left"][10:30,360:378]=255
+    samples=[event]+frames[1:]
+    v=c.assess(samples)
+    require(v["motion_diff"]<=2.5 and not v["strict_still"],"local movement")
+    end=mock_frame(8)
+    with patch.object(c,"receive",side_effect=[(dict(a,key=str(a["frame"]["id"])),b)
+                                    for a,b in samples+[end]]):
+        chosen,quality,count=c.acquire(None,3.)
+        require(count["local_motion"]==1 and chosen[0][0]["frame"]["id"]==1 and
+                quality["strict_still"],"motion should advance the window")
     for bad in ["../S","D:\\","../blind_eval"]:
         try:c.names(bad,"S",1000,0)
         except ValueError:continue

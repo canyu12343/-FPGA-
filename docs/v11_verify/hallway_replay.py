@@ -68,7 +68,10 @@ def groups(session):
         if not branch.is_dir():continue
         for g in sorted(branch.iterdir()):
             if not g.is_dir():continue
+            entry=json.loads(local(g/"meta.json").read_bytes())
+            if entry["quality"]["strict_still"] is not True:continue
             meta,hs=verify(g)
+            require(meta["quality"]["strict_still"] is True,"nonstatic group")
             require(meta["expected_pair_sha256"]==cal["fit_sha256"] and
                     meta["camera"]==camera and
                     all(s["frame"]["cal"]==geom.wire.calib_id and

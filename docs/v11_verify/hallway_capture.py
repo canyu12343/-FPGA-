@@ -66,6 +66,9 @@ def acquire(geom,seconds):
             if len(win)<N:continue
             stats=assess(win)
             if stats["issue"] is None:
+                if not stats["strict_still"]:
+                    counts["local_motion"]+=1
+                    continue
                 return list(win),stats,dict(counts)
             counts[stats["issue"]]+=1
     finally:h.close()
