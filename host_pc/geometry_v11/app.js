@@ -625,20 +625,33 @@ async function unpack(res){
   return {m,p};
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Start one local read before painting the current exposure. Never build up
+// a queue behind a slow renderer. A freeze or mode change invalidates the
+// in-flight delivery, including its failure path.
+function nextLive(){
+  const epoch=lockEpoch,started=performance.now();
+  const path='/live?align='+(annotate?1:0)+(cartons?'&carton=1':'')+'&after='+encodeURIComponent(previous);
+  return read(path).then(s=>({epoch,started,s}),()=>({epoch,started,failed:true}));
+}
 async function run(){
   status();
+  let pendingRead=null;
   while(true){
     if(paused){await wait(60);continue;}
-    const e=lockEpoch;
+    const {epoch,started,s,failed}=await (pendingRead||nextLive());
+    pendingRead=null;
+    if(paused||epoch!==lockEpoch)continue;
     try{
-      const s=await read('/live?align='+(annotate?1:0)+(cartons?'&carton=1':'')+'&after='+encodeURIComponent(previous));
-      if(paused||e!==lockEpoch)continue;
+      if(failed)throw Error('live');
       if(s){
+        // A suspended tab must not replay an old measurement on wake.
+        if(performance.now()-started>=300)continue;
         previous=s.m.key;
+        pendingRead=nextLive();
         lastArrival=performance.now();show(s);
       }else if(s===null){if(shown)erase(true);await wait(35);}
     }catch(err){
-      if(!paused&&e===lockEpoch&&shown)erase(true);
+      if(!paused&&epoch===lockEpoch&&shown)erase(true);
       await wait(120);
     }
   }

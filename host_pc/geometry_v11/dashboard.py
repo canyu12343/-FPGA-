@@ -256,7 +256,7 @@ class Pipeline:
                 self.stop.wait(.008)
                 continue
             self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97,98) else .065) if method=="fast" else .25)
-    def get(self,after="",kind="live",poll=0.,aligned=False):
+    def get(self,after="",kind="live",poll=0.,aligned=False,*,carton_only=False):
         deadline=time.perf_counter()+poll
         while True:
             gen,ring,rate,counts=self.rx.read(time.perf_counter())
@@ -315,7 +315,13 @@ class Pipeline:
         if paced:
             current,latest,_,_=self.latest()
             if current!=gen or not latest or latest["generation"]!=f["generation"]:return None,None
-        view=scene(f)
+        # A cold carton response replaces the two generic overlays. Avoid
+        # comparing and serializing those caches on this path. Keep all
+        # hardware measurements and the fixed-desk / follow paths intact.
+        cold=bool(carton_only and kind=="live" and not self.auto_desk.engaged() and
+                  not self.follow.active())
+        if cold:cache={}
+        view=scene(f) if cache else None
         use={}
         for k,v in cache.items():
             if v[1]["seconds"]>f["seconds"]:continue
@@ -330,13 +336,13 @@ class Pipeline:
         meta=info(self.geom,f,rate,self.hz,counts,now)
         # Never transfer a screen-space annotation from a newer frame to
         # a locked model view, or draw a delayed model on a live frame.
-        meta["hw_visible"]=bool(kind in ("live","status") and not meta["dim"] and live_roi.stable(ring))
+        meta["hw_visible"]=bool(not cold and kind in ("live","status") and not meta["dim"] and live_roi.stable(ring))
         meta["exact_surface"]=bool(kind=="live" and meta["hw_visible"] and self.compiled and
             "fast" in use and use["fast"][2].get("plane") and
             use["fast"][2]["frame"]==meta["frame"] and use["fast"][1] is f)
         meta.update(live=True,available=True,source=kind,rx_generation=gen,compiled=self.compiled,done=done,active=active,errors=errors,
                     shots={k:encode_shot(v,now) for k,v in use.items() if kind in ("live","status") or k==kind})
-        meta["exact_position"]=current_position.exact(meta,use.get("fast"),f)
+        meta["exact_position"]=False if cold else current_position.exact(meta,use.get("fast"),f)
         meta["desk"]=self.auto_desk.state()
         if kind in ("live","status"):
             # A live request can wait up to its own budget for this exact
@@ -481,7 +487,7 @@ class Handler(BaseHTTPRequestHandler):
     def parcel_frame(self,after):
         from . import carton_now
         pipe=self.server.pipe
-        meta,raw=pipe.get(after,"live",.08,aligned=False)
+        meta,raw=pipe.get(after,"live",.08,aligned=False,carton_only=True)
         if raw is None or meta.get("tracking") or (meta.get("desk") or {}).get("phase","off")!="off":
             return meta,raw
         received=time.perf_counter()
@@ -491,6 +497,8 @@ class Handler(BaseHTTPRequestHandler):
         # reading the current one. Only the numerical solve is serialized.
         signature=(meta["key"],meta["rx_generation"],frame.copy(),meta["cam"].copy(),meta["dim"],meta["loc_ok"],
                    meta["loc_error"],solver)
+        trial=getattr(pipe,"trial",None)
+        slot=None
         if not self.server.carton_gate.acquire(timeout=.09):return None,None
         try:
             start=time.perf_counter()
@@ -500,17 +508,23 @@ class Handler(BaseHTTPRequestHandler):
             if shared:
                 _,_,v,elapsed=cached
             else:
-                v=solver(meta,raw) if solver else carton_now.analyze(meta,carton_now.decoded(raw))
+                if trial and trial.busy:slot=trial.start_carton(pipe,meta,raw)
+                try:v=solver(meta,raw) if solver else carton_now.analyze(meta,carton_now.decoded(raw))
+                except Exception as exc:
+                    if slot is not None:trial.solved("carton",False,error=type(exc).__name__,slot=slot)
+                    raise
                 elapsed=1000*(time.perf_counter()-start)
                 self.server.carton_result=(signature,start,v,elapsed)
         finally:self.server.carton_gate.release()
         gen,cur,_,_=pipe.latest()
         age=meta["age_ms"]+1000*(time.perf_counter()-received)
-        if (cur is None or gen!=meta["rx_generation"] or cur["generation"]!=frame["generation"] or
-                cur["calib_id"]!=frame["cal"] or cur["cfg_epoch"]!=frame["epoch"] or
-                age>=1000*FRESH):return None,None
+        valid=(cur is not None and gen==meta["rx_generation"] and cur["generation"]==frame["generation"]
+               and cur["calib_id"]==frame["cal"] and cur["cfg_epoch"]==frame["epoch"] and age<1000*FRESH
+               and pipe.auto_desk.state()["revision"]==meta["desk"]["revision"] and not pipe.follow.active())
         item=dict(v,key=meta["key"],frame=frame,ms=elapsed,shared=shared,host_ms=age,age_ms=age,
                   accuracy_verified=False,inherited_dimensions=False)
+        if slot is not None:trial.solved("carton",valid,item,slot=slot)
+        if not valid:return None,None
         return dict(meta,age_ms=age,hw_visible=False,exact_surface=False,exact_position=False,
                     carton_static=solver is not None,shots=dict(carton=item)),raw
 

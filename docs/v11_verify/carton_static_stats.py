@@ -45,7 +45,7 @@ def request(geom):
         model=item["box"]
         b=m.geometry(model["dims"],model["corners"],s["cam"],model["xyz"])
         require(b==model,"inconsistent geometry")
-        return dict(reason="ok",start=samples[0]["id"],end=f["id"],votes=len(ix),dims=b["dims"],
+        return dict(reason="ok",start=samples[0]["id"],end=f["id"],votes=len(ix),shared=obs.get("shared",0),dims=b["dims"],
                     volume_cm3=b["volume_cm3"],rig_range_mm=b["rig_range_mm"],single=obs["last_dims"],
                     span_mm=obs["span_mm"],ms=item["ms"],capture_ms=obs["capture_ms"],age_ms=item["age_ms"])
     finally:c.close()
@@ -66,7 +66,7 @@ def run(count):
     cases=Counter(v["reason"] for v in out)
     print(dict(cases))
     summary={}
-    for k in ("single","dims","volume_cm3","rig_range_mm","votes","ms","capture_ms","age_ms"):
+    for k in ("single","dims","volume_cm3","rig_range_mm","votes","shared","ms","capture_ms","age_ms"):
         a=[r[k] for r in out if k in r]
         if a:
             summary[k]=np.percentile(a,[5,50,95],axis=0).round(4).tolist()

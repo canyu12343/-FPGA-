@@ -55,7 +55,7 @@ def percentiles(values):
 
 
 def summarize(receipts,rows,kind="rigid"):
-    if kind not in ("rigid","refit"):raise ValueError("trial mode")
+    if kind not in ("rigid","refit","carton"):raise ValueError("trial mode")
     # Rate is computed on interior tick intervals. Also give absolute
     # count per real wall interval so a long initial outage is visible.
     source={key(r) for r in receipts}
@@ -86,10 +86,15 @@ def summarize(receipts,rows,kind="rigid"):
                from_rx_ms=percentiles([r["host_ms"] for r in seq if "host_ms" in r]),
                reasons=dict(Counter(r.get("reason","fault") for r in seq)))
     if not per[kind]["attempts"]:faults.append("no_solver_attempt")
-    if kind=="refit":
+    if kind in ("refit","carton"):
         seen={key(r) for r in rows if r["kind"]==kind}
         if source!=seen:faults.append("missing_outcomes")
         per[kind]["not_attempted"]=sum(r.get("skipped",False) for r in rows if r["kind"]==kind)
+    if kind=="carton":
+        total=per[kind]
+        total["attempted"]=total["attempts"]-total["not_attempted"]
+        total["full_hz"]=len(full)/SECONDS
+        if not total["attempted"] and "no_solver_attempt" not in faults:faults.append("no_solver_attempt")
     return dict(faults=faults,n=len(receipts),span_s=span,board_hz=ids/span if span else None,
         complete_hz=len(diffs)/span if span else None,gaps=ids-len(diffs) if ordered else None,
         absolute_hz=len(receipts)/SECONDS,found=sum(r["found"] for r in receipts),
@@ -133,6 +138,7 @@ class Window:
                 if self.ref or desk["seconds"]<=SECONDS+1:return dict(ok=False,why="desk_expired")
                 self.ref=dict(empty=desk["empty"],revision=desk["revision"])
             elif desk["phase"]!="off":return dict(ok=False,why="desk_expired")
+            if expected=="carton" and not self.desk and not self.ref:self.kind="carton"
             mode="desk" if self.desk else self.kind
             if expected is not None and expected!=mode:return dict(ok=False,why="mode_changed")
             pipe.geom.identity(f)
@@ -144,8 +150,24 @@ class Window:
             self.frames=[]
             self.results=[]
             self.ongoing={}
+            self.requested=set()
             self.busy=True
             return dict(self.state,ok=True)
+
+    def start_carton(self,pipe,meta,raw):
+        """Admit one actual same-frame solve, even with several identical GETs."""
+        if not self.busy or self.kind!="carton":return None
+        gen,ring,_,_=pipe.rx.read(self.clock())
+        if gen!=meta["rx_generation"]:return None
+        f=next((r for r in reversed(ring) if r["raw"] is raw and identity(r)==meta["frame"]),None)
+        if f is None:return None
+        slot=key(meta)
+        with self.gate:
+            if (not self.busy or self.kind!="carton" or slot in self.requested or
+                    not self.started<=f["seconds"]<self.end):return None
+            self.requested.add(slot)
+            self.ongoing[("carton",slot)]=dict(kind="carton",frame=identity(f),arrival=f["seconds"],gen=gen)
+        return slot
 
     def started_solve(self,method,g,f,slot=None):
         if not self.busy:return
@@ -170,6 +192,21 @@ class Window:
                             or result["depth_proof"]["cells"]<4):
                         raise ValueError("wrong_refit")
                     obs["verified_cells"]=int(result["depth_proof"]["cells"])
+                if method=="carton":
+                    if (result.get("inherited_dimensions") is not False or result.get("shared") is not False or
+                            result.get("accuracy_verified") is not False or result.get("consensus") or
+                            result.get("desk_revision") or result.get("source_frame")):
+                        raise ValueError("wrong_carton")
+                    obs["engine"]=str(result.get("engine","python"))[:40]
+                    if result.get("box"):
+                        if (result["reason"]!="verified_carton" or not result.get("plane") or
+                                not result["surface"]["found"] or result["face_support"]<40 or
+                                result["depth_proof"]["cells"]<4 or result["lid"]["rear_cells"]<2 or
+                                result["box"]["accuracy_verified"] is not False):
+                            raise ValueError("missing_carton_witness")
+                        obs.update(verified_cells=int(result["depth_proof"]["cells"]),
+                                   rear_cells=int(result["lid"]["rear_cells"]),
+                                   face_points=int(result["face_support"]))
                 if method=="rigid":
                     if self.desk:
                         if (result.get("desk_revision")!=self.ref["revision"] or
@@ -230,12 +267,12 @@ class Window:
         if self.ongoing:
             for record in self.ongoing.values():
                 self.results.append(dict(record,eligible=False,fault="unfinished"))
-        if self.kind=="refit":
-            done={key(r) for r in self.results if r["kind"]=="refit"}
+        if self.kind in ("refit","carton"):
+            done={key(r) for r in self.results if r["kind"]==self.kind}
             for f in self.frames:
                 if key(f) not in done:
-                    self.results.append(dict(kind="refit",eligible=False,frame=f["frame"],arrival=f["arrival"],
-                          gen=self.gen,reason="no_refit",skipped=True))
+                    self.results.append(dict(kind=self.kind,eligible=False,frame=f["frame"],arrival=f["arrival"],
+                          gen=self.gen,reason="no_refit" if self.kind=="refit" else "no_carton_attempt",skipped=True))
             self.results.sort(key=lambda r:r["arrival"])
         report=summarize(self.frames,self.results,self.kind)
         if closing:report["faults"].append("interrupted")
@@ -245,7 +282,8 @@ class Window:
         if manifest.resolve()!=manifest:raise ValueError("linked source")
         header=digest(manifest.read_bytes())
         item=dict(version=SCHEMA,run=self.dest.name,trial=self.name,station=header,start=self.started,end=self.end,
-           gen=self.gen,mode=("fixed_desk" if self.desk else "fixed_refit" if self.kind=="refit" else "cold_live"),
+           gen=self.gen,mode=("fixed_desk" if self.desk else "fixed_refit" if self.kind=="refit"
+                               else "carton_live" if self.kind=="carton" else "cold_live"),
            reference=self.ref,
            verified_accuracy=False,frames=self.frames,attempts=self.results,report=report)
         doc=encoded(item)

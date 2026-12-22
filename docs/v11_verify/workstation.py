@@ -17,9 +17,9 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     solver=None
     if fast_cartons:
         if reference:raise ValueError("cannot combine --reference and --fast-cartons")
-        from geometry_v11 import parcel_native,parcel_route
+        from geometry_v11 import parcel_native,parcel_shot
         if not parcel_native.attach():raise RuntimeError("run prepare_station.py before --fast-cartons")
-        solver=parcel_route.solve
+        solver=parcel_shot.Exposures()
         kernels["parcel"]=sha(parcel_native.MODULE)
     if not reference:
         if table_native.attach():kernels["table"]=sha(table_native.MODULE)

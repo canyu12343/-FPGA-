@@ -16,11 +16,11 @@ def checked(path):
     r=get(path)
     start=root/"start.json"
     require(r["version"]==SCHEMA and r["station"]==sha(start) and r["run"]==root.name and
-       r["trial"]==path.stem and r["mode"] in ("cold_live","fixed_refit","fixed_desk") and r["end"]-r["start"]==SECONDS and
+       r["trial"]==path.stem and r["mode"] in ("cold_live","fixed_refit","fixed_desk","carton_live") and r["end"]-r["start"]==SECONDS and
        r["verified_accuracy"] is False,"header")
     q=get(start)
     proof=q["binding"]
-    require(proof["epoch"] in (92,93,94,95,96,97) and proof["accuracy_verified"] is False,"station")
+    require(proof["epoch"] in (92,93,94,95,96,97,98) and proof["accuracy_verified"] is False,"station")
     for item in r["frames"]+r["attempts"]:
         f=item["frame"]
         require(f["epoch"]==proof["epoch"] and f["cal"]==proof["wire_id"] and
@@ -40,7 +40,19 @@ def checked(path):
         require(r["reference"] and r["reference"]["empty"]!=r["reference"]["seed"] and
             all(not t.get("eligible") or t["kind"]!="refit" or
                 t.get("verified_cells",0)>=4 for t in r["attempts"]),"refit provenance")
-    expected=summarize(r["frames"],r["attempts"],"refit" if refit else "rigid")
+    kind="refit" if refit else "carton" if r["mode"]=="carton_live" else "rigid"
+    require(all(v["kind"] in ("fast",kind) for v in r["attempts"]),"mixed solvers")
+    if kind=="carton":
+        require(r["reference"] is None,"unexpected carton reference")
+        for a in r["attempts"]:
+            if a["kind"]!=kind:continue
+            require(not a.get("skipped") or (not a.get("eligible") and not a.get("box") and
+                    a["reason"]=="no_carton_attempt"),"filled missing outcome")
+            if a.get("box"):
+                require(a["eligible"] and a["surface"] and a["reason"]=="verified_carton" and
+                        a.get("rear_cells",0)>=2 and a.get("verified_cells",0)>=4 and
+                        a.get("face_points",0)>=40,"carton evidence")
+    expected=summarize(r["frames"],r["attempts"],kind)
     require(set(expected["faults"])<=set(r["report"]["faults"]),"hidden fault")
     extra=set(r["report"]["faults"])-set(expected["faults"])
     require(extra<=set(["interrupted","generation_change"]),"error flags")
@@ -72,7 +84,7 @@ def evaluate(r,nominal,truth):
     ref=np.r_[goal,np.prod(goal[:3])*.001]
     rows=[]
     mode=r["mode"]
-    kind="refit" if mode=="fixed_refit" else "rigid"
+    kind="refit" if mode=="fixed_refit" else "carton" if mode=="carton_live" else "rigid"
     for row in r["attempts"]:
         if row["kind"]!=kind:continue
         v=dict(id=row["frame"]["id"],accepted=False,passed=False,volume_pass=False)

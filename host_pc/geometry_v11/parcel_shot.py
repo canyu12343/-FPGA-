@@ -3,11 +3,13 @@
 Only geometry is combined. Neither raw pixel readout nor the point cloud sees
 a temporal disparity. A cluster is usable only with its own final exposure.
 """
+from collections import deque
 from itertools import combinations
+import threading
 import time
 import numpy as np
 from udp_contest_v9 import CLOCK,reliable
-from . import burst,carton_now,facet_edges,fixed_session,measure as m,parcel_native,recency
+from . import burst,carton_now,facet_edges,fixed_session,measure as m,parcel_native,parcel_route,recency
 from .panels import need
 
 
@@ -65,13 +67,63 @@ def rigid_center(boxes,cam):
     return model
 
 
-def fit(values,cam,data,selected):
+class Exposures:
+    """Short numeric cache, private to one validated workstation.
+
+    A static request may share the EXACT fit already computed for an exposure
+    in its input ring. Never identify a measurement by sequence number alone.
+    No optical buffers, encoded images or point clouds are retained here.
+    """
+    def __init__(self):
+        self.lock=threading.Lock()
+        self.values=deque(maxlen=10)
+
+    @staticmethod
+    def key(gen,frame,cam,raw):
+        return (gen,id(raw),tuple(frame[k] for k in ("generation","epoch","cal","id","tick","crc")),
+                tuple(cam[k] for k in m.PARAMS))
+
+    def __call__(self,meta,raw):
+        result=parcel_route.solve(meta,raw)
+        # The full-frame optical branch is not a native height observation.
+        if (not meta["dim"] and meta["loc_ok"] and not meta["loc_error"] and
+                result.get("engine")=="native_boundary"):
+            key=self.key(meta["rx_generation"],meta["frame"],meta["cam"],raw)
+            with self.lock:self.values.append((key,time.perf_counter(),result))
+        return result
+
+    def matching(self,gen,cam,frames):
+        now=time.perf_counter()
+        with self.lock:
+            known={k:v for k,t,v in self.values if 0<=now-t<.30}
+        return [known.get(self.key(gen,m.identity(f),cam,f["raw"])) for f in frames]
+
+
+def select_roi(frames,box):
+    """Same temporal order statistic, confined to every ray used by depth_proof."""
+    uv=np.asarray(box["left"])
+    x0,y0=np.floor(uv.min(0)).astype(int)
+    x1,y1=np.ceil(uv.max(0)).astype(int)
+    roi=np.s_[y0:y1,x0:x1]
+    crops=[{k:f[k][roi] for k in m.PLANES} for f in frames]
+    *_,values,conf=burst.observed(crops,None,light=False,depth=True)
+    q=np.full(frames[-1]["disp_q"].shape,65535,np.uint16)
+    c=np.zeros(q.shape,np.uint8)
+    q[roi]=values
+    c[roi]=conf
+    q.flags.writeable=c.flags.writeable=False
+    return (frames[-1]["left"],frames[-1]["right"],q,c),int(reliable(values,conf).sum())
+
+
+def fit(values,cam,frames):
     boxes=[a.get("box") for a in values]
     ix=consensus(boxes)
     chosen=[boxes[i] for i in ix]
     solid=rigid_center(chosen,cam)
     # The independent endpoint is decisive. The temporal Q6 support
     # is an additional veto, never a replacement for missing pixels.
+    data=m.planes(frames[-1])
+    selected,retained=select_roi(frames,solid)
     proof=fixed_session.depth_proof(solid,data,cam)
     additional=fixed_session.depth_proof(solid,selected,cam)
     obs=carton_now.front(np.array(solid["corners"])[[0,2,3,1]],data,cam)
@@ -79,14 +131,14 @@ def fit(values,cam,data,selected):
     need(top["agree"]>=max(20,.2*top["known"]) and top["cells"]>=4 and
          top["rear_cells"]>=2 and top["farther"]>.30,"unverified_rear")
     sizes=np.array([v["dims"] for v in chosen])
-    detail=dict(indices=ix,independent=len(chosen),last_dims=boxes[-1]["dims"],
+    detail=dict(indices=ix,retained=retained,independent=len(chosen),last_dims=boxes[-1]["dims"],
                 span_mm=np.ptp(sizes,axis=0).tolist(),selected_proof=additional)
     return dict(box=solid,depth_proof=proof,lid=top,**obs),detail
 
 
-def solve(frames,geom):
+def solve(frames,geom,*,source=None,gen=None):
     start=time.perf_counter()
-    images,score=burst.guard(frames,geom)
+    _,score=burst.guard(frames,geom)
     cam=m.camera(geom)
     last=frames[-1]
     for f in frames:
@@ -94,13 +146,16 @@ def solve(frames,geom):
         need(c["loc_ok"] and not c["loc_error"],"locator_error")
     geom.check(last)
     meta=dict(cam=cam,dim=False,loc_ok=True,loc_error=False)
-    values=[parcel_native.analyze(meta,f["raw"],5) for f in frames]
-    need(values[-1].get("box") is not None,"missing_last_model")
-    selected=burst.observed(frames,images,light=False,depth=True)
-    value,detail=fit(values,cam,m.planes(last),selected)
+    # Validate movement, sequence and payload before sharing any work.
+    values=source.matching(gen,cam,frames) if isinstance(source,Exposures) else [None]*len(frames)
+    matched=sum(v is not None for v in values)
+    for i in reversed(range(len(frames))):
+        if values[i] is None:values[i]=parcel_native.analyze(meta,frames[i]["raw"],5)
+        if i==7:need(values[7].get("box") is not None,"missing_last_model")
+    value,detail=fit(values,cam,frames)
     ticks=(int(last["certificate"]["tick"])-int(frames[0]["certificate"]["tick"]))&0xffffffffffffffff
     obs=dict(samples=[m.identity(f) for f in frames],selection="carton_rigid",peak=float(score),
-             retained=int(reliable(*selected[2:]).sum()),capture_ms=1.e3*ticks/CLOCK,**detail)
+             shared=matched,capture_ms=1.e3*ticks/CLOCK,**detail)
     return dict(value,method="rigid",engine="carton_rigid",consensus=obs,frame=m.identity(last),
                 ms=1.e3*(time.perf_counter()-start),single_frame=False,
                 inherited_dimensions=False,accuracy_verified=False)
@@ -121,7 +176,7 @@ def take(pipe):
             need(t-start<.55 and not pipe.stop.wait(.012),"missing_frames")
         frames=ring[-8:]
         f=frames[-1]
-        value=solve(frames,pipe.geom)
+        value=solve(frames,pipe.geom,source=pipe.parcel_solver,gen=gen)
         g,cur,_,_=pipe.latest()
         need(cur and not pipe.rx.closed and not pipe.rx.failure and g==gen and
              cur["generation"]==f["generation"],"profile_change")

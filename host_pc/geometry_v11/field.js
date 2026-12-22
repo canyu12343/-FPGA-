@@ -11,7 +11,7 @@
     checking=true;btn.disabled=true;
     try{
       const r=await fetch('/trial',{method:post?'POST':'GET',cache:'no-store',
-        headers:{'X-OmniStereo':'osc9-v11','X-Observation':shown?.m.desk?.phase==='on'?'desk':shown?.m.tracking?.mode==='measure'?'refit':'rigid'},signal:AbortSignal.timeout(2500)});
+        headers:{'X-OmniStereo':'osc9-v11','X-Observation':shown?.m.desk?.phase==='on'?'desk':shown?.m.tracking?.mode==='measure'?'refit':cartons&&shown?.m.shots?.carton?'carton':'rigid'},signal:AbortSignal.timeout(2500)});
       if(!r.ok)throw Error('trial');
       const a=await r.json();
       if(a.status==='disabled')return;
@@ -22,12 +22,15 @@
         return;
       }
       running=a.status==='active';
-      if(running)say((a.desk?'空桌自动测量':a.kind==='refit'?'逐帧重测':'独立建模')+'，保持箱体静止，剩余 '+Math.ceil(a.remaining??a.seconds)+' 秒。');
+      if(running)say((a.desk?'空桌自动测量':a.kind==='refit'?'逐帧重测':a.kind==='carton'?'纸盒同帧建模，请保持本页可见':'独立建模')+'，保持箱体静止，剩余 '+Math.ceil(a.remaining??a.seconds)+' 秒。');
       if(a.status==='done'){
         const v=a.summary,fit=v.solvers[a.kind];
         const first=v.faults.length?'记录不完整，请核查。':'';
         const span=v.full?'中位尺寸 '+v.sides[1].map(x=>x.toFixed(1)).join(' × ')+' mm。':'未测出三边。';
-        say(first+'收到 '+v.n+' 帧，'+(a.desk?'工位自动 ':a.kind==='refit'?'逐帧重测 ':'自动建模 ')+v.full+' / '+fit.attempts+' 次。'+span+
+        const outcome=a.kind==='carton'?('纸盒求解 '+fit.attempted+' 次，完整三边 '+v.full+' 次（'+
+          fit.full_hz.toFixed(2)+' 次/秒），未求解 '+fit.not_attempted+' 帧。'):
+          (a.desk?'工位自动 ':a.kind==='refit'?'逐帧重测 ':'自动建模 ')+v.full+' / '+fit.attempts+' 次。';
+        say(first+'收到 '+v.n+' 帧，'+outcome+span+
            ' 记录 '+a.name+'。尚未与实测尺寸核对。');
       }
       if(a.status==='failed')say('本地记录未完成。请检查磁盘和程序日志。');

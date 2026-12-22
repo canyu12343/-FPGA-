@@ -65,7 +65,10 @@ def endpoint(raw,meta):
     from geometry_v11 import dashboard,parcel_route
     field=dict(epoch=97,generation=34,cal=122,id=25,tick="98365",crc=31)
     ctx=dict(generation=34,calib_id=122,cfg_epoch=97)
-    pipe=types.SimpleNamespace(parcel_solver=parcel_route.solve)
+    desk=dict(phase="off",revision=4)
+    pipe=types.SimpleNamespace(parcel_solver=parcel_route.solve,
+            auto_desk=types.SimpleNamespace(state=lambda:dict(desk)),
+            follow=types.SimpleNamespace(active=lambda:False))
     request=types.SimpleNamespace(server=types.SimpleNamespace(pipe=pipe,carton_gate=threading.Lock(),
                                                              carton_result=None))
     def solve():
@@ -76,7 +79,7 @@ def endpoint(raw,meta):
             require(a["frame"]==field and a["key"]=="live:25" and not a["inherited_dimensions"]
                     and a["accuracy_verified"] is False and a["engine"]=="native_boundary","carton identity")
         return out
-    state=dict(meta,age_ms=0.,key="live:25",frame=field,rx_generation=70)
+    state=dict(meta,age_ms=0.,key="live:25",frame=field,rx_generation=70,desk=dict(desk))
     pipe.get=lambda *a,**kw:(state,raw)
     pipe.latest=lambda :(70,ctx,0,{})
     status=solve()
@@ -93,6 +96,12 @@ def endpoint(raw,meta):
         ctx[key]+=1
         require(solve() is None,"stale calibration returned")
         ctx[key]-=1
+    desk["revision"]+=1
+    require(solve() is None,"changed desk mode")
+    desk["revision"]-=1
+    pipe.follow.active=lambda:True
+    require(solve() is None,"tracking started during solve")
+    pipe.follow.active=lambda:False
     state.update(rx_generation=69)
     require(solve() is None,"stale receiver returned")
     state.update(rx_generation=70,age_ms=400.)
