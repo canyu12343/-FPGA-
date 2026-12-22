@@ -80,7 +80,7 @@ def names(scene,box,tier,yaw):
     if box=="empty":
         require(tier==0 and yaw is None,"no target for empty_ref")
         return "empty_ref",scene+"_empty"
-    require(box in ("S","M","L") and tier in (500,1000,2000,3000) and
+    require(box in ("S","M","L","X","Y","Z") and tier in (500,1000,2000,3000) and
             yaw is not None and -90<=yaw<=90,"specify box, nominal range and orientation")
     return "dev_tune",f"{scene}_{box}_{tier}_{yaw:+03d}"
 
