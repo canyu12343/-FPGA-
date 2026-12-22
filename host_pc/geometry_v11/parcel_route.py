@@ -17,7 +17,7 @@ def choose(candidate,alternate):
 
 
 def solve(meta,raw):
-    candidate=parcel_native.analyze(meta,raw,2)
+    candidate=parcel_native.analyze(meta,raw,5)
     if not needs_search(candidate):return candidate
     alternate=carton_now.analyze(meta,carton_now.decoded(raw))
     return choose(candidate,alternate)

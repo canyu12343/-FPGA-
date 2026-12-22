@@ -262,6 +262,14 @@ class Pipeline:
             gen,ring,rate,counts=self.rx.read(time.perf_counter())
             f=ring[-1] if ring and not self.rx.closed else None
             now=time.perf_counter()
+            # A decoder reset clears the ring before the next complete
+            # exposure lands. Spend only the existing long-poll budget.
+            # Never return an old image, hide a closed receiver, delay a
+            # status/lock request, or revive the caller's previous frame.
+            if (f is None and kind=="live" and after and not self.rx.closed and
+                    not self.rx.failure and not self.stop.is_set() and now<deadline):
+                self.stop.wait(min(.002,deadline-now))
+                continue
             if f is None or now-f["seconds"]>=FRESH:
                 return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
             if kind!="live" or tag(f)!=after:break
@@ -431,7 +439,11 @@ class Handler(BaseHTTPRequestHandler):
                 if self.server.pipe.follow.active():
                     return self.deliver(dict(ok=False,why="following"),None)
                 if self.path=="/static8":
-                    if h.get("X-Observation",""):return self.reply(400,"text/plain")
+                    methods=h.get_all("X-Observation",[])
+                    if methods==["carton"]:
+                        from . import parcel_shot
+                        return self.deliver(*parcel_shot.take(self.server.pipe))
+                    if methods and methods!=[""]:return self.reply(400,"text/plain")
                     return self.deliver(*consensus_shot.take(self.server.pipe))
                 session=self.server.pipe.bench if fixed else self.server.pipe.pair
                 meta,raw=session.take(self.path[1:],h.get("X-Observation",""))
@@ -500,7 +512,7 @@ class Handler(BaseHTTPRequestHandler):
         item=dict(v,key=meta["key"],frame=frame,ms=elapsed,shared=shared,host_ms=age,age_ms=age,
                   accuracy_verified=False,inherited_dimensions=False)
         return dict(meta,age_ms=age,hw_visible=False,exact_surface=False,exact_position=False,
-                    shots=dict(carton=item)),raw
+                    carton_static=solver is not None,shots=dict(carton=item)),raw
 
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")

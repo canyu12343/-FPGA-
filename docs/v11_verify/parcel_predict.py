@@ -5,7 +5,7 @@ from geometry_v11 import carton_now,parcel_native,parcel_route
 from upright_survey import versions as current
 import time
 
-NAMES=("python","ridge","lid","folds","route")
+NAMES=("python","ridge","lid","folds","midpoint","joint","boundary","route")
 
 
 def comparisons(meta,raw):

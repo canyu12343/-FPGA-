@@ -15,7 +15,16 @@ class Receiver:
 
     def read(self,now):
         latest=now-self.delay
-        return self.gen,[dict(f,seconds=latest-(7-j)/30.) for j,f in enumerate(self.frames)],30.,dict(complete=8)
+        # A synthetic stationary camera continues exposing during a
+        # potentially slow fit. A single repeated ID must still time out.
+        step=int(30*(now-self.clock)) if hasattr(self,"clock") else 0
+        frames=[]
+        for j,f in enumerate(self.frames):
+            tick=(f["certificate"]["tick"]+899517*step)&0xffffffffffffffff
+            c=dict(f["certificate"],tick=tick)
+            frames.append(dict(f,frame_id=(f["frame_id"]+step)&0xffffffff,
+                               certificate=c,seconds=latest-(7-j)/30.))
+        return self.gen,frames,30.,dict(complete=8+step)
 
 
 def demo(series,mode=0):
@@ -81,6 +90,7 @@ def check(series):
 
 def browser(series,invalid):
     pipe,_=demo(series,int(invalid))
+    pipe.rx.clock=time.perf_counter()
     with d.Server(pipe,0) as server:
         html,mime=server.assets["/"]
         html=html.replace(b"<body>",b'<body data-test="static">')

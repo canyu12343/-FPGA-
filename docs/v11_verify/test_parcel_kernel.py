@@ -10,11 +10,12 @@ def metadata():
 
 
 def scene(cam,center=0.,pitch=24.,yaw=0.,dims=(157.,83.,114.),dist=529.,
-          desk=310.,level=(50,215,120,90),fill="box"):
+          desk=310.,level=(50,215,120,90),fill="box",roll=0.,flank=0.,printing=False):
     y,x=np.mgrid[:480,:640]
-    pitch,yaw=np.radians([pitch,yaw])
-    up=np.array([0.,-np.cos(pitch),-np.sin(pitch)])
-    cross=np.array([1.,0.,0.])
+    pitch,yaw,roll=np.radians([pitch,yaw,roll])
+    cr,sr=np.cos(roll),np.sin(roll)
+    up=np.array([sr*np.cos(pitch),-cr*np.cos(pitch),-np.sin(pitch)])
+    cross=np.array([cr,sr,0.])
     away=np.cross(up,cross)
     axis=cross*np.cos(yaw)+away*np.sin(yaw)
     depth=np.cross(up,axis)
@@ -23,7 +24,7 @@ def scene(cam,center=0.,pitch=24.,yaw=0.,dims=(157.,83.,114.),dist=529.,
     origin=cross*center+away*dist-desk*up-.5*dims[0]*axis
     raw=np.zeros(x.shape,DTYPE)
     for k,side in enumerate(("left","right")):
-        eye=cross*cam["baseline_mm"]*k
+        eye=np.array([cam["baseline_mm"]*k,0.,0.])
         rays=np.stack(((x-cam["cx"]+k*cam["d_cx"])/cam["fx"],
                        (y-cam["cy"])/cam["fy"],np.ones_like(x)),axis=2)
         local=rays@basis.T
@@ -36,6 +37,19 @@ def scene(cam,center=0.,pitch=24.,yaw=0.,dims=(157.,83.,114.),dist=529.,
         labels=np.take([2,3,1],starts.argmax(2))
         grey=np.full(x.shape,level[0],"u1")
         if fill!="empty":grey[mask]=np.take(level,labels[mask])
+        if (flank or printing) and fill!="empty":
+            # Draw tape on the actual planes. Apply independently in each
+            # optical view, without changing any Q6 code.
+            hit=entry[...,None]*local+basis@(eye-origin)
+            below=size[0]-hit[...,0]
+            if flank:
+                paint=mask&(((labels==1)&(below<flank))|((labels==2)&(hit[...,2]<flank)))
+                grey[paint]=25
+            if printing:
+                if printing!="lid":
+                    grey[mask&(labels==1)&(abs(below-.25*size[0])<1.5)]=20
+                if printing!="front":
+                    grey[mask&(labels==2)&(abs(hit[...,2]-.64*size[2])<4.)]=20
         raw[side]=cv2.GaussianBlur(grey,(5,5),.85)
         raw["raw_"+side]=raw[side]
         if not k:
@@ -60,7 +74,7 @@ def endpoint(raw,meta):
             require(buf is raw,"changed optical data")
             a=out["shots"]["carton"]
             require(a["frame"]==field and a["key"]=="live:25" and not a["inherited_dimensions"]
-                    and a["accuracy_verified"] is False and a["engine"]=="native_folds","carton identity")
+                    and a["accuracy_verified"] is False and a["engine"]=="native_boundary","carton identity")
         return out
     state=dict(meta,age_ms=0.,key="live:25",frame=field,rx_generation=70)
     pipe.get=lambda *a,**kw:(state,raw)
@@ -96,7 +110,7 @@ def run():
         raw=scene(cam,**options).tobytes()
         res=parcel_route.solve(meta,raw)
         box=res.get("box")
-        require(box and not box["accuracy_verified"] and res["engine"]=="native_folds"
+        require(box and not box["accuracy_verified"] and res["engine"]=="native_boundary"
                 and res["relief"]["cells"]>=4 and res["lid"]["rear_cells"]>=2,"missing 3D")
         dims=np.asarray(options.get("dims",(157.,83.,114.)))
         require(np.max(abs(dims-box["dims"]))<3.,"wrong dimensions")

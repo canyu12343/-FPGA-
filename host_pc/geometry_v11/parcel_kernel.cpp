@@ -472,24 +472,32 @@ Peaks scan(const Model &c,P a,P b,P n,double lo,double hi,double step,int count=
     }
     need(!results.empty(),WeakRim);return results;
 }
+bool doublet(const Model &c,double first,double second,double step,P u,P v,P n,bool together=false){
+    const double w=std::abs(second-first);
+    if(w<=1.5*step||w>8*step)return false;
+    const double ds=min(.75*step,.28*w);
+    int signs[2]{},common=0;
+    for(int i=0;i<41;i++){
+        int side[2]{};
+        const P h=u+(v-u)*(.1+.8*i/40.);
+        for(int eye=0;eye<2;eye++){
+            auto val=[&](double f){
+                return c.grey(c.project(h+n*f,eye),eye);
+            };
+            const int v0=val(first-ds),v1=val(first+ds),v2=val(second-ds),v3=val(second+ds);
+            if(min(min(v0,v1),min(v2,v3))>=0&&(v0-v1)*(v2-v3)<-12){
+                side[eye]=v0-v1;++signs[eye];
+            }
+        }
+        common+=side[0]*side[1]>0;
+    }
+    return (together?common:min(signs[0],signs[1]))>=21;
+}
 double joint(const Model &c,const Peaks &a,double step,P u,P v,P n){
     const auto &p=a[0];
     for(const auto &k:a){
-        const double w=std::abs(k.pos-p.pos);
-        if(k.score<.60*p.score||min(p.fraction,k.fraction)<.5||w<=1.5*step||w>8*step)continue;
-        const double ds=min(.75*step,.28*w);
-        int signs[2]{};
-        for(int i=0;i<41;i++){
-            const P h=u+(v-u)*(.1+.8*i/40.);
-            for(int eye=0;eye<2;eye++){
-                auto val=[&](double f){
-                    return c.grey(c.project(h+n*f,eye),eye);
-                };
-                const int v0=val(k.pos-ds),v1=val(k.pos+ds),v2=val(p.pos-ds),v3=val(p.pos+ds);
-                if(min(min(v0,v1),min(v2,v3))>=0&&(v0-v1)*(v2-v3)<-12)signs[eye]++;
-            }
-        }
-        if(min(signs[0],signs[1])>=21)return (k.pos+p.pos)*.5;
+        if(k.score<.60*p.score||min(p.fraction,k.fraction)<.5)continue;
+        if(doublet(c,k.pos,p.pos,step,u,v,n))return (k.pos+p.pos)*.5;
     }
     return p.pos;
 }
@@ -608,14 +616,88 @@ double response(const Model &c,const Parcel &p){
     need(slope>.1,Roof);
     return scale/slope;
 }
-void initial_roof(const Model &c,Parcel &p,double *out){
+// Test for the end of a surface, independently of the sign or strength
+// of its printed pattern. Q6 is read at the two sides of each projected
+// line, always at native left pixels. Distances below are image pixels.
+struct Boundary {
+    int same=0,split=0,lateral=0,inside=0,known=0;
+};
+Boundary probe_rear(const Model &c,const Parcel &p,double depth,double following){
+    Boundary b;
+    const P pt=p.corner(1);
+    const double h=dot(p.v,pt);
+    if(h>=-1.e-6)return b;
+    const P a=c.project(pt+p.w*depth);
+    const P line=unit(c.project(pt+p.w*depth+p.u*p.L)-a);
+    P perp=P{line.y,-line.x,0.};
+    if(dot(a-c.project(pt),perp)<0)perp=perp*(-1.);
+    for(int j=0;j<33;++j){
+        const P origin=pt+p.u*(p.L*(.1+.8*j/32.)),far=origin+p.w*depth;
+        const P uv=c.project(far);
+        double span=dot(uv-c.project(origin),perp);
+        if(span<6.)continue;
+        // A print and the silhouette may be less than one window apart.
+        // Do not jump over the next edge when checking for a continuation.
+        const double scale=following>depth?
+            min(1.,dot(c.project(origin+p.w*following)-uv,perp)/9.):1.;
+        if(scale<.25)continue;
+        int inside=0,same=0,farther=0,known=0;
+        auto residual=[&](double t){
+            const P u=uv+perp*t;
+            int x=int(std::lrint(u.x)),y=int(std::lrint(u.y));
+            const double q=c.q(x,y),e=dot(c.ray(x,y),p.v)/h;
+            if(q<=0.||q<=c.dc||e<=0.)return 1.e9;
+            return q-c.dc-c.fb*e;
+        };
+        for(double step:{3.,5.,7.}){
+            if(step<span-2.&&std::abs(residual(-step))<1.25)++inside;
+            const double r=residual(step*scale);
+            if(r>1.e8)continue;
+            ++known;same+=std::abs(r)<1.;farther+=r< -1.5;
+        }
+        if(inside<1)continue;
+        ++b.inside;b.same+=same>=2;b.known+=known>=2;
+        if(farther>=2){++b.split;b.lateral|=1<<(j*4/33);}
+    }
+    return b;
+}
+bool transition(const Boundary &b){
+    int occupied=0;
+    for(int j=0;j<4;++j)occupied+=(b.lateral>>j)&1;
+    return b.inside>=16&&b.split>=14&&b.split*2>b.known&&b.same<=4&&occupied>=3;
+}
+Peak select_rear(const Model &c,const Parcel &p,const Peaks &a,double step,bool initial){
+    const bool ambiguous=initial&&a.size()>1&&a[1].score>=.88*a[0].score;
+    auto probe=[&](Peak k){
+        double next=0.;
+        for(const auto &e:a)
+            if(e.fraction>.45&&e.pos>k.pos+2*step&&(!next||e.pos<next))next=e.pos;
+        return probe_rear(c,p,k.pos,next);
+    };
+    const auto top=probe(a[0]);
+    if(!ambiguous&&(top.same<14||top.same*2<=top.known))return a.front();
+    // An interior band has the same top plane on both sides. Only
+    // promote another edge if there is exactly one depth transition.
+    bool seen=false;
+    Peak match{};
+    for(size_t i=0;i<a.size();++i){
+        const auto &k=a[i];if(k.fraction<=.45)continue;
+        if(!transition(i?probe(k):top))continue;
+        if(seen){
+            need(std::abs(match.pos-k.pos)<2.*step,Back);
+        }else{seen=true;match=k;}
+    }
+    need(seen,Back);return match;
+}
+void initial_roof(const Model &c,Parcel &p,double *out,bool robust){
     double u=response(c,p);
     auto rear=scan(c,p.corner(1),p.corner(3),p.w,6.6*u,2*max(p.Ht,p.L),.55*u);
-    need(rear[0].fraction>.45&&(rear.size()<2||rear[1].score<.88*rear[0].score),Back);
-    p.D=rear[0].pos;
-    out[33]=u;out[34]=rear[0].fraction;out[35]=p.D;
+    Peak e=robust?select_rear(c,p,rear,u,true):rear[0];
+    need(e.fraction>.45&&(robust||rear.size()<2||rear[1].score<.88*rear[0].score),Back);
+    p.D=e.pos;
+    out[33]=u;out[34]=e.fraction;out[35]=p.D;
 }
-void refine_roof(const Model &c,Parcel &p,double *out){
+void refine_roof(const Model &c,Parcel &p,double *out,bool robust){
     // Independent 11x11 tiles avoid overcounting a single ZNCC window.
     Range a=region(c,p,1,8,2);
     const P start=p.corner(1);
@@ -649,9 +731,10 @@ void refine_roof(const Model &c,Parcel &p,double *out){
     p.Ht+=shift;
     const double v=response(c,p);
     auto r=scan(c,p.corner(1),p.corner(3),p.w,max(3*v,p.D*.5),p.D*1.6,.5*v);
-    need(r[0].fraction>.45&&r[0].pos>0.,Back);
-    p.D=r[0].pos;
-    out[33]=v;out[34]=r[0].fraction;
+    Peak e=robust?select_rear(c,p,r,v,false):r[0];
+    need(e.fraction>.45&&e.pos>0.,Back);
+    p.D=e.pos;
+    out[33]=v;out[34]=e.fraction;
     out[36]=centers.size();out[37]=shift;out[38]=mad;
 }
 
@@ -746,6 +829,28 @@ void top_test(const Model &c,const Parcel &p,double *out){
     out[54]=known;out[55]=conflict;
     need(good>=20&&good>=.20*error.size()&&cells>=4&&rear>=2&&confirmed>.30*53,Occlusion);
 }
+// A single crease can have two opposite-polarity flanks. A direct
+// winner-take-all decision can switch flanks when a few Q6 tiles change.
+// Only constrain witnesses agreeing in 3-D, with both optical transitions
+// present along the same strips in the left and the right image.
+struct Solution {
+    double ridge,height,depth,scale,tiles,mad;
+};
+double paired_fold(const Model &c,const Parcel &base,double step,
+                   const Solution &a,const Solution &b,int mode){
+    const double mid=.5*(a.ridge+b.ridge);
+    need(doublet(c,a.ridge,b.ridge,step,base.A,base.corner(2),base.v,true),WeakRim);
+    // A light/dark doublet elsewhere on the front is not a lid edge.
+    need(std::abs(a.height-mid)<2*step&&std::abs(b.height-mid)<2*step,WeakRim);
+    if(mode==3)return mid;
+    // Approximate scale of a robust location under independent tiles.
+    // Add the effect of changing the roof sample region. The two
+    // hypotheses share Q6 pixels, so do not count them as two views.
+    const double tile_noise=1.4826*1.2533*max(a.mad,b.mad)/std::sqrt(min(a.tiles,b.tiles));
+    const double variance=sq(tile_noise)+sq(.5*(a.height-b.height));
+    const double optical=sq(.5*step);
+    return (variance*mid+optical*.5*(a.height+b.height))/(variance+optical);
+}
 void locate(const Model &c,double *out,int mode){
     Desk d=floor_fit(c);
     save(out+60,d.n);out[63]=d.b;out[64]=d.sd;out[65]=d.inliers;
@@ -770,7 +875,7 @@ void locate(const Model &c,double *out,int mode){
             // its own. Never promote the outer silhouette directly to a box.
             std::array<double,State> winner;
             bool found=false,conflict=false;
-            int valid=0;
+            std::vector<Solution> passed;
             for(size_t j=0;j<starts.size();++j){
                 std::array<double,State> trial;
                 std::copy_n(out,State,trial.begin());
@@ -779,8 +884,8 @@ void locate(const Model &c,double *out,int mode){
                     Parcel body=base;
                     body.Ht=starts[j];
                     need(body.Ht>=16.*f.step,Small);
-                    initial_roof(c,body,t);
-                    if(mode)refine_roof(c,body,t);
+                    initial_roof(c,body,t,mode>=5);
+                    if(mode)refine_roof(c,body,t,mode>=5);
                     top_test(c,body,t);
                     solid(c,d,body,t);
                     verify_face(c,body,t);
@@ -792,15 +897,43 @@ void locate(const Model &c,double *out,int mode){
                     t[89]=starts[j]+t[29];
                     // Two peaks may converge to the same physical fold.
                     // A disagreement exceeding two pixels is unresolved.
-                    if(found&&(std::abs(t[25]-winner[25])>2*f.step||
-                        std::abs(t[26]-winner[26])>2*max(t[33],winner[33])))conflict=true;
+                    for(const auto &q:passed){
+                        if(std::abs(t[25]-q.height)>2*f.step||
+                            std::abs(t[26]-q.depth)>2*max(t[33],q.scale))conflict=true;
+                    }
+                    passed.push_back({starts[j],t[25],t[26],t[33],t[36],t[38]});
                     if(!found||t[53]<winner[53])winner=trial;
-                    found=true;++valid;
+                    found=true;
                 }catch(Fault failure){why=failure;}
             }
             if(!found)throw why;
             need(!conflict,Back);
-            winner[90]=valid;
+            winner[90]=double(passed.size());
+            if(mode>=3&&passed.size()==2){
+                // Solve the rear intersection again at the new height.
+                // Never combine a revised height with a stale back edge.
+                std::array<double,State> test=winner;
+                try{
+                    auto &x=passed[0];auto &y=passed[1];
+                    Parcel h=base;
+                    h.Ht=paired_fold(c,base,f.step,x,y,mode);
+                    const double u=response(c,h);
+                    const double seed=.5*(x.depth+y.depth);
+                    auto back=scan(c,h.corner(1),h.corner(3),h.w,max(3*u,seed*.5),seed*1.6,.5*u);
+                    const auto e=mode>=5?select_rear(c,h,back,u,false):back[0];
+                    need(e.fraction>.45,Back);
+                    h.D=e.pos;
+                    for(const auto &q:passed)need(std::abs(h.D-q.depth)<=2*max(u,q.scale),Back);
+                    auto t=test.data();
+                    t[33]=u;t[34]=e.fraction;
+                    top_test(c,h,t);solid(c,d,h,t);verify_face(c,h,t);
+                    for(int i=4;i<8;i++)save(t+3*i,h.corner(i));
+                    t[26]=h.D;t[91]=1.;t[92]=h.Ht-winner[25];t[93]=h.D-winner[26];
+                    t[94]=std::abs(x.ridge-y.ridge);t[95]=std::abs(x.height-y.height);
+                    t[37]+=t[92];
+                    winner=test;
+                }catch(Fault){ /* retain the independently verified solution */ }
+            }
             std::copy_n(winner.begin(),State,out);
             return;
         }catch(Fault reason){
@@ -813,7 +946,7 @@ void locate(const Model &c,double *out,int mode){
 }
 extern "C" PGAPI int parcel_now(const std::uint8_t *raw,std::size_t size,
         const double *cal,std::size_t nc,double *output,std::size_t len,int mode){
-    if(!raw||!cal||!output||size!=Input||nc!=6||len!=State||mode<0||mode>2)return InputInvalid;
+    if(!raw||!cal||!output||size!=Input||nc!=6||len!=State||mode<0||mode>5)return InputInvalid;
     std::fill_n(output,State,0.);
     try{
         const Model c(cal,raw);

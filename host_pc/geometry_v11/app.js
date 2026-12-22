@@ -814,30 +814,46 @@ function forgetFace(note){
 }
 $('static8').onclick=async()=>{
   if(pending||paused||!online||shown?.m.tracking)return;
-  const e=lockEpoch;
+  const e=lockEpoch,parcel=cartons&&shown?.m.carton_static===true;
   pending=true;faceControls();
-  write('staticNote','保持静止，正在核对八帧和当前画面…');
+  write('staticNote',parcel?'正在核对八次曝光的棱线和视差…':'保持静止，正在核对八帧和当前画面…');
   try{
-    const res=await fetch('/static8',{method:'POST',cache:'no-store',
-      headers:{'X-OmniStereo':'osc9-v11'},signal:AbortSignal.timeout(14000)});
+    const headers={'X-OmniStereo':'osc9-v11'};
+    if(parcel)headers['X-Observation']='carton';
+    const res=await fetch('/static8',{method:'POST',cache:'no-store',headers,signal:AbortSignal.timeout(14000)});
     if(!res.ok)throw Error('static request');
     if(res.headers.get('content-type')?.startsWith('application/json')){
       const a=await res.json();
       const hints={expired:'测量已超时，请重试。',field_trial:'15 秒记录进行中，请稍后再测。',
+        carton_unavailable:'当前工作站没有启用纸盒精测。',missing_last_model:'末帧后沿未确认。请露出顶面和背景，静置重测。',
+        few_cartons:'八帧中完整箱体不足六次。请摆稳并露出顶面。',unstable_carton:'棱线位置不稳定，请放稳纸盒。',
+        ambiguous_consensus:'八帧中有两种可能的形状，请换个角度。',different_faces:'可见面不一致，请保持纸盒静止。',
+        unverified_rear:'后沿缺少末帧视差支持。请露出顶面和背景。',
         following:'请先停止位置跟踪。',locator_error:'片上定位异常，请核对接收状态。'};
       if(e===lockEpoch&&!paused)write('staticNote',hints[a.why]||pairHints[a.why]||benchHints[a.why]||
         '静置测量未能确认三边。请同时露出箱体顶面、侧面和桌面。');
       return;
     }
     const s=await unpack(res),b=s.m.shots.rigid,obs=b?.consensus,g=obs?.samples,end=g?.at(-1),id=s.m.frame;
-    if(!b?.box||b.single_frame!==false||obs?.selection!=='q6_only'||g?.length!==8||
+    if(!b?.box||b.single_frame!==false||b.inherited_dimensions!==false||
+       obs?.selection!==(parcel?'carton_rigid':'q6_only')||g?.length!==8||
        !g.every((r,i)=>r.cal===id.cal&&r.epoch===id.epoch&&r.generation===id.generation&&
           ((id.id-r.id)>>>0)===7-i)||end.tick!==id.tick||end.crc!==id.crc||b.depth_proof?.cells<4||
           !b.depth_proof||b.accuracy_verified!==false)throw Error('unaligned snapshot');
+    if(parcel){
+      const ix=obs.indices;
+      if(b.engine!=='carton_rigid'||!Array.isArray(ix)||ix.length<6||ix.at(-1)!==7||
+          obs.independent!==ix.length||!ix.every((k,i)=>Number.isInteger(k)&&k>=0&&(!i||k>ix[i-1]))||
+          !(obs.selected_proof?.cells>=4)||!(b.lid?.rear_cells>=2)||
+          !Array.isArray(obs.span_mm)||obs.span_mm.length!==3||!obs.span_mm.every(d=>Number.isFinite(d)&&d>=0))
+          throw Error('invalid carton votes');
+    }
     if(e!==lockEpoch||paused||!online||shown?.m.tracking)return;
     lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
     const review=b.reason||b.checks?.length?'边缘或稳定性有限，建议用空桌或另一姿态复核。':'请检查八角线框。';
-    write('staticNote','采集跨度 '+num(obs.capture_ms,0)+' ms，使用 '+obs.retained.toLocaleString('zh-CN')+' 个一致点。'+review);
+    write('staticNote',parcel?obs.independent+' / 8 帧一致，跨度 '+num(obs.capture_ms,0)+' ms。长宽高极差 '+
+      list(obs.span_mm,1)+' mm，仅反映重复性。':'采集跨度 '+num(obs.capture_ms,0)+' ms，使用 '+
+      obs.retained.toLocaleString('zh-CN')+' 个一致点。'+review);
   }catch(err){
     if(e===lockEpoch&&!paused)write('staticNote','未收到同一组曝光对应的完整结果。');
   }finally{pending=false;faceControls();}
@@ -906,6 +922,9 @@ $('gain').onclick=()=>{exposure=(exposure+1)%3;write('gain',['原始亮度','显
 $('reset').onclick=centerView;
 $('isolate').onclick=()=>{focus=!focus;centerView();};
 function parcelControls(){
+  const multi=cartons&&(shown?.m.carton_static===true||shown?.m.shots?.rigid?.engine==='carton_rigid');
+  write('static8',multi?'纸盒静置精测 · 8 帧':'静置测量 · 8 帧');
+  $('static8').title=multi?'至少六次独立的纸盒测量一致，末帧必须通过。点云与读数使用原始末帧。':'不需空桌。保留末帧图像，按连续八帧硬件视差一致性测量。';
   $('cartonMode').setAttribute('aria-pressed',String(cartons));
   $('cartonMode').classList.toggle('on',cartons);
   $('cartonMode').disabled=paused||pending;
