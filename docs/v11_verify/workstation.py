@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False,verified_desk=False):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
     from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
@@ -12,6 +12,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
         from functools import partial
         live=partial(bridge.live,reader=reader)
     elif reader!="direct":raise ValueError("select isolated input for a queued reader")
+    from geometry_v11 import bench_record
     binding,geom,grid=current()
     kernels={}
     solver=None
@@ -29,6 +30,8 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
         if radiometry.attach():kernels["radiometry"]=sha(radiometry.MODULE)
         if box_native.attach():kernels["box"]=sha(box_native.MODULE)
         if geom.wire.epoch in (93,94,95,96,97,98) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
+    if verified_desk and not {"table","surface","radiometry"}<=set(kernels):
+        raise RuntimeError("verified desk requires native station kernels")
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE,*radiometry.SOURCES]
@@ -36,14 +39,14 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     if "crease" in kernels:files.extend(crease_native.SOURCES[:-1])
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
-    store(dest/"start.json",dict(lanes=lanes,carton_model=solver.engine if solver else None,stream_cartons=bool(solver and not poll_cartons),desk_evidence="relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
+    store(dest/"start.json",dict(lanes=lanes,carton_model=solver.engine if solver else None,stream_cartons=bool(solver and not poll_cartons),desk_evidence=bench_record.ENGINE if verified_desk else "relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
           files={p.name:sha(p) for p in files},seconds=seconds,area_detector=bool(complement and "surface" in kernels)))
     print(dest.name,flush=True)
     with ((area_worker.Pool(geom,lanes) if lanes else nullcontext()) as pool,
           live(geom,grid,decoder=monitor) as rx):
         begin=time.perf_counter()
         pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest),
-                                complement=complement,pool=pool)
+                                complement=complement,pool=pool,verified_desk=verified_desk)
         pipe.cartons=cartons
         pipe.parcel_solver=solver
         pipe.stream_cartons=bool(solver and not poll_cartons)
@@ -82,6 +85,7 @@ if __name__=="__main__":
     p.add_argument("--port",type=int,default=18613)
     p.add_argument("--open",action="store_true")
     p.add_argument("--cartons",action="store_true",help="Open in same-exposure parcel mode")
+    p.add_argument("--verified-desk",action="store_true",help="Independently confirm automatic desk measurements on two exposures")
     p.add_argument("--fast-cartons",action="store_true",help="Enable the native parcel solver with same-frame depth search")
     p.add_argument("--direct-fold",action="store_true",help="Compare direct roof measurement only")
     p.add_argument("--legacy-rims",action="store_true",help="Compare the previous front edge estimator")
@@ -93,4 +97,4 @@ if __name__=="__main__":
     p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     p.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold,verified_desk=a.verified_desk)

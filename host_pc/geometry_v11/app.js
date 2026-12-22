@@ -426,6 +426,11 @@ function draw(){
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
 const reasonText={
+ too_little_table:'可用桌面不足，请检查光照和取景',weak_rims:'可见边缘不够清楚',
+ confirm_target:'正在用下一次独立观测确认目标',weak_contrast:'多个深度假设仍有冲突',
+ weak_wall:'竖直侧面证据不足',unresolved_height:'物体与桌面的深度差太小',
+ depth_conflict:'当前视差不支持该箱体',flat_or_unverified:'无法排除平面图案',
+ desk_unsupported:'无法复核原桌面',no_closed_foreground:'未找到完整的前景轮廓',
  no_located_pose:'缺少可验证的箱体棱线',no_target:'未分离目标',no_component:'未分离目标',
  no_primary_fit:'缺少稳定的支撑面',empty:'画面内未找到目标',clipped_stereo:'边角未完整进入双目视野',
  no_proposal:'未找到完整目标',invalid_location:'当前定位无效',weak_support:'支撑证据不足',
@@ -520,9 +525,30 @@ function report(s){
         b?.consensus?'静置 #'+b.consensus.samples[0].id+' 至 #'+b.frame.id+' · 末帧点读 · 待实物核验':
         b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
+  if(b?.desk_engine==='desk_verified_v2'){
+    if(box){
+      const proof=b.depth_proof,basis=proof?.basis||'native';
+      const label={native:'原生 Q6',textured:'有纹理的 Q6',contrast:'分区比较'}[basis];
+      if(!label||!(proof.cells>=4)||!b.associated||b.inherited_dimensions!==false||
+         b.accuracy_verified!==false||b.empty.id!==m.desk?.empty?.id||b.desk_revision!==m.desk?.revision||
+         !['cal','epoch','generation'].every(k=>b.frame[k]===m.frame[k]&&b.associated_frame?.[k]===b.frame[k]))
+        throw Error('desk confirmation');
+      const counter=basis==='contrast'?' · '+proof.favored+' / '+proof.windows+' 区过半支持':
+        ' · '+proof.agree+' / '+proof.trusted+' 点一致';
+      write('surface','空桌 #'+b.empty.id+' · '+label+counter);
+      write('modelId','#'+b.frame.id+' · '+(b.fit==='rich'?'双目联合精化':'重新定位')+' · '+label+' · 待量尺');
+    }else if(b.reason==='confirm_target'){
+      write('fitState','确认目标');write('modelId',explain(b.reason));
+    }else if(reasonText[b.reason])write('modelId',explain(b.reason));
+  }
   if(parcel){
     write('fitState',box?'纸盒 · 估计':plane?'已找到正面':m.dim?'光线不足':'寻找纸盒');
-    write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':'未确认完整盒面'));
+    write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':reasonText[parcel.reason]||'未确认完整盒面'));
+    if(!box&&!plane&&parcel.reason==='too_little_table'){
+      write('fitState','桌面不足');
+      write('aim','未确认支撑面');
+      write('action','让两眼看见箱底周围的桌面，检查台灯、遮挡和画面亮度。');
+    }
     const sides=parcel.edges?.length===2;
     write('modelCost',sides?'本帧双目边界复核':'本帧纸盒求解');
     if(sides&&box)write('modelId','#'+m.frame.id+'　双目侧边复核 · 待量尺');
@@ -696,6 +722,7 @@ function autoControls(){
     const waiting=shot?.reason;
     let hint=shot?.box?'取走后再放下一件。':waiting==='moved_desk'||waiting==='reference_not_global'?
       '机位或照明有变化，请停止后重采空桌。':'请放一件包裹，松手后静置。';
+    if(waiting==='confirm_target')hint='正在确认新目标，暂不显示三边。';
     if(desk.phase==='blocked')hint='参照失效。请先停止，再清空桌面重新开始。';
     if(desk.phase==='preparing')hint='核对双目空桌…';
     const mark=desk.phase==='on'?'空桌 #'+desk.empty.id+' · 剩余 '+desk.seconds+' 秒。':'';

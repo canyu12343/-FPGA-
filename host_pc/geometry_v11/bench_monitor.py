@@ -82,7 +82,9 @@ def isolated(desk,geom,f):
 
 class Monitor:
     """One operator-controlled mode, logically independent of manual paired shots."""
-    def __init__(self,pipe,clock=time.perf_counter):
+    def __init__(self,pipe,clock=time.perf_counter,*,verified=False):
+        self.verified=verified
+        self.reader=None
         self.pipe=pipe
         self.clock=clock
         self.lock=threading.Lock()
@@ -95,6 +97,7 @@ class Monitor:
         self.reason=""
 
     def _withdraw(self,cause):
+        self.reader=None
         self.version+=1
         self.desk=None
         self.until=0.
@@ -138,6 +141,10 @@ class Monitor:
             frames=items[-8:]
             f=frames[-1]
             desk=setup(p.geom,frames)
+            reader=None
+            if self.verified:
+                from .verified_bench import Session
+                reader=Session(desk,p.geom)
             new,cur,_,_=p.latest()
             need(new==g and cur is not None and cur["generation"]==f["generation"] and
                  not p.rx.closed and not p.stop.is_set(),"discontinuity")
@@ -152,6 +159,7 @@ class Monitor:
                 need(self.phase=="preparing" and self.version==key,"desk_changed")
                 self.generation=g
                 self.desk=desk
+                self.reader=reader
                 self.origin=dict(desk.origin)
                 self.phase="on"
                 self.version+=1
@@ -173,11 +181,17 @@ class Monitor:
                 self._withdraw("profile_change")
             revision=self.version
             desk=self.desk
+            reader=self.reader
             origin=self.origin
             issue=self.reason or "desk_preparing"
         result=dict(box=None,reason=issue)
         if desk is not None and key!=origin:
-            try:result=isolated(desk,self.pipe.geom,f)
+            try:
+                if self.verified:
+                    from . import bench_record
+                    need(reader is not None,"missing_session")
+                    result=bench_record.measure(reader,f)
+                else:result=isolated(desk,self.pipe.geom,f)
             except m.NUMERIC as exc:
                 why=str(exc)[:80]
                 result=dict(box=None,reason=why)

@@ -245,7 +245,12 @@ class Window:
                         obs.update(desk_revision=result["desk_revision"],empty=result["empty"])
                         if result.get("box"):
                             proof=result["depth_proof"]
-                            if proof["cells"]<4 or result.get("fit")!="outline" or not result.get("desk_revision"):
+                            if proof["cells"]<4 or not result.get("desk_revision"):
+                                raise ValueError("missing_desk_evidence")
+                            if "desk_engine" in result:
+                                from .bench_record import copy_to
+                                copy_to(obs,result)
+                            elif result.get("fit")!="outline":
                                 raise ValueError("missing_desk_evidence")
                             obs["verified_cells"]=int(proof["cells"])
                             from .bench_monitor import confirmed

@@ -81,16 +81,16 @@ def transitions(geom,frames):
     print("PASS blank refusal, no duplicate, changed target, generation, withdrawal, reset and expiry")
 
 
-def browser(geom,frames):
+def browser(geom,frames,verified=False):
     with TemporaryDirectory(dir=WORK) as tmp:
         folder=Path(tmp).resolve()
         (folder/"start.json").write_text('{"generated":true}',encoding="ascii")
         window=field_window.Window(folder)
         rx=Conveyor(frames,False)
-        pipe=rx.pipe=ui.Pipeline(rx,geom,compiled=True,trial=window)
+        pipe=rx.pipe=ui.Pipeline(rx,geom,compiled=True,trial=window,verified_desk=verified)
         with ui.Server(pipe,0) as server:
             h,mime=server.assets["/"]
-            h=h.replace(b"<body>",b'<body data-test="bench-loop">')
+            h=h.replace(b"<body>",b'<body data-test="bench-loop" data-confirmed="'+(b"1" if verified else b"0")+b'">')
             h=h.replace("实测标定 · 尺寸精度待实物核验".encode(),"合成测试".encode())
             server.assets["/"]=(h,mime)
             st=threading.Thread(target=server.serve_forever,daemon=True)
@@ -112,8 +112,14 @@ def browser(geom,frames):
             require(a["empty"]==doc["reference"]["empty"] and a["desk_revision"]==doc["reference"]["revision"],
                     "changed background")
             if a.get("box"):
-                require(a.get("fit")=="outline" and a["verified_cells"]>=4 and
-                        bench_monitor.confirmed(a.get("solid")),"no proof")
+                if verified:
+                    from geometry_v11 import bench_record
+                    require(bench_record.valid(a),"unverified independent acquisition")
+                    fake=dict(a,associated_frame=a["frame"])
+                    require(not bench_record.valid(fake),"self confirmation")
+                else:
+                    require(a.get("fit")=="outline" and a["verified_cells"]>=4 and
+                            bench_monitor.confirmed(a.get("solid")),"no proof")
                 groups[int((a["arrival"]-doc["start"])//5.)].append(a)
         counts=[len(a) for a in groups]
         require(counts[0]>0 and counts[2]>0 and counts[1]==0,"stale after removal")
@@ -123,9 +129,10 @@ def browser(geom,frames):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--browser",action="store_true")
+    p.add_argument("--verified",action="store_true")
     args=p.parse_args()
     cv2.setNumThreads(1)
     require(native.attach() and table_native.attach() and face_native.attach() and radiometry.attach(),"kernels")
     ctx=examples()
     transitions(*ctx)
-    if args.browser:browser(*ctx)
+    if args.browser:browser(*ctx,verified=args.verified)

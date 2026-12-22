@@ -32,8 +32,14 @@ def checked(path):
         for a in r["attempts"]:
             if a["kind"]!="rigid" or not a.get("eligible"):continue
             require(a["empty"]==ref["empty"] and a["desk_revision"]==ref["revision"] and
-                (not a.get("box") or (a["verified_cells"]>=4 and a["fit"]=="outline")),"desk proof")
-            if a.get("box") and ("desk_evidence" in q or "solid" in a):
+                (not a.get("box") or a["verified_cells"]>=4),"desk proof")
+            if not a.get("box"):continue
+            from geometry_v11 import bench_record
+            if q.get("desk_evidence")==bench_record.ENGINE:
+                require(bench_record.valid(a),"unconfirmed measurement or association")
+                continue
+            require(a["fit"]=="outline" and "desk_engine" not in a,"desk fit")
+            if "desk_evidence" in q or "solid" in a:
                 from geometry_v11.bench_monitor import confirmed
                 require(q.get("desk_evidence")=="relief_wall_v1" and confirmed(a.get("solid")),
                         "unconfirmed solid")

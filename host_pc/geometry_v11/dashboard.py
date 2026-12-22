@@ -87,7 +87,7 @@ def info(geom,f,rate,hz,counts,now):
 
 
 class Pipeline:
-    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False,trial=None,complement=False,pool=None):
+    def __init__(self,rx,geom,methods=("fast","rigid"),*,compiled=False,trial=None,complement=False,pool=None,verified_desk=False):
         self.trial=trial
         self.rx=rx
         self.geom=geom
@@ -105,7 +105,7 @@ class Pipeline:
         self.pair=capture_guard.Adjacent(self)
         self.bench=capture_guard.Bench(self)
         self.stop=threading.Event()
-        self.auto_desk=bench_monitor.Monitor(self)
+        self.auto_desk=bench_monitor.Monitor(self,verified=verified_desk)
         self.lock=threading.Lock()
         self.ready=threading.Condition(self.lock)
         self.last={}

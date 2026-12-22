@@ -36,7 +36,13 @@ assert.notEqual(new URL(origin).port,'18613');
        label:$('modelId').textContent,vol:$('vol').textContent,
        dims:['len','wid','hei'].map(k=>Number($(k).textContent))
     }));
-    assert(a.mode===6&&a.fit.fit==='outline'&&a.fit.depth_proof.cells>=4);
+    assert(a.mode===6&&a.fit.depth_proof.cells>=4);
+    if(await page.evaluate(()=>document.body.dataset.confirmed==='1')){
+      assert(['outline','rich'].includes(a.fit.fit)&&a.fit.associated);
+      assert.equal(a.fit.desk_engine,'desk_verified_v2');
+      assert.notEqual(a.fit.frame.id,a.fit.associated_frame.id);
+      assert.match(a.label,/原生 Q6|有纹理的 Q6|分区比较/);
+    }else assert.equal(a.fit.fit,'outline');
     assert(!a.offer&&!a.fit.inherited_dimensions&&!a.fit.accuracy_verified&&a.vol!=='—');
     assert.deepEqual(a.fit.frame,a.frame);
     assert.deepEqual(a.fit.empty,a.anchor);
