@@ -1,4 +1,4 @@
-"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95/E96/E97/E98 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95/E96/E97/E98/E99 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
@@ -21,7 +21,13 @@ def station_id(wired,run,root,w):
 def rebuilt_session(wired,run,root,w,d):
     # Only after the same programming, STA, identity and source checks used
     # for the lab build. Do not depend on a previously installed profile.
-    if run.startswith("axial_"):
+    if run.startswith("cloud_"):
+        import portable_e99 as release
+        epoch=99
+        accepted=[[4,5,6,7,8]]*2+[[4,5,7,8]]*6
+        require(all(len(t["points"])==len(t["accepted"]) and min(t["points"])>0
+                    for t in w["sim"]["tests"]),"missing point evidence")
+    elif run.startswith("axial_"):
         import portable_e98 as release
         epoch=98
         accepted=[[4,5,6,7,8]]*2+[[4,5,7,8]]*6
@@ -52,14 +58,15 @@ def decode(wired):
     w=get(root/"verified.json")
     run=w["run"]
     axial=run.startswith("axial_")
-    rebuilt=axial or run.startswith("rebuild_")
+    cloud=run.startswith("cloud_")
+    rebuilt=cloud or axial or run.startswith("rebuild_")
     is97=run.startswith("resync_")
     is96=run.startswith("preview_")
     is95=run.startswith("bus_")
     is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(98,"axial_trial") if axial else (97,"rebuild_trial") if rebuilt else (97,"resync_trial") if is97 else (96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene|light|bus|preview|resync|rebuild|axial)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(99,"cloud_trial") if cloud else (98,"axial_trial") if axial else (97,"rebuild_trial") if rebuilt else (97,"resync_trial") if is97 else (96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light|bus|preview|resync|rebuild|axial|cloud)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
@@ -177,8 +184,13 @@ class Tap(mi.MetricDecoder):
 @contextlib.contextmanager
 def live(geom,grid,tap=False,*,decoder=None):
     key=hashlib.sha256(grid).hexdigest()
-    rx=mi.MetricInput(geom.wire,grid,key)
-    if tap:rx.dec=Tap(geom.wire,grid,key)
+    if geom.wire.epoch==99:
+        from geometry_v11.quality.metric_wire import Source
+        require(decoder is None,"do not bypass XYZ8 validation")
+        rx=Source(geom.wire,grid,key,tap=tap)
+    else:
+        rx=mi.MetricInput(geom.wire,grid,key)
+        if tap:rx.dec=Tap(geom.wire,grid,key)
     if decoder is not None:
         require(not tap and issubclass(decoder,mi.MetricDecoder),"expected diagnostic decoder")
         rx.dec=decoder(geom.wire,grid,key)

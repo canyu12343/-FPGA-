@@ -10,6 +10,8 @@ from ..dashboard import Handler as Base, encode
 
 HERE = Path(__file__).resolve().parent
 ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
+          "xyz.js": ("xyz.js", "text/javascript"),
+          "packing.js": ("packing.js", "text/javascript"),
           "location-proof.js": ("location-proof.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
 
@@ -49,7 +51,7 @@ class Web(Base):
             return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
                                   catalog=history is not None))
         if path.path == "/live" and stream:
-            meta, raw = stream.head(params.get("after", [""])[0])
+            meta, raw = stream.head(params.get("after", [""])[0], with_points=True)
             self.send(meta, raw)
             if raw:
                 stream.sent += 1

@@ -10,7 +10,7 @@ async function inspect(p){
     const v=id=>document.getElementById(id);
     const q=s=>document.querySelector(s);
     return {
-      ...a,fail:v('emptyView').hidden===false,
+      ...a,hasReview:!v('sixFit').hidden,fail:v('emptyView').hidden===false,
       faces:Number(v('space').dataset.faces||0),sample:q('#roster .active')?.dataset.tier,
       refusal:v('caseStatus').textContent.includes('拒测'),
       tape:v('caseList').selectedOptions[0]?.textContent.includes('尺量'),
@@ -71,7 +71,7 @@ async function run(){
         const [i,k,count]=a.tour;
         if(a.step.startsWith(String(i+1).padStart(2,'0'))&&a.status){
           assert.equal(count,n);assert.equal(a.source,'development');assert(a.archive);
-          assert.equal(a.method,'auto');
+          assert.equal(a.method,a.hasReview&&k>=2?'review':'auto');
           assert.equal(a.view,['raw','disp','left','left'][k]);
           assert.equal(a.mode,a.cube?['full','focus','shape','photo'][k]:'full');
           if(!all&&i<4){assert.equal(Number(a.sample),[500,1000,2000,3000][i]);assert(a.tape)}

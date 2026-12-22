@@ -169,6 +169,8 @@ class Stream:
                 start = time.perf_counter()
                 stats = self.rates.rates()
                 meta = d.info(self.geom, f, rate, stats["sensor"], counts, start)
+                if self.geom.wire.epoch == 99:
+                    meta["confidence_layout"] = "axes_r4_q6_v11"
                 meta.update(rx_generation=gen, origin="hardware", live=True)
                 if self.optical:
                     meta["optical"] = self.optical.update(gen,f,meta)
@@ -195,7 +197,7 @@ class Stream:
         finally:
             self.publish(None)
 
-    def head(self, after="", timeout=.085):
+    def head(self, after="", timeout=.085, *, with_points=False):
         end = time.perf_counter()+timeout
         with self.ready:
             while self.output and self.output[2]["key"] == after:
@@ -213,7 +215,14 @@ class Stream:
             return dict(live=False, origin="hardware", fault=False), None
         if meta["key"] == after:
             return None, None
-        return dict(meta, age_ms=1000*(now-f["seconds"])), f["raw"]
+        info = dict(meta, age_ms=1000*(now-f["seconds"]))
+        if with_points and self.geom.wire.epoch == 99:
+            if len(f["xyz8"]) != 1599*64 or f["cfg_epoch"] != 99:
+                raise ValueError("missing E99 payload")
+            info["xyz8"] = dict(slots=1599*8, valid=f["xyz_count"], crc=f["xyz_crc"],
+                                version=1, frame=f["frame_id"], raw_crc=f["crc32"])
+            return info, f["raw"]+f["xyz8"]
+        return info, f["raw"]
 
     def __enter__(self):
         self.worker.start()

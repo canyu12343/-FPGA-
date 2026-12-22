@@ -73,28 +73,47 @@ def face8(frames, cam):
     return record, accepted
 
 
-def reconstruct(raw, cam, ref=()):
+def reconstruct(raw, cam, ref=(), *, fast=True):
     from ..joint import inference
-    result = inference.run(raw, cam, ref)
-    box = result["combined"]
-    status = {k: result[k].get("reason", "ok") for k in ("floor", "top", "walls", "facets", "combined")}
-    status["used_reference"] = box.get("method") == "walls"
-    status["elapsed_ms"] = result["ms"]
-    status["adjusted"] = box.get("adjusted", False)
+    from ..optics import native, bootstrap
+    from ..quality import static_review, visibility as sight
+    start = time.perf_counter()
+    accelerated = bool(not ref and fast and native.connect())
+    if accelerated:
+        try:
+            result = bootstrap.initialize(raw, cam).result
+        except m.NUMERIC as exc:
+            reason = str(exc)[:72]
+            return None, dict(route="review", accelerated=True, used_reference=False,
+                              combined=reason, floor=reason, adjusted=False,
+                              elapsed_ms=(time.perf_counter()-start)*1000.)
+        result["walls"] = dict(reason="no_reference")
+    else:
+        result = inference.run(raw, cam, ref)
+    # Optional background changes the seed and has a different measured error profile.
+    box = result["combined" if ref else "unassisted"]
+    status = {k: result[k].get("reason", "ok") for k in ("floor", "top", "walls", "facets")}
+    status.update(accelerated=accelerated, used_reference=bool(ref and box.get("method") == "walls"),
+                  route="joint" if ref else "review", combined=box.get("reason","ok"),
+                  elapsed_ms=result["ms"], adjusted=box.get("adjusted", False))
     if "dims" not in box:
         return None, status
-    # Both reference-assisted and independent cuboids need the same stereo witnesses.
-    from ..quality import visibility as sight
     try:
-        sight.check(raw, cam, box)
+        if ref:
+            sight.check(raw, cam, box)
+        else:
+            box = static_review.solve(raw, cam, result["floor"], box)
+            status.update(boundary=box["review"], adjusted=box["review"]["applied"])
     except m.NUMERIC as exc:
         status.update(combined=str(exc)[:72], visibility="not_confirmed")
         return None, status
+    finally:
+        status.update(elapsed_ms=(time.perf_counter()-start)*1000.)
     status.update(visibility="checked")
     # Recheck the unit convention, corners and projections before serialization.
     shape = m.geometry(box["dims"], box["corners"], cam, box["xyz"])
     return dict(shape, method=box["method"], dual_support=box.get("dual_support", False),
-                adjusted=box.get("adjusted", False)), status
+                adjusted=status["adjusted"]), status
 
 
 @dataclass
@@ -235,7 +254,7 @@ class Inspection:
         else:
             previous = self.reference.active()
             box, detail = reconstruct(raw, cam, [previous] if previous else [])
-            result.update(box=box, evidence=detail)
+            result.update(box=box, evidence=detail, boundary=detail.get("boundary"))
             if box is not None:
                 result["outcome"] = "solid"
             else:

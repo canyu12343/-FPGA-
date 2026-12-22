@@ -9,7 +9,7 @@ try{
 const ctx=await b.newContext({viewport:{width:1440,height:900}});
 const h=path.resolve(__dirname,'../../host_pc/geometry_v11/studio');
 const cam={fx:600,fy:600,cx:320,cy:240,baseline_mm:30,d_cx:0};
-let frame=200;
+let frame=200;const useXYZ=process.argv.includes('--xyz');
 const raw=Buffer.alloc(640*480*7);
 for(let j=0;j<480;j++)for(let i=0;i<640;i++){
  const k=(j*640+i)*7;
@@ -21,12 +21,22 @@ for(let j=0;j<480;j++)for(let i=0;i<640;i++){
 }
 const crc=crc32(raw),hw={x0:204,y0:158,x1:379,y1:280,x_mm:-60,y_mm:-25,z_mm:600};
 const corners=[[-145,-89,600],[145,-89,600],[145,89,600],[-145,89,600]];
+const pts=Buffer.alloc(1599*64);
+for(let j=0;j<1599*8;j++){
+ const i=24*j+9,q=raw.readUInt16LE(i*7+4),k=j*8;
+ pts[k]=i%192;pts[k+1]=raw[i*7+6];
+ const z=cam.baseline_mm*64/q;
+ const conv=v=>Math.sign(v)*Math.round(4*Math.abs(v)*z);
+ pts.writeInt16BE(conv(i%640-cam.cx),k+2);
+ pts.writeInt16BE(conv(Math.floor(i/640)-cam.cy),k+4);
+ pts.writeUInt16BE(conv(cam.fx),k+6);
+}
 const proj=n=>corners.map(([x,y,z])=>[x+320-n*30,y+240]);
 const plane={corners,xyz:[0,0,600],normal:[0,0,1],observed:[290,178],left:proj(0),right:proj(1)};
 await ctx.route('**/*',async r=>{
  const url=new URL(r.request().url()),a=url.pathname;
  if(url.host!=='127.0.0.1:18900')return r.abort();
- if(['/','/studio.css','/space.js','/studio.js','/location-proof.js'].includes(a))
+ if(['/','/studio.css','/space.js','/studio.js','/location-proof.js','/xyz.js','/packing.js'].includes(a))
    return r.fulfill({body:fs.readFileSync(path.join(h,a==='/'?'index.html':a.slice(1))),contentType:a.endsWith('js')?'text/javascript':a==='/'?'text/html':'text/css'});
  if(a==='/about')return r.fulfill({json:{name:'OmniStereo-Studio',physical:true,catalog:false}});
  if(a==='/live'){
@@ -34,9 +44,13 @@ await ctx.route('**/*',async r=>{
    let m={frame:{id:frame++,epoch:98,crc},key:'k'+frame,tracking:{plane,stable:true},location_ms:33.52,loc_ok:true,loc_error:false,hw,confidence_layout:'axes_r4_q6_v11',
      accuracy_verified:false,cam,origin:'hardware',age_ms:31,live:true,invalid:10.3,trusted:64.52,alert_ms:31,dt:.13,
      rates:{sensor:30,processed:30,faces:29,intact:30,counts:{missing:2}},sectors:[0,1,2,2,0]};
+   if(useXYZ){
+     m.frame.epoch=99;
+     m.xyz8={version:1,slots:12792,valid:12792,crc:crc32(pts),raw_crc:crc,frame:m.frame.id};
+   }
    const json=Buffer.from(JSON.stringify(m));
    const len=Buffer.alloc(4);len.writeUInt32LE(json.length);
-   return r.fulfill({body:Buffer.concat([len,json,raw]),contentType:'application/octet-stream'});
+   return r.fulfill({body:Buffer.concat(useXYZ?[len,json,raw,pts]:[len,json,raw]),contentType:'application/octet-stream'});
  }
  return r.fulfill({status:204});
 });
@@ -46,6 +60,29 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://127.0.0.1:18900/');
 await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:10000});
+if(useXYZ){
+ await page.click('[data-scene="xyz"]');
+ const s=await page.evaluate(()=>studioStatus());
+ assert(s.mode==='xyz'&&s.chipFrame===s.id&&s.chipCount===12792&&s.chipMax<=.126&&s.points>4000);
+ const fault=await page.evaluate(({cam})=>{
+   const bytes=new Uint8Array(1599*64),raw=new Uint8Array(640*480*7);
+   for(let i=0;i<bytes.length;i+=8)bytes[i]=255;
+   const crc=LocatorProof.checksum(raw);
+   const m={cam,frame:{id:1,epoch:99,crc},origin:'hardware',live:true,
+      xyz8:{version:1,slots:12792,valid:0,frame:1,raw_crc:crc,crc:LocatorProof.checksum(bytes)}};
+   const z=XYZSlots.inspect(m,raw,bytes);
+   let n=0;
+   for(const change of [
+     ()=>m.xyz8.frame++,()=>{m.xyz8.frame--;m.frame.epoch=98},
+     ()=>{m.frame.epoch=99;bytes[3]=1},()=>{m.xyz8.crc=LocatorProof.checksum(bytes)},
+     ()=>{bytes[3]=0;m.xyz8.crc=LocatorProof.checksum(bytes);raw[9*7+5]=1;raw[9*7+6]=2}
+   ]){change();try{XYZSlots.inspect(m,raw,bytes)}catch{n++}}
+   return {n,count:z.count};
+ },{cam});
+ assert.equal(fault.n,5);
+ assert.equal(fault.count,0);
+ console.log('PASS browser hardware samples',s.chipCount,s.chipMax,s.points,fault);
+}else assert(!await page.isVisible('[data-scene="xyz"]'));
 const result=await page.evaluate(({cam,plane,hw,crc})=>{
  const raw=new Uint8Array(640*480*7);
  for(let r=0;r<480;r++)for(let c=0;c<640;c++){
@@ -77,6 +114,41 @@ assert.equal(result.test.code,1920);
 assert(result.noChip&&result.noPatch&&result.miss&&result.caught===3);
 for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
  await page.setViewportSize({width,height});await page.waitForTimeout(200);
+ if(useXYZ){
+    const over=await page.evaluate(()=>{
+      const t=document.getElementById('spaceButtons'),r=t.getBoundingClientRect(),p=t.parentElement.getBoundingClientRect();
+      return Math.max(r.right-p.right,p.left-r.left,document.documentElement.scrollWidth-window.innerWidth);
+    });
+    assert(over<3, 'toolbar width '+width+' overflow '+over);
+ }
+ await page.click('#pack');
+ await page.waitForSelector('.packing[data-result="withheld"]');
+ await page.evaluate(()=>{
+   const sample=PackBench.panel({source:'合成数据 · 演示',dims:[336.2,214.9,155.3]});
+   document.querySelector('.packing').replaceWith(sample);
+ });
+ const fit=page.locator('.packing');
+ assert.equal(await fit.getAttribute('data-result'),'B');
+ const overflow=await fit.evaluate(p=>[p.scrollWidth-p.clientWidth,
+   document.getElementById('sheet').scrollWidth-document.getElementById('sheet').clientWidth]);
+ assert(overflow.every(v=>v<3),'packing overflow '+JSON.stringify(overflow));
+ if(process.argv.includes('--local-fixture')&&width===1440){
+   await page.locator('#sheet').screenshot({path:path.resolve(h,'../../../.sim_out/v11/packing_fixture.png')});
+ }
+ await page.locator('[data-slot="A"]').click();
+ assert.equal(await fit.getAttribute('data-result'),'B');
+ const pad=page.getByLabel('每面缓冲毫米');
+ await pad.fill('50');
+ assert.equal(await fit.getAttribute('data-result'),'C');
+ await pad.fill('100');
+ assert.equal(await fit.getAttribute('data-result'),'none');
+ await pad.fill('');
+ assert.equal(await fit.getAttribute('data-result'),'invalid');
+ assert.equal(await page.locator('.packChoice').count(),0);
+ await page.locator('.packControls button').click();
+ assert.equal(await fit.getAttribute('data-result'),'B');
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('.packing'));
  await page.click('#chipCompare');
  await page.waitForSelector('#sheet .locationProof',{timeout:3500});
  const r=await page.evaluate(()=>{

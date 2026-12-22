@@ -26,12 +26,13 @@ def parse(name):
     timing=text(inp[top+".rtr"])
     need("All Constraints Met" in timing,"timing")
     need(project.parent==ROOT/".sim_out/pds_v10" and project.resolve()==project and
-         re.fullmatch(r"(optical|scene|light|bus|preview|resync|rebuild|axial)_\d{8}_\d{6}_\d{6}_s[123]",project.name),"unknown project")
+         re.fullmatch(r"(optical|scene|light|bus|preview|resync|rebuild|axial|cloud)_\d{8}_\d{6}_\d{6}_s[123]",project.name),"unknown project")
     receipt=OUT/"timing"/(project.name+".json")
     report=get(receipt)
-    need(report["run"]==project.name and report["pass_internal"] and report["epoch"] in (92,93,94,95,96,97,98)
+    need(report["run"]==project.name and report["pass_internal"] and report["epoch"] in (92,93,94,95,96,97,98,99)
          and report["sha"]==sha(Path(report["file"])) and "START "+project.name in text(d/"status.log"),
          "unknown route")
+    need((report["epoch"]==99)==project.name.startswith("cloud_"),"cloud collection mismatch")
     for k,h in report["sta"]["files"].items():
         need(sha(project/k)==h,"route changed "+k)
     rates={float(c["target"]) for c in report["sta"]["clocks"].values()}
@@ -65,9 +66,13 @@ def parse(name):
         q=[(v["module_name"],float(v["utilization"])) for v in hierarchy if v["module_name"].startswith(prefix)]
         need(len(q)==1,prefix+" hierarchy")
         matching+=q
+    extra={}
+    if report["epoch"]==99:
+        cloud=[float(v["utilization"]) for v in hierarchy if v["module_name"].startswith("xyz8_v12")]
+        extra.update(xyz8_module_count=len(cloud),xyz8_dynamic_w=cloud[0] if len(cloud)==1 else None)
     files=[d/k for k in ("status.log","power.log","power.err","hashes.csv","implementation.csv")]
     files+=[receipt,ppr,ppf,pps,*inp.values(),*staged.values()]
-    return dict(project=project.relative_to(ROOT).as_posix(),estimate=name,top=top,
+    return dict(**extra,project=project.relative_to(ROOT).as_posix(),estimate=name,top=top,
         measured=False,activity="PDS default propagation, no waveform",device=device,thermal=environment,activity_settings=settings,
         confidence=rows(detail,"Confidence Level Details"),clocks=clocks,expected_mhz=sorted(rates),clock_rates_verified=rate_match,
         total_chip_w=total,static_w=static,dynamic_w=dyn,category_w=logic,block_estimates_w=dict(matching),

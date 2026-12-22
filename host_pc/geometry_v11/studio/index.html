@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="/studio.css">
 <script src="/space.js" defer></script>
 <script src="/location-proof.js" defer></script>
+<script src="/xyz.js" defer></script>
+  <script src="/packing.js" defer></script>
 <script src="/studio.js" defer></script>
 </head>
 <body>
@@ -87,6 +89,7 @@
           <h2><svg><use href="#cube"/></svg>空间重建</h2>
           <div class="switch" id="spaceButtons">
             <button data-scene="focus" class="active">目标</button><button data-scene="full">全场</button>
+            <button data-scene="xyz" hidden title="仅用板端发来的 XYZ 三维坐标显示全场，颜色取同一像素的左校正图">FPGA</button>
             <button data-scene="axis" hidden title="仅显示 FPGA 标记双轴支持的原生强可信点">双轴</button>
             <button data-scene="photo" title="仅在当前左目能看见的物理面上投影灰度图，不补背面">贴图</button>
             <button data-scene="shape">几何</button>
@@ -104,6 +107,7 @@
           <h2 id="modelTitle">测量结果</h2>
           <span id="state" class="badge wait">等待观测</span>
           <span id="units">mm</span>
+          <button id="pack" title="按当前三边比较箱规、缓冲与摆放方向">装箱试算</button>
         </div>
         <div id="numbers">
           <div><label id="la">长 L</label><strong id="va">—</strong><small id="ea"></small></div>
@@ -124,7 +128,7 @@
     <div class="notice" id="notice" role="status">保持箱体静止，尽量露出两个相邻面</div>
   </section>
   <section class="action card reviewOnly">
-    <div class="switch" id="algorithms"><button id="new" class="active" data-fit="auto">无空场</button><button id="pairFit" data-fit="joint">联合精修</button><button id="baseFit" data-fit="combined">有空场</button><button id="old" data-fit="prior">首轮</button></div>
+    <div class="switch" id="algorithms"><button id="new" class="active" data-fit="auto">无空场</button><button hidden id="sixFit" data-fit="review" title="用原生视差和双目轮廓分别复核六个边界面">六面复核</button><button id="pairFit" data-fit="joint">联合精修</button><button id="baseFit" data-fit="combined">有空场</button><button id="old" data-fit="prior">首轮</button></div>
     <div id="truth">封存数据核验中</div>
     <span id="caseStatus"></span>
   </section>

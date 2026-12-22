@@ -1,5 +1,5 @@
-# Only the qualified private E93, E94, E95 or E97 SRAM image, only a single PG2L200H on a single cable.
-param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light|bus|preview|resync|rebuild|axial)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
+# Only qualified private E93..E99 SRAM images, only a single PG2L200H on a single cable.
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light|bus|preview|resync|rebuild|axial|cloud)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
       [Parameter(Mandatory)][int]$Interface,[Parameter(Mandatory)][string]$LocalAddress,
       [switch]$IsolatedCable,[switch]$Program)
 $ErrorActionPreference='Stop'
@@ -10,8 +10,8 @@ if(Get-NetRoute -InterfaceIndex $Interface -DestinationPrefix '0.0.0.0/0' -Error
 $env:PG200_LOCAL_MAC=$a.MacAddress
 $kind=$Run.Split('_')[0]
 if($Program -and $kind -eq 'preview'){throw 'E96 has a known last-row recovery error. Choose a qualified image.'}
-$version=@{scene=93;light=94;bus=95;preview=96;resync=97;rebuild=97;axial=98}[$kind]
-if($kind -in @("rebuild","axial")){$env:PG200_LOCAL_IP=$LocalAddress}
+$version=@{scene=93;light=94;bus=95;preview=96;resync=97;rebuild=97;axial=98;cloud=99}[$kind]
+if($kind -in @("rebuild","axial","cloud")){$env:PG200_LOCAL_IP=$LocalAddress}
 $row=python -s -B -X utf8 "$PSScriptRoot/${kind}_gate.py" $LocalAddress $Run --program-check
 if($LASTEXITCODE){throw 'Preflight failed'}
 $data=$row|ConvertFrom-Json

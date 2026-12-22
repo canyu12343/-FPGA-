@@ -30,6 +30,7 @@
   unstable_edges:'边界变化太大，请保持相机和箱子静止',last_unsupported:'末帧没有独立支持',
   no_ground_direction:'未观测到支撑面',sparse_confirmed_floor:'地面可用深度不足',
   no_reference:'未设置空场',unverified_locator:'片上定位状态异常',moved_surface:'检测到移动，请松手静置后再试',
+  side_reaches_border:'箱面可能伸出画面。请留出四周空隙，再静置。',occluding_layer:'前面有近物遮挡。移开遮挡物后再静置。',
   missing_views:'缺少相邻面或后沿证据',not_upright:'请保持原底面，正对相机',duplicate_view:'两次观测必须独立',
   turn_to_front:'请让要测的面正对镜头，并将它居中',different_support:'两次拍摄的箱底高度不一致',
   height_conflict:'两次测到的共同高度不一致',different_base:'转面时请保持底面不变',
@@ -53,11 +54,15 @@
      if(r.status===204)return null;
      if(!r.headers.get('content-type').includes('octet-stream'))return {m:await r.json()};
      const bytes=await r.arrayBuffer(),size=new DataView(bytes).getUint32(0,true);
-     if(size>128000||bytes.byteLength!==4+size+640*480*7)throw Error('格式校验失败');
+     const N=640*480*7;
+     if(size>128000||bytes.byteLength<4+size+N)throw Error('格式校验失败');
      const m=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)));
-     const raw=new Uint8Array(bytes,4+size);
+     const withXYZ=m.live===true&&m.origin==='hardware'&&m.frame?.epoch===99;
+     if(bytes.byteLength!==4+size+N+(withXYZ?1599*64:0)||!!m.xyz8!==withXYZ)throw Error('三维数据格式不匹配');
+     const raw=new Uint8Array(bytes,4+size,N);
+     const xyz=withXYZ?XYZSlots.inspect(m,raw,new Uint8Array(bytes,4+size+N)):null;
      if(!m.cam||!Number.isFinite(m.cam.fx)||m.accuracy_verified!==false)throw Error('缺少可信标定');
-     return {m,raw};
+     return {m,raw,xyz};
    }finally{clearTimeout(id);ctrl.delete(abort)}
  }
  const colors=[], gray=new Uint32Array(256);
@@ -234,7 +239,12 @@
  function row(i,label,value,extra='',fail=false){
    const c='abcd'[i];set('l'+c,label);set('v'+c,value);set('e'+c,extra);$('e'+c).classList.toggle('warn',fail);
  }
+ function blocked(m){
+   const reason=m?.solid?.reason||m?.evidence?.combined;
+   return ['side_reaches_border','occluding_layer'].includes(reason)?reason:null;
+ }
  function guideText(m){
+   if(blocked(m))return why(blocked(m));
    const hint=m?.tracking?.view||m?.face?.view;
    if(hint?.angle_deg){
      const turn=hint.away==='right'?'右端':'左端';
@@ -262,6 +272,17 @@
      set('reason',m.mode==='adjacent'?'两个独立姿态，按同底面和公共高度配准。':
        m.live&&box.fresh?'初始帧 #'+m.solid.initial+' · 本帧核对 '+box.evidence.lines+' 条边、'+box.evidence.measured.reduce((a,b)=>a+b,0)+' 个深度点。虚线为推断边。':
        '箱心距以双目中点为原点。虚线表示由正交约束推断的遮挡边。');
+     if(m.boundary&&(archive?selected==='review':m.origin==='inspection')){
+       const c=m.boundary.checks;
+       if(m.boundary.applied&&c){
+         const n=c.tiles.filter(v=>v>0).length;
+         set('modelTitle','六面复核');
+         set('reason','原生视差支持 '+n+' 个可见面，轮廓最大修正 '+fmt(c.contour_shift_px,2)+' px。虚线表示推断边。');
+       }else{
+         set('modelTitle','保留初始解');
+         set('reason','复核未通过，保留原有三边。'+(m.boundary.reason==='few_supported_planes'?'深度支持面不足。':'修正证据不足。'));
+       }
+     }
    }else if(plane){
      const ext=surface?.observed_median_mm||plane.observed;
      row(0,'横向 A',number(ext[0]));row(1,'纵向 B',number(ext[1]));row(2,'厚度','—');row(3,'体积 / L','—');
@@ -269,12 +290,12 @@
      set('modelTitle',surface?'可见面中位值':'可见面投影');
      set('pointCaption','面心 XYZ');set('rangeCaption','面心距');
      range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
-     set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。厚度未观测。':
+     set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。'+(blocked(m)?why(blocked(m)):'厚度未观测。'):
        guideText(m));
    }else{
      ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
      set('modelTitle','测量结果');set('pointCaption','左目 XYZ');set('rangeCaption','中心距');
-     let k=archive?m?.evidence?.[selected]:m?.solid?.state==='discovering'?'discovering':m?.tracking?.reason||m?.evidence?.combined;
+     let k=archive?m?.evidence?.[selected]:m?.solid?.state==='discovering'?'discovering':blocked(m)||m?.tracking?.reason||m?.evidence?.combined;
      if(archive&&score)k=score.reason;
      const empty=m?.sample?.partition==='empty'||m?.outcome==='reference';
      badge(!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
@@ -406,6 +427,14 @@
    $('sheet').showModal();
  }
  $('dismiss').onclick=()=>$('sheet').close();
+ $('pack').onclick=()=>{
+   if(tour)exitTour();
+   const item=shown;
+   const stale=busy||(item?.m.live&&!frozen&&(!lastOK||when()-lastOK>maxAge));
+   const data=item&&!stale?PackBench.read(item.m,item.box,item.plane):null;
+   const sample=PackBench.panel(data);
+   dialog('装箱试算 · 单次读数',[sample]);
+ };
  $('chipCompare').onclick=()=>{
    const s=shown;
    if(archive||s?.m.origin!=='hardware'||!s.m.live){
@@ -417,7 +446,7 @@
    }catch(e){dialog('核对未通过',['这一帧的数据不完整或校验不一致。请用下一帧复核。'])}
  };
  $('sheet').addEventListener('close',()=>{
-   const p=$('sheetText').querySelector('.locationProof');
+   const p=$('sheetText').querySelector('.locationProof, .packing');
    if(p&&!$('sheet').open)p.remove();
  });
  $('alignment').onclick=()=>{
@@ -545,12 +574,17 @@
    set('tour','▶  四档巡览');document.body.classList.remove('touring');
  };
  function chapter(t,phase){
+   const fit=phase>=2&&index.static_digest?'review':'auto';
+   if(selected!==fit)choose(fit);
    const good=Boolean(shown.box);
    const names=['双目输入','片上视差',good?'三边重建':'几何核查',good?'可见面贴图':'保留全场'];
    const note=good?['同一帧的原图与校正图','由原生 Q6 还原可信点','虚线为推断边，误差见下方','只投影实拍可见纹理']:
         ['同一帧的原图与校正图','检查原生 Q6 覆盖','没有足够证据生成箱体',
          shown.m.ruler?'本组拒测，计入分母':'空场对照，无三边输出'];
    set('chapter',String(t.position+1).padStart(2,'0')+' / '+t.queue.length+'   '+names[phase]);
+   if(good&&phase===2&&selected==='review'){
+     note[phase]=shown.m.boundary?.applied?'六面复核，虚线表示推断边':'支持不足，保留初始测量';
+   }
    set('tourNote',note[phase]);
    const viewName=['raw','disp','left','left'][phase];
    const spaceName=good?['full','focus','shape','photo'][phase]:'full';
@@ -632,6 +666,7 @@
        else await wait(360);
      }
      if(generation!==my)return;
+     $('sixFit').hidden=!index.static_digest;
      const roster=$('roster');roster.replaceChildren();
      for(const k of [500,1000,2000,3000,0]){
        const b=document.createElement('button');
@@ -705,16 +740,23 @@
    if(!index)return;
    const a=index.summary.measured,b=index.summary.earlier;
    const rows=[['方法','尺量组','早期组','空场误报','三边达标¹','体积中位误差¹']];
-   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','有空场可用'],['facets','无空场双立面'],['auto','自动 · 无空场'],['joint','联合精修']]){
+   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','有空场可用'],['facets','无空场双立面'],['auto','自动 · 无空场'],['joint','联合精修'],['review','六面复核 · 无空场']]){
+     if(k==='review'&&!index.static_digest)continue;
      rows.push([name,a[k].candidates+'/'+a[k].total,b[k].candidates+'/'+b[k].total,a[k].false+'/'+a[k].empty,
        a[k].pass_sides+'/'+a[k].total,nicePercent(a[k]?.median_pct?.[3],2)]);
    }
-   const ranges=[['距离档','无空场输出','三边达标','单边最大误差']];
+   const ranges=[['距离档','初始输出','初始达标','最大误差']];
+   if(index.static_digest)ranges[0].push('复核达标','复核最大误差');
    for(const k of [500,1000,2000,3000]){
      const group=index.items.filter(t=>t.tier===k);
      const valid=group.filter(t=>t.worst!==null);
      ranges.push([band(k),valid.length+'/'+group.length,group.filter(t=>t.sides).length+'/'+group.length,
             valid.length?nicePercent(Math.max(...valid.map(t=>t.worst)),2):'—']);
+     if(index.static_digest){
+       const after=group.filter(t=>t.review_worst!=null);
+       ranges[ranges.length-1].push(group.filter(t=>t.review_pass).length+'/'+group.length,
+            after.length?nicePercent(Math.max(...after.map(t=>t.review_worst)),2):'—');
+     }
    }
    dialog('走廊实拍 · 21 组实物与 6 组空场',[
      '#同组输入，多种几何路线',table(rows),
@@ -722,12 +764,14 @@
      '#四档距离，合并两批开发实物',table(ranges),
      '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
      '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。',
+     ...(index.static_digest?['六面复核 '+index.static_digest+'。静置时按三个正交方向调整六个边界位置，只使用可见轮廓和原生视差。未通过复核的初始解有单独标记。']:[]),
      '四档巡览按封存顺序选每档第一组尺量实拍，再检查一次拒测和一次空场。每组约 10 秒，可随时点击画面停下。'],
      [['四档巡览 · 约 1 分钟',()=>beginTour()],['完整 27 组 · 约 4 分半',()=>beginTour(true)]]);
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
+   chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
    hidden:document.hidden,age:when()-lastOK,view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});

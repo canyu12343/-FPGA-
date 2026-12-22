@@ -24,7 +24,7 @@ const Space = (() => {
     palette[k*16+h]=(253<<24)|(Math.min(255,b*lum)<<16)|(Math.min(255,a*lum)<<8)|(Math.min(255,r*lum)|0);
   }
   function fit(){
-    const target=model(), broad=mode==='full';
+    const target=model(), broad=mode==='full'||mode==='xyz';
     const center=broad?[0,0,1120]:target.xyz;
     const sy=Math.sin(yaw),cy=Math.cos(yaw),st=Math.sin(pitch),ct=Math.cos(pitch);
     const u=[cy,0,sy],v=[sy*st,ct,-cy*st],w=[-sy*ct,st,cy*ct];
@@ -178,6 +178,37 @@ const Space = (() => {
     fg.putImageData(dots,0,0);g.drawImage(layer,0,0,W,H);
     return count;
   }
+  // These coordinates are transmitted by the FPGA. The rasterizer reads
+  // Q6 only in other modes. Use the transmitted pixel slot to fetch luma.
+  function chipLayer(f){
+    const {center:c,extent,scale,u,v,w,x0,y0}=f, buf=live.xyz.v, d=live.raw;
+    const pix=new Uint32Array(dots.data.buffer),fw=layer.width,fh=layer.height;
+    depth.fill(Infinity);pix.fill(0);
+    const s=scale*S;
+    const rad=clamp(Math.round(1.6*s*3.2),1,3);
+    let count=0;
+    for(let k=0;k<buf.byteLength;k+=8){
+      const slot=buf.getUint8(k);
+      if(slot===255)continue;
+      const i=(k>>6)*192+slot;
+      const x=buf.getInt16(k+2)*.25-c[0],y=buf.getInt16(k+4)*.25-c[1],z=buf.getUint16(k+6)*.25-c[2];
+      const a=Math.trunc(x0*S+s*(x*u[0]+z*u[2])),b=Math.trunc(y0*S+s*(x*v[0]+y*v[1]+z*v[2]));
+      if(a<rad||a>=fw-rad||b<rad||b>=fh-rad)continue;
+      const dist=x*w[0]+y*w[1]+z*w[2];
+      const h=clamp(Math.round(255*(.51+z/extent)),0,255);
+      const color=palette[h*16+(d[i*7+2]>>4)];
+      for(let yk=-rad;yk<=rad;yk++){
+        const q=(b+yk)*fw+a;
+        for(let xk=-rad;xk<=rad;xk++){
+          if(xk*xk+yk*yk>rad*rad+.01||dist>=depth[q+xk])continue;
+          pix[q+xk]=color;depth[q+xk]=dist;
+        }
+      }
+      count++;
+    }
+    fg.putImageData(dots,0,0);g.drawImage(layer,0,0,W,H);
+    return count;
+  }
   function gridAxes(f,n){
     const o=[37,H-37];
     const colors=['#ff9b8d','#76e8bb','#88baff'];
@@ -245,21 +276,23 @@ const Space = (() => {
   }
   function render(){
     g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
-    if(!live||(!model()&&mode!=='full')){
+    if(!live||(mode==='xyz'?!live.xyz:!model()&&mode!=='full')){
       $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
       if(live)glyph(W/2,H/2,'可切至全场检查原生点云','#8aaabd',14);
       canvas.dataset.points='0';canvas.dataset.faces='0';
       return;
     }
     const f=fit(),n=grid(f);
-    const count=mode==='photo'?0:pointLayer(f);
+    const count=mode==='xyz'?chipLayer(f):mode==='photo'?0:pointLayer(f);
     const painted=mode==='photo'?photo(f):0;
     canvas.dataset.faces=String(painted);
-    shapes(f);gridAxes(f,n);
+    if(mode!=='xyz')shapes(f);
+    gridAxes(f,n);
     canvas.dataset.points=String(count);
-    $('cloudLabel').textContent=mode==='photo'?
+    $('cloudLabel').textContent=mode==='xyz'?
+      '片上 XYZ · '+live.xyz.count.toLocaleString('en-US')+' 点 · 0.25 mm 编码':mode==='photo'?
       (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面'):mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
-      ((mode==='full'?'全场采样':mode==='axis'?'E98 双轴点云':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
+      ((mode==='full'?'全场采样':mode==='axis'?'双轴点云':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
   }
   function resize(){
     const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
@@ -271,7 +304,8 @@ const Space = (() => {
     render();
   }
   function reset(){
-    yaw=mode==='full'?.18:.54;pitch=mode==='full'?.12:.31;zoom=1;render();
+    const broad=mode==='full'||mode==='xyz';
+    yaw=broad?.18:.54;pitch=broad?.12:.31;zoom=1;render();
   }
   canvas.addEventListener('pointerdown',e=>{
     drag=[e.pointerId,e.clientX,e.clientY,yaw,pitch];
@@ -299,9 +333,11 @@ const Space = (() => {
   return {show(frame){
     live=frame;
     const axis=document.querySelector('[data-scene="axis"]');
-    const hasAxis=frame?.m?.frame?.epoch===98&&frame?.m?.origin!=='development';
+    const hasAxis=[98,99].includes(frame?.m?.frame?.epoch)&&frame?.m?.origin!=='development';
+    const xyz=document.querySelector('[data-scene="xyz"]');
+    if(xyz)xyz.hidden=!frame?.xyz;
     if(axis)axis.hidden=!hasAxis;
-    if(mode==='axis'&&!hasAxis){
+    if((mode==='axis'&&!hasAxis)||(mode==='xyz'&&!frame?.xyz)){
       mode='focus';
       for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
     }

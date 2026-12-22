@@ -1,4 +1,4 @@
-"""Cross-check calibrated E92 through E98 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
+"""Cross-check calibrated E92 through E99 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
 from live_binding import (decode, promote, live, RESULTS, require, store, stamp, sha, Path, stats, rates,
                           mg, mi, np, time, threading, Counter, json, CLOCK, reliable)
 from region_live_v10 import port_check, Parser, read_uart, compare, serial, FIELDS
@@ -15,7 +15,12 @@ def witness(geom,f):
     c=f["certificate"]
     q=f["disp_q"]
     conf=f["conf"]
-    candidates,meta,support=exposure.candidates(geom,q,conf)
+    if geom.wire.epoch==99:
+        from geometry_v11 import scene
+        active,support=scene.foreground(q,conf)
+        candidates,meta=scene.admitted(np.where(active,q,np.uint16(0)))
+    else:
+        candidates,meta,support=exposure.candidates(geom,q,conf)
     ref=topology(candidates)
     ref.update(meta)
     ref["support_rows"]=support
@@ -28,18 +33,24 @@ def witness(geom,f):
     if alert!=(c["global_alert"],c["sectors"]):failures.append("sector")
     if not 0<c["alert_ticks"]<=CLOCK//20:failures.append("alert_late")
     probe=dict(frame=f["frame_id"],fg=ref["fg"],loc_error=c["loc_error"])
-    if geom.wire.epoch==98:
+    if geom.wire.epoch in (98,99):
         probe["axes"]=exposure.verify_support(q,conf)
+    if geom.wire.epoch==99:
+        from geometry_v11.quality.cloud_profile import validate
+        import zlib
+        n=validate(f["xyz8"],q,conf,geom.wire.constants)
+        probe.update(points=n,point_crc=zlib.crc32(f["xyz8"]))
+        if n!=f["xyz_count"] or probe["point_crc"]!=f["xyz_crc"]:failures.append("xyz8")
     for eye,k in (("left","l"),("right","r")):
         v=f["raw_"+eye][48:432,64:576]
         probe["mean_"+k]=int(v.sum())>>10
         probe["clip_"+k]=int(np.count_nonzero(v>=248))>>10
-    if geom.wire.epoch in (93,94,95,96,97,98):
+    if geom.wire.epoch in (93,94,95,96,97,98,99):
         from test_highlight import flags
         a,b=[f["raw_"+eye][48:432,64:576] for eye in ("left","right")]
         flat,local,dark=flags(a,b)
         old=max(int((v>=248).sum()) for v in (a,b))>=a.size//8 or max(a.mean(),b.mean())>=164.
-        probe.update(flat=flat,mode94=local,dark=dark,bright=local if geom.wire.epoch in (94,95,96,97,98) else bool(old))
+        probe.update(flat=flat,mode94=local,dark=dark,bright=local if geom.wire.epoch in (94,95,96,97,98,99) else bool(old))
     click=geom.sample(f,320,240)
     if c["max_q"]:
         near=geom.sample(f,c["max_x"],c["max_y"])
@@ -77,7 +88,7 @@ def check(binding,rows,samples,packets,counters,errors,timing):
             issues["UART_fault"]+=1
             continue
         probe=v["probe"]
-        if binding["epoch"] in (94,95,96,97,98) or "bright" in probe:
+        if binding["epoch"] in (94,95,96,97,98,99) or "bright" in probe:
             if (bool(c["decision"]&32),bool(c["decision"]&16))!=(probe["bright"],probe["dark"]):
                 issues["illumination"]+=1
                 continue
@@ -99,7 +110,11 @@ def check(binding,rows,samples,packets,counters,errors,timing):
                      mean_r=stats([v["probe"]["mean_r"]/192 for v in samples]),
                      center_Z_mm=stats([v["center"]["z_mm"] for v in samples if "z_mm" in v["center"]]),
                      probe_ms=stats([v["ms"] for v in samples]))
-    if binding["epoch"]==98:
+    if binding["epoch"]==99:
+        pts=[v["probe"]["points"] for v in samples]
+        telemetry.update(xyz_slots=12792,xyz_points=stats(pts),xyz_checked=len(pts)*12792)
+        if not pts or max(pts)==0:issues["no_cloud"]+=1
+    if binding["epoch"] in (98,99):
         telemetry["axes_pct"]=stats([v["probe"]["axes"]/3072 for v in samples])
     if samples and "bright" in samples[0]["probe"]:
         telemetry.update(bright_frames=sum(int(v["probe"]["bright"]) for v in samples),
@@ -116,7 +131,8 @@ def check(binding,rows,samples,packets,counters,errors,timing):
                       stale_delta=(legacy[-1]["stale16"]-legacy[0]["stale16"])&0xffff)
     quality=rates(rows,timing["elapsed"])
     fatal=("crc","row_fault","phase","point_count","nearest","ccl_status","timestamp",
-           "inconsistent","conflict","ccl_range","time_order","illegal_code","metadata")
+           "inconsistent","conflict","ccl_range","time_order","illegal_code","metadata",
+           "cloud_mismatch","cloud_conflict")
     for key in fatal:
         if timing["counts"].get(key):issues[key]+=timing["counts"][key]
     return dict(binding=binding,hardware_matches=not issues,hardware_errors=dict(issues),
@@ -170,7 +186,11 @@ def run(wired,seconds,activate=False,uart_name="COM9"):
     require(d.resolve()==d,"session path")
     d.mkdir()
     print(d.name,flush=True)
-    store(d/"start.json",dict(binding=binding,driver=mi.version(),entry=sha(Path(__file__)),seconds=seconds))
+    driver=mi.version()
+    if geom.wire.epoch==99:
+        from geometry_v11.quality.metric_wire import version
+        driver.update(xyz=version())
+    store(d/"start.json",dict(binding=binding,driver=driver,entry=sha(Path(__file__)),seconds=seconds))
     uart_stop,ready=threading.Event(),threading.Event()
     packets,problem,rows,samples=[],[],[],[]
     parser=Parser()
@@ -180,7 +200,7 @@ def run(wired,seconds,activate=False,uart_name="COM9"):
     try:
         require(ready.wait(5) and not problem,"no diagnostic receiver")
         begin=time.perf_counter()
-        lanes=3 if geom.wire.epoch==98 else 1
+        lanes=3 if geom.wire.epoch in (98,99) else 1
         with ThreadPoolExecutor(max_workers=lanes,thread_name_prefix="wire_check") as pool:
             audit=OrderedAudit(pool,geom,samples,2*lanes)
             with live(geom,grid,tap=True) as rx:

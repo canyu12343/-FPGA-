@@ -25,11 +25,12 @@ def read_table(block):
 
 
 def report(run):
-    require(re.fullmatch(r"axial_\d{8}_\d{6}_\d{6}_s[123]", run), "run")
+    require(re.fullmatch(r"(?:axial|cloud)_\d{8}_\d{6}_\d{6}_s[123]", run), "run")
     path = RESULTS/"timing"/(run+".json")
     route = get(path)
     sta = route["sta"]
-    require(route["run"] == run and route["epoch"] == 98 and route["pass_internal"] and
+    epoch = 99 if run.startswith("cloud_") else 98
+    require(route["run"] == run and route["epoch"] == epoch and route["pass_internal"] and
             not route["external_pass"] and not route["measurement_verified"], "configuration")
     directory = ROOT/".sim_out/pds_v10"/run
     for name, check in sta["files"].items():
@@ -75,7 +76,7 @@ def report(run):
         out[corner] = dict(values_ns=tx,
             latest_data_minus_earliest_clock_ns=round(max(d["max_r"] for d in rest)-tx["txc"]["min_f"],5),
             earliest_data_minus_latest_clock_ns=round(min(d["min_f"] for d in rest)-tx["txc"]["max_r"],5))
-    return dict(run=run, timing=sha(path), rtr=sta["files"][TIMING], worst=worst, dvp=dvp, control=remaining,
+    return dict(run=run, epoch=epoch, profile=route["profile"], timing=sha(path), rtr=sta["files"][TIMING], worst=worst, dvp=dvp, control=remaining,
                 tx=out, external_pass=False, phase_known=False,
                 clocks={c: dict(wns=v["wns"], max_mhz=v["fmax"]) for c,v in sta["clocks"].items()})
 
@@ -85,6 +86,7 @@ def main():
     p.add_argument("runs", nargs=3)
     data = [report(run) for run in p.parse_args().runs]
     require({i["run"][-2:] for i in data}=={"s1","s2","s3"}, "need all seeds")
+    require(len({(i["epoch"],i["profile"]) for i in data})==1, "mixed image families")
     for row in data:
         print(row["run"], row["worst"])
         print("TX C2O envelope", [[s["earliest_data_minus_latest_clock_ns"],

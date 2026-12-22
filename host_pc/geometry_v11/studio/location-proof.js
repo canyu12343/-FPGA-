@@ -153,11 +153,15 @@ window.LocatorProof=(()=>{
      if(obs?.median!=null)lines.push('13 × 13 邻域与拟合面的视差残差中位数 '+obs.median.toFixed(3)+' px。');
      else lines.push('邻域可用点不足，暂不计算残差。');
    }
+   if(s.xyz){
+     lines.push('FPGA 传来 '+s.xyz.count.toLocaleString('en-US')+' 个有效三维点。逐点核对像素和视差，最大全轴量化差 '+
+       s.xyz.worst.toFixed(3)+' mm，仅反映数字换算。');
+   }
    if(a.hw)lines.push('橙圈来自连通区域汇总，中心像素可能无效。');
    lines.push(box?'青色虚线为推断边。两种中心含义不同。':'只有可见面时不估计箱心。');
    lines.push('本页核对同帧几何关系，不能代替尺量。');
    n.append(top,sides,table,details,el('p',lines.join('')));
    return n;
  }
- return Object.freeze({inspect,panel});
+ return Object.freeze({inspect,panel,checksum});
 })();

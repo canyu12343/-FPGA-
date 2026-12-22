@@ -63,7 +63,16 @@ async function runLive(ctx){
     for(const key of ['right','raw','left'])await p.click('[data-view="'+key+'"]');
     if(await p.isVisible('[data-scene="axis"]')){
       await p.click('[data-scene="axis"]');
-      await p.waitForFunction(()=>studioStatus().mode==='axis'&&studioStatus().epoch===98&&studioStatus().points>0);
+      await p.waitForFunction(()=>studioStatus().mode==='axis'&&[98,99].includes(studioStatus().epoch)&&studioStatus().points>0);
+    }
+    if((await p.evaluate(()=>studioStatus().epoch))===99){
+      await p.click('[data-scene="xyz"]');
+      await p.waitForFunction(()=>{
+        const t=studioStatus();
+        return t.mode==='xyz'&&t.points>0&&t.id===t.chipFrame&&t.chipCount>=t.points&&t.chipMax<=.14;
+      });
+    }else{
+      assert(!await p.isVisible('[data-scene="xyz"]'));
     }
     for(const key of ['full','shape','photo','focus']){
       await p.click('[data-scene="'+key+'"]');
@@ -110,7 +119,8 @@ async function runLive(ctx){
 async function history(ctx){
   const p=await open(ctx,'/?review=1');
   await p.waitForFunction(()=>studioStatus().source==='development',null,{timeout:125000});
-  const inventory=new Set(),counts={prior:0,next:0,joint:0,combined:0,photo:0};
+  const hasReview=await p.locator('#sixFit').isVisible();
+  const inventory=new Set(),counts={prior:0,next:0,joint:0,combined:0,review:0,applied:0,photo:0,planned:0,withheld:0};
   for(const tier of ['500','1000','2000','3000','0']){
     await p.click('[data-tier="'+tier+'"]');
     const size=await p.locator('#caseList option').count();
@@ -122,15 +132,30 @@ async function history(ctx){
       assert(status.archive&&status.source==='development');
       inventory.add(status.caseIndex);
       if(status.cube)counts.next++;
+      await p.click('#pack');
+      const snap=await p.locator('.packing').getAttribute('data-result');
+      if(status.cube){
+        assert(['A','B','C','none'].includes(snap));
+        assert.equal(await p.locator('.packChoice').count(),3);counts.planned++;
+      }else{
+        assert.equal(snap,'withheld');assert.equal(await p.locator('.packChoice').count(),0);
+        counts.withheld++;
+      }
+      await p.click('#dismiss');
       await p.click('#old');
       const older=await p.evaluate(()=>studioStatus());
       assert(older.caseIndex===status.caseIndex&&older.source==='development');
       if(older.cube)counts.prior++;
-      for(const method of ['joint','combined','auto']){
+      for(const method of ['joint','combined',...(hasReview?['review']:[]),'auto']){
         await p.click('[data-fit="'+method+'"]');
         const item=await p.evaluate(()=>studioStatus());
         assert.equal(item.method,method); assert.equal(item.caseIndex,status.caseIndex);
         if(method!=='auto'&&item.cube)counts[method]++;
+        if(method==='review'&&item.cube){
+          const title=await p.locator('#modelTitle').textContent();
+          assert(['六面复核','保留初始解'].includes(title));
+          if(title==='六面复核')counts.applied++;
+        }
         if(tier==='0')assert(!item.cube);
       }
       if(status.cube){
@@ -148,6 +173,8 @@ async function history(ctx){
   await p.click('#dismiss');
   console.log('DEVELOPMENT',inventory.size,counts);
   assert.equal(inventory.size,27);assert(counts.photo>=12);
+  assert.equal(counts.planned,19);assert.equal(counts.withheld,8);
+  if(hasReview){assert.equal(counts.review,19);assert.equal(counts.applied,18)}
   assert.equal(counts.joint,19);assert.equal(counts.combined,19);
   assert.equal(counts.next,19);assert.equal(counts.prior,10);
   if(!await p.locator('#live').isDisabled()){

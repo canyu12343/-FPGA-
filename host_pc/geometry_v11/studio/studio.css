@@ -48,6 +48,12 @@ h2 svg{color:#83b6df}
 .switch button{background:transparent;border:0;padding:5px 12px;line-height:1.5;color:#a2b7c9;font-size:13px;border-radius:6px}
 .switch button.active{background:#213746;color:#edfcff;box-shadow:0 1px 2px #060b11}
 .switch button.active:after{content:none}
+#spaceButtons:has([data-scene="xyz"]:not([hidden])) button{padding-inline:8px}
+#spaceButtons [data-scene="xyz"]{color:var(--cyan)}
+#spaceButtons [data-scene="xyz"].active{background:#174440}
+@media(max-width:1180px){#spaceButtons:has([data-scene="xyz"]:not([hidden])) button{padding-inline:6px}}
+@media(max-width:540px){.spatial .bar:has([data-scene="xyz"]:not([hidden])) h2{display:none}
+ #spaceButtons:has([data-scene="xyz"]:not([hidden])){margin-inline:auto}}
 .imagePane,.modelPane{position:relative;flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;background:#060a0e}
 .modelPane{background:radial-gradient(ellipse at 48% 48%,#142432,#0a121b 83%)}
 #sensorImage,#space{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
@@ -202,4 +208,49 @@ body.cloud .coords{display:grid;grid-template-columns:1fr auto}
  .proofRow span:nth-child(3):before{content:"右 ";color:var(--muted)}
  .proofRow span:nth-child(4):before{content:"XYZ ";color:var(--muted)}
  .proofRow.headers{display:none}.proofReadings{grid-template-columns:repeat(2,1fr);gap:7px}
+}
+
+#pack{padding:4px 10px;color:var(--cyan);border-color:#346764;background:#10282f;white-space:nowrap}
+#pack:hover{background:#174846}
+body.cloud #pack{display:none}
+#sheet:has(.packing){width:min(800px,95vw)}
+#sheetText .packing{color:var(--ink);line-height:1.55;font-size:14px}
+.packMeta,.packControls,.packControls label,.packInputs{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.packMeta{justify-content:space-between;padding:8px 14px;border:1px solid #2a4958;background:#102330;color:var(--muted);border-radius:9px}
+.packMeta strong,.packGaps span,.packChoice b{font:600 16px var(--num);color:var(--cyan)}
+.packMeta strong:last-child{color:var(--blue)}
+.packView{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:20px;margin:16px 0}
+.packPic{text-align:center;color:var(--muted);font-size:12px;background:radial-gradient(ellipse at center,#122e3a,#09121c);border-radius:12px;padding:0 6px 10px}
+.packPic svg{width:100%;height:clamp(150px,26vh,255px);display:block}
+.packMemo{padding-right:6px;color:var(--muted);font-size:13px}
+.packMemo strong{display:block;font-size:22px;color:var(--cyan);margin:3px 0}
+.packFit{margin-top:13px;padding-top:11px;border-top:1px solid #345062;display:grid;gap:5px}
+.packFit b{color:var(--ink);font-size:14px}
+.packGaps,.packCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.packGaps span{padding:5px;background:#081821;border-radius:6px;text-align:center}
+.packChoice{display:flex;gap:3px;flex-direction:column;align-items:flex-start;padding:9px 12px;height:auto;font-size:13px;white-space:normal;color:var(--muted)}
+.packChoice[aria-pressed="true"]{border-color:var(--blue);background:#1a3449;color:var(--blue)}
+.packChoice b{font-size:14px;color:var(--ink);font-weight:600}
+.packControls{justify-content:space-between;gap:8px;margin:16px 0 12px}
+.packControls label{font-size:13px;gap:7px}
+.packing input[type="number"]{font:14px var(--num);padding:6px 2px 6px 7px;border-radius:5px;border:1px solid #345062;background:#071621;color:var(--ink);width:81px}
+.packing input[type="number"]:invalid{border-color:var(--gold)}
+.packing input[type="checkbox"]{accent-color:var(--cyan);height:17px;width:17px}
+.packEdit{font-size:13px}
+.packEdit summary{color:var(--blue);cursor:pointer;padding:5px 0}
+.packInputs{flex-wrap:nowrap;margin:5px 0;max-width:490px}
+.packInputs input[type="number"]{width:28%}
+#sheetText .packNote{font-size:12px;color:var(--muted);margin:12px 0 0}
+.packing .packWarn{color:var(--gold)}
+@media(max-width:720px){
+ .packView{grid-template-columns:1fr;gap:13px}
+ .packCards{grid-template-columns:1fr}
+ .packChoice{flex-direction:row;justify-content:space-between}
+ .packControls{align-items:flex-start}
+ .data .bar{gap:6px;padding-inline:10px}#pack{padding-inline:6px;font-size:12px}
+}
+@media(max-width:420px){
+ .packMeta strong{font-size:14px}.packMemo strong{font-size:18px}
+ .packChoice b{font-size:12px}.packing input[type="number"]{width:70px}
+ #units{display:none}#pack{margin-left:auto}.data .badge{padding-inline:6px}
 }

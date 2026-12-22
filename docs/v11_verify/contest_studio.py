@@ -46,7 +46,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         raise RuntimeError("Station already running")
     ledger = None
     if history or review:
-        from studio_history import Catalog
+        from review_history import Catalog
         ledger = Catalog()
     pipe = desk = destination = receiver = None
     with ExitStack() as stack:
@@ -54,11 +54,18 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             from live_binding import current
             from geometry_v11 import isolated_input
             binding, geom, grid = current()
+            if geom.wire.epoch == 99:
+                from geometry_v11.quality import cloud_input as isolated_input
+                isolated_input.versions()
             destination = RESULTS/("contest_"+stamp())
             destination.mkdir()
             extra = [Path(__file__), Path(__file__).with_name("studio_history.py"),
-                     Path(__file__).with_name("studio_archive.py")]
+                     Path(__file__).with_name("studio_archive.py"),
+                     Path(__file__).with_name("review_history.py")]
             extra.extend((ROOT/"host_pc/geometry_v11/joint").glob("*.py"))
+            extra.extend((ROOT/"host_pc/geometry_v11/quality").glob("*.py"))
+            if geom.wire.epoch == 99:
+                extra.append(ROOT/"host_pc/geometry_v11/quality/cloud_verify.cpp")
             extra += [server.HERE/name for name, _ in server.ASSETS.values()]
             version = sources()
             version.update({p.relative_to(ROOT).as_posix(): sha(p) for p in extra})
