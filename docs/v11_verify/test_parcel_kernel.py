@@ -62,17 +62,17 @@ def scene(cam,center=0.,pitch=24.,yaw=0.,dims=(157.,83.,114.),dist=529.,
 
 def endpoint(raw,meta):
     import types,threading
-    from geometry_v11 import dashboard,parcel_route
+    from geometry_v11 import dashboard,parcel_route,parcel_stream
     field=dict(epoch=97,generation=34,cal=122,id=25,tick="98365",crc=31)
     ctx=dict(generation=34,calib_id=122,cfg_epoch=97)
     desk=dict(phase="off",revision=4)
     pipe=types.SimpleNamespace(parcel_solver=parcel_route.solve,
-            auto_desk=types.SimpleNamespace(state=lambda:dict(desk)),
+            rx=types.SimpleNamespace(failure="",closed=False),stop=threading.Event(),
+            auto_desk=types.SimpleNamespace(state=lambda:dict(desk),engaged=lambda:desk["phase"]!="off"),
             follow=types.SimpleNamespace(active=lambda:False))
-    request=types.SimpleNamespace(server=types.SimpleNamespace(pipe=pipe,carton_gate=threading.Lock(),
-                                                             carton_result=None))
+    request=parcel_stream.Stream(pipe,dashboard.FRESH)
     def solve():
-        out,buf=dashboard.Handler.parcel_frame(request,"")
+        out,buf=request.read("")
         if out is not None:
             require(buf is raw,"changed optical data")
             a=out["shots"]["carton"]

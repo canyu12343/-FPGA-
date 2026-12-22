@@ -256,7 +256,7 @@ class Pipeline:
                 self.stop.wait(.008)
                 continue
             self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97,98) else .065) if method=="fast" else .25)
-    def get(self,after="",kind="live",poll=0.,aligned=False,*,carton_only=False):
+    def get(self,after="",kind="live",poll=0.,aligned=False,*,carton_only=False,producing=False):
         deadline=time.perf_counter()+poll
         while True:
             gen,ring,rate,counts=self.rx.read(time.perf_counter())
@@ -365,7 +365,7 @@ class Pipeline:
             if time.perf_counter()-f["seconds"]>=FRESH or self.rx.closed:
                 return dict(live=False,counts=counts,failed=bool(self.rx.failure)),None
         if kind=="status":return meta,None
-        self.n_out+=1
+        if not producing:self.n_out+=1
         meta["age_ms"]=max(0.,time.perf_counter()-f["seconds"])*1000.
         return meta,f["raw"]
 
@@ -376,8 +376,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self,pipe,port=18613):
         self.pipe=pipe
         self.command_gate=threading.Lock()
-        self.carton_gate=threading.Lock()
-        self.carton_result=None
+        self.carton_stream=None
         self.assets={k:((HERE/name).read_bytes(),mime) for k,(name,mime) in STATIC.items()}
         if getattr(pipe,"cartons",False):
             page,mime=self.assets["/"]
@@ -396,6 +395,14 @@ class Server(ThreadingHTTPServer):
         else:
             super().__init__(("127.0.0.1",port),Handler)
         self.origin="http://127.0.0.1:"+str(self.server_port)
+        from .parcel_stream import Stream
+        try:self.carton_stream=Stream(pipe,FRESH)
+        except Exception:
+            self.server_close()
+            raise
+    def server_close(self):
+        if self.carton_stream is not None:self.carton_stream.close()
+        super().server_close()
     def server_bind(self):
         if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
         super().server_bind()
@@ -491,55 +498,11 @@ class Handler(BaseHTTPRequestHandler):
         query=parse_qs(path.query)
         kind=path.path[1:]
         if kind=="live" and query.get("carton")==["1"]:
-            meta,raw=self.parcel_frame(query.get("after",[""])[0])
+            meta,raw=self.server.carton_stream.read(query.get("after",[""])[0])
             return self.deliver(meta,raw)
         meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.,
                                        aligned=query.get("align")==["1"])
         return self.deliver(meta,raw)
-    def parcel_frame(self,after):
-        from . import carton_now
-        pipe=self.server.pipe
-        meta,raw=pipe.get(after,"live",.08,aligned=False,carton_only=True)
-        if raw is None or meta.get("tracking") or (meta.get("desk") or {}).get("phase","off")!="off":
-            return meta,raw
-        received=time.perf_counter()
-        frame=meta["frame"]
-        solver=getattr(pipe,"parcel_solver",None)
-        # Waiting for a new exposure must not prevent another viewer from
-        # reading the current one. Only the numerical solve is serialized.
-        signature=(meta["key"],meta["rx_generation"],frame.copy(),meta["cam"].copy(),meta["dim"],meta["loc_ok"],
-                   meta["loc_error"],solver)
-        trial=getattr(pipe,"trial",None)
-        slot=None
-        if not self.server.carton_gate.acquire(timeout=.09):return None,None
-        try:
-            start=time.perf_counter()
-            if meta["age_ms"]+1000*(start-received)>=1000*FRESH:return None,None
-            cached=self.server.carton_result
-            shared=bool(cached and cached[0]==signature and 0.<=start-cached[1]<FRESH)
-            if shared:
-                _,_,v,elapsed=cached
-            else:
-                if trial and trial.busy:slot=trial.start_carton(pipe,meta,raw)
-                try:v=solver(meta,raw) if solver else carton_now.analyze(meta,carton_now.decoded(raw))
-                except Exception as exc:
-                    if slot is not None:trial.solved("carton",False,error=type(exc).__name__,slot=slot)
-                    raise
-                elapsed=1000*(time.perf_counter()-start)
-                self.server.carton_result=(signature,start,v,elapsed)
-        finally:self.server.carton_gate.release()
-        gen,cur,_,_=pipe.latest()
-        age=meta["age_ms"]+1000*(time.perf_counter()-received)
-        valid=(cur is not None and gen==meta["rx_generation"] and cur["generation"]==frame["generation"]
-               and cur["calib_id"]==frame["cal"] and cur["cfg_epoch"]==frame["epoch"] and age<1000*FRESH
-               and pipe.auto_desk.state()["revision"]==meta["desk"]["revision"] and not pipe.follow.active())
-        item=dict(v,key=meta["key"],frame=frame,ms=elapsed,shared=shared,host_ms=age,age_ms=age,
-                  accuracy_verified=False,inherited_dimensions=False)
-        if slot is not None:trial.solved("carton",valid,item,slot=slot)
-        if not valid:return None,None
-        return dict(meta,age_ms=age,hw_visible=False,exact_surface=False,exact_position=False,
-                    carton_static=solver is not None,shots=dict(carton=item)),raw
-
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
         if raw is None:return self.reply(200,"application/json",encode(meta))

@@ -41,7 +41,7 @@ class Clock:
             return batch,30.
 
 
-def run():
+def run(producer=True):
     pipe,build,_=setup()
     ok=pipe.rx.frames[-1]
     flat=build(scene(m.camera(pipe.geom),fill="poster"))
@@ -52,6 +52,7 @@ def run():
         pipe.trial=trial
         pipe.rx=Clock(ok,flat,trial)
         pipe.parcel_solver=shot.Exposures(crease=True)
+        pipe.stream_cartons=producer
         pipe.start()
         try:
             with dash.Server(pipe,0) as srv:
@@ -84,4 +85,8 @@ def run():
               result["solvers"]["carton"])
 
 
-if __name__=="__main__":run()
+if __name__=="__main__":
+    import argparse
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--poll",action="store_true")
+    run(not cli.parse_args().poll)
