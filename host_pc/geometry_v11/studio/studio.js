@@ -519,6 +519,81 @@
    '相机保持固定，将所有箱子和人移出两眼画面，保留干净地面与原背景。记录连续 8 组原生数据，只存内存，有效期 10 分钟。',
    '之后放回纸箱，点击“静置测量”。相机被挪动后请重新记录。清除会删除内存中的空场、转面和静置报告。'],[
    ['清除参照与报告',()=>submit('clear')],['画面已清空，记录',()=>submit('reference')]]);
+ // Show the same recorded sample through each representation. The short
+ // presentation takes the first ruler sample at each range in sealed order,
+ // a known abstention and one empty control. No best-score selection.
+ let tour=null;
+ const exitTour=()=>{
+   if(!tour)return;
+   cancelAnimationFrame(tour.raf);tour=null;
+   $('tourText').hidden=true;$('tour').setAttribute('aria-pressed','false');
+   set('tour','▶  四档巡览');document.body.classList.remove('touring');
+ };
+ function chapter(t,phase){
+   const good=Boolean(shown.box);
+   const names=['双目输入','片上视差',good?'三边重建':'几何核查',good?'可见面贴图':'保留全场'];
+   const note=good?['同一帧的原图与校正图','由原生 Q6 还原可信点','虚线为推断边，误差见下方','只投影实拍可见纹理']:
+        ['同一帧的原图与校正图','检查原生 Q6 覆盖','没有足够证据生成箱体',
+         shown.m.ruler?'本组拒测，计入分母':'空场对照，无三边输出'];
+   set('chapter',String(t.position+1).padStart(2,'0')+' / '+t.queue.length+'   '+names[phase]);
+   set('tourNote',note[phase]);
+   const viewName=['raw','disp','left','left'][phase];
+   const spaceName=good?['full','focus','shape','photo'][phase]:'full';
+   if(view!==viewName)document.querySelector('[data-view="'+viewName+'"]').click();
+   if(Space.mode()!==spaceName)document.querySelector('[data-scene="'+spaceName+'"]').click();
+   t.phase=phase;
+ }
+ async function present(t){
+   if(t!==tour||!archive)return;
+   if(t.position>=t.queue.length){exitTour();$('compare').click();return}
+   const item=t.queue[t.position];
+   $('tourText').hidden=true;
+   await select(item.tier,item.index);
+   if(t!==tour)return;
+   if(!shown||shown.m?.sample?.index!==item.index||shown.m.origin!=='development'){exitTour();return}
+   if(selected!=='auto')choose('auto');
+   if(!overlay)$('layers').click();
+   $('tourText').hidden=false;
+   const start=when();
+   let previous=0;
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   function frame(now){
+     if(t!==tour)return;
+     const elapsed=Math.max(0,now-start);
+     if(elapsed>=10000){t.position++;present(t);return}
+     const phase=elapsed<1950?0:elapsed<4200?1:elapsed<6500?2:3;
+     if(phase!==t.phase)chapter(t,phase);
+     if(now-previous>38){
+       $('tourProgress').style.transform='scaleX('+(elapsed/10000)+')';
+       if(!reduced)Space.inspect(elapsed/10000);
+       previous=now;
+     }
+     t.raf=requestAnimationFrame(frame);
+   }
+   t.raf=requestAnimationFrame(frame);
+ }
+ function beginTour(all=false){
+   if(!archive||!index||!shown)return;
+   exitTour();
+   const first=tier=>index.items.find(s=>s.tier===tier&&s.partition==='measured');
+   const custom=[500,1000,2000,3000].map(first);
+   custom.push(index.items.find(s=>s.partition==='earlier'&&s.worst===null));
+   custom.push(index.items.find(s=>s.partition==='empty'));
+   const queue=all?index.items:custom.filter(Boolean);
+   tour={position:0,phase:-1,raf:0,queue};
+   set('tour','Ⅱ  停在本组');$('tour').setAttribute('aria-pressed','true');
+   document.body.classList.add('touring');
+   present(tour);
+ }
+ $('tour').onclick=()=>{if(tour)exitTour();else beginTour()};
+ // Inspection should never fight a user action. Programmatic chapter
+ // changes do not dispatch pointer events. Do not change an unseen tab.
+ for(const event of ['pointerdown','keydown','wheel']){
+   document.addEventListener(event,e=>{
+     if(tour&&!e.target.closest('#tour,#full'))exitTour();
+   },{capture:true,passive:true});
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)exitTour()});
  function archiveControls(){
    active('live',!archive);active('archive',archive);
    $('live').disabled=!client?.physical;$('archive').disabled=!client?.catalog;
@@ -563,7 +638,7 @@
    }
    list.disabled=false;
    $('prevCase').disabled=$('nextCase').disabled=subset.length<2;
-   loadCase(Math.max(0,subset.findIndex(v=>v.index===desired)));
+   return loadCase(Math.max(0,subset.findIndex(v=>v.index===desired)));
  }
  async function loadCase(i){
    if(!archive||!subset.length)return;
@@ -584,6 +659,7 @@
  const algorithms=[...$('algorithms').querySelectorAll('button')];
  function lockAlgorithms(yes){
    for(const el of algorithms)el.disabled=yes;
+   $('tour').disabled=yes&&!tour;
  }
  function choose(value){
    if(!archive||shown?.m.origin!=='development')return;
@@ -597,7 +673,7 @@
  $('archive').onclick=()=>{if(!archive&&!busy)openArchive()};
  $('live').onclick=()=>{
    if(archive&&client?.physical){
-     archive=false;archiveControls();back();clear('正在连接实时画面…');status('连接中','wait');
+     exitTour();archive=false;archiveControls();back();clear('正在连接实时画面…');status('连接中','wait');
    }
  };
  function table(rows){
@@ -630,14 +706,16 @@
      '¹ 只统计 10 组尺量数据。误差中位数只包含有输出的样本。无输出计为未通过。空场为同一批 6 组。',
      '#四档距离，合并两批开发实物',table(ranges),
      '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
-     '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。']);
+     '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。',
+     '四档巡览按封存顺序选每档第一组尺量实拍，再检查一次拒测和一次空场。每组约 10 秒，可随时点击画面停下。'],
+     [['四档巡览 · 约 1 分钟',()=>beginTour()],['完整 27 组 · 约 4 分半',()=>beginTour(true)]]);
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
-   hidden:document.hidden,age:when()-lastOK,view});
+   hidden:document.hidden,age:when()-lastOK,view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});
  async function init(){
    document.body.classList.toggle('cloud',cloud);active('layers',true);
    clearProbe();lastOpen=when();

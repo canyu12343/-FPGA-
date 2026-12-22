@@ -306,5 +306,13 @@ const Space = (() => {
       for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
     }
     render();
-  }, mode(){return mode}, resize};
+  }, mode(){return mode}, resize, inspect(fraction){
+    if(drag||!live||live.m.origin!=='development')return;
+    // Camera orbit only, with actual calibrated points or the fitted pose.
+    const broad=mode==='full';
+    yaw=(broad?.18:.61)*Math.sin((fraction-.12)*Math.PI*2);
+    pitch=broad?.12:.21-.14*Math.sin((fraction+.03)*Math.PI*2);
+    zoom=1;
+    render();
+  }};
 })();
