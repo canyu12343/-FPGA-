@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>OmniStereo · 真板与尺量记录</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4f6f4;--plate:#fff;--pane:#eaf1f2;--text:#112730;--secondary:#4c626d;--rule:#dce4e4;--soft:#eef2f0;--blue:#315eac;--good:#007365;--alert:#ad460f;--solid:#067a70;--white:#fcfffe;--accent:#c2f1df;--measure:#3078ab;--old:#8a9daa;--axis:#7a9098}
+@media(prefers-color-scheme:dark){:root{--paper:#0b151b;--plate:#111f26;--pane:#172c35;--text:#f3f8fa;--secondary:#a5bcc9;--rule:#2c4047;--soft:#1b2b32;--blue:#a6cbff;--good:#60ebcc;--alert:#ffb686;--solid:#0b6254;--accent:#8ae8cd;--measure:#6cb6d9;--old:#b7bdce;--axis:#7b95a1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--text);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,figure,ul{margin:0}button,select{font:inherit;color:inherit;background:var(--plate);border:1px solid var(--rule);border-radius:8px;min-height:38px;padding:6px 12px;max-width:100%}
+button:hover,select:hover{border-color:var(--good)}button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--solid);color:var(--white);border-color:transparent}
+main,header,footer{max-width:1424px;margin:auto;padding:0 clamp(12px,3vw,52px)}
+nav,header,footer,.top,.method,.flex,.legend,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.top{justify-content:space-between}header{padding-block:19px;border-bottom:1px solid var(--rule)}
+.mark{display:flex;align-items:center;gap:9px;font:bold 24px/1.1 "Segoe UI",sans-serif;letter-spacing:-1px}
+.mark svg{width:30px;height:34px;flex-shrink:0}
+.mono,.meta,.badge{font:600 12px/1.5 Consolas,monospace;letter-spacing:.04em}nav,.muted,small,footer,.meta{color:var(--secondary)}
+.tag,.meta{font-size:12px}.tag{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:6px;padding:4px 9px}
+.meta{color:var(--good);font-weight:600}.notice{font-weight:600;font-size:13px;color:var(--secondary)}
+.ok{color:var(--good)}.warn{color:var(--alert)}a{color:var(--blue);text-underline-offset:3px}
+.hero{margin:23px 0 17px}h1{font-size:clamp(23px,2.3vw,33px);font-weight:650;line-height:1.4}
+h2{font-size:19px;letter-spacing:.005em}h3{font-size:15px}p{color:var(--secondary);line-height:1.7}
+.hero p{margin-top:6px}.ledger{padding:0 4px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ledger article{padding:14px 0 17px;border-top:2px solid var(--rule)}
+.ledger small{display:block;font-size:12px}strong{font-weight:650}
+.value{display:flex;align-items:baseline;gap:5px;line-height:1.25;flex-wrap:wrap}
+.value b{font-size:clamp(26px,2.6vw,36px);font-weight:650;letter-spacing:-.035em}.value span{color:var(--secondary);font-size:13px}
+.panel{border:1px solid var(--rule);background:var(--plate);border-radius:15px;overflow:hidden;margin-bottom:18px}
+.cap{padding:16px 22px;border-bottom:1px solid var(--rule)}.cap>div:first-child>p{font-size:13px;margin-top:1px}
+.mainGrid{display:grid;grid-template-columns:1.04fr 1fr}
+.viz{display:flex;flex-direction:column;justify-content:space-between;padding:18px 22px 16px;background:var(--pane);min-width:0}
+#wire{display:block;width:100%;height:clamp(225px,21vw,316px);touch-action:pan-y}
+#wire svg{width:100%;height:100%}
+.detail{padding:18px 24px}
+.legend{font-size:12px;color:var(--secondary);gap:17px}.legend i{display:inline-block;width:13px;height:8px;margin-right:6px;background:var(--good)}
+.legend i.before{background:var(--old)}.legend i.target{background:repeating-linear-gradient(90deg,var(--alert) 0 3px,transparent 3px 5px);height:2px;vertical-align:middle}
+.method{gap:6px}.method button{font-size:13px}.tabs{gap:5px}.tabs button{min-height:36px;padding:4px 13px;font-size:13px}
+.plot{display:grid;gap:13px;margin:16px 0}.line{display:grid;gap:11px;grid-template-columns:48px minmax(60px,1fr) 110px;align-items:center}
+.pair{position:relative;height:24px;display:grid;gap:5px;align-content:center;background-image:linear-gradient(to right,var(--rule) 1px,transparent 1px);background-size:25% 100%}
+.bar{height:6px;background:var(--old)}.bar.after{height:9px;background:var(--good)}
+.bar.after.over{background:var(--alert)}
+.limit{height:100%;top:0;border-left:1px dashed var(--alert);position:absolute}
+.numbers{font:13px/1.2 Consolas,monospace;white-space:nowrap;text-align:right}.numbers b{font-weight:600}.numbers span{color:var(--secondary)}
+#verdict{font-weight:650}.footnote{font-size:12px;color:var(--secondary);margin-top:8px}
+#bands{padding:14px 22px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;border-top:1px solid var(--rule)}.band{display:grid;gap:6px}
+.band label{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}.band div{display:flex;gap:5px}
+.band button{flex:1;min-width:0;padding:5px 4px;font-size:13px;font-weight:650}
+.band button[aria-pressed=true]{outline:2px solid var(--good);outline-offset:2px}.band button:not([aria-pressed=true]){background:var(--soft)}
+.above{padding:16px 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+td,th{padding:7px 3px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--secondary);font-weight:500}td{font-variant-numeric:tabular-nums}
+.blurb{padding:14px 22px;background:var(--soft);font-size:13px}.blurb strong{color:var(--text)}
+.safe{overflow-wrap:anywhere}details{margin:12px 0;border-top:1px solid var(--rule);padding:14px 0}
+summary{font-weight:600}details ul{padding-left:17px;margin-top:12px;color:var(--secondary)}
+footer{padding-block:16px 32px;font-size:12px}
+@media(max-width:956px){.mainGrid{grid-template-columns:1fr 1fr}.above{grid-template-columns:1fr}.detail{padding:14px}.ledger{grid-template-columns:repeat(2,1fr);gap:0 14px}
+.line{grid-template-columns:39px minmax(48px,1fr) 98px;gap:7px}.numbers{font-size:12px}#bands{gap:12px;padding:14px}}
+@media(max-width:794px){.mainGrid{grid-template-columns:1fr}.viz{padding:15px}.cap,.above,.detail,.blurb{padding:14px 15px}#bands{grid-template-columns:repeat(2,1fr)}#wire{height:230px}}
+@media(max-width:500px){header{gap:8px;padding-block:14px}.meta{font-size:11px}.value b{font-size:22px}.value span{font-size:11px}.ledger small{font-size:11px}.ledger article{padding-block:10px}.method{gap:4px}.method button,.tabs button{padding:4px 8px}.hero{margin-top:15px}.above{gap:15px}.above>div{min-width:0}.tabs,.flex{gap:6px}.tag{font-size:11px}.legend{gap:9px}#wire{height:205px}table{font-size:12px}td,th{padding:7px 2px}.numbers{font-size:11px}}
+@media(pointer:coarse){button,.tabs button,select{min-height:44px}}
+@media print{body{background:white}header,main,footer{padding-inline:0}header{padding-top:0}.panel{break-inside:avoid}button{color:var(--text)!important}button[aria-pressed=true]{outline:1px solid var(--good)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="flex"><div class="mark"><svg viewBox="0 0 36 38" aria-hidden="true"><path d="M2 10 L17 2V18L2 26Z" fill="var(--good)"/><path d="M19 2L34 10V26L19 18Z" fill="var(--measure)"/><path d="M3 29L18 21L33 29L18 37Z" fill="var(--axis)"/></svg>OmniStereo</div><span class="meta">PG200 / E99</span></div>
+ <nav><span id="day" class="tag"></span><strong>本机验收记录</strong><span class="tag">离线快照</span></nav>
+</header>
+<main>
+ <section class="hero top">
+   <div><h1>一块 FPGA，两只眼睛，一把三维尺</h1>
+    <p>双 OV5640 采集，板上完成双目校正、D96 匹配与三维点生成。主机依据同帧证据量取箱体。</p></div>
+   <div class="meta">640 × 480　/　D96　/　Q6</div>
+ </section>
+ <div class="ledger" id="ledger"></div>
+ <section class="panel" aria-labelledby="demo">
+  <div class="cap top">
+    <div><h2 id="demo">实物量测</h2><p id="methodNote"></p></div>
+    <div class="tabs" id="sources"><button data-set="desk" type="button">桌面真板</button><button data-set="measured" type="button">尺量组 10</button><button data-set="earlier" type="button">早期组 11</button></div>
+  </div>
+  <div class="mainGrid">
+    <figure class="viz">
+      <div class="top"><strong id="picked"></strong><span class="tag" id="sourceTag"></span></div>
+      <div id="wire" role="img" aria-label="实物几何示意"></div>
+      <figcaption class="top"><span id="modelNote" class="notice"></span><div id="fit" class="method"><button type="button" data-method="first">初始解</button><button type="button" data-method="review">六面复核</button></div></figcaption>
+    </figure>
+    <div class="detail" aria-live="polite" id="summary"></div>
+  </div>
+  <div id="bands"></div>
+  <p class="blurb" id="groupNote"></p>
+ </section>
+ <section class="panel">
+   <div class="cap top"><div><h2>三维点能否追溯到原始像素</h2><p>独立重算坐标，核对两眼数据、帧序号、曝光时刻与原生视差。</p></div><span class="meta" id="audit"></span></div>
+   <div class="above">
+    <div><h3>采集、传输与定位</h3><table><thead><tr><th>实测项目</th><th>数值</th><th>依据</th></tr></thead><tbody id="flow"></tbody></table><p class="footnote" id="link"></p></div>
+    <div><h3>同一正面内的离面点</h3><p class="footnote">按左眼投影框向内收 8 像素，测点到拟合平面的垂直距离。两组使用同一套校正。</p><div id="noise"></div><p class="footnote" id="noiseNote"></p></div>
+   </div>
+   <div class="blurb" id="bound"></div>
+ </section>
+ <section class="panel">
+   <div class="cap top"><div><h2>布线后的资源和时序</h2><p>PG2L200H-6 FBB676　·　PDS 2025.2　·　慢角与快角</p></div><span class="meta" id="seeds"></span></div>
+   <div class="above">
+     <div><h3>已下载版本的全板占用</h3><div id="chipUse"></div><p class="footnote" id="power"></p></div>
+     <div><h3>五个时钟域的建立裕量</h3><table><thead id="clockHead"></thead><tbody id="clockBody"></tbody></table><p class="footnote" id="clockNote"></p></div>
+   </div>
+   <div class="blurb">时间裕量以纳秒计。片内时序、板外电气时序与屏幕出图分别验收。<strong>此记录不证明板外时序或 HDMI 画面已经验收。</strong></div>
+ </section>
+ <details><summary>证据索引与数据边界</summary><ul id="proofs" class="safe"></ul></details>
+</main>
+<footer><span>OmniStereo · 双目立体视觉与三维实时测量系统</span><span>仅本机使用　/　不包含原图</span></footer>
+<script type="application/json" id="data">%%RECORD%%</script>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),data=JSON.parse($('data').textContent);
+const {sync,bench,stream,seeds,power}=data,run=stream.processor,c=stream.counts,cloud=stream.cloud;
+const board=seeds.find(t=>t.run===data.source), q=run.abs_skew_alert_location_commit_invalid_trusted;
+const count=n=>Number(n).toLocaleString('en-US'),f=(n,d=2)=>Number(n).toFixed(d),ratio=(a,b)=>b?100*a/b:0;
+const line=(a,b,c)=>'<tr><td>'+a+'</td><td>'+b+'</td><td>'+c+'</td></tr>';
+const title=(k,n,u,x)=>'<article><span>'+k+'</span><div class="value"><b>'+n+'</b><span>'+u+'</span></div><small>'+x+'</small></article>';
+const stamp=stream.trial.split('_')[2],hour=stream.trial.split('_')[3];
+$('day').textContent=stamp.slice(0,4)+'.'+stamp.slice(4,6)+'.'+stamp.slice(6)+'　'+hour.slice(0,2)+':'+hour.slice(2,4);
+const yes=bench.rows.filter(a=>a.review).length,early=bench.comparison.earlier,main=bench.comparison.measured;
+$('ledger').innerHTML=title('板端采集',f(run.hardware_hz,3),'FPS','完整收到 '+f(run.rx_hz,3)+' FPS')+
+ title('主机核验的板端点',f(cloud.points_hz/1e4,1),'万点 / 秒','每帧中位 '+count(cloud.point_count.median)+' 点')+
+ title('深度到预警',f(q.max[1]),'ms','最长耗时，队内核验线 50 ms')+
+ title('开发实物建模',yes+' / 21','组','首轮 '+(main.first+early.first)+' 组 · 空场误报 0 / 6');
+let phase='measured',current=bench.rows.find(r=>r.set===phase&&r.tier===3000),algorithm='review';
+function toggle(host,attr,active){
+ for(const b of host.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===active));
+}
+function tier(d){return d/1000+' m'}
+const goal={500:1,1000:1.5,2000:2,3000:3};
+const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function summary(text){$('summary').innerHTML=text}
+function margin(msg){$('groupNote').textContent=msg}
+function thumb(text){$('modelNote').textContent=text}
+function tag(text){$('sourceTag').textContent=text}
+function label(text){$('picked').textContent=text}
+function caption(text){$('methodNote').textContent=text}
+
+function box(dims){
+ const target=$('wire');target.replaceChildren();
+ if(!dims){
+   target.innerHTML='<div style="text-align:center;padding-top:80px"><strong>没有足够证据闭合箱体</strong><p>这一组没有可展示的三边</p></div>';
+   target.setAttribute('aria-label','未生成模型');return;
+ }
+ const plane=dims.length===2, [l,b,h]=plane?[dims[0],0,dims[1]]:dims;
+ const width=Math.max(target.clientWidth,190),height=Math.max(180,target.clientHeight);
+ const zoom=Math.min((width-92)/(l*.905+b*.60),(height-63)/(l*.285+b*.42+h*.93));
+ const x0=width*.5-(l*.905-b*.60)*zoom*.5-6;
+ const y0=height*.5-(l*.285+b*.42-h*.93)*zoom*.5-7;
+ const corners=Array.from({length:8},(_,n)=>{
+   const x=n&1?l:0,y=n&2?b:0,t=n&4?h:0;
+   return [x0+zoom*(.905*x-.60*y),y0+zoom*(.285*x+.42*y-.93*t)];
+ });
+ const pt=(i,a=0,b=0)=>[corners[i][0]+a,corners[i][1]+b].map(t=>t.toFixed(2)).join(',');
+ const connect=(i,j,u,v)=>'<path d="M'+pt(i,u,v)+'L'+pt(j,u,v)+'" />';
+ const tint=(tone,angle)=>'<linearGradient id="'+tone+'" gradientTransform="rotate('+angle+' .5 .5)"><stop stop-color="var(--'+tone+')" stop-opacity=".35"/><stop stop-color="var(--'+tone+')" offset="1" stop-opacity=".14"/></linearGradient>';
+ let shape='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs>'+tint('good',90)+tint('blue',15)+'</defs>';
+ if(!plane)shape+='<g stroke="var(--axis)" stroke-width="1.2" stroke-dasharray="4 4">'+[1,2,4].map(j=>connect(0,j,0,0)).join('')+'</g>';
+ const face=(seq,fill)=>'<polygon points="'+seq.map(j=>pt(j)).join(' ')+'" fill="'+fill+'" stroke="var(--good)" stroke-width="1.5" stroke-linejoin="round"/>';
+ if(!plane)shape+=face([4,5,7,6],'var(--plate)')+face([1,3,7,5],'url(#blue)');
+ shape+=face([2,3,7,6],'url(#good)');
+ for(let i=0;i<21;i++){
+   const t=i/20;
+   const e=[0,1].map(k=>corners[2][k]+(corners[3][k]-corners[2][k])*t);
+   shape+='<path d="M'+e.join(',')+'v-'+(zoom*h*.93)+'" stroke="var(--good)" stroke-opacity=".12" stroke-width=".9"/>';
+ }
+ const dim=(i,j,a,b,label,value)=>{
+   const x=(corners[i][0]+corners[j][0])/2+a,y=(corners[i][1]+corners[j][1])/2+b;
+   const w=width<380?64:76;
+   const cx=Math.max(w/2+1,Math.min(width-w/2-1,x));
+   const cy=Math.max(12,Math.min(height-12,y));
+   const fs=width<380?11.5:13;
+   return '<g stroke="var(--axis)" stroke-width="1">'+connect(i,j,a,b)+'</g>'+
+     '<rect x="'+(cx-w/2)+'" y="'+(cy-11)+'" width="'+w+'" height="22" rx="5" fill="var(--plate)"/>'+
+     '<text x="'+cx+'" y="'+(cy+4)+'" fill="var(--text)" text-anchor="middle" font-size="'+fs+'" font-weight="600">'+label+' '+f(value,1)+'</text>';
+ };
+ shape+=dim(2,3,0,19,plane?'横':'长',l);
+ if(!plane)shape+=dim(0,2,-30,4,'宽',b);
+ shape+=dim(1,5,30,0,plane?'竖':'高',h);
+ for(const n of plane?[0,1,4,5]:[1,2,3,4,5,6,7])
+   shape+='<circle cx="'+corners[n][0]+'" cy="'+corners[n][1]+'" r="2.8" fill="var(--good)"/>';
+ target.innerHTML=shape+'</svg>';
+ target.setAttribute('aria-label',(plane?'可见面':'三边模型')+'，'+dims.map(t=>f(t,1)).join(' 乘 ')+' 毫米');
+}
+const setTitle=which=>which==='measured'?'尺量组':'早期组';
+function showDesk(){
+ const d=run.face_horizontal_vertical_xyz_sigma;
+ caption('连续 '+f(run.seconds,0)+' 秒的固定机位。以下读数仅表示这次观测的重复性。');
+ label('黑盒 · 可见面');tag('E99 · 真板记录');thumb('正面比例示意　/　mm');
+ box(d.median?.slice(0,2));
+ $('fit').style.display='none';$('bands').style.display='none';
+ const spans=['横向','竖向','面心 X','面心 Y','面心 Z'];
+ const table=d.median?spans.map((name,i)=>line(name,f(d.median[i]),f(d.p05[i])+' – '+f(d.p95[i]))).join(''):'';
+ summary('<div class="top"><h3>面心与边长 · mm</h3><span class="tag">'+count(c.patch)+' 帧</span></div>'+
+    '<table><thead><tr><th>左校正坐标</th><th>中位数</th><th>第 5 至 95 百分位</th></tr></thead><tbody>'+table+'</tbody></table>'+
+    '<p style="margin-top:10px">完整三边 '+count(c.solid||0)+' / '+count(c.analysed)+' 帧。当前数值只描述测到的那一个面，无法确定背面位置。</p>');
+ margin('下一次演示可让箱子右端稍向远处转，让两眼同时看到相邻的两个面。保留周围桌面并静置，再按静置测量。');
+}
+function chooseRecord(item){current=item;paint()}
+function gallery(){
+ $('bands').replaceChildren();
+ const group=bench.rows.filter(t=>t.set===phase);
+ for(const k of [500,1000,2000,3000]){
+   const area=document.createElement('div'),list=group.filter(t=>t.tier===k);
+   area.className='band';
+   area.innerHTML='<label><strong>'+tier(k)+'</strong><span class="muted">达标 '+list.filter(t=>t[algorithm]?.pass3).length+' / '+list.length+'</span></label>';
+   const choices=document.createElement('div');
+   for(const r of list){
+     const b=document.createElement('button');b.type='button';
+     const pass=r[algorithm]?.pass3;
+     b.className=!r[algorithm]?'muted':pass?'ok':'warn';
+     b.textContent=String(r.n+1).padStart(2,'0')+(r[algorithm]?(pass?' ✓':' ×'):' —');
+     b.setAttribute('aria-pressed',String(r.n===current.n));
+     b.setAttribute('aria-label',tier(k)+' 第 '+(r.n+1)+' 组，'+(r[algorithm]?(pass?'达标':'未达标'):'拒测'));
+     b.onclick=()=>{chooseRecord(r);$('bands').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})};
+     choices.append(b);
+   }
+   area.append(choices);$('bands').append(area);
+ }
+}
+function group(){
+ const a=current.first,b=current.review,r=current[algorithm];
+ const bundle=bench.comparison[phase][algorithm==='first'?'initial':'review'];
+ $('fit').style.display='flex';$('bands').style.display='grid';
+ toggle($('fit'),'method',algorithm);
+ label('第 '+String(current.n+1).padStart(2,'0')+' 组　·　'+tier(current.tier));
+ caption('走廊开发实拍，每组 8 对双目。点击下方编号切换样本，误差表保留两种算法。');
+ tag('E97 · '+setTitle(phase));box(r?.dims);
+ thumb(r?'按实测三边绘制　/　mm':'几何证据不足');
+ const limit=goal[current.tier];
+ const status=r?(r.pass3?'三边均达标':'三边未全达标'):'本组拒测';
+ let s='<div class="top"><h3>相对误差 · %</h3><span id="verdict" class="'+(r?.pass3?'ok':'warn')+'">'+status+'</span></div>';
+ if(a&&b){
+   const names=['长','宽','高','体积','箱心距'];
+   const max=Math.max(limit,...a.error.map(Math.abs),...b.error.map(Math.abs))*1.08;
+   const signed=n=>(n>0?'+':'')+f(n,2);
+   s+='<div class="legend"><span><i class="before"></i>初始解</span><span><i></i>六面复核</span><span><i class="target"></i>三边目标 '+f(limit,1)+'%</span></div><div class="plot">';
+   for(const [i,v] of a.error.entries()){
+     const t=b.error[i];
+     s+='<div class="line"><strong>'+names[i]+'</strong><div class="pair"><div class="bar" style="width:'+ratio(Math.abs(v),max)+'%"></div><div class="bar after '+(i<3&&Math.abs(t)>=limit?'over':'')+'" style="width:'+ratio(Math.abs(t),max)+'%"></div>'+
+      (i<3?'<span class="limit" style="left:'+ratio(limit,max)+'%"></span>':'')+'</div><div class="numbers"><span>'+signed(v)+'</span>　<b>'+signed(t)+'</b></div></div>';
+   }
+   s+='</div><p class="footnote">条长表示误差绝对值。正值偏大，负值偏小。'+(current.applied?'本组已复核可见面。':'本组复核支持不足，保留初值。')+'</p>';
+ }else s+='<p style="margin-top:24px">轮廓或深度不足以同时确认三条边，无法给出体积。拒测仍计入分母。</p>';
+ summary(s);gallery();
+ margin(setTitle(phase)+'建模 '+bundle.candidates+' / '+bundle.total+'，三边同时达到队内目标 '+bundle.pass_sides+' / '+bundle.total+'。编号后 ✓ 达标，× 超差，— 拒测。四档分别要求三边均严格小于 1%、1.5%、2%、3%。两批有重复实物。');
+}
+function paint(){
+ toggle($('sources'),'set',phase);
+ if(phase==='desk')showDesk();else group();
+}
+for(const b of $('sources').querySelectorAll('button'))b.onclick=()=>{
+ phase=b.dataset.set;
+ if(phase!=='desk'&&current.set!==phase)current=bench.rows.find(r=>r.set===phase);
+ paint();
+};
+for(const b of $('fit').querySelectorAll('button'))b.onclick=()=>{algorithm=b.dataset.method;paint()};
+
+const totals=run.totals, face=run.face_horizontal_vertical_xyz_sigma;
+const e=cloud.to_surface_mm, seconds=f(run.seconds,1);
+const bar=(what,used,full,tone='good',peak=100)=>{
+ const value=ratio(used,full);
+ return '<div style="margin:12px 0 0"><div class="top" style="font-size:13px;margin-bottom:4px"><strong>'+what+'</strong>'+
+ '<span>'+count(used)+' / '+count(full)+'　<b>'+f(value)+'%</b></span></div>'+
+ '<div style="background:var(--rule);border-radius:3px;height:9px;overflow:hidden"><div style="width:'+Math.min(100,ratio(value,peak))+'%;height:100%;background:var(--'+tone+')"></div></div></div>';
+};
+$('audit').textContent=seconds+' s　/　'+count(c.analysed)+' 帧';
+$('flow').innerHTML=line('完整收到',count(totals.received)+' / '+count(run.expected),'帧号缺 '+count(totals.missing||0))+
+ line('参与分析',count(c.analysed),f(run.processor_hz,3)+' FPS')+
+ line('识别到面',count(c.patch),f(ratio(c.patch,c.analysed))+'% 的分析帧')+
+ line('片上点有效',count(cloud.points),f(ratio(cloud.points,cloud.slots))+'% 的槽位')+
+ line('采集行偏最大值',f(q.max[0],4)+' 行','板上时间戳')+
+ line('深度至预警',f(q.max[1],4)+' ms','最长')+
+ line('采集至定位',f(q.max[2],4)+' ms','最长')+
+ line('整帧到结果',f(run.model_ms_and_rx_to_ready_ms.p95[1])+' ms','主机第 95 百分位');
+$('link').textContent='独立串口核查另覆盖 '+count(sync.matched)+' 帧、'+count(sync.checked)+' 个点位。C1 与 D1 各收到 '+sync.c1+'、'+sync.d1+' 包，帧号缺 '+sync.rate.missing+' 帧。';
+const same=e.full.frames===e.axes.frames, major=ratio(e.full.above10,e.full.points), minor=ratio(e.axes.above10,e.axes.points);
+const ceiling=Math.min(100,Math.max(10,Math.ceil(Math.max(major,minor)/10)*10));
+$('noise').innerHTML=bar('全部点',e.full.above10,e.full.points,'old',ceiling)+bar('双轴筛点',e.axes.above10,e.axes.points,'good',ceiling)+
+ '<p class="footnote">横轴 0 至 '+ceiling+'%。统计离面大于 10 mm 的点，每个分母为对应保留点数。</p>'+
+ '<table style="margin-top:15px"><thead><tr><th>逐帧统计的中位数</th><th>全部点</th><th>双轴筛点</th></tr></thead><tbody>'+
+ line('离面中位数', f(e.full.medians.median)+' mm',f(e.axes.medians.median)+' mm')+
+ line('离面第 95 百分位', f(e.full.p95.median)+' mm',f(e.axes.p95.median)+' mm')+
+ line('面内保留比例','100%',f(ratio(e.axes.points,e.full.points))+'%')+'</tbody></table>';
+$('noiseNote').textContent=(same?'两列各统计 '+e.axes.frames+' 帧。':'两列样本数量不同。')+
+ '参考平面也来自双目系统。这里检验点云的一致性。有效面积与空洞随筛点变化。';
+$('bound').textContent='从 '+count(c.oracle)+' 帧中重算 '+count(c.oracle_points)+' 个有效点。X、Y、Z 单轴最大差值为 '+
+ f(Math.max(...cloud.max_xyz_diff_mm.max),6)+' mm。只验证同一 Q6 视差进入定点和浮点计算后的数值差。实物误差还受标定、遮挡和匹配质量影响。';
+$('seeds').textContent='已复核 '+seeds.length+' 个种子 · '+seeds.reduce((a,b)=>a+b.checks,0)+' 项片内检查';
+const chip=board.chip,mod=board.placed;
+$('chipUse').innerHTML=bar('物理 LUT',chip.lut,159800)+bar('FF',chip.ff,319600)+bar('DRM Grid',chip.grid,415,'measure')+
+ bar('APM',chip.apm,740)+
+ '<p class="footnote">LUTM 为 '+chip.lutm+'。XYZ 模块占 '+count(mod.lut)+' 个 LUT、'+count(mod.ff)+' 个 FF、'+mod.apm+' 个 APM、'+mod.drm+' 个 DRM。</p>';
+$('power').textContent='PDS 静态活动假设下估算全片 '+f(power.total_chip_w,3)+' W，XYZ 模块动态功耗约 '+f(1000*power.xyz8_dynamic_w,1)+' mW。未接功率计。';
+const which=seed=>'S'+seed.run.slice(-1);
+$('clockHead').innerHTML='<tr><th>时钟 / MHz</th>'+seeds.map(s=>'<th>'+which(s)+(s===board?' · 上板':'')+'</th>').join('')+'</tr>';
+const clockNames={clk_27m:'采集基准 27',cam1_pclk:'左眼 56',cam2_pclk:'右眼 56',pix74:'像素 74.25',mac125:'网口 125'};
+$('clockBody').innerHTML=Object.entries(clockNames).map(([id,name])=>'<tr><td>'+name+'</td>'+
+ seeds.map(s=>'<td class="ok">+'+f(s.clocks[id].wns,3)+'</td>').join('')+'</tr>').join('');
+const worst=key=>f(Math.min(...seeds.map(s=>Math.min(...['Fast','Slow'].map(corner=>s.worst[corner+' '+key])))),3);
+$('clockNote').textContent='最小保持裕量 '+worst('Hold')+' ns，最小脉宽裕量 '+worst('Minimum Pulse Width')+
+ ' ns。上板版本有 '+board.unconstrained+' 个外部端口未约束。';
+for(const entry of [stream.trial+'　'+stream.sha,sync.trial+'　'+sync.sha,
+  '走廊开发组对照　'+bench.sha,'已下载镜像　'+board.image,...seeds.map(s=>s.run+'　'+s.receipt),
+  power.estimate+'　PDS 估算记录','三维视图按估计尺寸绘制，仅表示比例。六个面由刚体约束推断，无图像补全。',
+  '建模数包含未达到尺寸目标的样本。分档按现场标记，箱心距仅在有尺量值的样本中统计。未使用封存盲测数据。']){
+ const item=document.createElement('li');item.textContent=entry;$('proofs').append(item);
+}
+paint();
+let raf=0;
+addEventListener('resize',()=>{
+ cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(()=>box(phase==='desk'?face.median?.slice(0,2):current[algorithm]?.dims));
+});
+</script>
+</body>
+</html>

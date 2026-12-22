@@ -66,6 +66,12 @@ h2 svg{color:#83b6df}
 .floatTools{right:12px;top:12px;gap:5px}
 .floatTools button{font-size:12px;padding:6px 10px;background:#081119de;color:#d9ecfa;border-color:#9ccaff44}
 .floatTools button.active{color:var(--cyan);border-color:#419889}
+#chipFilter{display:flex;align-items:center;gap:6px;position:absolute;right:12px;bottom:12px;z-index:3;
+ cursor:pointer;background:#081119ee;color:var(--cyan);border:1px solid #85d4cd66;border-radius:7px;
+ font-size:13px;min-height:35px;padding:6px 10px;user-select:none}
+#chipFilter input{width:16px;height:16px;margin:0;accent-color:var(--cyan);cursor:pointer}
+#chipFilter:focus-within{outline:2px solid var(--cyan);outline-offset:2px}
+#chipFilter:not([hidden])+#orbitHint{display:none}
 #orbitHint{color:var(--muted);right:12px;bottom:12px;pointer-events:none}
 .scopeFoot{gap:9px;min-height:46px;padding:5px 16px;font-size:13px;color:var(--muted)}
 .scopeFoot svg{color:var(--cyan)}

@@ -9,6 +9,7 @@ try{
 const ctx=await b.newContext({viewport:{width:1440,height:900}});
 const h=path.resolve(__dirname,'../../host_pc/geometry_v11/studio');
 const cam={fx:600,fy:600,cx:320,cy:240,baseline_mm:30,d_cx:0};
+let suspended=false;
 let frame=200;const useXYZ=process.argv.includes('--xyz');
 const raw=Buffer.alloc(640*480*7);
 for(let j=0;j<480;j++)for(let i=0;i<640;i++){
@@ -17,7 +18,10 @@ for(let j=0;j<480;j++)for(let i=0;i<640;i++){
   const v=(i+o*30>175&&i+o*30<465&&j>151&&j<329)?42+((i+o*30)%55<1)*47:113+Math.floor(i*.05+j*.09);
   raw[k+o]=raw[k+o+2]=v;
  }
- raw.writeUInt16LE((raw[k]<102?30:11)*64,k+4);raw[k+6]=195;
+ raw.writeUInt16LE((raw[k]<102?30:11)*64,k+4);
+ // The upper quarter of the image (3,200 complete groups) has no
+ // axial support. The centre validation patch remains fully supported.
+ raw[k+6]=useXYZ&&j<120?194:195;
 }
 const crc=crc32(raw),hw={x0:204,y0:158,x1:379,y1:280,x_mm:-60,y_mm:-25,z_mm:600};
 const corners=[[-145,-89,600],[145,-89,600],[145,89,600],[-145,89,600]];
@@ -41,6 +45,7 @@ await ctx.route('**/*',async r=>{
  if(a==='/about')return r.fulfill({json:{name:'OmniStereo-Studio',physical:true,catalog:false}});
  if(a==='/live'){
    await new Promise(x=>setTimeout(x,40));
+   if(suspended)return r.fulfill({status:204});
    let m={frame:{id:frame++,epoch:98,crc},key:'k'+frame,tracking:{plane,stable:true},location_ms:33.52,loc_ok:true,loc_error:false,hw,confidence_layout:'axes_r4_q6_v11',
      accuracy_verified:false,cam,origin:'hardware',age_ms:31,live:true,invalid:10.3,trusted:64.52,alert_ms:31,dt:.13,
      rates:{sensor:30,processed:30,faces:29,intact:30,counts:{missing:2}},sectors:[0,1,2,2,0]};
@@ -64,6 +69,35 @@ if(useXYZ){
  await page.click('[data-scene="xyz"]');
  const s=await page.evaluate(()=>studioStatus());
  assert(s.mode==='xyz'&&s.chipFrame===s.id&&s.chipCount===12792&&s.chipMax<=.126&&s.points>4000);
+ assert(s.chipFilter&&s.chipSupport===9592&&s.points<=9592);
+ await page.uncheck('#chipAxes');
+ const all=await page.evaluate(()=>studioStatus());
+ assert(all.chipCount===12792&&!all.chipFilter&&all.points>s.points);
+ await page.check('#chipAxes');
+ const again=await page.evaluate(()=>studioStatus());
+ assert(again.chipFilter&&again.points===s.points);
+ // Emulate a missing burst long enough to trigger the real expiry.
+ // A valid later frame must use the original visual source without
+ // retaining any of the expired points or its identifiers.
+ async function restore(mode){
+   const id=(await page.evaluate(()=>studioStatus())).id;
+   suspended=true;
+   await page.waitForFunction(()=>!studioStatus().source,{},{timeout:7500});
+   const gone=await page.evaluate(()=>studioStatus());
+   assert(!gone.chipFrame&&!gone.chipCount&&!gone.id&&gone.points===0);
+   suspended=false;
+   await page.waitForFunction(id=>studioStatus().id>id,id,{timeout:7500});
+   const recovered=await page.evaluate(()=>studioStatus());
+   assert.equal(recovered.mode,mode,'mode after expiry');
+   assert.equal(recovered.chipFrame,recovered.id);
+   assert.equal(recovered.chipCount,12792);
+   if(mode==='xyz')assert(recovered.chipFilter&&recovered.points===s.points);
+ }
+ await restore('xyz');
+ await page.click('[data-scene="axis"]');
+ await restore('axis');
+ await page.click('[data-scene="xyz"]');
+ console.log('PASS visual source after expiry');
  const fault=await page.evaluate(({cam})=>{
    const bytes=new Uint8Array(1599*64),raw=new Uint8Array(640*480*7);
    for(let i=0;i<bytes.length;i+=8)bytes[i]=255;
@@ -82,13 +116,16 @@ if(useXYZ){
  assert.equal(fault.n,5);
  assert.equal(fault.count,0);
  console.log('PASS browser hardware samples',s.chipCount,s.chipMax,s.points,fault);
-}else assert(!await page.isVisible('[data-scene="xyz"]'));
-const result=await page.evaluate(({cam,plane,hw,crc})=>{
+}else{
+ assert(!await page.isVisible('[data-scene="xyz"]'));
+ assert(!await page.isVisible('#chipFilter'));
+}
+const result=await page.evaluate(({cam,plane,hw,crc,useXYZ})=>{
  const raw=new Uint8Array(640*480*7);
  for(let r=0;r<480;r++)for(let c=0;c<640;c++){
    const k=(r*640+c)*7;
    for(let o=0;o<2;o++)raw[k+o]=raw[k+o+2]=(c+o*30>175&&c+o*30<465&&r>151&&r<329)?42+((c+o*30)%55<1)*47:113+Math.floor(c*.05+r*.09);
-   const q=raw[k]<102?30:11;raw[k+4]=(q&3)<<6;raw[k+5]=q>>2;raw[k+6]=195;
+   const q=raw[k]<102?30:11;raw[k+4]=(q&3)<<6;raw[k+5]=q>>2;raw[k+6]=useXYZ&&r<120?194:195;
  }
  const m={cam,origin:'hardware',live:true,accuracy_verified:false,frame:{id:1,crc},
    loc_ok:true,hw,confidence_layout:'axes_r4_q6_v11'};
@@ -105,7 +142,7 @@ const result=await page.evaluate(({cam,plane,hw,crc})=>{
  }
  return {chip:a.chip,face:a.center,test:a.measured,noChip:chipFree.chip===null,
         noPatch:patchFree.center===null,miss:outside.both.some(x=>x<0),caught};
-},{cam,plane,hw,crc});
+},{cam,plane,hw,crc,useXYZ});
 assert.deepEqual(result.chip,[[260,215],[230,215]]);
 assert.deepEqual(result.face,[[320,240],[290,240]]);
 assert.equal(result.test.n,169);

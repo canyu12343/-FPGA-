@@ -69,7 +69,8 @@ async function runLive(ctx){
       await p.click('[data-scene="xyz"]');
       await p.waitForFunction(()=>{
         const t=studioStatus();
-        return t.mode==='xyz'&&t.points>0&&t.id===t.chipFrame&&t.chipCount>=t.points&&t.chipMax<=.14;
+        return t.mode==='xyz'&&t.points>0&&t.id===t.chipFrame&&t.chipCount>=t.chipSupport&&t.chipFilter&&
+               t.chipSupport>=t.points&&t.chipMax<=.14;
       });
     }else{
       assert(!await p.isVisible('[data-scene="xyz"]'));
@@ -78,6 +79,7 @@ async function runLive(ctx){
       await p.click('[data-scene="'+key+'"]');
       await p.waitForFunction(k=>studioStatus().mode===k,key);
     }
+    assert(!await p.isVisible('#chipFilter'));
     const pos=await p.locator('#space').boundingBox();
     await p.mouse.move(pos.x+110,pos.y+90);await p.mouse.down();
     await p.mouse.move(pos.x+180,pos.y+159);await p.mouse.up();

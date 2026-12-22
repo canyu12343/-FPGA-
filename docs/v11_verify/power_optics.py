@@ -60,7 +60,12 @@ def parse(name):
     numbers=[float(x) for x in re.findall(r"\|\s*([\d.]+)\s*(?=\|)",line)[:3]]
     need(len(numbers)==3 and max(abs(a-b) for a,b in zip(numbers,(total,static,float(power["external_power"]))))<.00055,"summary")
     clocks=[dict(name=c["name"],MHz=float(c["freq"]),fanout=int(c["fanout"])) for c in rows(detail,"Clock") if "freq" in c]
-    rate_match=all(any(abs(c["MHz"]-r)<.003 for c in clocks) for r in rates)
+    # Both DVP domains have the same target. Match clock multisets one to one
+    # so a missing eye cannot be hidden by the surviving 56 MHz clock.
+    targets=sorted(float(c["target"]) for c in report["sta"]["clocks"].values())
+    actual=sorted(c["MHz"] for c in clocks)
+    rate_match=(len({c["name"] for c in clocks})==len(actual)==len(targets)==5 and
+                all(abs(a-t)<.003 for a,t in zip(actual,targets)))
     matching=[]
     for prefix in ("ad_census7_","sgm_5path_","zncc11_refine_"):
         q=[(v["module_name"],float(v["utilization"])) for v in hierarchy if v["module_name"].startswith(prefix)]

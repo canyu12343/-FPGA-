@@ -90,7 +90,7 @@
           <div class="switch" id="spaceButtons">
             <button data-scene="focus" class="active">目标</button><button data-scene="full">全场</button>
             <button data-scene="xyz" hidden title="仅用板端发来的 XYZ 三维坐标显示全场，颜色取同一像素的左校正图">FPGA</button>
-            <button data-scene="axis" hidden title="仅显示 FPGA 标记双轴支持的原生强可信点">双轴</button>
+            <button data-scene="axis" hidden title="主机从全分辨率 Q6 挑出 FPGA 标记双轴支持的原生强可信点">双轴</button>
             <button data-scene="photo" title="仅在当前左目能看见的物理面上投影灰度图，不补背面">贴图</button>
             <button data-scene="shape">几何</button>
           </div>
@@ -99,6 +99,9 @@
         <div class="modelPane">
           <canvas id="space" aria-label="拖拽旋转，滚轮缩放三维点云"></canvas>
           <div class="tag" id="cloudLabel">暂无三维观测</div>
+          <label id="chipFilter" hidden title="只筛选 FPGA 已上传的坐标，不重算深度。取消勾选可检查全部有效点。">
+            <input id="chipAxes" type="checkbox" checked autocomplete="off">双轴筛点
+          </label>
           <div id="orbitHint">拖动旋转 · 滚轮缩放</div>
         </div>
       </section>

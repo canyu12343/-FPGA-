@@ -5,6 +5,7 @@ import numpy as np
 from udp_contest_v9 import reliable
 from .. import panels as p, measure, visible
 from ..field_lab import panel
+from ..quality import extent
 from ..panels import need
 
 
@@ -104,12 +105,14 @@ class Tracker:
     """Never synthesize an observation in a frame where the detector failed."""
     def __init__(self):
         self.records = deque(maxlen=5)
+        self.outline = None
         self.last = None
         self.anchor = None
         self.since = 0
 
     def reset(self):
         self.records.clear()
+        self.outline = None
         self.anchor = self.last = None
         self.since = 0
 
@@ -152,11 +155,27 @@ class Tracker:
                 current = None
                 reason = "recheck_failed"
                 self.since = 0
+        # Independent acquisition can attach to an internal printed stripe.
+        # A recently verified outer border is only a counter-hypothesis.
+        # This frame has to support its four sides, two views and depth.
+        if self.outline is not None:
+            old_tick,outer = self.outline
+            if not 0 < int(f["tick"])-old_tick <= 27_000_000:
+                self.outline = None
+            elif extent.challenge(data,meta["cam"],outer,current):
+                try:
+                    refined = refit(data,meta["cam"],outer,seed)
+                    need(agree(refined,outer),"changed_outer")
+                    current,mode = refined,"reacquired_outer"
+                except measure.NUMERIC:
+                    current,mode,reason = None,"conflict","nested_outline"
+                self.since = 0
         self.records.append(current)
         votes = sum(agree(current, v) for v in self.records)
         self.anchor = current if votes >= 2 else None
         out = dict(reason=(reason if current is None else "collecting" if votes < 3 else ""),
                    votes=int(votes), stable=votes >= 3, mode=mode)
         if out["stable"]:
+            self.outline = int(f["tick"]),current
             out["plane"] = current
         return out

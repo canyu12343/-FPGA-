@@ -40,7 +40,7 @@
   independent_fits_disagree:'两条路线的几何结果不一致',no_compatible_background:'空场和当前机位不匹配',
   collecting:'正在核对连续观测',ambiguous_border:'存在多个候选边界',weak_optical_border:'双目边缘不清楚',
   unknown_exterior:'尚未确认目标外缘',sparse_perimeter:'边缘深度支持不足',
-  recheck_failed:'正在重新确认四条边',printed_rectangle:'检测到平面延续，排除印刷线'
+  recheck_failed:'正在重新确认四条边',nested_outline:'外沿与内侧线冲突，正在核对四边',printed_rectangle:'检测到平面延续，排除印刷线'
  };
  const why=k=>explain[k]||('当前证据不足'+(k?' · '+k:''));
  const headers={'X-OmniStereo':'studio-v11'};
@@ -375,31 +375,48 @@
  }
  $('hold').onclick=()=>{if(shown)freeze(!frozen)};
  $('return').onclick=back;
- async function tick(){
+ function currentLive(){
+   return !archive&&!frozen&&!snapshot&&client?.physical&&!document.hidden;
+ }
+ function readOne(){
+   const after=last,start=when(),owner=generation;
+   // Only one outstanding GET. The socket may receive the next measured
+   // exposure while the two canvases paint the fully verified current one.
+   const answer=request('/live?after='+encodeURIComponent(after),{},700)
+      .then(packet=>({packet}),error=>({error}));
+   return {after,start,owner,answer};
+ }
+ async function tick(pending){
+   if(!currentLive())return setTimeout(tick,120);
    let interval=0;
-   if(archive||frozen||snapshot||!client?.physical||document.hidden)interval=120;
-   else{
-     const my=generation;
-     try{
-       const start=when();
-       const packet=await request('/live?after='+encodeURIComponent(last),{},700);
-       if(my!==generation||snapshot||archive||frozen)return setTimeout(tick,5);
-       if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&
-          packet.m.age_ms+when()-start<maxAge&&packet.m.key!==last){
-         last=packet.m.key;lastOK=when();visits.push(lastOK);
-         while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
-         if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
+   try{
+     const read=pending||readOne();
+     const {packet,error}=await read.answer;
+     if(read.owner!==generation||read.after!==last||!currentLive())return setTimeout(tick,5);
+     if(error)throw error;
+     if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&
+        packet.m.age_ms+when()-read.start<maxAge&&packet.m.key!==last){
+       last=packet.m.key;lastOK=when();visits.push(lastOK);
+       while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
+       if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
+       const next=readOne();
+       try{
          show(packet);seen++;accepted+=Number(packet.m.tracking.stable);
-       }else if(packet&&!packet.m.live){
-         if(shown && lastOK && when()-lastOK<maxAge){
-           status('等待新帧','wait');
-           set('exposure','上一帧 #'+shown.m.frame.id);
-           set('display','—');
-         }else offline();
-         interval=12;
+       }catch(e){
+         newContext();offline();throw e;
        }
-     }catch(e){if(e.name!=='AbortError')interval=85}
-   }
+       // The next fetch is already issued. No queue of older frames.
+       setTimeout(tick,0,next);
+       return;
+     }else if(packet&&!packet.m.live){
+       if(shown && lastOK && when()-lastOK<maxAge){
+         status('等待新帧','wait');
+         set('exposure','上一帧 #'+shown.m.frame.id);
+         set('display','—');
+       }else offline();
+       interval=12;
+     }
+   }catch(e){if(e.name!=='AbortError')interval=85}
    setTimeout(tick,interval);
  }
  setInterval(()=>{
@@ -771,6 +788,7 @@
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
+   chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
    chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,

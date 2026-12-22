@@ -4,6 +4,7 @@
 const Space = (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('space'), g = canvas.getContext('2d');
+  const chipFilter = $('chipFilter'), chipAxes = $('chipAxes');
   const layer = document.createElement('canvas'), fg = layer.getContext('2d');
   let W=1,H=1,S=1,dots,depth,live=null,yaw=.54,pitch=.31,zoom=1,mode='focus',drag=null;
   const ink='#68f5e0', blue='#91c7ff', neutral='#d2e2f1', gold='#ffd38d';
@@ -185,11 +186,11 @@ const Space = (() => {
     const pix=new Uint32Array(dots.data.buffer),fw=layer.width,fh=layer.height;
     depth.fill(Infinity);pix.fill(0);
     const s=scale*S;
-    const rad=clamp(Math.round(1.6*s*3.2),1,3);
+    const rad=clamp(Math.round(1.6*s*3.2),1,3), restrict=chipAxes.checked;
     let count=0;
     for(let k=0;k<buf.byteLength;k+=8){
       const slot=buf.getUint8(k);
-      if(slot===255)continue;
+      if(slot===255||(restrict&&!(buf.getUint8(k+1)&1)))continue;
       const i=(k>>6)*192+slot;
       const x=buf.getInt16(k+2)*.25-c[0],y=buf.getInt16(k+4)*.25-c[1],z=buf.getUint16(k+6)*.25-c[2];
       const a=Math.trunc(x0*S+s*(x*u[0]+z*u[2])),b=Math.trunc(y0*S+s*(x*v[0]+y*v[1]+z*v[2]));
@@ -275,6 +276,8 @@ const Space = (() => {
     }
   }
   function render(){
+    const hide=!(mode==='xyz'&&live?.xyz);
+    if(chipFilter.hidden!==hide)chipFilter.hidden=hide;
     g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
     if(!live||(mode==='xyz'?!live.xyz:!model()&&mode!=='full')){
       $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
@@ -290,7 +293,8 @@ const Space = (() => {
     gridAxes(f,n);
     canvas.dataset.points=String(count);
     $('cloudLabel').textContent=mode==='xyz'?
-      '片上 XYZ · '+live.xyz.count.toLocaleString('en-US')+' 点 · 0.25 mm 编码':mode==='photo'?
+      '片上 XYZ · '+(chipAxes.checked?live.xyz.supported.toLocaleString('en-US')+' / ':'')+
+      live.xyz.count.toLocaleString('en-US')+' 点 · 0.25 mm 编码':mode==='photo'?
       (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面'):mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
       ((mode==='full'?'全场采样':mode==='axis'?'双轴点云':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
   }
@@ -323,6 +327,7 @@ const Space = (() => {
   },{passive:false});
   canvas.addEventListener('dblclick', reset);
   $('reset').onclick=reset;
+  chipAxes.onchange=()=>{if(mode==='xyz'&&live?.xyz)render()};
   for(const b of $('spaceButtons').querySelectorAll('button'))b.onclick=()=>{
     mode=b.dataset.scene;
     for(const v of b.parentNode.children)v.classList.toggle('active',v===b);
@@ -337,7 +342,10 @@ const Space = (() => {
     const xyz=document.querySelector('[data-scene="xyz"]');
     if(xyz)xyz.hidden=!frame?.xyz;
     if(axis)axis.hidden=!hasAxis;
-    if((mode==='axis'&&!hasAxis)||(mode==='xyz'&&!frame?.xyz)){
+    // A gap invalidates all pixels; it says nothing about capabilities.
+    // Keep only the chosen mode and camera controls across a gap. A real
+    // packet from an incompatible source (including history) resets it.
+    if(frame&&((mode==='axis'&&!hasAxis)||(mode==='xyz'&&!frame.xyz))){
       mode='focus';
       for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
     }

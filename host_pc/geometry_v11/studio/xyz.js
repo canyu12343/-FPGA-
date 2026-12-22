@@ -11,7 +11,8 @@ window.XYZSlots=(()=>{
     if(!s||s.version!==1||m.frame?.epoch!==99||s.slots!==count||!m.live||
        m.origin!=='hardware'||s.frame!==m.frame.id||s.raw_crc!==m.frame.crc||
        raw.byteLength!==640*480*7||bytes.byteLength!==count*8||
-       LocatorProof.checksum(bytes)!==s.crc||c.fx!==c.fy||c.d_cx!==0||
+       LocatorProof.checksum(bytes)!==s.crc||LocatorProof.checksum(raw)!==s.raw_crc||
+       c.fx!==c.fy||c.d_cx!==0||
        !(c.fx>0&&c.baseline_mm>0&&c.cx>0&&c.cy>0))fail();
     const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     let n=0,worst=0,supported=0;

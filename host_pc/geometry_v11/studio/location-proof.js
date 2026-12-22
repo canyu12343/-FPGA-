@@ -3,13 +3,21 @@
 // Only calibrated left pixels have measured disparities. A right-eye marker
 // always denotes reprojection, never a separate match or depth reading.
 window.LocatorProof=(()=>{
- const crcTable=Uint32Array.from({length:256},(_,n)=>{
+ const crcTable=[Uint32Array.from({length:256},(_,n)=>{
    for(let j=0;j<8;j++)n=(n>>>1)^((n&1)?0xedb88320:0);
    return n>>>0;
- });
+ })];
+ for(let i=1;i<8;i++)crcTable.push(crcTable[i-1].map(x=>(x>>>8)^crcTable[0][x&255]));
  function checksum(bytes){
-   let crc=-1;
-   for(let k=0;k<bytes.length;k++)crc=(crc>>>8)^crcTable[(crc^bytes[k])&255];
+   // Slice by eight. Address bytes directly, including non-aligned views.
+   const [a,b,c,d,e,f,g,h]=crcTable;
+   let crc=-1,k=0;
+   for(;k+7<bytes.length;k+=8){
+     crc=h[(crc^bytes[k])&255]^g[((crc>>>8)^bytes[k+1])&255]^
+         f[((crc>>>16)^bytes[k+2])&255]^e[(crc>>>24)^bytes[k+3]]^
+         d[bytes[k+4]]^c[bytes[k+5]]^b[bytes[k+6]]^a[bytes[k+7]];
+   }
+   for(;k<bytes.length;k++)crc=(crc>>>8)^a[(crc^bytes[k])&255];
    return (crc^-1)>>>0;
  }
  const el=(tag,text='',cls='')=>{
