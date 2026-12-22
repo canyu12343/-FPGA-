@@ -10,6 +10,7 @@ from ..dashboard import Handler as Base, encode
 
 HERE = Path(__file__).resolve().parent
 ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
+          "location-proof.js": ("location-proof.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
 
 

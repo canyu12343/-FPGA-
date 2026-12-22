@@ -173,3 +173,33 @@ body.cloud .coords{display:grid;grid-template-columns:1fr auto}
  .reviewOnly .badge{display:none}#roster{margin:0}#roster button{padding:5px 8px}.selector select{min-width:0;max-width:38vw}
  #sheetText{overflow-x:auto;padding:8px}td,th{padding:4px 6px}footer{gap:8px}
 }
+#chipCompare{padding:4px 7px;font-size:12px;gap:5px;color:var(--muted);background:transparent}
+#chipCompare b{color:var(--cyan)}
+#sheet:has(.locationProof){width:min(1030px,95vw)}
+#sheet:has(.locationProof) #sheetText{color:var(--ink);line-height:1.5}
+.proofHead,.proofImages,.proofReadings{display:flex;gap:12px}
+.proofHead{margin:5px 0 14px;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.checksum{color:var(--cyan);font:13px var(--num)}
+.eyeProof{flex:1;min-width:0;position:relative;overflow:hidden;background:#061119;border-radius:9px;border:1px solid #273e4e}
+.eyeProof canvas{display:block;width:100%;height:auto}
+.eyeProof>span{position:absolute;left:8px;top:8px;font-size:12px;padding:4px 7px;border-radius:5px;background:#061119df}
+.proofData{margin-block:12px}
+.proofRow{display:grid;grid-template-columns:1.08fr 1fr 1fr 1.48fr;padding:8px 12px;border-bottom:1px solid #243948;align-items:center;gap:8px}
+.proofRow span+span{font:14px var(--num)}
+.proofRow.headers,.proofRow.headers span+span,.proofReadings span{font:12px "Microsoft YaHei UI",sans-serif;color:var(--muted)}
+.proofRow.seed span:first-child{color:var(--gold)}
+.proofRow.fitted span:first-child{color:var(--cyan)}
+.proofReadings{display:grid;grid-template-columns:repeat(4,1fr);margin-block:14px}
+.proofReadings div{border-radius:7px;background:#09131d;padding:8px 12px;display:flex;flex-direction:column;gap:5px}
+.proofReadings b{font:16px var(--num)}
+#sheetText .locationProof p{font-size:13px;color:#aac2d5;margin:0}
+@media(max-width:775px){
+ .proofHead{flex-wrap:wrap;gap:4px}
+ .proofImages{display:grid;grid-template-columns:1fr}
+ .proofRow{grid-template-columns:1fr 1.35fr;padding:7px 6px;gap:5px}
+ .proofRow span+span{font-size:12px}
+ .proofRow span:nth-child(2):before{content:"左 ";color:var(--muted)}
+ .proofRow span:nth-child(3):before{content:"右 ";color:var(--muted)}
+ .proofRow span:nth-child(4):before{content:"XYZ ";color:var(--muted)}
+ .proofRow.headers{display:none}.proofReadings{grid-template-columns:repeat(2,1fr);gap:7px}
+}
