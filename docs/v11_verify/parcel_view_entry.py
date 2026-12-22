@@ -13,13 +13,13 @@ def start(mode):
     except (OSError,RuntimeError,ValueError) as e:
         raise SystemExit("请先启动 Open_Metric_Station.cmd，再重新打开此窗口。") from e
     finally:c.close()
-    if mode=="eyes":
+    if mode in ("eyes","floor"):
         from live_eyes import main
-        main()
+        main(floor_guide=mode=="floor")
     elif mode=="model":
         from live_fit import build
         build()
-    else:raise SystemExit("mode must be eyes or model")
+    else:raise SystemExit("mode must be eyes, floor or model")
 
 
 if __name__=="__main__":start(*sys.argv[1:])

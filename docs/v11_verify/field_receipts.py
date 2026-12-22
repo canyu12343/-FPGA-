@@ -84,7 +84,8 @@ def expect_new(meta,seen,copies):
 
 def scan(measured,reference,geom,cal,maps):
     rows=[];seen=set();copies=set()
-    for folder,split in ((reference,"empty_ref"),(measured,"dev_tune")):
+    sources=[(folder,"empty_ref") for folder in dict.fromkeys((reference,measured))]
+    for folder,split in [*sources,(measured,"dev_tune")]:
         branch=local(folder/split)
         if not branch.is_dir():continue
         for group in sorted(branch.iterdir()):

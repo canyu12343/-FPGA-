@@ -49,7 +49,7 @@ def compose(raw,mode,w,h):
     return pair
 
 
-def main():
+def main(*,floor_guide=False):
     root=tk.Tk()
     root.title("OmniStereo  |  FPGA 双目取景  ·  实时")
     root.configure(bg="#101922")
@@ -66,6 +66,10 @@ def main():
                              fill="#ffcc68",anchor="center")
     for x in [0,w+12]:
         titles.append(pane.create_text(x+10,20,anchor="w",font=("Microsoft YaHei UI",13,"bold"),fill="#f5fafc"))
+        y=40+round(h*.71)
+        pane.create_line(x+12,y,x+w-12,y,fill="#ffce60",width=2,dash=(9,6),tags="floor")
+        pane.create_text(x+14,y-7,anchor="sw",text="棋盘中心",fill="#ffce60",
+                         font=("Microsoft YaHei UI",10,"bold"),tags="floor")
         for a,b in [(-1,0),(0,-1)]:
             i=x+w//2; j=40+h//2
             pane.create_line(i-a*8,j-b*8,i+a*8,j+b*8,fill="#45f2c2",tags="guides")
@@ -73,16 +77,33 @@ def main():
             for j,b in [(40+h//10,1),(40+9*h//10,-1)]:
                 pane.create_line(i+a*18,j,i,j,i,j+b*18,fill="#45f2c2",width=2,tags="guides")
     status=pane.create_text(12,h+63,anchor="w",font=("Microsoft YaHei UI",11),fill="#54edce",text="正在连接实时工作站")
-    pane.create_text(2*w+2,h+63,anchor="e",font=("Microsoft YaHei UI",10),fill="#ccd7e7",text="R  原图 / 校正     G  辅助线     Esc  关闭取景")
+    pane.create_text(2*w+2,h+63,anchor="e",font=("Microsoft YaHei UI",10),fill="#ccd7e7",text="键盘 R 切换图像　G 辅助线　Esc 关闭")
     slot=[None]; stop=threading.Event()
     threading.Thread(target=receive,args=(slot,stop),daemon=True).start()
-    mode=0; last=None; log=0.; front=0; last_status=0.; stalled=False
+    mode=2 if floor_guide else 0
+    last=None; log=0.; front=0; last_status=0.; stalled=False
     times=deque(); stats=[]; pauses=0; max_gap=0.; before=None
     def switch(event=None):
         nonlocal mode
         if event: mode=2-mode
         for item,label in zip(titles,("左目","右目")):
             pane.itemconfigure(item,text=label+"    "+("校正" if mode else "原图"))
+        toggle.config(text="切到原图" if mode else "切到校正")
+    def draw_target():
+        pane.itemconfigure("floor",state="normal" if floor_guide else "hidden")
+        target.config(text="隐藏棋盘黄线" if floor_guide else "显示棋盘黄线")
+    def target_click():
+        nonlocal floor_guide
+        floor_guide=not floor_guide
+        draw_target()
+    def action(x,cmd,color):
+        b=tk.Button(pane,command=cmd,font=("Microsoft YaHei UI",10,"bold"),
+                    bg=color,fg="#102031",activebackground="#f1ffff",relief="flat",padx=10,pady=2)
+        pane.create_window(x,20,window=b,anchor="e")
+        return b
+    toggle=action(w-8,lambda:switch(True),"#62e4c5")
+    target=action(2*w+4,target_click,"#ffcf70")
+    draw_target()
     def guides(event):
         pane.itemconfigure("guides",state="normal" if pane.itemcget("guides","state")=="hidden" else "hidden")
     def refresh():
@@ -123,17 +144,18 @@ def main():
                 last_status=now
             if now-log>5:
                 log=now
-                print("display",m["frame"]["id"],round(rate,2),"updates",len(stats),
-                      "stalls",pauses,"max_ms",round(max_gap*1000,1),
-                      "brightness",[(round(min(u),1),round(max(u),1)) for u in zip(*stats)],flush=True)
+                if stats:
+                    print("display",m["frame"]["id"],round(rate,2),"updates",len(stats),
+                          "stalls",pauses,"max_ms",round(max_gap*1000,1),flush=True)
                 stats.clear();pauses=0;max_gap=0.
         root.after(9,refresh)
     switch()
     root.bind("<Escape>",lambda event:root.destroy())
     root.bind("<r>",switch); root.bind("<g>",guides)
+    root.bind("<R>",switch); root.bind("<G>",guides)
     root.attributes("-topmost",True)
     root.after(4000,lambda:root.attributes("-topmost",False))
-    root.lift(); root.focus_force()
+    root.lift()
     refresh()
     try:root.mainloop()
     finally:stop.set()

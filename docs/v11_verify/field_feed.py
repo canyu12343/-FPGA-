@@ -9,6 +9,11 @@ from geometry_v11 import isolated_input
 class Feed(BaseHTTPRequestHandler):
     protocol_version="HTTP/1.1"
 
+    def handle(self):
+        # Either view can be closed while this persistent local socket is idle.
+        try:super().handle()
+        except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError):pass
+
     def log_message(self,*args):
         pass
 

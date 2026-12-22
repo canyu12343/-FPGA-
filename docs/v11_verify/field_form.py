@@ -1,6 +1,6 @@
 """Local confirmation and tape entry. Only a physical operator can trigger a shot."""
 from field_intake import (RESULTS,Path,BOXES,SURFACE,LIGHT,BANDS,GOAL,label,totals,collect)
-from field_sequence import next_view,progress
+from field_sequence import next_view,progress,DEVELOPMENT
 from tkinter import ttk,messagebox
 import tkinter as tk
 import threading,queue,sys,re
@@ -54,6 +54,7 @@ def main(session):
     band=field(a,"距离",first_band,["0.5 m","1 m","2 m","3 m"],6)
     scene=field(a,"相机位置",start,list(places),7)
     text("h  镜头圆心离地高度　 r  镜头正下方到箱底中心的地面距离",size=9)
+    text("箱底中心在底面两条对角线交点。正对时量到近边再加半个进深。",size=9)
     a=row()
     height=field(a,"h",catalog.get("height_cm",""),w=7)
     distance=field(a,"r",catalog.get("range_cm",""),w=8)
@@ -77,7 +78,7 @@ def main(session):
     feedback=queue.Queue()
     busy=False
     cache={}
-    current_box=""
+    current_box=None
     def refresh(*args):
         c=totals(base)
         s=["距离                  半米       1 米       2 米       3 米"]
@@ -85,24 +86,41 @@ def main(session):
             s.append(title+"          "+"       ".join(f"{c[key,b]}/{n}" for b,n in zip(BANDS,GOAL[key])))
         tally.config(text="\n".join(s))
         blind=partition.get()=="盲测"
-        btn.config(text="确认无人且已量好   ·   "+("封存 8 对盲测" if blind else "拍 8 对开发组"),
-                   bg="#ffce79" if blind else "#54e4c2")
-        btn.config(text=f"确认无人 · {partition.get()} · {box.get()}  {yaw.get()}° · 8 对")
+        btn.config(bg="#ffce79" if blind else "#54e4c2")
+        button_caption()
         note.config(text=progress(c,"blind_eval" if blind else "dev_tune",int(float(band.get().split()[0])*1000)))
     def change(*args):
         nonlocal current_box
         if current_box:cache[current_box]=[v.get() for v in dims]+[mat.get()]
-        current_box=by_name[box.get()]
-        default=cache.get(current_box,[*examples.get(current_box,("","","")),presets.get(current_box,"纯白盒" if current_box=="X" else "")])
+        key=by_name[box.get()]
+        current_box=(partition.get(),key)
+        default=cache.get(current_box,[*examples.get(key,("","","")),presets.get(key,"纯白盒" if key=="X" else "")])
         for v,k in zip([*dims,mat],default):v.set(k)
     def clear_pose(*args):
         height.set("");distance.set("");angle.set("")
     scene.trace_add("write",clear_pose)
+    def button_caption():
+        action="封存" if partition.get()=="盲测" else "保存"
+        pose=f"{yaw.get()}°" if yaw.get() else "请填角度"
+        btn.config(text=f"确认无人 · {action}{box.get()}  {pose}  ·  8 对")
     def switch_band(*args):
         distance.set("")
+        tier=int(float(band.get().split()[0])*1000)
+        if partition.get()=="盲测":
+            change()
+            yaw.set("")
+        else:
+            done=totals(base)["dev_tune",tier]
+            if done<len(DEVELOPMENT[tier]):
+                key,az=DEVELOPMENT[tier][done]
+                box.set(names[key])
+                yaw.set(str(az))
+            else:
+                change()
+                yaw.set("")
         refresh()
     band.trace_add("write",switch_band)
-    partition.trace_add("write",refresh)
+    partition.trace_add("write",switch_band)
     box.trace_add("write",change)
     change();refresh()
     submitted=None
@@ -154,9 +172,10 @@ def main(session):
                     msg=f"8 对已存。下一组建议 {names[obj]} {az}°，请按实物确认。"
                 else:
                     msg=progress(count,mode,tier)
-                    if mode=="blind_eval" and count[mode,tier]<GOAL[mode][BANDS.index(tier)]:
+                    if mode=="blind_eval":
                         yaw.set("")
-                        msg="盲测已封存。下一组换新姿态，按实际填写偏转。"
+                        if count[mode,tier]<GOAL[mode][BANDS.index(tier)]:
+                            msg="盲测已封存。下一组换新姿态，按实际填写偏转。"
             submitted=None
             for control,state in controls:control.config(state=state)
             busy=False
@@ -169,8 +188,7 @@ def main(session):
         if not busy:root.destroy()
     def hint(*args):
         if not busy:
-            action="封存" if partition.get()=="盲测" else "保存"
-            btn.config(text=f"确认无人 · {action}{box.get()}  {yaw.get()}°  ·  8 对")
+            button_caption()
             status.config(text="检查实物、距离和朝向，点下方按钮。",fg="#6adfc8")
     for item in [partition,band,box,yaw,mat,light,height,distance,*dims]:
         item.trace_add("write",hint)
