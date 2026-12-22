@@ -8,8 +8,7 @@ import time
 import zlib
 from dev_pixels import cv2, get, np, sha, require
 from field_receipts import local, session
-from field_registration import bursts
-from hallway_replay import groups
+from studio_archive import bursts, groups
 from field_lab_score import verify
 from field_predict import data_hash
 from geometry_v11 import measure
@@ -40,13 +39,49 @@ def inputs():
     return items, cases, result["summary"]
 
 
+JOINT_PRED = "joint_fit_20261223_013606_717015.json"
+JOINT_SHA = "94f3bbfb2d660f4689da1c59fa1ac0d742161af0ce9e1e914557dccb74a27ceb"
+JOINT_SCORE = "joint_compare_20261223_013610_131342.json"
+JOINT_DIGEST = "bd10600beb070d9d4cc912452515dc640cba48adabd75457c6b923d277761ce8"
+
+
+def comparison():
+    """Frozen development results, distinct from whatever is flashed now."""
+    items, cases, summary = inputs()
+    diagnostics = session(SESSION)/"diagnostics"
+    pred, score = [local(diagnostics/name) for name in (JOINT_PRED, JOINT_SCORE)]
+    require(sha(pred) == JOINT_SHA and sha(score) == JOINT_DIGEST,
+            "modified geometric comparison")
+    data, report = get(pred), get(score)
+    require(all(t["development_only"] and not t["blind_opened"] and not t["accuracy_verified"]
+                for t in (data, report)) and report["sources"]["joint_sha"] == JOINT_SHA
+            and report["sources"]["prediction"] == PREDICTIONS and
+            set(data["rows"]) == set(items), "not the same archive")
+    scores = {v["id"]: v for v in report["rows"]}
+    require(set(scores) == set(cases), "incomplete comparison")
+    for key, item in items.items():
+        other = data["rows"][key]
+        require(item["sensor_sha256"] == other["sensor_sha256"], "other observations")
+        item.update(auto=other["unassisted"], joint=other["combined"])
+        if key in cases:
+            row = scores[key]
+            require(row["tier_mm"] == cases[key]["tier_mm"] and
+                    row["partition"] == cases[key]["partition"], "changed role")
+            cases[key].update(auto=row["unassisted"], joint=row["combined"])
+    for name, table in summary.items():
+        current = report["summary"][name]
+        table.update(auto=current["unassisted"], joint=current["combined"],
+                     facets=current["facets"])
+    return items, cases, summary
+
+
 def brief(key, row, i):
     if row is None:
         return dict(index=i, ref=key[:7], partition="empty", route="empty", tier=0)
     return dict(index=i, ref=key[:7], partition=row["partition"], tier=row["tier_mm"],
                 route=row["route"], object=row["object"],
-                sides=bool(row["combined"]["pass_sides"]),
-                worst=max(row["combined"]["rel_pct"][:3]) if "rel_pct" in row["combined"] else None)
+                sides=bool(row["auto"]["pass_sides"]),
+                worst=max(row["auto"]["rel_pct"][:3]) if "rel_pct" in row["auto"] else None)
 
 
 def box(record, cam):
@@ -69,15 +104,16 @@ def build_record(ident, row, frames, cam, candidate):
                 invalid=float(((q == 0) | (q >= 6144)).mean()*100.),
                 accuracy_verified=False, box=box(candidate["combined"], cam),
                 prior=box(candidate["prior"], cam), elapsed_ms=candidate["combined"]["ms"],
-                evidence={k: candidate[k].get("reason", "ok") for k in ("floor", "top", "walls", "combined")})
+                auto=box(candidate["auto"], cam), joint=box(candidate["joint"], cam),
+                evidence={k: candidate[k].get("reason", "ok") for k in ("floor", "top", "walls", "combined", "auto", "joint")})
     if row:
         info["ruler"] = row["sides_mm"]
-        info["compare"] = {k: row[k] for k in ["prior", "combined", "walls", "top", "single", "lines"]}
+        info["compare"] = {k: row[k] for k in ["prior", "combined", "auto", "joint", "walls", "top", "single", "lines"]}
     return info, raw
 
 
 def load():
-    items, cases, summary = inputs()
+    items, cases, summary = comparison()
     order = sorted(items, key=lambda k: (
         {"measured": 0, "earlier": 1, "empty": 2}[cases.get(k, {}).get("partition", "empty")],
         cases.get(k, {}).get("tier_mm", 0), k))
@@ -90,7 +126,7 @@ def load():
             table[key] = build_record(names[key], cases.get(key), frames, cam, items[key])
     require(set(table) == set(order), "incomplete development roster")
     index = dict(phase="ready", live=False, origin="development", summary=summary,
-                 digest=SCORE_SHA[:12], items=list(names.values()))
+                 digest=JOINT_DIGEST[:12], items=list(names.values()))
     return index, tuple(table[k] for k in order)
 
 

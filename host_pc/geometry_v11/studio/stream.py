@@ -62,7 +62,9 @@ class Rates:
         self.done = now
         self.modes[outcome["mode"]] += 1
         self.reasons[outcome["reason"] or "accepted"] += 1
-        self.pc.append((now, outcome["stable"]))
+        self.pc.append((now, outcome["stable"], outcome.get("volume", False)))
+        if outcome.get("volume"):
+            self.totals["solids"] += 1
         self.latency.append((latency, age))
         key = meta["frame"]["id"]
         continuous = self.last_solved is not None and (key-self.last_solved) & 0xffffffff == 1
@@ -77,7 +79,7 @@ class Rates:
             self.run = 0
 
     def rates(self):
-        out = dict(sensor=0., intact=0., processed=0., faces=0., counts=dict(self.totals))
+        out = dict(sensor=0., intact=0., processed=0., faces=0., solids=0., counts=dict(self.totals))
         if len(self.rx) >= 2:
             a, b = self.rx[0], self.rx[-1]
             dt = (b[1]-a[1]) & 0xffffffffffffffff
@@ -89,6 +91,7 @@ class Rates:
             if elapsed > 0.:
                 out["processed"] = (len(self.pc)-1)/elapsed
                 out["faces"] = (sum(row[1] for row in self.pc)-self.pc[0][1])/elapsed
+                out["solids"] = (sum(row[2] for row in self.pc)-self.pc[0][2])/elapsed
         return out
 
     def report(self):
@@ -108,14 +111,19 @@ class Rates:
                 out.update(first=a[0], last=b[0], expected=expected, seconds=elapsed,
                            hardware_hz=(expected-1)*CLOCK/dt, rx_hz=(n-1)/elapsed,
                            processor_hz=self.totals["analysed"]/(elapsed+1./30.),
-                           face_hz=self.totals["faces"]/(elapsed+1./30.))
+                           face_hz=self.totals["faces"]/(elapsed+1./30.),
+                           solid_hz=self.totals["solids"]/(elapsed+1./30.))
         return out
 
 
 class Stream:
-    def __init__(self, rx, geom, observer=None):
+    def __init__(self, rx, geom, observer=None, *, automatic=False):
         self.rx, self.geom = rx, geom
         self.observer = observer
+        self.auto = None
+        if automatic:
+            from .automatic import Automatic
+            self.auto = Automatic(geom)
         self.tracker = Tracker()
         self.rates = Rates()
         self.stop = threading.Event()
@@ -139,6 +147,8 @@ class Stream:
                 if not ring:
                     if prev is not None:
                         self.tracker.reset()
+                        if self.auto:
+                            self.auto.reset()
                         self.publish(None)
                         prev = None
                     self.stop.wait(.003)
@@ -153,7 +163,11 @@ class Stream:
                 stats = self.rates.rates()
                 meta = d.info(self.geom, f, rate, stats["sensor"], counts, start)
                 meta.update(rx_generation=gen, origin="hardware", live=True)
-                outcome = self.tracker.update(meta, m.planes(f))
+                planes = m.planes(f)
+                outcome = self.tracker.update(meta, planes)
+                if self.auto:
+                    meta["solid"] = self.auto.update(ring, meta, planes)
+                    outcome["volume"] = meta["solid"]["state"] == "live"
                 now = time.perf_counter()
                 latency = (now-start)*1000.
                 age = (now-f["seconds"])*1000.
@@ -199,6 +213,8 @@ class Stream:
         self.worker.join(8.)
         if self.worker.is_alive():
             raise RuntimeError("panel did not finish")
+        if self.auto:
+            self.auto.close()
         self.rates.ingest(self.rx.drain()[0])
         if not exc[0] and self.fault:
             raise RuntimeError(self.fault)

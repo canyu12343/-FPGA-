@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const config=new URLSearchParams(location.search);
  let archive=config.has('review'), cloud=config.has('cloud'), frozen=false, snapshot=false;
- let view='left',palette=0,overlay=true,pin=null,prior=false,busy=false,last='',shown=null,client=null;
+ let view='left',palette=0,overlay=true,pin=null,selected='auto',busy=false,last='',shown=null,client=null;
  let index=null,subset=[],cursor=0,front=null;
  let generation=0,lastOK=0,lastOpen=0,lastFPS=0,accepted=0,seen=0,rendered=0;
  const visits=[], maxAge=400;
@@ -19,8 +19,12 @@
  const band=t=>t?((t/1000)+' m'):'空场';
  const nicePercent=(n,d=1)=>Number.isFinite(n)?fmt(n,d)+'%':'—';
  const tierNames={measured:'尺量',earlier:'早期',empty:'空场'};
- const routes={top:'正面与顶面',walls:'两个立面',two_poses:'两次转面',other:'正交拟合',missing_views:'可见面不足'};
+ const routes={top:'正面与顶面',walls:'两个立面',facets:'双立面 · 无空场',two_poses:'两次转面',other:'正交拟合',missing_views:'可见面不足'};
  const explain={
+  discovering:'正在自动拟合三边，请保持静止。',
+  competing_methods:'两种观测不一致，换个角度再测。',
+  lost_second_surface:'当前帧缺第二面的可靠深度。',
+  single_plane_explains_corner:'单个平面也能解释，尚不能确定箱角。',
   missing_frames:'未收齐连续 8 帧，请静置片刻后再测',poor_signal:'亮度不足，增加照明后再测',
   insufficient_views:'未在足够多的帧中确认四条边',invalid_seed:'片上区域范围无效',unverified_seed:'片上区域缺少同深度支持',
   unstable_edges:'边界变化太大，请保持相机和箱子静止',last_unsupported:'末帧没有独立支持',
@@ -202,7 +206,7 @@
  function stats(m){
    if(archive)return;
    const rates=m?.rates;
-   for(const [id,key] of [['sensor','sensor'],['rx','intact'],['poses','faces']])set(id,fmt(rates?.[key],2));
+   for(const [id,key] of [['sensor','sensor'],['rx','intact'],['poses','faces'],['solids','solids']])set(id,fmt(rates?.[key],2));
    set('miss',rates?.counts?.missing??'—');
    set('display',m?.live&&!frozen?fmt(lastFPS,1):'—');
    set('key',m?.frame?('#'+m.frame.id):'—');
@@ -220,7 +224,7 @@
    const c='abcd'[i];set('l'+c,label);set('v'+c,value);set('e'+c,extra);$('e'+c).classList.toggle('warn',fail);
  }
  function geometry(m,box,plane){
-   const score=m?.compare?.[prior?'prior':'combined'];
+   const score=m?.compare?.[selected];
    const surface=m?.origin==='inspection'?m.face:null;
    const xyz=box?.xyz||plane?.xyz;
    let range;
@@ -231,9 +235,10 @@
        const lim=m.sample?.tier?({500:1,1000:1.5,2000:2,3000:3}[m.sample.tier]):0;
        row(i,label,number(values[i],i===3?2:1),err==null?'':'误差 '+fmt(err,2)+'%',err>=lim);
      });
-     badge(routes[box.method]||'箱体候选');set('modelTitle','箱体估计');
+     badge(routes[box.method]||'箱体候选');set('modelTitle',m.live&&box.fresh?'同帧量测':'箱体估计');
      set('rangeCaption','箱心距');set('pointCaption','箱心 XYZ');range=box.rig_range_mm;
      set('reason',m.mode==='adjacent'?'两个独立姿态，按同底面和公共高度配准。':
+       m.live&&box.fresh?'初始帧 #'+m.solid.initial+' · 本帧核对 '+box.evidence.lines+' 条边、'+box.evidence.measured.reduce((a,b)=>a+b,0)+' 个深度点。虚线为推断边。':
        '箱心距以双目中点为原点。虚线表示由正交约束推断的遮挡边。');
    }else if(plane){
      const ext=surface?.observed_median_mm||plane.observed;
@@ -243,11 +248,12 @@
      set('pointCaption','面心 XYZ');set('rangeCaption','面心距');
      range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
      set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。厚度未观测。':
-       '只有一块可见面。转动箱子露出相邻面，或选择“分两次测”。');
+       m.solid?.state==='discovering'?'正在用 8 帧找第二面，保持盒子静止。':
+       '当前只量到一面。斜放露出相邻面，或选择“分两次测”。');
    }else{
      ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
      set('modelTitle','测量结果');set('pointCaption','左目 XYZ');set('rangeCaption','中心距');
-     let k=m?.tracking?.reason||m?.evidence?.combined;
+     let k=archive?m?.evidence?.[selected]:m?.solid?.state==='discovering'?'discovering':m?.tracking?.reason||m?.evidence?.combined;
      if(archive&&score)k=score.reason;
      const empty=m?.sample?.partition==='empty'||m?.outcome==='reference';
      badge(!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
@@ -264,8 +270,11 @@
  function show(pkt){
    const m=pkt.m;
    if(!pkt.raw)throw Error('没有可读取的图像');
-   const box=archive&&prior?m.prior:m.box;
-   const plane=m.tracking?.plane||m.face?.plane;
+   const now=m.live&&m.solid?.state==='live';
+   if(now&&(!m.solid.box?.fresh||m.frame.id!==m.solid.frame||m.frame.crc!==m.solid.crc))
+     throw Error('实时量测与当前帧不一致');
+   const box=archive?m[selected==='combined'?'box':selected]:now?m.solid.box:m.box;
+   const plane=box?null:m.tracking?.plane||m.face?.plane;
    shown={...pkt,box,plane};$('emptyView').hidden=true;
    if(!archive){
      status(snapshot?'静置原帧':frozen?'定格中':'真板在线',snapshot||frozen?'info':'');
@@ -279,7 +288,7 @@
      if(m.ruler&&!m.compare?.combined?.truth?.[4]&&m.compare?.prior?.truth?.[4]){
        set('truth',$('truth').textContent+'　箱心距 '+fmt(m.compare.prior.truth[4])+' mm');
      }
-     const score=m.compare?.[prior?'prior':'combined'];
+     const score=m.compare?.[selected];
      set('caseStatus',m.ruler?(box?(score.pass_sides?'三边达到内部目标':'三边未全达标'):'拒测，计入分母'):(box?'出现空场误报':'无三边误报'));
    }
    set('invalid',nicePercent(m.invalid,2));set('trusted',nicePercent(m.trusted,2));
@@ -465,12 +474,12 @@
  }
  async function openArchive(n){
    newContext();const my=generation;
-   frozen=false;snapshot=false;archive=true;prior=false;
+   frozen=false;snapshot=false;archive=true;selected='auto';
    document.body.classList.remove('paused','inspection');archiveControls();
    $('return').hidden=true;set('hold','定格');
    clear('正在校验 27 组实拍 · 首次加载约 20 秒');
    set('caseStatus','');set('truth','本地校验中…');$('compare').disabled=true;
-   $('new').disabled=$('old').disabled=true;
+   lockAlgorithms(true);
    $('caseList').disabled=true;$('prevCase').disabled=$('nextCase').disabled=true;
    try{
      const start=when();
@@ -511,22 +520,26 @@
    $('caseList').value=String(cursor);
    const chosen=subset[cursor];clearProbe();
    set('truth','核对原帧…');set('caseStatus','');
-   $('new').disabled=$('old').disabled=true;
+   lockAlgorithms(true);
    try{
      const packet=await request('/sample?n='+chosen.index);
      if(my!==generation)return;
      if(!packet.raw||packet.m.live||packet.m.origin!=='development'||
         packet.m.sample.index!==chosen.index)throw Error('回放组不一致');
-     $('new').disabled=$('old').disabled=false;shown=packet;choosePrior(prior);
+     lockAlgorithms(false);shown=packet;choose(selected);
    }catch(e){if(my===generation){clear('本组读取失败');set('truth',e.message)}}
  }
- function choosePrior(value){
+ const algorithms=[...$('algorithms').querySelectorAll('button')];
+ function lockAlgorithms(yes){
+   for(const el of algorithms)el.disabled=yes;
+ }
+ function choose(value){
    if(!archive||shown?.m.origin!=='development')return;
-   prior=value;active('new',!prior);active('old',prior);
+   selected=value;
+   for(const el of algorithms)el.classList.toggle('active',el.dataset.fit===selected);
    show(shown);
  }
- $('old').onclick=()=>choosePrior(true);
- $('new').onclick=()=>choosePrior(false);
+ for(const el of algorithms)el.onclick=()=>choose(el.dataset.fit);
  $('caseList').onchange=()=>loadCase(Number($('caseList').value));
  $('prevCase').onclick=()=>loadCase(cursor-1);$('nextCase').onclick=()=>loadCase(cursor+1);
  $('archive').onclick=()=>{if(!archive&&!busy)openArchive()};
@@ -549,11 +562,11 @@
    if(!index)return;
    const a=index.summary.measured,b=index.summary.earlier;
    const rows=[['方法','尺量组','早期组','空场误报','三边达标¹','体积中位误差¹']];
-   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','新组合']]){
+   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','有空场可用'],['facets','无空场双立面'],['auto','自动 · 无空场'],['joint','联合精修']]){
      rows.push([name,a[k].candidates+'/'+a[k].total,b[k].candidates+'/'+b[k].total,a[k].false+'/'+a[k].empty,
        a[k].pass_sides+'/'+a[k].total,nicePercent(a[k]?.median_pct?.[3],2)]);
    }
-   const ranges=[['距离档','新组合输出','三边达标','单边最大误差']];
+   const ranges=[['距离档','无空场输出','三边达标','单边最大误差']];
    for(const k of [500,1000,2000,3000]){
      const group=index.items.filter(t=>t.tier===k);
      const valid=group.filter(t=>t.worst!==null);
@@ -565,13 +578,13 @@
      '¹ 只统计 10 组尺量数据。误差中位数只包含有输出的样本。无输出计为未通过。空场为同一批 6 组。',
      '#四档距离，合并两批开发实物',table(ranges),
      '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
-     '回放组签名 '+index.digest+'。候选三边和体积只用于工程评估。']);
+     '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。']);
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
-   cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
+   method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
    hidden:document.hidden,age:when()-lastOK,view});
  async function init(){
    document.body.classList.toggle('cloud',cloud);active('layers',true);

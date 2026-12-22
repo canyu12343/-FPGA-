@@ -73,16 +73,19 @@ def face8(frames, cam):
 
 
 def reconstruct(raw, cam, ref=()):
-    result = solve.run(raw, cam, ref)
+    from ..joint import inference
+    result = inference.run(raw, cam, ref)
     box = result["combined"]
-    status = {k: result[k].get("reason", "ok") for k in ("floor", "top", "walls", "combined")}
+    status = {k: result[k].get("reason", "ok") for k in ("floor", "top", "walls", "facets", "combined")}
     status["used_reference"] = box.get("method") == "walls"
-    status["elapsed_ms"] = box["ms"]
+    status["elapsed_ms"] = result["ms"]
+    status["adjusted"] = box.get("adjusted", False)
     if "dims" not in box:
         return None, status
     # Recheck the unit convention, corners and projections before serialization.
     shape = m.geometry(box["dims"], box["corners"], cam, box["xyz"])
-    return dict(shape, method=box["method"], dual_support=box.get("dual_support", False)), status
+    return dict(shape, method=box["method"], dual_support=box.get("dual_support", False),
+                adjusted=box.get("adjusted", False)), status
 
 
 @dataclass

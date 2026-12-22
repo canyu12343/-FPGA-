@@ -37,7 +37,7 @@
     <span id="key">—</span>
     <div class="flow">
       <span>采集<b id="sensor">—</b></span><span>完整帧<b id="rx">—</b></span>
-      <span>测面<b id="poses">—</b></span><span>显示<b id="display">—</b> FPS</span>
+      <span title="当前帧识别到一张稳定可见面">测面<b id="poses">—</b></span><span title="当前帧同时量得三边">三边<b id="solids">—</b></span><span>显示<b id="display">—</b> FPS</span>
     </div>
     <div class="boardSpecs"><span id="profile">640 × 480 · D96 / Q6</span></div>
   </article>
@@ -82,6 +82,8 @@
           <h2><svg><use href="#cube"/></svg>空间重建</h2>
           <div class="switch" id="spaceButtons">
             <button data-scene="focus" class="active">目标</button><button data-scene="full">全场</button>
+            <button data-scene="axis" hidden title="仅显示 FPGA 标记双轴支持的原生强可信点">双轴</button>
+            <button data-scene="photo" title="仅在当前左目能看见的物理面上投影灰度图，不补背面">贴图</button>
             <button data-scene="shape">几何</button>
           </div>
           <button id="reset" class="icon" title="恢复观察角度" aria-label="恢复观察角度"><svg><use href="#aim"/></svg></button>
@@ -117,7 +119,7 @@
     <div class="notice" id="notice" role="status">保持箱体静止，尽量露出两个相邻面</div>
   </section>
   <section class="action card reviewOnly">
-    <div class="switch" id="algorithms"><button id="new" class="active">新组合</button><button id="old">首轮方案</button></div>
+    <div class="switch" id="algorithms"><button id="new" class="active" data-fit="auto">无空场</button><button id="pairFit" data-fit="joint">联合精修</button><button id="baseFit" data-fit="combined">有空场</button><button id="old" data-fit="prior">首轮</button></div>
     <div id="truth">封存数据核验中</div>
     <span id="caseStatus"></span>
   </section>

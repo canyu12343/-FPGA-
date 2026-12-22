@@ -72,6 +72,49 @@ const Space = (() => {
     g.restore();
     return spacing;
   }
+  // Project the measured LEFT image onto only the simultaneously visible
+  // faces. This is a separate layer, never a point in the native depth cloud.
+  function photo(f){
+    if(!live?.raw||!model()||model().method==='two_poses')return 0;
+    const m=model(),p=m.corners,d=live.raw,cam=live.m.cam;
+    const pix=new Uint32Array(dots.data.buffer),fw=layer.width,fh=layer.height;
+    pix.fill(0);
+    const faces=live.box?[[0,2,4],[1,3,5],[0,1,2],[4,5,6],[0,1,4],[2,3,6]]:[[0,1,3]];
+    let painted=0;
+    for(const [a,b,c] of faces){
+      const origin=p[a],e=diff(p[b],origin),h=diff(p[c],origin);
+      const center=origin.map((v,k)=>v+.5*(e[k]+h[k]));
+      let outward=live.box?norm(diff(center,m.xyz)):m.normal;
+      if(!live.box&&dot(outward,center)>0)outward=outward.map(x=>-x);
+      // Both source camera and interactive view must see the outside.
+      if(dot(outward,center)>=-1.||dot(outward,f.w)>-.025)continue;
+      const tint=.83+.17*Math.max(0,-dot(outward,f.w));
+      const [o,bx,cy]=[origin,p[b],p[c]].map(pt=>f.project(pt).map(v=>v*S));
+      const U=diff(bx,o),V=diff(cy,o),det=U[0]*V[1]-U[1]*V[0];
+      if(Math.abs(det)<10)continue;
+      const sx=[o[0],bx[0],cy[0],bx[0]+cy[0]-o[0]],sy=[o[1],bx[1],cy[1],bx[1]+cy[1]-o[1]];
+      const x0=Math.max(0,Math.floor(Math.min(...sx))),x1=Math.min(fw-1,Math.ceil(Math.max(...sx)));
+      const y0=Math.max(0,Math.floor(Math.min(...sy))),y1=Math.min(fh-1,Math.ceil(Math.max(...sy)));
+      let wrote=0;
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const dx=x+.5-o[0],dy=y+.5-o[1];
+        const r=(dx*V[1]-dy*V[0])/det,t=(dy*U[0]-dx*U[1])/det;
+        if(r<0||r>1||t<0||t>1)continue;
+        const Z=origin[2]+r*e[2]+t*h[2];
+        const u=cam.cx+cam.fx*(origin[0]+r*e[0]+t*h[0])/Z;
+        const v=cam.cy+cam.fy*(origin[1]+r*e[1]+t*h[1])/Z;
+        if(!(Z>0&&u>=0&&u<639&&v>=0&&v<479))continue;
+        const i=u|0,j=v|0,tx=u-i,ty=v-j,k=7*(640*j+i)+2;
+        const value=((d[k]*(1-tx)+d[k+7]*tx)*(1-ty)+(d[k+4480]*(1-tx)+d[k+4487]*tx)*ty)*tint;
+        const lum=clamp(Math.round(value),0,255);
+        pix[y*fw+x]=(255<<24)|(lum*65793);
+        wrote++;
+      }
+      if(wrote)painted++;
+    }
+    fg.putImageData(dots,0,0);g.drawImage(layer,0,0,W,H);
+    return painted;
+  }
   function pointLayer(f){
     if(!live || !live.raw || mode==='shape')return 0;
     const cam=live.m.cam, {center:c,extent,scale,u,v,w,x0,y0}=f;
@@ -103,6 +146,7 @@ const Space = (() => {
         const k=(640*j+i)*7;
         const q=d[k+4]|(d[k+5]<<8);
         if(q<=0||q>=6144||(d[k+6]&18)!==2)continue;
+        if(mode==='axis'&&(d[k+6]&193)!==193)continue;
         const den=q/64-cam.d_cx;
         if(den<=0)continue;
         const z=fb/den,x=(i-cam.cx)*z/cam.fx-c[0],y=py*z-c[1],a=z-c[2];
@@ -168,7 +212,8 @@ const Space = (() => {
       const rank=[];
       for(const [i,j] of pairs){
         const a=poly[i],b=poly[j],mid=mix(a,b,.5);
-        const hidden=closed&&mid[2]>f.extent*.14;
+        const hidden=closed&&[1,2,4].filter(k=>k!==step)
+          .every(k=>dot(diff(m.corners[i],m.corners[i^k]),f.w)>=0);
         line(a,b,hidden?'#95b4cd8c':col,hidden?1.05:1.85,hidden?[4,5]:[]);
         const len=Math.hypot(a[0]-b[0],a[1]-b[1]);
         if(len<13||mode==='full')continue;
@@ -203,15 +248,18 @@ const Space = (() => {
     if(!live||(!model()&&mode!=='full')){
       $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
       if(live)glyph(W/2,H/2,'可切至全场检查原生点云','#8aaabd',14);
-      canvas.dataset.points='0';
+      canvas.dataset.points='0';canvas.dataset.faces='0';
       return;
     }
     const f=fit(),n=grid(f);
-    const count=pointLayer(f);
+    const count=mode==='photo'?0:pointLayer(f);
+    const painted=mode==='photo'?photo(f):0;
+    canvas.dataset.faces=String(painted);
     shapes(f);gridAxes(f,n);
     canvas.dataset.points=String(count);
-    $('cloudLabel').textContent=mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
-      ((mode==='full'?'全场采样':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
+    $('cloudLabel').textContent=mode==='photo'?
+      (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面'):mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
+      ((mode==='full'?'全场采样':mode==='axis'?'E98 双轴点云':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
   }
   function resize(){
     const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
@@ -248,5 +296,15 @@ const Space = (() => {
   };
   new ResizeObserver(resize).observe(canvas);
   resize();
-  return {show(frame){live=frame;render()}, mode(){return mode}, resize};
+  return {show(frame){
+    live=frame;
+    const axis=document.querySelector('[data-scene="axis"]');
+    const hasAxis=frame?.m?.frame?.epoch===98&&frame?.m?.origin!=='development';
+    if(axis)axis.hidden=!hasAxis;
+    if(mode==='axis'&&!hasAxis){
+      mode='focus';
+      for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
+    }
+    render();
+  }, mode(){return mode}, resize};
 })();

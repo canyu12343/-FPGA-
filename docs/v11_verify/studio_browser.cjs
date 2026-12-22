@@ -61,7 +61,11 @@ async function runLive(ctx){
     await p.click('#hold');
     await p.waitForFunction(old=>studioStatus().id>old,a.id);
     for(const key of ['right','raw','left'])await p.click('[data-view="'+key+'"]');
-    for(const key of ['full','shape','focus']){
+    if(await p.isVisible('[data-scene="axis"]')){
+      await p.click('[data-scene="axis"]');
+      await p.waitForFunction(()=>studioStatus().mode==='axis'&&studioStatus().epoch===98&&studioStatus().points>0);
+    }
+    for(const key of ['full','shape','photo','focus']){
       await p.click('[data-scene="'+key+'"]');
       await p.waitForFunction(k=>studioStatus().mode===k,key);
     }
@@ -99,7 +103,7 @@ async function runLive(ctx){
 async function history(ctx){
   const p=await open(ctx,'/?review=1');
   await p.waitForFunction(()=>studioStatus().source==='development',null,{timeout:125000});
-  const inventory=new Set(),counts={prior:0,next:0};
+  const inventory=new Set(),counts={prior:0,next:0,joint:0,combined:0,photo:0};
   for(const tier of ['500','1000','2000','3000','0']){
     await p.click('[data-tier="'+tier+'"]');
     const size=await p.locator('#caseList option').count();
@@ -115,7 +119,20 @@ async function history(ctx){
       const older=await p.evaluate(()=>studioStatus());
       assert(older.caseIndex===status.caseIndex&&older.source==='development');
       if(older.cube)counts.prior++;
-      await p.click('#new');
+      for(const method of ['joint','combined','auto']){
+        await p.click('[data-fit="'+method+'"]');
+        const item=await p.evaluate(()=>studioStatus());
+        assert.equal(item.method,method); assert.equal(item.caseIndex,status.caseIndex);
+        if(method!=='auto'&&item.cube)counts[method]++;
+        if(tier==='0')assert(!item.cube);
+      }
+      if(status.cube){
+        await p.click('[data-scene="photo"]');
+        const faces=await p.evaluate(()=>+document.getElementById('space').dataset.faces);
+        assert(faces>=0&&faces<=3);
+        if(faces)counts.photo++;
+        await p.click('[data-scene="focus"]');
+      }
       if(tier==='0')assert(!status.cube&&!older.cube);
     }
   }
@@ -123,7 +140,8 @@ async function history(ctx){
   assert.equal(await p.locator('dialog table').count(),2);
   await p.click('#dismiss');
   console.log('DEVELOPMENT',inventory.size,counts);
-  assert.equal(inventory.size,27);
+  assert.equal(inventory.size,27);assert(counts.photo>=12);
+  assert.equal(counts.joint,19);assert.equal(counts.combined,19);
   assert.equal(counts.next,19);assert.equal(counts.prior,10);
   if(!await p.locator('#live').isDisabled()){
     await p.click('#live');await p.waitForFunction(()=>studioStatus().source==='hardware');
