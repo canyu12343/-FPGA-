@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OmniStereo · 双目三维测量</title>
+<link rel="stylesheet" href="/studio.css">
+<script src="/space.js" defer></script>
+<script src="/studio.js" defer></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="mark" viewBox="0 0 44 40"><path fill="#60ebd7" d="M2 9 20 2v17L2 26z"/><path fill="#24898f" d="m2 26 18-7v17L2 29z"/><path fill="#6caaff" d="m24 2 18 7v17l-18-7z"/><path fill="#2764ac" d="m24 19 18 7v3l-18 7z"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5m-9 5L3 7m9 5v10"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5"/><circle cx="12" cy="12" r="7"/></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4M2 12h20"/></symbol>
+<symbol id="export" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7L10 14M9 5H4v15h15v-5"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="helpIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1.5 1-1.5 1-1.5 2m0 3v.1"/></symbol>
+</defs>
+</svg>
+<header>
+  <div class="brand"><svg><use href="#mark"/></svg><b>OmniStereo</b><span>PG200</span></div>
+  <nav aria-label="数据来源"><button id="live" class="active">实时测量</button><button id="archive">走廊实拍</button></nav>
+  <div class="tools">
+    <button id="help"><svg><use href="#helpIcon"/></svg><span>操作说明</span></button>
+    <button id="window"><svg><use href="#export"/></svg><span>点云副屏</span></button>
+    <button id="full" class="icon" title="切换全屏" aria-label="切换全屏"><svg><use href="#expand"/></svg></button>
+  </div>
+</header>
+<main>
+  <article class="signal liveOnly">
+    <div id="linkState" class="badge wait"><i></i><span id="source">连接接收器</span></div>
+    <span id="key">—</span>
+    <div class="flow">
+      <span>采集<b id="sensor">—</b></span><span>完整帧<b id="rx">—</b></span>
+      <span>测面<b id="poses">—</b></span><span>显示<b id="display">—</b> FPS</span>
+    </div>
+    <div class="boardSpecs"><span id="profile">640 × 480 · D96 / Q6</span></div>
+  </article>
+  <article id="reviewBar" class="reviewOnly signal">
+    <div class="badge record"><i></i>实拍回放</div>
+    <div id="roster" class="switch" aria-label="距离档"></div>
+    <div class="selector">
+      <button class="icon" id="prevCase" aria-label="上一组"><svg><use href="#prev"/></svg></button>
+      <select id="caseList" aria-label="走廊开发组"></select>
+      <button class="icon" id="nextCase" aria-label="下一组"><svg><use href="#next"/></svg></button>
+    </div>
+    <button id="compare">全组对照</button>
+  </article>
+  <section id="workspace">
+    <section class="card vision">
+      <div class="bar">
+        <h2><svg><use href="#scan"/></svg>双目观测</h2>
+        <div class="switch" id="viewButtons">
+          <button data-view="left" class="active">左校正</button><button data-view="right">右校正</button>
+          <button data-view="depth">深度</button><button data-view="disp">视差</button>
+          <button data-view="raw">双目</button>
+        </div>
+      </div>
+      <div class="imagePane">
+        <canvas id="sensorImage" width="640" height="480" aria-label="同帧图像，可点击读取像素"></canvas>
+        <div class="blank" id="emptyView">正在连接双目…</div>
+        <div class="tag" id="exposure">—</div>
+        <div class="floatTools">
+          <button id="palette" hidden>换配色</button><button id="layers" title="显示或隐藏测量线">测量线</button>
+          <button id="hold" class="liveOnly">定格</button>
+        </div>
+      </div>
+      <div class="scopeFoot">
+        <svg><use href="#aim"/></svg><span id="probe">点击校正图或深度图，读取该帧的原生视差和坐标</span>
+        <button id="clearProbe" hidden>清除</button>
+        <span id="uv">—</span>
+      </div>
+    </section>
+    <div class="column">
+      <section class="card spatial">
+        <div class="bar">
+          <h2><svg><use href="#cube"/></svg>空间重建</h2>
+          <div class="switch" id="spaceButtons">
+            <button data-scene="focus" class="active">目标</button><button data-scene="full">全场</button>
+            <button data-scene="shape">几何</button>
+          </div>
+          <button id="reset" class="icon" title="恢复观察角度" aria-label="恢复观察角度"><svg><use href="#aim"/></svg></button>
+        </div>
+        <div class="modelPane">
+          <canvas id="space" aria-label="拖拽旋转，滚轮缩放三维点云"></canvas>
+          <div class="tag" id="cloudLabel">暂无三维观测</div>
+          <div id="orbitHint">拖动旋转 · 滚轮缩放</div>
+        </div>
+      </section>
+      <section class="card data">
+        <div class="bar">
+          <h2 id="modelTitle">测量结果</h2>
+          <span id="state" class="badge wait">等待观测</span>
+          <span id="units">mm</span>
+        </div>
+        <div id="numbers">
+          <div><label id="la">长 L</label><strong id="va">—</strong><small id="ea"></small></div>
+          <div><label id="lb">宽 W</label><strong id="vb">—</strong><small id="eb"></small></div>
+          <div><label id="lc">高 H</label><strong id="vc">—</strong><small id="ec"></small></div>
+          <div><label id="ld">体积 L</label><strong id="vd">—</strong><small id="ed"></small></div>
+        </div>
+        <div class="coords"><span id="pointCaption">左目 XYZ</span><b id="position">—</b><span id="rangeCaption">中心距</span><b id="range">—</b></div>
+        <p id="reason">等待原生视差和帧末证书</p>
+      </section>
+    </div>
+  </section>
+  <section class="action card liveOnly">
+    <button id="measure" class="go"><svg><use href="#scan"/></svg><span>静置测量 · 8 帧</span></button>
+    <button id="pose">分两次测</button>
+    <button id="background">空场参照</button>
+    <button id="return" hidden>返回实时</button>
+    <div class="notice" id="notice" role="status">保持箱体静止，尽量露出两个相邻面</div>
+  </section>
+  <section class="action card reviewOnly">
+    <div class="switch" id="algorithms"><button id="new" class="active">新组合</button><button id="old">首轮方案</button></div>
+    <div id="truth">封存数据核验中</div>
+    <span id="caseStatus"></span>
+  </section>
+  <footer>
+    <div id="zones" class="liveOnly"><b>片上预警</b><span>左</span><span>左前</span><span>中</span><span>右前</span><span>右</span></div>
+    <span class="liveOnly">最近点 <em id="nearest">—</em></span>
+    <span class="liveOnly">同步偏差 <em id="skew">—</em></span>
+    <span class="liveOnly">深度至预警 <em id="alert">—</em></span>
+    <span class="liveOnly">片上定位 <em id="loc">—</em></span>
+    <span>无效 <em id="invalid">—</em></span><span>可信 <em id="trusted">—</em></span>
+    <span class="liveOnly">缺帧 <em id="miss">—</em></span>
+    <span class="reviewOnly">原生 Q6 · 8 帧求解 · 第 8 帧投影 · 仅开发组</span>
+    <span id="stamp">—</span>
+  </footer>
+</main>
+<dialog id="sheet">
+  <div class="bar"><h2 id="sheetTitle">操作说明</h2><button id="dismiss" aria-label="关闭">关闭 ×</button></div>
+  <div id="sheetText"></div>
+  <div id="dialogActions"></div>
+</dialog>
+</body>
+</html>

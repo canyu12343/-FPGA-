@@ -1,0 +1,589 @@
+'use strict';
+(() => {
+ const $=id=>document.getElementById(id);
+ const config=new URLSearchParams(location.search);
+ let archive=config.has('review'), cloud=config.has('cloud'), frozen=false, snapshot=false;
+ let view='left',palette=0,overlay=true,pin=null,prior=false,busy=false,last='',shown=null,client=null;
+ let index=null,subset=[],cursor=0,front=null;
+ let generation=0,lastOK=0,lastOpen=0,lastFPS=0,accepted=0,seen=0,rendered=0;
+ const visits=[], maxAge=400;
+ const when=()=>performance.now();
+ const canvas=$('sensorImage'),g=canvas.getContext('2d',{alpha:false});
+ const image=g.createImageData(640,480), rgba=new Uint32Array(image.data.buffer);
+ const offset={left:2,right:3};
+ const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const set=(id,str)=>{if($(id).textContent!==String(str))$(id).textContent=str};
+ const active=(id,t)=>$(id).classList.toggle('active',!!t);
+ const write=(s)=>set('notice',s);
+ const band=t=>t?((t/1000)+' m'):'空场';
+ const nicePercent=(n,d=1)=>Number.isFinite(n)?fmt(n,d)+'%':'—';
+ const tierNames={measured:'尺量',earlier:'早期',empty:'空场'};
+ const routes={top:'正面与顶面',walls:'两个立面',two_poses:'两次转面',other:'正交拟合',missing_views:'可见面不足'};
+ const explain={
+  missing_frames:'未收齐连续 8 帧，请静置片刻后再测',poor_signal:'亮度不足，增加照明后再测',
+  insufficient_views:'未在足够多的帧中确认四条边',invalid_seed:'片上区域范围无效',unverified_seed:'片上区域缺少同深度支持',
+  unstable_edges:'边界变化太大，请保持相机和箱子静止',last_unsupported:'末帧没有独立支持',
+  no_ground_direction:'未观测到支撑面',sparse_confirmed_floor:'地面可用深度不足',
+  no_reference:'未设置空场',unverified_locator:'片上定位状态异常',moved_surface:'检测到移动，请松手静置后再试',
+  missing_views:'缺少相邻面或后沿证据',not_upright:'请保持原底面，正对相机',duplicate_view:'两次观测必须独立',
+  turn_to_front:'请让要测的面正对镜头，并将它居中',different_support:'两次拍摄的箱底高度不一致',
+  height_conflict:'两次测到的共同高度不一致',different_base:'转面时请保持底面不变',
+  similar_views:'两个面过于相似，无法确定是相邻面',different_profile:'画面中断，请重新记录第一面',
+  expired_front:'第一面已过期，请重新开始',inconsistent_floor:'两段支撑面估计不一致',
+  discontinuity:'采集存在间断，请重新拍摄',busy:'正在处理本组观测',no_seed:'片上未给出目标区域',
+  independent_fits_disagree:'两条路线的几何结果不一致',no_compatible_background:'空场和当前机位不匹配',
+  collecting:'正在核对连续观测',ambiguous_border:'存在多个候选边界',weak_optical_border:'双目边缘不清楚',
+  unknown_exterior:'尚未确认目标外缘',sparse_perimeter:'边缘深度支持不足',
+  recheck_failed:'正在重新确认四条边',printed_rectangle:'检测到平面延续，排除印刷线'
+ };
+ const why=k=>explain[k]||('当前证据不足'+(k?' · '+k:''));
+ const headers={'X-OmniStereo':'studio-v11'};
+ const ctrl=new Map();
+ async function request(path,opts={},timeout=3500){
+   const abort=new AbortController(),id=setTimeout(()=>abort.abort(),timeout);
+   ctrl.set(abort,path);
+   try{
+     const r=await fetch(path,{...opts,cache:'no-store',headers:{...headers,...opts.headers},signal:abort.signal});
+     if(!r.ok)throw Error('HTTP '+r.status);
+     if(r.status===204)return null;
+     if(!r.headers.get('content-type').includes('octet-stream'))return {m:await r.json()};
+     const bytes=await r.arrayBuffer(),size=new DataView(bytes).getUint32(0,true);
+     if(size>128000||bytes.byteLength!==4+size+640*480*7)throw Error('格式校验失败');
+     const m=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)));
+     const raw=new Uint8Array(bytes,4+size);
+     if(!m.cam||!Number.isFinite(m.cam.fx)||m.accuracy_verified!==false)throw Error('缺少可信标定');
+     return {m,raw};
+   }finally{clearTimeout(id);ctrl.delete(abort)}
+ }
+ const colors=[], gray=new Uint32Array(256);
+ for(let j=0;j<256;j++)gray[j]=(255<<24)|(j<<16)|(j<<8)|j;
+ for(const stops of [
+   [[30,23,75],[38,73,172],[26,163,212],[41,216,161],[213,236,72],[255,163,41],[204,41,31]],
+   [[14,17,39],[34,41,84],[36,99,150],[42,172,191],[97,226,211],[222,250,185]],
+   [[26,26,26],[248,248,248]]]){
+   colors.push(Array.from({length:1024},(_,k)=>{
+     const a=k*(stops.length-1)/1023,lo=Math.min(stops.length-2,a|0),t=a-lo;
+     const [r,g,b]=stops[lo].map((x,i)=>Math.round(x*(1-t)+stops[lo+1][i]*t));
+     return (255<<24)|(b<<16)|(g<<8)|r;
+   }));
+ }
+ const qAt=(d,i)=>d[i+4]|(d[i+5]<<8);
+ const lut=new Uint16Array(6144);
+ let signature='';
+ function colorMap(m){
+   const cam=m.cam,sig=[cam.fx,cam.baseline_mm,cam.d_cx,view].join('_');
+   if(sig===signature)return;
+   signature=sig;
+   for(let q=1;q<6144;q++){
+     const t=view==='disp'?q/6144:Math.log(3600*(q/64-cam.d_cx)/(cam.fx*cam.baseline_mm))/Math.log(3600/200);
+     lut[q]=Math.max(0,Math.min(1023,Math.round(t*1023)));
+   }
+ }
+ function line(a,b,c,l=2,pattern=[]){
+   g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.setLineDash(pattern);g.strokeStyle=c;g.lineWidth=l;g.stroke();g.setLineDash([]);
+ }
+ function caption(x,y,s,c){
+   g.font='600 12px Consolas,"Microsoft YaHei UI",sans-serif';g.textBaseline='middle';
+   const w=g.measureText(s).width;
+   x=Math.min(630-w,Math.max(9,x));y=Math.min(462,Math.max(14,y));
+   g.fillStyle='#07131cee';g.beginPath();g.roundRect(x-5,y-10,w+10,20,5);g.fill();
+   g.fillStyle=c;g.fillText(s,x,y);
+ }
+ function annotate(shot){
+   const obj=shot.box||shot.plane;
+   if(!obj||!overlay||view==='raw')return;
+   const poly=obj[view==='right'?'right':'left'],closed=!!shot.box;
+   const edges=closed?[1,2,4].flatMap(bit=>poly.map((_,i)=>[i,i^bit]).filter(([i,j])=>i<j)):
+         [[0,1],[1,2],[2,3],[3,0]];
+   let hidden=[];
+   if(closed){
+     // A rear edge is hidden only when neither incident outward face points at this eye.
+     const eye=[view==='right'?shot.m.cam.baseline_mm:0,0,0], c=obj.corners;
+     hidden=edges.map(([i,j])=>[1,2,4].filter(k=>k!==(i^j)).every(k=>
+       c[i].reduce((s,x,q)=>s+(x-c[i^k][q])*(eye[q]-x),0)<0));
+   }
+   for(const [k,[i,j]] of edges.entries()){
+     const a=poly[i],b=poly[j],pat=hidden[k]?[5,4]:[];
+     line(a,b,'#03131ab0',3.2,pat);
+     line(a,b,hidden[k]?'#ffd38b':closed?'#55ffe5':(k%2?'#85c7ff':'#67ffe1'),1.65,pat);
+   }
+   for(const [x,y] of poly){g.fillStyle='#10212a';g.fillRect(x-3.2,y-3.2,6.4,6.4);g.fillStyle='#fff';g.fillRect(x-1.7,y-1.7,3.4,3.4)}
+   const x=Math.min(...poly.map(a=>a[0])),y=Math.min(...poly.map(a=>a[1]));
+   const p=obj.xyz,cam=shot.m.cam,side=view==='right'?1:0;
+   const u=(p[0]-side*cam.baseline_mm)*cam.fx/p[2]+cam.cx-side*cam.d_cx,v=p[1]*cam.fy/p[2]+cam.cy;
+   line([u-6,v],[u+6,v],'#fff',1.4);line([u,v-6],[u,v+6],'#fff',1.4);
+   caption(x+4,y>54?y-14:Math.max(...poly.map(a=>a[1]))+16,
+       (closed?'箱心':'面心')+' Z '+fmt(p[2])+' mm',closed?'#65ffe3':'#e5f6ff');
+ }
+ function draw(){
+   if(!shown||cloud)return;
+   const {raw:d,m}=shown,depth=view==='depth'||view==='disp';
+   if(depth){
+     colorMap(m);const ramp=colors[palette];
+     for(let i=0,k=0;i<rgba.length;i++,k+=7){
+       const q=qAt(d,k);
+       rgba[i]=q>0&&q<6144?ramp[lut[q]]:0xff18110c;
+     }
+     for(let j=56;j<424;j++)for(let x=620;x<=628;x++)rgba[j*640+x]=ramp[Math.round((423-j)*1023/367)];
+   }else if(view==='raw'){
+     for(let y=0;y<240;y++){
+       for(let x=0;x<320;x++){
+         const k=(y*1280+2*x)*7,b=y*640+x;
+         rgba[b]=gray[d[k]];rgba[b+320]=gray[d[k+1]];
+         rgba[b+153600]=gray[d[k+2]];rgba[b+153920]=gray[d[k+3]];
+       }
+     }
+   }else{
+     for(let i=0,k=offset[view];i<rgba.length;i++,k+=7)rgba[i]=gray[d[k]];
+   }
+   g.putImageData(image,0,0);
+   if(depth){
+     caption(551,63,view==='depth'?'0.2 m':'96 px','#ffcb99');
+     caption(551,418,view==='depth'?'3.6 m':'0 px','#bfdaff');
+   }
+   if(view==='raw'){
+     ['原始左目','原始右目','校正左目','校正右目'].forEach((t,i)=>caption(i%2*320+14,Math.floor(i/2)*240+219,t,'#d0ebf6'));
+     line([320,0],[320,480],'#112030');line([0,240],[640,240],'#112030');
+   }
+   annotate(shown);
+   if(pin&&['left','depth','disp'].includes(view)){
+     for(const [i,p] of pin.entries()){
+       const [x,y]=p.uv;
+       line([x-6,y],[x+6,y],'#ffd391');line([x,y-6],[x,y+6],'#ffd391');
+       caption(x+10,y-14,(i?'B':'A')+' '+fmt(p.xyz[2])+' mm','#ffd391');
+     }
+     if(pin.length===2)line(pin[0].uv,pin[1].uv,'#ffd391',1.2,[4,3]);
+   }
+ }
+ function clearProbe(){
+   pin=null;$('clearProbe').hidden=true;
+   set('probe',view==='right'||view==='raw'?'选择左校正、深度或视差图即可点选测距':'点击两点测距 · 坐标和视差取自同一次曝光');
+ }
+ canvas.onclick=e=>{
+   if(!shown||view==='right'||view==='raw')return;
+   const rect=canvas.getBoundingClientRect(),s=Math.min(rect.width/640,rect.height/480);
+   const x=Math.floor((e.clientX-rect.left-rect.width/2)/s+320);
+   const y=Math.floor((e.clientY-rect.top-rect.height/2)/s+240);
+   if(x<0||y<0||x>=640||y>=480)return;
+   if(!archive&&!snapshot&&!frozen)freeze(true);
+   const {m,raw}=shown,cam=m.cam,i=(y*640+x)*7,q=qAt(raw,i);
+   const d=q/64-cam.d_cx;
+   if(q<=0||q>=6144||!(d>0)){set('probe','('+x+', '+y+') 无有效视差，换一个点');return}
+   const z=cam.fx*cam.baseline_mm/d;
+   const xyz=[(x-cam.cx)*z/cam.fx,(y-cam.cy)*z/cam.fy,z];
+   let desc='('+x+', '+y+')  '+fmt(q/64,3)+' px　Z '+fmt(z)+' mm';
+   if((raw[i+6]&18)!==2){set('probe',desc+' · 低可信，不参与两点测量');return}
+   if(!pin||pin.length===2)pin=[];
+   pin.push({uv:[x,y],xyz});
+   if(pin.length===2){
+     const distance=Math.hypot(...xyz.map((x,i)=>x-pin[0].xyz[i]));
+     desc+='　AB '+fmt(distance)+' mm';
+   }else desc+='　已选 A 点';
+   $('clearProbe').hidden=false;set('probe',desc);draw();
+ };
+ $('clearProbe').onclick=()=>{clearProbe();draw()};
+ for(const b of $('viewButtons').children)b.onclick=()=>{
+   view=b.dataset.view;
+   for(const el of b.parentNode.children)el.classList.toggle('active',el===b);
+   $('palette').hidden=!(view==='disp'||view==='depth');
+   $('layers').hidden=view==='raw';
+   if(!pin)clearProbe();
+   draw();
+ };
+ $('palette').onclick=()=>{palette=(palette+1)%colors.length;draw()};
+ $('layers').onclick=()=>{overlay=!overlay;set('layers',overlay?'测量线':'已隐藏');active('layers',overlay);draw()};
+ function badge(t,c=''){
+   set('state',t);$('state').className='badge '+c;
+ }
+ function status(t,c=''){
+   set('source',t);$('linkState').className='badge '+c;
+ }
+ function stats(m){
+   if(archive)return;
+   const rates=m?.rates;
+   for(const [id,key] of [['sensor','sensor'],['rx','intact'],['poses','faces']])set(id,fmt(rates?.[key],2));
+   set('miss',rates?.counts?.missing??'—');
+   set('display',m?.live&&!frozen?fmt(lastFPS,1):'—');
+   set('key',m?.frame?('#'+m.frame.id):'—');
+   set('profile',m?.frame?('E'+m.frame.epoch+' · VGA · D96 / Q6'):'VGA · D96 / Q6');
+   set('skew',m?fmt(m.dt,3)+' 行':'—');
+   set('alert',m?fmt(m.alert_ms,2)+' ms':'—');
+   set('loc',m?fmt(m.location_ms,2)+' ms':'—');
+   set('nearest',m?.nearest?fmt(m.nearest.z_mm,0)+' mm':'—');
+   for(const [i,el] of [...$('zones').querySelectorAll('span')].entries()){
+     el.dataset.level=String(m?.sectors?.[i]??3);
+   }
+ }
+ const number=(x,n=1)=>x==null?'—':fmt(x,n);
+ function row(i,label,value,extra='',fail=false){
+   const c='abcd'[i];set('l'+c,label);set('v'+c,value);set('e'+c,extra);$('e'+c).classList.toggle('warn',fail);
+ }
+ function geometry(m,box,plane){
+   const score=m?.compare?.[prior?'prior':'combined'];
+   const surface=m?.origin==='inspection'?m.face:null;
+   const xyz=box?.xyz||plane?.xyz;
+   let range;
+   if(box){
+     const values=[...box.dims,box.volume_cm3/1000];
+     ['长 L','宽 W','高 H','体积 / L'].forEach((label,i)=>{
+       const err=score?.rel_pct?.[i];
+       const lim=m.sample?.tier?({500:1,1000:1.5,2000:2,3000:3}[m.sample.tier]):0;
+       row(i,label,number(values[i],i===3?2:1),err==null?'':'误差 '+fmt(err,2)+'%',err>=lim);
+     });
+     badge(routes[box.method]||'箱体候选');set('modelTitle','箱体估计');
+     set('rangeCaption','箱心距');set('pointCaption','箱心 XYZ');range=box.rig_range_mm;
+     set('reason',m.mode==='adjacent'?'两个独立姿态，按同底面和公共高度配准。':
+       '箱心距以双目中点为原点。虚线表示由正交约束推断的遮挡边。');
+   }else if(plane){
+     const ext=surface?.observed_median_mm||plane.observed;
+     row(0,'横向 A',number(ext[0]));row(1,'纵向 B',number(ext[1]));row(2,'厚度','—');row(3,'体积 / L','—');
+     badge(m.outcome==='first'?'已记录第一面':surface?'静置核对':'已定位正面');
+     set('modelTitle',surface?'可见面中位值':'可见面投影');
+     set('pointCaption','面心 XYZ');set('rangeCaption','面心距');
+     range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
+     set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。厚度未观测。':
+       '只有一块可见面。转动箱子露出相邻面，或选择“分两次测”。');
+   }else{
+     ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
+     set('modelTitle','测量结果');set('pointCaption','左目 XYZ');set('rangeCaption','中心距');
+     let k=m?.tracking?.reason||m?.evidence?.combined;
+     if(archive&&score)k=score.reason;
+     const empty=m?.sample?.partition==='empty'||m?.outcome==='reference';
+     badge(!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
+     set('reason',!m?'尚无当前帧。旧读数已清空。':empty?'当前没有可信的箱体三边。':
+          (k&&k!=='ok'?why(k):'可见证据不足，请让双目同时看见完整箱体。'));
+   }
+   if(xyz){
+     const cam=m.cam;
+     set('uv','u '+fmt(cam.cx+cam.fx*xyz[0]/xyz[2])+'  v '+fmt(cam.cy+cam.fy*xyz[1]/xyz[2]));
+   }else set('uv','—');
+   set('position',xyz?xyz.map(v=>fmt(v)).join(' / '):'—');
+   set('range',number(range));set('units','mm');
+ }
+ function show(pkt){
+   const m=pkt.m;
+   if(!pkt.raw)throw Error('没有可读取的图像');
+   const box=archive&&prior?m.prior:m.box;
+   const plane=m.tracking?.plane||m.face?.plane;
+   shown={...pkt,box,plane};$('emptyView').hidden=true;
+   if(!archive){
+     status(snapshot?'静置原帧':frozen?'定格中':'真板在线',snapshot||frozen?'info':'');
+     set('exposure',(snapshot?'静置末帧':frozen?'定格':'实时')+'  #'+m.frame.id);
+     set('stamp','CRC '+Number(m.frame.crc).toString(16).padStart(8,'0').toUpperCase());
+   }else{
+     set('exposure','开发实拍 · '+m.sample.ref);
+     set('stamp','校验 '+m.sensor_digest);
+     set('truth',m.ruler?'尺量 '+m.ruler.map(v=>fmt(v,1)).join(' × ')+' mm'+
+       (m.compare?.combined?.truth?.[4]?'　箱心距 '+fmt(m.compare.combined.truth[4])+' mm':''):'留出本组空场，检查误报');
+     if(m.ruler&&!m.compare?.combined?.truth?.[4]&&m.compare?.prior?.truth?.[4]){
+       set('truth',$('truth').textContent+'　箱心距 '+fmt(m.compare.prior.truth[4])+' mm');
+     }
+     const score=m.compare?.[prior?'prior':'combined'];
+     set('caseStatus',m.ruler?(box?(score.pass_sides?'三边达到内部目标':'三边未全达标'):'拒测，计入分母'):(box?'出现空场误报':'无三边误报'));
+   }
+   set('invalid',nicePercent(m.invalid,2));set('trusted',nicePercent(m.trusted,2));
+   stats(m);geometry(m,box,plane);draw();Space.show(shown);
+   rendered++;document.body.dataset.source=m.origin;
+   document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
+ }
+ function clear(msg){
+   shown=null;pin=null;clearProbe();
+   g.fillStyle='#070d12';g.fillRect(0,0,640,480);
+   $('emptyView').hidden=false;set('emptyView',msg);
+   set('exposure','—');set('stamp','—');set('invalid','—');set('trusted','—');
+   geometry(null);Space.show(null);stats(null);
+   document.body.dataset.source='';document.body.dataset.frame='';
+ }
+ function offline(){
+   if(!archive&&!snapshot&&!frozen){
+     if(shown)clear('未收到新帧，已撤下读数');
+     else set('emptyView','等待完整双目帧');
+     status('等待硬件','wait');last='';visits.length=0;lastFPS=0;lastOK=0;
+   }
+ }
+ function newContext(){
+   generation++;last='';lastOK=0;lastOpen=when();lastFPS=0;visits.length=0;
+   for(const [abort,path] of ctrl)if(path.startsWith('/live')||path.startsWith('/sample'))abort.abort();
+ }
+ function freeze(value){
+   frozen=value;document.body.classList.toggle('paused',value);newContext();
+   if(value&&shown){
+     set('hold','继续实时');set('exposure','定格  #'+shown.m.frame.id);status('定格中','info');
+     write('当前画面已锁定，两点测距共用同一次曝光。');set('display','—');
+   }else{
+     set('hold','定格');clearProbe();
+     if(shown){clear('连接实时测量');status('接入中','wait')}
+     write('保持箱体静止，尽量露出两个相邻面');
+   }
+ }
+ function back(){
+   snapshot=false;document.body.classList.remove('inspection');
+   $('return').hidden=true;
+   freeze(false);
+ }
+ $('hold').onclick=()=>{if(shown)freeze(!frozen)};
+ $('return').onclick=back;
+ async function tick(){
+   let interval=0;
+   if(archive||frozen||snapshot||!client?.physical||document.hidden)interval=120;
+   else{
+     const my=generation;
+     try{
+       const start=when();
+       const packet=await request('/live?after='+encodeURIComponent(last),{},700);
+       if(my!==generation||snapshot||archive||frozen)return setTimeout(tick,5);
+       if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&
+          packet.m.age_ms+when()-start<maxAge&&packet.m.key!==last){
+         last=packet.m.key;lastOK=when();visits.push(lastOK);
+         while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
+         if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
+         show(packet);seen++;accepted+=Number(packet.m.tracking.stable);
+       }else if(packet&&!packet.m.live){
+         if(shown && lastOK && when()-lastOK<maxAge){
+           status('等待新帧','wait');
+           set('exposure','上一帧 #'+shown.m.frame.id);
+           set('display','—');
+         }else offline();
+         interval=12;
+       }
+     }catch(e){if(e.name!=='AbortError')interval=85}
+   }
+   setTimeout(tick,interval);
+ }
+ setInterval(()=>{
+   if(!archive&&!frozen&&!snapshot&&when()-(lastOK||lastOpen)>maxAge)offline();
+   else if(!archive&&!frozen&&!snapshot&&shown&&lastOK&&when()-lastOK>180){
+     status('等待新帧','wait');set('exposure','上一帧 #'+shown.m.frame.id);set('display','—');
+   }
+ },80);
+ document.addEventListener('visibilitychange',()=>{
+   if(!archive&&!frozen&&!snapshot&&!document.hidden){newContext();offline()}
+ });
+ function dialog(title,parts,buttons=[]){
+   set('sheetTitle',title);
+   const area=$('sheetText');area.replaceChildren();
+   for(const part of parts){
+     if(typeof part!=='string'){area.append(part);continue}
+     const el=document.createElement(part.startsWith('#')?'h3':'p');
+     el.textContent=part.replace(/^#/,'');area.append(el);
+   }
+   $('dialogActions').replaceChildren();
+   for(const [text,fn] of buttons){
+     const b=document.createElement('button');b.className='go';b.textContent=text;
+     b.onclick=()=>{$('sheet').close();fn()};$('dialogActions').append(b);
+   }
+   $('sheet').showModal();
+ }
+ $('dismiss').onclick=()=>$('sheet').close();
+ $('help').onclick=()=>dialog('观测、定位和测量',[
+   '#实时测量','左侧为同一曝光的亮度或 Q6 结果。切换“双目”核对校正前后。点选左校正、视差或深度图锁定一帧，连续点两个可信点可测三维间距。视差颜色覆盖 0～96 px，深度按 0.2～3.6 m 对数着色，范围外颜色饱和。点击读数不截断。',
+   '#三维模型','拖动旋转点云，滚轮缩放。目标模式只画模型邻域内的原生可信点。全场模式每隔一个像素取样。几何模式只画测到的轮廓或正交包围盒。网格是观察标尺，不是测出的地面。',
+   '#从正面到三边','相机架高，能看到地面和箱子顶面，静止后点“静置测量”。需要两个立面时，先移走箱子记录空场，再把箱子斜放。没有地面或只有一个面，可在同一底面上分别让两相邻面正对镜头，点“分两次测”。',
+   '#数值含义','左相机为 XYZ 原点，X 向右、Y 向下、Z 向前。面心和箱心距均从双目光心中点计算。面上尺寸为可见投影。箱体背面由正交模型推断。体积单位为升。片上预警按 5 个方向显示，红色为近距离。',
+   '#实拍回放','回放和实时是两条独立通路。走廊为开发组，不参与实时输出。颜色和线框只用于显示，测量不使用真实尺寸或人工标出的距离。']);
+ $('full').onclick=async()=>{
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+   catch(e){write('浏览器未允许全屏')}
+ };
+ $('window').onclick=()=>window.open('/?cloud=1'+(archive?'&review=1&n='+String(subset[cursor]?.index||0):''),'_blank','noopener');
+ function lock(t){
+   busy=t;
+   for(const id of ['measure','pose','background','archive'])$(id).disabled=t;
+ }
+ function confirmPose(){
+   if(front){
+     dialog('第二面 · 保持同一个箱底',[
+       '只把同一箱子绕竖直方向旋转约 90°，让相邻面正对两镜头。相机保持不动，确保两眼都看到四边。',
+       '确认两个面相邻，且箱底没有调换。两次高度和接地位置一致时才计算体积。'],[
+         ['重新记录第一面',()=>submit('first')],['相邻面已正对，测量',()=>submit('adjacent')]]);
+   }else{
+     dialog('第一面 · 平放并正对',[
+       '先让一个面正对镜头，两个画面中均能完整看见目标。记录后再转到相邻的面。',
+       '两次都要保持箱子直立，底面不变。仅在本次进程中保存几何量，3 分钟内完成。'],[
+         ['记录第一面',()=>submit('first')]]);
+   }
+ }
+ function inspectDisplay(packet){
+   newContext();clearProbe();snapshot=true;frozen=false;
+   document.body.classList.remove('paused');document.body.classList.add('inspection');
+   $('return').hidden=false;set('hold','定格');
+   const m=packet.m;
+   if(m.token)front=m.token;
+   if(m.outcome==='two_poses')front=null;
+   const messages={
+     first:'第一面已记录。将原箱转 90°，点击“测相邻面”。',
+     reference:'空场已在内存中就绪。请放回箱子，再点击“静置测量”。',
+     surface:'当前只测到一块面，厚度和体积尚无充分证据。',
+     rejected:why(m.evidence?.combined||m.evidence?.face),
+     solid:'已从该组 8 帧解出候选三边，保持原帧供核对。',
+     two_poses:'已核对共同高度与底面，模型取第二次观测坐标。'
+   };
+   set('pose',front?'测相邻面':'分两次测');
+   write(messages[m.outcome]||'本组已完成');show(packet);
+ }
+ async function submit(mode){
+   if(busy||archive)return;
+   if(snapshot||frozen)back();
+   lock(true);write('正在核验 8 对完整观测，实时流继续更新…');
+   try{
+     const opts={method:'POST',headers:mode==='adjacent'&&front?{'X-Front':front}:{}};
+     let t=(await request('/do/'+mode,opts)).m;
+     const id=t.request;
+     if(mode==='clear'){
+       front=null;set('pose','分两次测');write('已清除本机参照与转面记录');return;
+     }
+     const started=when();
+     while(t.phase==='running'){
+       await wait(130);t=(await request('/state')).m;
+       if(t.request!==id||when()-started>25000)throw Error('任务已变更或超时');
+     }
+     if(t.phase==='rejected'){
+       write(why(t.reason));
+       if(t.reason==='expired_front'){front=null;set('pose','分两次测')}
+       return;
+     }
+     if(!t.has_report||!id)throw Error('未得到独立报告');
+     const report=await request('/observation?id='+id);
+     if(report?.m.request!==id||report.m.live||report.m.origin!=='inspection'||!report.raw)
+       throw Error('报告已过期，请重新静置');
+     inspectDisplay(report);
+     if(mode==='reference'){back();write('已记录空场。请放回箱子，保持相机不动。')}
+   }catch(e){write('无法完成本组 · '+e.message)}
+   finally{lock(false)}
+ }
+ $('measure').onclick=()=>submit('measure');
+ $('pose').onclick=confirmPose;
+ $('background').onclick=()=>dialog('记录同机位空场',[
+   '相机保持固定，将所有箱子和人移出两眼画面，保留干净地面与原背景。记录连续 8 组原生数据，只存内存，有效期 10 分钟。',
+   '之后放回纸箱，点击“静置测量”。相机被挪动后请重新记录。清除会删除内存中的空场、转面和静置报告。'],[
+   ['清除参照与报告',()=>submit('clear')],['画面已清空，记录',()=>submit('reference')]]);
+ function archiveControls(){
+   active('live',!archive);active('archive',archive);
+   $('live').disabled=!client?.physical;$('archive').disabled=!client?.catalog;
+   document.body.classList.toggle('archive',archive);
+ }
+ async function openArchive(n){
+   newContext();const my=generation;
+   frozen=false;snapshot=false;archive=true;prior=false;
+   document.body.classList.remove('paused','inspection');archiveControls();
+   $('return').hidden=true;set('hold','定格');
+   clear('正在校验 27 组实拍 · 首次加载约 20 秒');
+   set('caseStatus','');set('truth','本地校验中…');$('compare').disabled=true;
+   $('new').disabled=$('old').disabled=true;
+   $('caseList').disabled=true;$('prevCase').disabled=$('nextCase').disabled=true;
+   try{
+     const start=when();
+     while(!index&&my===generation){
+       const {m}=await request('/archive');
+       if(m.phase==='ready'&&m.live===false&&m.origin==='development')index=m;
+       else if(m.phase!=='loading'||when()-start>120000)throw Error('开发组不可用，请核查本机资料和光学绑定');
+       else await wait(360);
+     }
+     if(generation!==my)return;
+     const roster=$('roster');roster.replaceChildren();
+     for(const k of [500,1000,2000,3000,0]){
+       const b=document.createElement('button');
+       b.textContent=band(k);b.dataset.tier=k;
+       b.onclick=()=>select(k);roster.append(b);
+     }
+     $('compare').disabled=false;
+     const choice=index.items.find(x=>x.index===n)||index.items[0];
+     select(choice.tier,choice.index);
+   }catch(e){if(generation===my){clear(e.message);set('truth','未加载实拍，未切换数据源')}}
+ }
+ function select(k,desired=-1){
+   for(const el of $('roster').children)el.classList.toggle('active',Number(el.dataset.tier)===k);
+   subset=index.items.filter(t=>t.tier===k);
+   const list=$('caseList');list.replaceChildren();
+   for(const [i,v] of subset.entries()){
+     const name=tierNames[v.partition]+' '+String(i+1).padStart(2,'0')+'  ·  '+(v.object||v.ref);
+     list.add(new Option(name,i));
+   }
+   list.disabled=false;
+   $('prevCase').disabled=$('nextCase').disabled=subset.length<2;
+   loadCase(Math.max(0,subset.findIndex(v=>v.index===desired)));
+ }
+ async function loadCase(i){
+   if(!archive||!subset.length)return;
+   newContext();const my=generation;
+   cursor=(i+subset.length)%subset.length;
+   $('caseList').value=String(cursor);
+   const chosen=subset[cursor];clearProbe();
+   set('truth','核对原帧…');set('caseStatus','');
+   $('new').disabled=$('old').disabled=true;
+   try{
+     const packet=await request('/sample?n='+chosen.index);
+     if(my!==generation)return;
+     if(!packet.raw||packet.m.live||packet.m.origin!=='development'||
+        packet.m.sample.index!==chosen.index)throw Error('回放组不一致');
+     $('new').disabled=$('old').disabled=false;shown=packet;choosePrior(prior);
+   }catch(e){if(my===generation){clear('本组读取失败');set('truth',e.message)}}
+ }
+ function choosePrior(value){
+   if(!archive||shown?.m.origin!=='development')return;
+   prior=value;active('new',!prior);active('old',prior);
+   show(shown);
+ }
+ $('old').onclick=()=>choosePrior(true);
+ $('new').onclick=()=>choosePrior(false);
+ $('caseList').onchange=()=>loadCase(Number($('caseList').value));
+ $('prevCase').onclick=()=>loadCase(cursor-1);$('nextCase').onclick=()=>loadCase(cursor+1);
+ $('archive').onclick=()=>{if(!archive&&!busy)openArchive()};
+ $('live').onclick=()=>{
+   if(archive&&client?.physical){
+     archive=false;archiveControls();back();clear('正在连接实时画面…');status('连接中','wait');
+   }
+ };
+ function table(rows){
+   const t=document.createElement('table');
+   rows.forEach((row,i)=>{
+     const tr=document.createElement('tr');t.append(tr);
+     for(const text of row){
+       const cell=document.createElement(i?'td':'th');cell.textContent=text;tr.append(cell);
+     }
+   });
+   return t;
+ }
+ $('compare').onclick=()=>{
+   if(!index)return;
+   const a=index.summary.measured,b=index.summary.earlier;
+   const rows=[['方法','尺量组','早期组','空场误报','三边达标¹','体积中位误差¹']];
+   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','新组合']]){
+     rows.push([name,a[k].candidates+'/'+a[k].total,b[k].candidates+'/'+b[k].total,a[k].false+'/'+a[k].empty,
+       a[k].pass_sides+'/'+a[k].total,nicePercent(a[k]?.median_pct?.[3],2)]);
+   }
+   const ranges=[['距离档','新组合输出','三边达标','单边最大误差']];
+   for(const k of [500,1000,2000,3000]){
+     const group=index.items.filter(t=>t.tier===k);
+     const valid=group.filter(t=>t.worst!==null);
+     ranges.push([band(k),valid.length+'/'+group.length,group.filter(t=>t.sides).length+'/'+group.length,
+            valid.length?nicePercent(Math.max(...valid.map(t=>t.worst)),2):'—']);
+   }
+   dialog('走廊实拍 · 21 组实物与 6 组空场',[
+     '#同组输入，多种几何路线',table(rows),
+     '¹ 只统计 10 组尺量数据。误差中位数只包含有输出的样本。无输出计为未通过。空场为同一批 6 组。',
+     '#四档距离，合并两批开发实物',table(ranges),
+     '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
+     '回放组签名 '+index.digest+'。候选三边和体积只用于工程评估。']);
+ };
+ // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
+ window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
+   id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
+   source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
+   cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
+   hidden:document.hidden,age:when()-lastOK,view});
+ async function init(){
+   document.body.classList.toggle('cloud',cloud);active('layers',true);
+   clearProbe();lastOpen=when();
+   try{
+     client=(await request('/about')).m;
+     if(client.name!=='OmniStereo-Studio')throw Error('绑定错误');
+     archive=archive&&client.catalog||!client.physical;
+     archiveControls();
+     if(archive)openArchive(Number(config.get('n')||0));
+     tick();
+   }catch(e){clear('本机服务不可用，请重新启动');status('未连接','err')}
+ }
+ init();
+})();

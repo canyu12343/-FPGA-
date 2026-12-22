@@ -1,0 +1,100 @@
+"""Local-only viewer. An ordinal is the only offline selector. No pixel upload API."""
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import re
+import socket
+import struct
+from urllib.parse import urlsplit, parse_qs
+from ..dashboard import Handler as Base, encode
+
+
+HERE = Path(__file__).resolve().parent
+ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
+          "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
+
+
+class Web(Base):
+    def same_origin(self):
+        h = self.headers
+        return (len(h.get_all("Host", [])) == 1 and "http://"+h.get("Host", "") == self.server.origin
+                and h.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
+                and h.get("Origin", self.server.origin) == self.server.origin)
+
+    def authorized(self):
+        return self.same_origin() and self.headers.get("X-OmniStereo") == "studio-v11"
+
+    def send(self, data, raw=None):
+        if data is None:
+            return self.reply(204, "text/plain")
+        blob = encode(data)
+        if raw is None:
+            return self.reply(200, "application/json", blob)
+        self.reply(200, "application/octet-stream", struct.pack("<I", len(blob))+blob, raw)
+
+    def do_GET(self):
+        if not self.same_origin():
+            return self.reply(403, "text/plain")
+        path = urlsplit(self.path)
+        if path.path in self.server.assets:
+            mime, data = self.server.assets[path.path]
+            return self.reply(200, mime, data)
+        if path.path == "/favicon.ico":
+            return self.reply(204, "text/plain")
+        if not self.authorized():
+            return self.reply(403, "text/plain")
+        params = parse_qs(path.query)
+        stream, desk, history = self.server.stream, self.server.desk, self.server.history
+        if path.path == "/about":
+            return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
+                                  catalog=history is not None))
+        if path.path == "/live" and stream:
+            meta, raw = stream.head(params.get("after", [""])[0])
+            self.send(meta, raw)
+            if raw:
+                stream.sent += 1
+            return
+        if path.path == "/state" and desk:
+            return self.send(desk.status())
+        if path.path == "/observation" and desk:
+            return self.send(*desk.read(params.get("id", [""])[0]))
+        if path.path == "/archive" and history:
+            return self.send(history.index())
+        if path.path == "/sample" and history:
+            q = params.get("n", [""])[0]
+            if re.fullmatch("[0-9]{1,3}", q):
+                return self.send(*history.entry(int(q)))
+        return self.reply(404, "text/plain")
+
+    def do_POST(self):
+        h = self.headers
+        if (not self.authorized() or h.get("Origin") != self.server.origin or
+                h.get("Content-Length", "") != "0" or "Transfer-Encoding" in h):
+            self.close_connection = True
+            return self.reply(403, "text/plain")
+        desk = self.server.desk
+        if not desk or self.path not in {"/do/"+s for s in desk.modes}:
+            return self.reply(404, "text/plain")
+        try:
+            return self.send(desk.start(self.path[4:], h.get("X-Front")))
+        except ValueError as exc:
+            return self.send(dict(phase="rejected", reason=str(exc)[:80]))
+
+
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def __init__(self, stream, desk, history, port=18615):
+        self.stream = stream
+        self.desk = desk
+        self.history = history
+        self.assets = {"/"+key: (kind+"; charset=utf-8", (HERE/name).read_bytes())
+                       for key, (name, kind) in ASSETS.items()}
+        super().__init__(("127.0.0.1", port), Web)
+        self.origin = "http://127.0.0.1:"+str(self.server_port)
+        self.timeout = .12
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()

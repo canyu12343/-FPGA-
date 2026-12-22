@@ -1,0 +1,145 @@
+// Dedicated headless browser test. Route strictly to loopback, never record camera contents.
+'use strict';
+const assert = require('node:assert/strict');
+const {chromium}=require('playwright');
+const base='http://127.0.0.1:'+Number(process.argv[2]||18615);
+const seconds=Number(process.argv[3]||24);
+const include=process.argv[4]||'all';
+assert(Number.isInteger(seconds)&&seconds>0&&seconds<=900);
+const problems=[];
+async function open(ctx,path){
+  const p=await ctx.newPage();
+  p.on('pageerror',e=>problems.push(e.message.slice(0,200)));
+  p.on('console',e=>{if(e.type()==='error')problems.push(e.text().slice(0,100))});
+  await p.goto(base+path);
+  await p.waitForFunction(()=>typeof studioStatus==='function');
+  return p;
+}
+async function sample(p,ms){
+  return p.evaluate(ms=>new Promise(resolve=>{
+    const start=performance.now(),d0=studioStatus();
+    let id=null,after=0,stale=0,point=0,n=0,face=0,skipped=0,crc=0,drift=0;
+    let worst=0,t0=performance.now();
+    function watch(){
+      const t=performance.now(),now=studioStatus();
+      if(!now.source){stale++}
+      else if(now.id!==id){
+        if(id!==null){
+          skipped+=Math.max(0,now.id-id-1);
+          if(now.id<=id)drift++;
+          if(now.crc===crc)after++;
+        }
+        n++;id=now.id;crc=now.crc;
+        point+=Number(now.points>0);face+=Number(now.plane);worst=Math.max(worst,t-t0);t0=t;
+        if(now.keys!==[now.id.toString(16).padStart(8,'0'),now.keys?.split('-')[1],now.crc.toString(16).padStart(8,'0')].join('-'))drift++;
+      }
+      if(t-start<ms)return requestAnimationFrame(watch);
+      resolve({seen:now.seen-d0.seen,presented:n,missedBetween:skipped,stale,point,face,repeatedCRC:after,
+               wrong:drift,maxGapMs:+worst.toFixed(2),seconds:+((t-start)/1e3).toFixed(3),
+               distinctHz:+(n*1e3/(t-start)).toFixed(3)});
+    }
+    requestAnimationFrame(watch);
+  }),ms);
+}
+async function runLive(ctx){
+  const p=await open(ctx,'/');
+  await p.waitForFunction(()=>studioStatus().source==='hardware'&&studioStatus().plane);
+  await p.waitForTimeout(600);
+  const st=await sample(p,seconds*1000);
+  console.log('LIVE',JSON.stringify(st));
+  assert(st.presented>2&&st.point>0&&st.wrong===0);
+  if(include!=='live'){
+    await p.click('[data-view="disp"]');
+    await p.click('#palette');await p.click('[data-view="depth"]');
+    await p.click('#hold');
+    const a=await p.evaluate(()=>studioStatus());
+    await p.waitForTimeout(220);
+    assert(a.frozen&&a.id===(await p.evaluate(()=>studioStatus().id)));
+    await p.click('#sensorImage',{position:{x:400,y:215}});
+    await p.click('#sensorImage',{position:{x:415,y:225}});
+    assert(a.id===(await p.evaluate(()=>studioStatus().id)));
+    await p.click('#hold');
+    await p.waitForFunction(old=>studioStatus().id>old,a.id);
+    for(const key of ['right','raw','left'])await p.click('[data-view="'+key+'"]');
+    for(const key of ['full','shape','focus']){
+      await p.click('[data-scene="'+key+'"]');
+      await p.waitForFunction(k=>studioStatus().mode===k,key);
+    }
+    const pos=await p.locator('#space').boundingBox();
+    await p.mouse.move(pos.x+110,pos.y+90);await p.mouse.down();
+    await p.mouse.move(pos.x+180,pos.y+159);await p.mouse.up();
+    await p.mouse.wheel(0,120);await p.click('#reset');
+    await p.click('#measure');
+    await p.waitForFunction(()=>document.getElementById('measure').disabled===false,null,{timeout:29000});
+    console.log('INSPECTION',await p.evaluate(()=>[studioStatus().type,studioStatus().snapshot,
+      document.getElementById('notice').textContent]));
+    const captured=await p.evaluate(()=>studioStatus());
+    assert(captured.snapshot&&captured.source==='inspection');
+    assert(['surface','solid'].includes(captured.type));
+    await p.click('#return');
+    await p.waitForFunction(()=>studioStatus().source==='hardware');
+    await p.click('#help');assert(await p.locator('dialog').isVisible());await p.click('#dismiss');
+    // Two independent headless renderers. A second tab in the same
+    // process may have an intentionally throttled animation clock.
+    const second=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking']});
+    try{
+      const other=await second.newContext({viewport:{width:1366,height:768}});
+      await other.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+      const extra=await open(other,'/?cloud=1');
+      await extra.waitForFunction(()=>studioStatus().source==='hardware'&&studioStatus().points>0);
+      await extra.waitForTimeout(600);
+      const duo=await Promise.all([p,extra].map(t=>sample(t,Math.min(seconds*1000,20000))));
+      console.log('DUAL',JSON.stringify(duo));
+      assert(duo.every(z=>!z.wrong&&z.point>0&&z.presented>2));
+      await extra.close();
+    }finally{await second.close()}
+  }
+  await p.close();
+}
+async function history(ctx){
+  const p=await open(ctx,'/?review=1');
+  await p.waitForFunction(()=>studioStatus().source==='development',null,{timeout:125000});
+  const inventory=new Set(),counts={prior:0,next:0};
+  for(const tier of ['500','1000','2000','3000','0']){
+    await p.click('[data-tier="'+tier+'"]');
+    const size=await p.locator('#caseList option').count();
+    for(let j=0;j<size;j++){
+      if(j)await p.selectOption('#caseList',String(j));
+      await p.waitForFunction(done=>studioStatus().source==='development'&&!done.includes(studioStatus().caseIndex)&&
+          !document.getElementById('new').disabled,[...inventory]);
+      const status=await p.evaluate(()=>studioStatus());
+      assert(status.archive&&status.source==='development');
+      inventory.add(status.caseIndex);
+      if(status.cube)counts.next++;
+      await p.click('#old');
+      const older=await p.evaluate(()=>studioStatus());
+      assert(older.caseIndex===status.caseIndex&&older.source==='development');
+      if(older.cube)counts.prior++;
+      await p.click('#new');
+      if(tier==='0')assert(!status.cube&&!older.cube);
+    }
+  }
+  await p.click('#compare');
+  assert.equal(await p.locator('dialog table').count(),2);
+  await p.click('#dismiss');
+  console.log('DEVELOPMENT',inventory.size,counts);
+  assert.equal(inventory.size,27);
+  assert.equal(counts.next,19);assert.equal(counts.prior,10);
+  if(!await p.locator('#live').isDisabled()){
+    await p.click('#live');await p.waitForFunction(()=>studioStatus().source==='hardware');
+  }
+  await p.close();
+}
+(async()=>{
+  const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking']});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+    await ctx.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+    if(include!=='archive')await runLive(ctx);
+    if(include==='all'||include==='archive')await history(ctx);
+    await ctx.close();
+    assert.deepEqual(problems,[]);
+    console.log('PASS browser');
+  }catch(e){console.error(problems.slice(0,6));throw e}
+  finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

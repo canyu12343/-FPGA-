@@ -1,0 +1,252 @@
+'use strict';
+// Calibrated points in the left camera frame, x right, y down, z positive.
+// Point rasterization has a z buffer and never adds a pixel with missing Q6.
+const Space = (() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('space'), g = canvas.getContext('2d');
+  const layer = document.createElement('canvas'), fg = layer.getContext('2d');
+  let W=1,H=1,S=1,dots,depth,live=null,yaw=.54,pitch=.31,zoom=1,mode='focus',drag=null;
+  const ink='#68f5e0', blue='#91c7ff', neutral='#d2e2f1', gold='#ffd38d';
+  const clamp = (x,l,h) => Math.min(h,Math.max(l,x));
+  const mag = a => Math.hypot(...a);
+  const diff = (a,b) => a.map((v,i)=>v-b[i]);
+  const mix = (a,b,t) => a.map((v,i)=>v*(1-t)+b[i]*t);
+  const norm = a => a.map(v=>v/(mag(a)||1));
+  const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
+  const model = () => live && (live.box||live.plane);
+  const axes3 = ['X','Y','Z'];
+  const palette = new Uint32Array(256*16);
+  for(let k=0;k<256;k++) for(let h=0;h<16;h++){
+    const t=k/255, lum=.55+.5*Math.sqrt(h/15);
+    const r=clamp(64+Math.pow(1-t,3)*122+t*30,0,255);
+    const b=clamp(210+35*t,0,255);
+    const a=clamp(117+125*(1-t),0,255);
+    palette[k*16+h]=(253<<24)|(Math.min(255,b*lum)<<16)|(Math.min(255,a*lum)<<8)|(Math.min(255,r*lum)|0);
+  }
+  function fit(){
+    const target=model(), broad=mode==='full';
+    const center=broad?[0,0,1120]:target.xyz;
+    const sy=Math.sin(yaw),cy=Math.cos(yaw),st=Math.sin(pitch),ct=Math.cos(pitch);
+    const u=[cy,0,sy],v=[sy*st,ct,-cy*st],w=[-sy*ct,st,cy*ct];
+    const rel=a=>diff(a,center);
+    let extent=broad?1600:Math.max(...target.corners.map(a=>mag(rel(a))))*2;
+    const measure=broad?[]:target.corners.map(rel);
+    const ex=Math.max(extent*.31,...measure.map(p=>Math.abs(dot(p,u))));
+    const ey=Math.max(extent*.22,...measure.map(p=>Math.abs(dot(p,v))));
+    const scale=zoom*(broad?Math.min(W/2080,H/1420):Math.min((W-110)/(2*ex),(H-78)/(2*ey))*.91);
+    const x0=W*.5, y0=H*.515;
+    const project=a=>{
+      const p=rel(a);
+      return [x0+scale*dot(p,u), y0+scale*dot(p,v), dot(p,w)];
+    };
+    return {center,scale,extent,u,v,w,x0,y0,project};
+  }
+  function line(a,b,color,width=1,dash=[]){
+    g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineWidth=width;
+    g.strokeStyle=color;g.setLineDash(dash);g.stroke();g.setLineDash([]);
+  }
+  function dotAt(p,r,col){
+    g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fillStyle=col;g.fill();
+  }
+  function roundPanel(x,y,w,h,r){
+    g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
+  }
+  function glyph(x,y,label,col,sz=12){
+    g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';
+    g.font='600 '+sz+'px "Cascadia Mono",Consolas,"Microsoft YaHei UI",sans-serif';
+    g.fillText(label,x,y);
+  }
+  function grid(f){
+    // This neutral lattice is a viewer aid, never included in the point count.
+    const base=f.center.slice(), step=10**Math.floor(Math.log10(f.extent/3));
+    const spacing=step*(f.extent/step > 24?5:f.extent/step > 10?2:1);
+    base[1]+=f.extent*.36;
+    const p=(x,z)=>f.project([base[0]+x*spacing,base[1],base[2]+z*spacing]);
+    g.save();
+    for(let i=-18;i<=18;i++){
+      const fade=.22/(1+Math.abs(i)*.16);
+      g.globalAlpha=fade;
+      line(p(-18,i),p(18,i),'#598da4',.75);
+      line(p(i,-18),p(i,18),'#598da4',.75);
+    }
+    g.restore();
+    return spacing;
+  }
+  function pointLayer(f){
+    if(!live || !live.raw || mode==='shape')return 0;
+    const cam=live.m.cam, {center:c,extent,scale,u,v,w,x0,y0}=f;
+    const roi=model(), d=live.raw, all=mode==='full';
+    let l=1,r=639,t=1,b=479;
+    if(!all){
+      const xy=roi.left, x=xy.map(a=>a[0]),y=xy.map(a=>a[1]);
+      l=clamp(Math.floor(Math.min(...x)-4),0,639);r=clamp(Math.ceil(Math.max(...x)+5),0,640);
+      t=clamp(Math.floor(Math.min(...y)-4),0,479);b=clamp(Math.ceil(Math.max(...y)+5),0,480);
+    }
+    const stride=all?2:1;
+    const fw=layer.width, fh=layer.height;
+    const pix=new Uint32Array(dots.data.buffer);
+    pix.fill(0);depth.fill(Infinity);
+    const s=scale*S,fb=cam.fx*cam.baseline_mm;
+    const rad=Math.min(2,Math.max(0,Math.floor(scale*S*c[2]/cam.fx*.5*stride)));
+    const U=!all?roi.corners[0]:null;
+    let axes,half;
+    if(!all){
+      axes=(live.box?[1,2,4]:[1,3]).map(i=>diff(roi.corners[i],U));
+      half=axes.map(a=>mag(a)/2);
+      axes=axes.map(norm);
+      if(!live.box){axes.push(roi.normal);half.push(0)}
+    }
+    let count=0;
+    for(let j=t;j<b;j+=stride){
+      const py=(j-cam.cy)/cam.fy;
+      for(let i=l;i<r;i+=stride){
+        const k=(640*j+i)*7;
+        const q=d[k+4]|(d[k+5]<<8);
+        if(q<=0||q>=6144||(d[k+6]&18)!==2)continue;
+        const den=q/64-cam.d_cx;
+        if(den<=0)continue;
+        const z=fb/den,x=(i-cam.cx)*z/cam.fx-c[0],y=py*z-c[1],a=z-c[2];
+        if(!all){
+          const tol=Math.min(.09*extent,Math.max(3,z*z/fb*.32));
+          let inside=true;
+          for(let h=0;h<3;h++){
+            const n=axes[h];
+            if(Math.abs(x*n[0]+y*n[1]+a*n[2])>half[h]+(half[h]?Math.min(5,tol):tol)){
+              inside=false;break;
+            }
+          }
+          if(!inside)continue;
+        }
+        const px=(S*x0+s*(x*u[0]+a*u[2]))|0,py2=(S*y0+s*(x*v[0]+y*v[1]+a*v[2]))|0;
+        if(px<rad||px>=fw-rad||py2<rad||py2>=fh-rad)continue;
+        const dist=x*w[0]+y*w[1]+a*w[2];
+        const idx=clamp((255*(.51+a/extent))|0,0,255);
+        const col=palette[idx*16+(d[k+2]>>4)];
+        for(let k1=-rad;k1<=rad;k1++){
+          const start=(py2+k1)*fw+px;
+          for(let k2=-rad;k2<=rad;k2++){
+            if(depth[start+k2]>dist){depth[start+k2]=dist;pix[start+k2]=col}
+          }
+        }
+        count++;
+      }
+    }
+    fg.putImageData(dots,0,0);g.drawImage(layer,0,0,W,H);
+    return count;
+  }
+  function gridAxes(f,n){
+    const o=[37,H-37];
+    const colors=['#ff9b8d','#76e8bb','#88baff'];
+    for(let i=0;i<3;i++){
+      const p=[o[0]+24*f.u[i],o[1]+24*f.v[i]];
+      line(o,p,colors[i],1.4);glyph(o[0]+32*f.u[i],o[1]+30*f.v[i],axes3[i],colors[i],10);
+    }
+    dotAt(o,2.5,neutral);
+    if(W>410)glyph(121,H-18,'格距 '+n+' mm','#829cb0',11);
+  }
+  function shapes(f){
+    const m=model();
+    if(!m)return;
+    const poly=m.corners.map(f.project), closed=!!live.box;
+    const corners=poly.length, labels=[];
+    if(closed){
+      const faces=[ [0,2,6,4], [1,3,7,5], [0,1,3,2], [4,5,7,6], [0,1,5,4], [2,3,7,6] ];
+      faces.sort((a,b)=>b.reduce((s,i)=>s+poly[i][2],0)-a.reduce((s,i)=>s+poly[i][2],0));
+      for(let j=3;j<6;j++){
+        g.beginPath();for(const i of faces[j])g.lineTo(poly[i][0],poly[i][1]);
+        g.closePath();g.fillStyle=['#28899926','#3575bb26','#39ceb32b'][j-3];g.fill();
+      }
+    }
+    const center=f.project(m.xyz);
+    const edges=closed?[1,2,4]:[1,3];
+    const lengths=edges.map(i=>mag(diff(m.corners[i],m.corners[0])));
+    const codes=closed?['H',lengths[1]>=lengths[2]?'L':'W',lengths[1]>=lengths[2]?'W':'L']:['A','B'];
+    for(const [index,step] of edges.entries()){
+      const pairs=closed?Array.from({length:8},(_,i)=>[i,i^step]).filter(([i,j])=>i<j):
+                (step===1?[[0,1],[3,2]]:[[0,3],[1,2]]);
+      const col=closed?[gold,ink,blue][index]:[ink,blue][index];
+      const rank=[];
+      for(const [i,j] of pairs){
+        const a=poly[i],b=poly[j],mid=mix(a,b,.5);
+        const hidden=closed&&mid[2]>f.extent*.14;
+        line(a,b,hidden?'#95b4cd8c':col,hidden?1.05:1.85,hidden?[4,5]:[]);
+        const len=Math.hypot(a[0]-b[0],a[1]-b[1]);
+        if(len<13||mode==='full')continue;
+        const vx=(b[1]-a[1])/len,vy=(a[0]-b[0])/len;
+        const v=vx*(mid[0]-center[0])+vy*(mid[1]-center[1]);
+        const sign=v>=0?1:-1;
+        const off=[vx*sign,vy*sign];
+        const proposed=[mid[0]+off[0]*26,mid[1]+off[1]*22];
+        let score=Math.abs(v)-mid[2]*f.scale*.33;
+        if(proposed[0]<54||proposed[0]>W-54||proposed[1]<18||proposed[1]>H-20)score-=120;
+        if(proposed[0]<190&&proposed[1]<54)score-=200;
+        if(proposed[1]>H-46&&(proposed[0]<180||proposed[0]>W-142))score-=200;
+        if(labels.some(p=>Math.abs(p[0]-proposed[0])<99&&Math.abs(p[1]-proposed[1])<30))score-=330;
+        rank.push({score,proposed,mid});
+      }
+      if(rank.length){
+        const best=rank.sort((a,b)=>b.score-a.score)[0],pos=best.proposed;
+        labels.push([clamp(pos[0],48,W-48),clamp(pos[1],17,H-17),col,
+                     codes[index]+' '+lengths[index].toFixed(1),best.mid]);
+      }
+    }
+    for(let i=0;i<corners;i++){
+      dotAt(poly[i],3.65,'#08121e');dotAt(poly[i],2.3,neutral);
+    }
+    for(const [x,y,col,str,mid] of labels){
+      line(mid,[x,y],col,1,[2,2]);
+      g.fillStyle='#09141ef0';roundPanel(x-39,y-11,78,22,5);glyph(x,y+.5,str,col,W<500?11:13);
+    }
+  }
+  function render(){
+    g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
+    if(!live||(!model()&&mode!=='full')){
+      $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
+      if(live)glyph(W/2,H/2,'可切至全场检查原生点云','#8aaabd',14);
+      canvas.dataset.points='0';
+      return;
+    }
+    const f=fit(),n=grid(f);
+    const count=pointLayer(f);
+    shapes(f);gridAxes(f,n);
+    canvas.dataset.points=String(count);
+    $('cloudLabel').textContent=mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
+      ((mode==='full'?'全场采样':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
+  }
+  function resize(){
+    const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
+    S=Math.min(window.devicePixelRatio||1,1.6,1150/W);
+    canvas.width=layer.width=Math.max(1,Math.round(W*S));
+    canvas.height=layer.height=Math.max(1,Math.round(H*S));
+    dots=fg.createImageData(layer.width,layer.height);
+    depth=new Float32Array(layer.width*layer.height);
+    render();
+  }
+  function reset(){
+    yaw=mode==='full'?.18:.54;pitch=mode==='full'?.12:.31;zoom=1;render();
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    drag=[e.pointerId,e.clientX,e.clientY,yaw,pitch];
+    canvas.setPointerCapture(e.pointerId);canvas.classList.add('drag');
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||drag[0]!==e.pointerId)return;
+    yaw=drag[3]+(e.clientX-drag[1])*.009;
+    pitch=clamp(drag[4]+(e.clientY-drag[2])*.009,-1.47,1.47);
+    render();
+  });
+  canvas.addEventListener('lostpointercapture',()=>{drag=null;canvas.classList.remove('drag')});
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0014),.22,5);render();
+  },{passive:false});
+  canvas.addEventListener('dblclick', reset);
+  $('reset').onclick=reset;
+  for(const b of $('spaceButtons').querySelectorAll('button'))b.onclick=()=>{
+    mode=b.dataset.scene;
+    for(const v of b.parentNode.children)v.classList.toggle('active',v===b);
+    reset();
+  };
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+  return {show(frame){live=frame;render()}, mode(){return mode}, resize};
+})();

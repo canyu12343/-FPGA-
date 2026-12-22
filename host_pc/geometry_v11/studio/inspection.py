@@ -1,0 +1,235 @@
+"""Independent eight-exposure observations for the live station.
+
+Only acquisition and operator events enter here. No label, file path, estimated
+depth or dimension from the browser can enter a reconstruction.
+"""
+from collections import Counter
+from dataclasses import dataclass
+import secrets
+import threading
+import time
+import numpy as np
+from udp_contest_v9 import DTYPE
+from .. import burst, capture_scope, dashboard as d, field_solve, measure as m, stationary, turn
+from ..field_lab import solve
+from ..panels import need
+from . import tracking
+
+
+def frames8(frames, geom):
+    stationary.order(frames)
+    raw = []
+    for f in frames:
+        geom.identity(f)
+        cert = f["certificate"]
+        need(abs(cert["skew_lines"]) <= 1., "unsynchronized")
+        need(cert["loc_ok"] and not cert["loc_error"], "unverified_locator")
+        description = m.describe(f)
+        need(not description["dark"] and not description["dim"], "poor_signal")
+        raw.append(np.frombuffer(f["raw"], DTYPE).reshape(480, 640))
+    motion = burst.check([(r["raw_left"].copy(), r["raw_right"].copy()) for r in raw])
+    need(motion <= 1., "moved_surface")
+    return raw, motion
+
+
+def visibility(face, cam):
+    """Which side could have a common stereo silhouette, if the parcel is a cuboid?"""
+    c = np.asarray(face["corners"])
+    span = c[[1, 3]]-c[0]
+    lengths = np.linalg.norm(span, axis=1)
+    observers = np.array([[0., 0., 0.], [cam["baseline_mm"], 0., 0.]])
+    eye = (observers-c.mean(0))@(span/lengths[:, None]).T
+    margin = np.maximum(np.min(eye, axis=0), -np.max(eye, axis=0))-lengths*.5
+    # If both pinholes are inside a span, neither side can be identified
+    # along that axis from the silhouette. Positive margin is necessary only.
+    return dict(common_side_possible=bool((margin > 0.).any()),
+                outside_mm=margin.tolist())
+
+
+def face8(frames, cam):
+    """Demand independent starts as well as evidence in the endpoint exposure."""
+    items = []
+    for f in frames:
+        meta = m.describe(f)
+        face, reason = tracking.fit(m.planes(f), cam, meta["hw"])
+        items.append(face)
+    fits = [a for a in items if a]
+    need(len(fits) >= 5, "insufficient_views")
+    best = max(fits, key=lambda x: sum(tracking.agree(x, y) for y in fits))
+    accepted = [v for v in items[:-1] if tracking.agree(best, v)]
+    need(len(accepted) >= 5, "unstable_edges")
+    last = items[-1]
+    if not tracking.agree(best, last):
+        f = frames[-1]
+        last = tracking.refit(m.planes(f), cam, best, m.describe(f)["hw"])
+        need(tracking.agree(best, last), "last_unsupported")
+    accepted.append(last)
+    sizes = np.asarray([a["observed"] for a in accepted])
+    typical = np.median(sizes, axis=0)
+    need(np.max(np.ptp(sizes, axis=0)/typical) < .035, "unstable_edges")
+    record = dict(observed_median_mm=typical.tolist(), span_mm=np.ptp(sizes, axis=0).tolist(),
+                  votes=len(accepted), plane=last, visibility=visibility(last, cam))
+    return record, accepted
+
+
+def reconstruct(raw, cam, ref=()):
+    result = solve.run(raw, cam, ref)
+    box = result["combined"]
+    status = {k: result[k].get("reason", "ok") for k in ("floor", "top", "walls", "combined")}
+    status["used_reference"] = box.get("method") == "walls"
+    status["elapsed_ms"] = box["ms"]
+    if "dims" not in box:
+        return None, status
+    # Recheck the unit convention, corners and projections before serialization.
+    shape = m.geometry(box["dims"], box["corners"], cam, box["xyz"])
+    return dict(shape, method=box["method"], dual_support=box.get("dual_support", False)), status
+
+
+@dataclass
+class Timed:
+    value: object
+    until: float
+
+    def active(self):
+        return self.value if time.perf_counter() < self.until else None
+
+
+class Inspection:
+    """No unbounded queues. A retained report always keeps its original exposure."""
+    modes = ("measure", "reference", "first", "adjacent", "clear")
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.guard = threading.RLock()
+        self.first = self.reference = self.report = Timed(None, 0.)
+        self.job = None
+        self.state = dict(phase="idle")
+        self.counts = Counter()
+        self.closed = False
+
+    def status(self):
+        with self.guard:
+            if not self.report.active():
+                self.report = Timed(None, 0.)
+            if not self.first.active():
+                self.first = Timed(None, 0.)
+            if not self.reference.active():
+                self.reference = Timed(None, 0.)
+            return dict(self.state, has_report=bool(self.report.active()),
+                        has_first=bool(self.first.active()), has_ref=bool(self.reference.active()),
+                        counts=dict(self.counts))
+
+    def read(self, request_id):
+        with self.guard:
+            value = self.report.active()
+            if not value or value[0]["request"] != request_id:
+                return dict(error="expired_report"), None
+            return value
+
+    def close(self):
+        with self.guard:
+            self.closed = True
+            j = self.job
+        if j:
+            j.join(15.)
+        with self.guard:
+            self.first = self.reference = self.report = Timed(None, 0.)
+
+    def start(self, mode, token=None):
+        with self.guard:
+            need(not self.closed and mode in self.modes, "invalid_command")
+            need(self.state["phase"] != "running", "busy")
+            if mode == "clear":
+                self.first = self.reference = self.report = Timed(None, 0.)
+                self.state = dict(phase="idle")
+                return self.status()
+            if mode == "adjacent":
+                first = self.first.active()
+                need(first and isinstance(token, str) and token.isascii() and
+                     secrets.compare_digest(token, first["token"]), "expired_front")
+            now = time.perf_counter()
+            gen, ring, _, _ = self.stream.rx.read(now)
+            need(len(ring) == 8 and not self.stream.rx.closed and not self.stream.fault and
+                 -.002 <= now-ring[-1]["seconds"] < .16, "missing_frames")
+            if mode == "first":
+                self.first = Timed(None, 0.)
+            if mode == "reference":
+                self.reference = Timed(None, 0.)
+            self.report = Timed(None, 0.)
+            request = secrets.token_hex(12)
+            self.state = dict(phase="running", mode=mode, request=request, exposure=ring[-1]["frame_id"])
+            self.job = threading.Thread(target=self._work, args=(mode, gen, ring, request),
+                                        name="inspection", daemon=True)
+            self.job.start()
+            return self.status()
+
+    def _work(self, mode, gen, ring, request):
+        begin = time.perf_counter()
+        try:
+            result, first, ref = self._evaluate(mode, gen, ring, request)
+            result["elapsed_ms"] = (time.perf_counter()-begin)*1000.
+            d.encode(result)
+            with self.guard:
+                if self.closed:
+                    return
+                if first:
+                    self.first = Timed(first, time.perf_counter()+180.)
+                if mode == "adjacent":
+                    self.first = Timed(None, 0.)
+                if ref:
+                    self.reference = Timed(ref, time.perf_counter()+600.)
+                self.report = Timed((result, ring[-1]["raw"]), time.perf_counter()+180.)
+                self.state = dict(self.state, phase="ready", outcome=result["outcome"],
+                                  elapsed_ms=result["elapsed_ms"])
+                self.counts[result["outcome"]] += 1
+        except Exception as exc:
+            if not isinstance(exc, m.NUMERIC):
+                import traceback
+                traceback.print_exc()
+            code = str(exc)[:80] if isinstance(exc, ValueError) else "inspection_error"
+            with self.guard:
+                self.counts["rejected"] += 1
+                self.state = dict(self.state, phase="rejected", reason=code)
+
+    def _evaluate(self, mode, gen, frames, request):
+        geom = self.stream.geom
+        raw, motion = frames8(frames, geom)
+        cam = m.camera(geom)
+        last = frames[-1]
+        meta = d.info(geom, last, 0., 0., {}, time.perf_counter())
+        result = dict(meta, origin="inspection", live=False, request=request, mode=mode,
+                      frames=[m.identity(f) for f in frames], motion=motion, box=None,
+                      face=None, outcome="rejected")
+        first = ref = None
+        if mode == "reference":
+            ref = field_solve.Background(raw, cam)
+            result.update(outcome="reference", support=ref.old)
+        elif mode in ("first", "adjacent"):
+            face, points = face8(frames, cam)
+            pose = turn.stable(points, m.identity(last), cam)
+            turn.interval(pose, cam)
+            result["face"] = face
+            if mode == "first":
+                first = dict(pose=pose, gen=gen, token=secrets.token_hex(12))
+                result.update(outcome="first", token=first["token"])
+            else:
+                start = self.first.active()
+                need(start, "expired_front")
+                capture_scope.validate(start["pose"]["frame"], pose["frame"], start["gen"], gen)
+                model = turn.pair(start["pose"], pose, cam, same_upright_adjacent=True)
+                result.update(outcome="two_poses", box=dict(model["box"], method="two_poses"),
+                              pair={k: model[k] for k in ("common_heights_mm", "base_difference_mm",
+                                                          "observations", "corrections_mm")})
+        else:
+            previous = self.reference.active()
+            box, detail = reconstruct(raw, cam, [previous] if previous else [])
+            result.update(box=box, evidence=detail)
+            if box is not None:
+                result["outcome"] = "solid"
+            else:
+                try:
+                    face, _ = face8(frames, cam)
+                    result.update(face=face, outcome="surface")
+                except m.NUMERIC as exc:
+                    result["evidence"]["face"] = str(exc)[:80]
+        return result, first, ref

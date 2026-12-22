@@ -1,0 +1,204 @@
+"""A bounded live stage. A geometry result is always paired with its own wire bytes."""
+import threading
+import time
+from collections import deque, Counter
+import numpy as np
+from udp_contest_v9 import CLOCK
+from .. import dashboard as d, measure as m
+from .tracking import Tracker
+
+
+def quantiles(items):
+    if not len(items):
+        return {}
+    q = np.percentile(np.asarray(items), [0, 5, 50, 95, 100], axis=0).tolist()
+    return dict(zip(("min", "p05", "median", "p95", "max"), q))
+
+
+class Rates:
+    """Capture cadence, intact receiver frames and solves are separate quantities."""
+    def __init__(self):
+        self.rx = deque(maxlen=120)
+        self.pc = deque(maxlen=120)
+        self.first = self.last = None
+        self.totals = Counter()
+        self.reasons = Counter()
+        self.modes = Counter()
+        self.plane = deque(maxlen=18000)
+        self.latency = deque(maxlen=18000)
+        self.wire = deque(maxlen=18000)
+        self.blocks = Counter()
+        self.onset = self.done = None
+        self.last_solved = None
+        self.run = self.peak = 0
+        self.valid_span = True
+
+    def ingest(self, rows):
+        for r in rows:
+            c = r["certificate"]
+            pos = (r["frame_id"], c["tick"], r["seconds"])
+            if self.first is None:
+                self.first = pos
+            if self.last:
+                n = (pos[0]-self.last[0]) & 0xffffffff
+                ticks = (pos[1]-self.last[1]) & 0xffffffffffffffff
+                if n < 1 or n >= 0x80000000 or not .024*CLOCK*n < ticks < .047*CLOCK*n:
+                    self.rx.clear()
+                    self.valid_span = False
+                    self.totals["bad_clock"] += 1
+                else:
+                    self.totals["missing"] += n-1
+            self.rx.append(pos)
+            self.totals.update(received=1, ccl=int(c["found"]), loc_errors=int(c["loc_error"]),
+                               late_alerts=int(c["alert_ms"] > 50.))
+            self.wire.append((abs(c["skew_lines"]), c["alert_ms"], c["location_ms"],
+                              c["commit_ms"], c["invalid"]/3072., 100.-c["excluded"]/3072.))
+            self.last = pos
+
+    def result(self, meta, outcome, latency, age):
+        now = time.perf_counter()
+        self.totals["analysed"] += 1
+        self.onset = self.onset or now
+        self.done = now
+        self.modes[outcome["mode"]] += 1
+        self.reasons[outcome["reason"] or "accepted"] += 1
+        self.pc.append((now, outcome["stable"]))
+        self.latency.append((latency, age))
+        key = meta["frame"]["id"]
+        continuous = self.last_solved is not None and (key-self.last_solved) & 0xffffffff == 1
+        self.last_solved = key
+        if outcome["stable"]:
+            a = outcome["plane"]
+            self.totals["faces"] += 1
+            self.run = (self.run if continuous else 0)+1
+            self.peak = max(self.peak, self.run)
+            self.plane.append([*a["observed"], *a["xyz"], a["sigma_px"]])
+        else:
+            self.run = 0
+
+    def rates(self):
+        out = dict(sensor=0., intact=0., processed=0., faces=0., counts=dict(self.totals))
+        if len(self.rx) >= 2:
+            a, b = self.rx[0], self.rx[-1]
+            dt = (b[1]-a[1]) & 0xffffffffffffffff
+            if dt and b[2] > a[2]:
+                out["sensor"] = ((b[0]-a[0]) & 0xffffffff)*CLOCK/dt
+                out["intact"] = (len(self.rx)-1)/(b[2]-a[2])
+        if len(self.pc) >= 2:
+            elapsed = self.pc[-1][0]-self.pc[0][0]
+            if elapsed > 0.:
+                out["processed"] = (len(self.pc)-1)/elapsed
+                out["faces"] = (sum(row[1] for row in self.pc)-self.pc[0][1])/elapsed
+        return out
+
+    def report(self):
+        out = dict(totals=dict(self.totals), modes=dict(self.modes), reasons=dict(self.reasons),
+                   longest_continuous_faces=self.peak,
+                   model_ms_and_rx_to_ready_ms=quantiles(self.latency),
+                   face_horizontal_vertical_xyz_sigma=quantiles(self.plane),
+                   abs_skew_alert_location_commit_invalid_trusted=quantiles(self.wire),
+                   window_limit=self.wire.maxlen, valid_interval=self.valid_span)
+        if self.first and self.last and self.first != self.last and self.valid_span:
+            a, b = self.first, self.last
+            n = self.totals["received"]
+            expected = n+self.totals["missing"]
+            dt = (b[1]-a[1]) & 0xffffffffffffffff
+            elapsed = b[2]-a[2]
+            if elapsed > 0. and dt:
+                out.update(first=a[0], last=b[0], expected=expected, seconds=elapsed,
+                           hardware_hz=(expected-1)*CLOCK/dt, rx_hz=(n-1)/elapsed,
+                           processor_hz=self.totals["analysed"]/(elapsed+1./30.),
+                           face_hz=self.totals["faces"]/(elapsed+1./30.))
+        return out
+
+
+class Stream:
+    def __init__(self, rx, geom, observer=None):
+        self.rx, self.geom = rx, geom
+        self.observer = observer
+        self.tracker = Tracker()
+        self.rates = Rates()
+        self.stop = threading.Event()
+        self.worker = threading.Thread(target=self.run, name="panel", daemon=True)
+        self.ready = threading.Condition()
+        self.output = None
+        self.fault = ""
+        self.sent = 0
+
+    def publish(self, value):
+        with self.ready:
+            self.output = value
+            self.ready.notify_all()
+
+    def run(self):
+        prev = None
+        try:
+            while not self.stop.is_set() and not self.rx.closed:
+                self.rates.ingest(self.rx.drain()[0])
+                gen, ring, rate, counts = self.rx.read(time.perf_counter())
+                if not ring:
+                    if prev is not None:
+                        self.tracker.reset()
+                        self.publish(None)
+                        prev = None
+                    self.stop.wait(.003)
+                    continue
+                f = ring[-1]
+                key = d.tag(f)
+                if prev == (gen, key):
+                    self.stop.wait(.0015)
+                    continue
+                prev = gen, key
+                start = time.perf_counter()
+                stats = self.rates.rates()
+                meta = d.info(self.geom, f, rate, stats["sensor"], counts, start)
+                meta.update(rx_generation=gen, origin="hardware", live=True)
+                outcome = self.tracker.update(meta, m.planes(f))
+                now = time.perf_counter()
+                latency = (now-start)*1000.
+                age = (now-f["seconds"])*1000.
+                self.rates.result(meta, outcome, latency, age)
+                meta = dict(meta, tracking=outcome, rates=self.rates.rates(),
+                            process_ms=latency, age_ms=age)
+                self.publish((gen, f, meta))
+                if self.observer:
+                    self.observer(gen, ring, meta)
+        except Exception as exc:
+            self.fault = type(exc).__name__+" "+str(exc)[:120]
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.publish(None)
+
+    def head(self, after="", timeout=.085):
+        end = time.perf_counter()+timeout
+        with self.ready:
+            while self.output and self.output[2]["key"] == after:
+                remaining = end-time.perf_counter()
+                if remaining <= 0.:
+                    break
+                self.ready.wait(remaining)
+            item = self.output
+        if not item or self.rx.closed or self.fault:
+            return dict(live=False, origin="hardware", fault=bool(self.fault)), None
+        gen, f, meta = item
+        now = time.perf_counter()
+        cur, ring, _, _ = self.rx.read(now)
+        if gen != cur or not ring or now-f["seconds"] >= .25:
+            return dict(live=False, origin="hardware", fault=False), None
+        if meta["key"] == after:
+            return None, None
+        return dict(meta, age_ms=1000*(now-f["seconds"])), f["raw"]
+
+    def __enter__(self):
+        self.worker.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.worker.join(8.)
+        if self.worker.is_alive():
+            raise RuntimeError("panel did not finish")
+        self.rates.ingest(self.rx.drain()[0])
+        if not exc[0] and self.fault:
+            raise RuntimeError(self.fault)
