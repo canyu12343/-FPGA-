@@ -74,16 +74,18 @@ class Exposures:
     in its input ring. Never identify a measurement by sequence number alone.
     No optical buffers, encoded images or point clouds are retained here.
     """
-    def __init__(self,*,crease=False,clock=time.perf_counter):
+    def __init__(self,*,crease=False,roof=False,clock=time.perf_counter):
         self.clock=clock
         self.engine="native_boundary"
         self.live=parcel_route.solve
         self.single=lambda meta,raw:parcel_native.analyze(meta,raw,5)
-        if crease:
+        if crease or roof:
+            from functools import partial
             from . import crease_native
             if not crease_native.attach():raise RuntimeError("build the optical side kernel")
-            self.engine="native_crease"
-            self.live,self.single=crease_native.solve,crease_native.camera
+            self.engine="native_roof" if roof else "native_crease"
+            self.live=partial(crease_native.solve,roof=roof)
+            self.single=partial(crease_native.camera,roof=roof)
         self.lock=threading.Lock()
         self.values=deque(maxlen=10)
 
@@ -168,6 +170,7 @@ def solve(frames,geom,*,source=None,gen=None):
     ticks=(int(last["certificate"]["tick"])-int(frames[0]["certificate"]["tick"]))&0xffffffffffffffff
     obs=dict(samples=[m.identity(f) for f in frames],selection="carton_rigid",peak=float(score),
              shared=matched,solver=values[-1]["engine"],
+             folds_verified=sum(values[k].get("roof_mode")=="recovered" for k in detail["indices"]),
              corrected=sum("edges" in values[k] for k in detail["indices"]),capture_ms=1.e3*ticks/CLOCK,**detail)
     return dict(value,method="rigid",engine="carton_rigid",consensus=obs,frame=m.identity(last),
                 ms=1.e3*(time.perf_counter()-start),single_frame=False,

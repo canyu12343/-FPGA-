@@ -3,10 +3,10 @@ import ctypes as C
 from pathlib import Path
 import hashlib,os,subprocess,tempfile
 import numpy as np
-from . import measure,panels,carton_now,parcel_route,parcel_native as base,side_profile as profile
+from . import measure,panels,carton_now,parcel_route,parcel_native as base,side_profile as profile,roof_contract
 from .panels import need
 
-SOURCES=(Path(__file__).with_name("crease_kernel.cpp"),base.SOURCE)
+SOURCES=(Path(__file__).with_name("roof_kernel.cpp"),Path(__file__).with_name("crease_kernel.cpp"),base.SOURCE)
 COMPILER=base.COMPILER
 TAG=hashlib.sha256("".join(map(base.sha,SOURCES)).encode("ascii")).hexdigest()
 MODULE=base.LOCAL/("crease_"+TAG[:20]+".dll")
@@ -25,8 +25,9 @@ def attach():
     for fn in (lib.fit_profiles,lib.confirm_crease):
         fn.argtypes=[C.c_void_p,C.c_size_t]*4
         fn.restype=C.c_int
-    lib.integrated_crease.argtypes=[C.c_void_p,C.c_size_t]*3
-    lib.integrated_crease.restype=C.c_int
+    for fn in (lib.integrated_crease,lib.integrated_roof):
+        fn.argtypes=[C.c_void_p,C.c_size_t]*3
+        fn.restype=C.c_int
     LIB=lib
     return True
 
@@ -59,7 +60,7 @@ def fit(data,*,blur=None,fold=True,extended=True):
     need(fold and extended and x.ndim==1 and y.shape==(2,len(x)) and
          np.shape(over)==np.shape(frac)==np.shape(gap)==(2,),"invalid_pair")
     inputs=np.asarray([*over,*frac,0. if blur is None else blur],"d")
-    out=np.empty(7,"d")
+    out=np.zeros(7,"d")
     invoke(LIB.fit_profiles,np.ascontiguousarray(x,"d"),np.ascontiguousarray(y,"d"),inputs,out)
     return dict(change=float(out[0]*scale),shift=float(out[0]),alpha=float(out[1]),
         blur=float(out[2]),gap=gap.tolist(),rmse=float(out[3]),worst=float(out[4]),
@@ -107,18 +108,20 @@ def refine(v,cam,raw):
         return dict(v,profile_reason=str(exc)[:64])
 
 
-def integrated(raw,cam):
+def integrated(raw,cam,*,roof=False):
     if LIB is None:raise RuntimeError("attach crease kernel first")
     blob=np.frombuffer(raw,"u1")
     coeff=np.asarray([cam[k] for k in measure.PARAMS],"d")
-    out=np.zeros(245,"d")
+    out=np.zeros(286 if roof else 245,"d")
     if blob.shape!=(640*480*7,) or coeff.shape!=(6,) or not np.isfinite(coeff).all():
         raise ValueError("invalid measurement input")
-    rc=LIB.integrated_crease(*(v for a in (blob,coeff,out) for v in (a.ctypes.data,a.size)))
+    op=LIB.integrated_roof if roof else LIB.integrated_crease
+    rc=op(*(v for a in (blob,coeff,out) for v in (a.ctypes.data,a.size)))
     if not 0<=rc<len(base.ERRORS) or rc in (1,15) or not np.isfinite(out).all():
         raise RuntimeError("invalid optical result")
-    if (not rc)!=(out[71]==2.) or not 0<=out[-1]<len(base.ERRORS):
+    if (not rc)!=(out[71]==2.) or not 0<=out[244]<len(base.ERRORS):
         raise RuntimeError("inconsistent status")
+    if roof and out[260] and rc:raise RuntimeError("inconsistent roof status")
     return rc,out
 
 
@@ -150,11 +153,32 @@ def describe(cam,rc,x):
                  farther=float(x[52]),median_px=float(x[53])))
 
 
-def camera(meta,raw):
+def camera(meta,raw,*,roof=False):
+    engine="native_roof" if roof else "native_crease"
     if meta["dim"] or not meta["loc_ok"] or meta["loc_error"]:
-        return dict(method="carton",engine="native_crease",reason="dim" if meta["dim"] else "locator_fault")
+        return dict(method="carton",engine=engine,reason="dim" if meta["dim"] else "locator_fault")
     cam=meta["cam"]
-    rc,x=integrated(raw,cam)
+    rc,out=integrated(raw,cam,roof=roof)
+    result=dict(decode(cam,rc,out[:245],raw),engine=engine)
+    if roof and not rc:
+        if out[276]:
+            result.update(crossing=dict(zip(roof_contract.CROSSING,out[261:277].tolist(),strict=True)))
+        if out[285]:
+            result.update(stripe=dict(zip(roof_contract.STRIPE,out[277:286].tolist(),strict=True)))
+        if out[260]:
+            proof=dict(zip(roof_contract.FIELDS,out[245:261].tolist(),strict=True))
+            if not roof_contract.supported(proof):raise RuntimeError("incomplete roof evidence")
+            lid=result["lid"]
+            if lid["cells"]<5 or lid["median_px"]>=1. or lid["farther"]<=.5:
+                result=dict(describe(cam,0,out[:112]),engine=engine,profile_reason="aligned_roof",
+                            crossing=result["crossing"])
+            result.update(roof_proof=proof,roof_mode="recovered")
+        else:result.update(roof_mode="direct")
+        if not roof_contract.valid_record(result):raise RuntimeError("bad roof support")
+    return result
+
+
+def decode(cam,rc,x,raw):
     original=x[:112]
     candidate=x[112:224]
     if rc:return describe(cam,rc,original)
@@ -174,8 +198,8 @@ def camera(meta,raw):
     return dict(describe(cam,0,original),profile_reason=reason)
 
 
-def solve(meta,raw):
-    v=camera(meta,raw)
+def solve(meta,raw,*,roof=False):
+    v=camera(meta,raw,roof=roof)
     if not parcel_route.needs_search(v):return v
     return parcel_route.choose(v,carton_now.analyze(meta,carton_now.decoded(raw)))
 

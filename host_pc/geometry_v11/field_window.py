@@ -220,7 +220,12 @@ class Window:
                                 result["depth_proof"]["cells"]<4 or result["lid"]["rear_cells"]<2 or
                                 result["box"]["accuracy_verified"] is not False):
                             raise ValueError("missing_carton_witness")
-                        if obs["engine"]=="native_crease":
+                        if obs["engine"]=="native_roof":
+                            from .roof_contract import valid_record
+                            if not valid_record(result):raise ValueError("unproven_fold")
+                            for k in ("roof_mode","roof_proof","crossing","stripe"):
+                                if k in result:obs[k]=result[k]
+                        if obs["engine"] in ("native_crease","native_roof"):
                             if "edges" in result:
                                 if not crease_proof(result["edges"]):raise ValueError("bad_side_proof")
                                 obs["edges"]=result["edges"]

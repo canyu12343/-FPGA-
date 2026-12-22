@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
     from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
@@ -19,7 +19,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
         if reference:raise ValueError("cannot combine --reference and --fast-cartons")
         from geometry_v11 import parcel_native,parcel_shot
         if not parcel_native.attach():raise RuntimeError("run prepare_station.py before --fast-cartons")
-        solver=parcel_shot.Exposures(crease=not legacy_rims)
+        solver=parcel_shot.Exposures(crease=not legacy_rims,roof=not (legacy_rims or direct_fold))
         kernels["parcel"]=sha(parcel_native.MODULE)
         if not legacy_rims:
             from geometry_v11 import crease_native
@@ -33,10 +33,10 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE,*radiometry.SOURCES]
     if solver:files.append(parcel_native.SOURCE)
-    if "crease" in kernels:files.append(crease_native.SOURCES[0])
+    if "crease" in kernels:files.extend(crease_native.SOURCES[:-1])
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
-    store(dest/"start.json",dict(lanes=lanes,stream_cartons=bool(solver and not poll_cartons),desk_evidence="relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
+    store(dest/"start.json",dict(lanes=lanes,carton_model=solver.engine if solver else None,stream_cartons=bool(solver and not poll_cartons),desk_evidence="relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
           files={p.name:sha(p) for p in files},seconds=seconds,area_detector=bool(complement and "surface" in kernels)))
     print(dest.name,flush=True)
     with ((area_worker.Pool(geom,lanes) if lanes else nullcontext()) as pool,
@@ -83,6 +83,7 @@ if __name__=="__main__":
     p.add_argument("--open",action="store_true")
     p.add_argument("--cartons",action="store_true",help="Open in same-exposure parcel mode")
     p.add_argument("--fast-cartons",action="store_true",help="Enable the native parcel solver with same-frame depth search")
+    p.add_argument("--direct-fold",action="store_true",help="Compare direct roof measurement only")
     p.add_argument("--legacy-rims",action="store_true",help="Compare the previous front edge estimator")
     p.add_argument("--poll-cartons",action="store_true",help="Compare sequential HTTP-triggered solves")
     p.add_argument("--seconds",type=int,default=0)
@@ -92,4 +93,4 @@ if __name__=="__main__":
     p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     p.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold)

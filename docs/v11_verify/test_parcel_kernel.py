@@ -28,7 +28,9 @@ def scene(cam,center=0.,pitch=24.,yaw=0.,dims=(157.,83.,114.),dist=529.,
         rays=np.stack(((x-cam["cx"]+k*cam["d_cx"])/cam["fx"],
                        (y-cam["cy"])/cam["fy"],np.ones_like(x)),axis=2)
         local=rays@basis.T
-        floor=-desk/np.minimum(-1.e-8,local[:,:,0])
+        # For a rolled rig the right pinhole has a different signed distance
+        # to the physical desk. Both eyes intersect the same world plane.
+        floor=(-desk-np.dot(eye,up))/np.minimum(-1.e-8,local[:,:,0])
         first=(basis@(origin-eye))/np.where(abs(local)<1.e-10,1.e-10,local)
         second=(basis@(origin-eye)+size)/np.where(abs(local)<1.e-10,1.e-10,local)
         starts=np.minimum(first,second)

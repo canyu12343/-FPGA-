@@ -9,7 +9,7 @@ from geometry_v11 import crease_native as optics,parcel_native as base
 
 
 def pins():
-    parts=[Path(__file__),Path(optics.__file__),Path(optics.profile.__file__),
+    parts=[Path(__file__),Path(optics.__file__),Path(optics.roof_contract.__file__),Path(optics.profile.__file__),
            optics.MODULE,*optics.SOURCES,Path(__file__).with_name("cold_stereo_predict.py")]
     return dict(parent=locked(),added={k.name:sha(k) for k in parts})
 
@@ -52,7 +52,16 @@ def predict(series,label):
                     ref=optics.corrected(old,meta["cam"],f["raw"])
                     require(np.allclose(ref["box"]["corners"],now["box"]["corners"],rtol=0,atol=.01),
                             "reference mismatch")
-            rows.append(dict(group=g,index=i,frame=obs["frame"],result=dict(now,ms=ms)))
+            t=time.perf_counter()
+            new=optics.solve(meta,f["raw"],roof=True)
+            elapsed=1000.*(time.perf_counter()-t)
+            if new.get("box"):
+                require(policy.checked(new) and new["lid"]["rear_cells"]>=2,"new depth proof")
+                if new["engine"]=="native_roof":
+                    require(optics.roof_contract.valid_record(new),"invalid roof")
+                    require(old.get("box") or new["roof_mode"]=="recovered","unjustified addition")
+            rows.append(dict(group=g,index=i,frame=obs["frame"],result=dict(now,ms=ms),
+                             aligned=dict(new,ms=elapsed)))
         require(frozen==pins(),"changed solver")
         print("SEALED",series,k,store(p,dict(physical=False,development=True,parent=source,
              pins=frozen,streams=versions(streams),rows=rows),True),flush=True)
@@ -78,7 +87,12 @@ def gather(series,label):
             if val.get("box"):
                 require(policy.checked(val) and not val["box"]["accuracy_verified"] and
                     val["lid"]["rear_cells"]>=2 and val["face_support"]>=40,"invalid profile")
-            views.append((g,i,b["frame"],dict(original=ref,refined=val,route=old,
+            roof=b["aligned"]
+            if roof.get("box"):
+                require(policy.checked(roof) and not roof["box"]["accuracy_verified"] and
+                    roof["lid"]["rear_cells"]>=2 and roof["face_support"]>=40,"invalid full fit")
+                if roof["engine"]=="native_roof":require(optics.roof_contract.valid_record(roof),"invalid projection")
+            views.append((g,i,b["frame"],dict(original=ref,refined=val,route=old,aligned=roof,
                    combined=val if val.get("box") else old),streams[g][0][i]))
         ledgers.append((sha(path),views))
     return root,proof,ledgers

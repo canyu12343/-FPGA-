@@ -56,7 +56,11 @@ def checked(path):
                 require(a["eligible"] and a["surface"] and a["reason"]=="verified_carton" and
                         a.get("rear_cells",0)>=2 and a.get("verified_cells",0)>=4 and
                         a.get("face_points",0)>=40,"carton evidence")
-                if a.get("engine")=="native_crease":
+                if a.get("engine")=="native_roof":
+                    from geometry_v11.roof_contract import valid_record
+                    require(q.get("carton_model")=="native_roof" and valid_record(a),
+                       "missing rear projection or transition evidence")
+                if a.get("engine") in ("native_crease","native_roof"):
                     require(q.get("kernels",{}).get("crease") and
                          (crease_proof(a["edges"]) if "edges" in a else bool(a.get("profile_reason"))),
                          "missing optical profile evidence")
