@@ -61,16 +61,7 @@
      if(!r.ok)throw Error('HTTP '+r.status);
      if(r.status===204)return null;
      if(!r.headers.get('content-type').includes('octet-stream'))return {m:await r.json()};
-     const bytes=await r.arrayBuffer(),size=new DataView(bytes).getUint32(0,true);
-     const N=640*480*7;
-     if(size>128000||bytes.byteLength<4+size+N)throw Error('格式校验失败');
-     const m=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,size)));
-     const withXYZ=m.live===true&&m.origin==='hardware'&&m.frame?.epoch===99;
-     if(bytes.byteLength!==4+size+N+(withXYZ?1599*64:0)||!!m.xyz8!==withXYZ)throw Error('三维数据格式不匹配');
-     const raw=new Uint8Array(bytes,4+size,N);
-     const xyz=withXYZ?XYZSlots.inspect(m,raw,new Uint8Array(bytes,4+size+N)):null;
-     if(!m.cam||!Number.isFinite(m.cam.fx)||m.accuracy_verified!==false)throw Error('缺少可信标定');
-     return {m,raw,xyz};
+     return FramePacket.decode(await r.arrayBuffer());
    }finally{clearTimeout(id);ctrl.delete(abort)}
  }
  const colors=[], gray=new Uint32Array(256);
@@ -368,12 +359,53 @@
  }
  function offline(){
    if(!archive&&!snapshot&&!frozen){
+     if(lastOK||shown)newContext();
      if(shown)clear('未收到新帧，已撤下读数');
      else set('emptyView','等待完整双目帧');
      status('等待硬件','wait');last='';visits.length=0;lastFPS=0;lastOK=0;
    }
  }
+ const threaded=config.get('verify')==='worker'&&typeof Worker==='function';
+ let verifier=null,ticket=null,token=0,verifyFailures=0;
+ function stopReader(fault){
+   const prev=ticket;
+   ticket=null;
+   if(verifier)verifier.terminate();
+   verifier=null;
+   if(prev){
+     clearTimeout(prev.timer);
+     prev.finish({error:fault||new DOMException('暂停','AbortError')});
+   }
+ }
+ function offThread(after){
+   if(!verifier){
+     const worker=new Worker('/live-reader.js');
+     verifier=worker;
+     const failed=()=>{
+       if(worker===verifier){verifyFailures++;stopReader(Error('校验进程中断'))}
+     };
+     worker.onerror=e=>{e.preventDefault();failed()};
+     worker.onmessageerror=failed;
+     worker.onmessage=({data})=>{
+       if(worker!==verifier)return;
+       if(!ticket||ticket.token!==data.token||data.error||!Number.isFinite(data.start))return failed();
+       const task=ticket;
+       clearTimeout(task.timer);
+       ticket=null;
+       task.finish({packet:data.packet,start:data.start-performance.timeOrigin});
+     };
+   }
+   if(ticket)throw Error('同时读取重复');
+   return new Promise(finish=>{
+     const seq=++token;
+     ticket={token:seq,finish,timer:setTimeout(()=>{
+       if(ticket?.token===seq){verifyFailures++;stopReader(Error('等待校验超时'))}
+     },1050)};
+     verifier.postMessage({token:seq,after});
+   });
+ }
  function newContext(){
+   stopReader();
    generation++;last='';lastOK=0;lastOpen=when();lastFPS=0;visits.length=0;
    for(const [abort,path] of ctrl)if(path.startsWith('/live')||path.startsWith('/sample'))abort.abort();
  }
@@ -403,6 +435,7 @@
    const after=last,start=when(),owner=generation;
    // Only one outstanding GET. The socket may receive the next measured
    // exposure while the two canvases paint the fully verified current one.
+   if(threaded)return {after,start,owner,answer:offThread(after)};
    const answer=request('/live?after='+encodeURIComponent(after),{},700)
       .then(packet=>({packet}),error=>({error}));
    return {after,start,owner,answer};
@@ -412,11 +445,11 @@
    let interval=0;
    try{
      const read=pending||readOne();
-     const {packet,error}=await read.answer;
+     const {packet,error,start=read.start}=await read.answer;
      if(read.owner!==generation||read.after!==last||!currentLive())return setTimeout(tick,5);
      if(error)throw error;
      if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&
-        packet.m.age_ms+when()-read.start<maxAge&&packet.m.key!==last){
+        start<=when()+1&&packet.m.age_ms+when()-start<maxAge&&packet.m.key!==last){
        last=packet.m.key;lastOK=when();visits.push(lastOK);
        while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
        if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
@@ -447,7 +480,10 @@
    }
  },80);
  document.addEventListener('visibilitychange',()=>{
-   if(!archive&&!frozen&&!snapshot&&!document.hidden){newContext();offline()}
+   if(!archive&&!frozen&&!snapshot){
+     newContext();
+     if(!document.hidden)offline();
+   }
  });
  function dialog(title,parts,buttons=[]){
    set('sheetTitle',title);
@@ -890,6 +926,7 @@
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
+   threaded,verifyFailures,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
    chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,

@@ -5,6 +5,8 @@ const {chromium}=require('playwright');
 const base='http://127.0.0.1:'+Number(process.argv[2]||18615);
 const seconds=Number(process.argv[3]||24);
 const include=process.argv[4]||'all';
+const decoder=process.argv[5]||'main';
+assert(['main','worker'].includes(decoder));
 assert(Number.isInteger(seconds)&&seconds>0&&seconds<=900);
 const problems=[];
 async function open(ctx,path){
@@ -42,11 +44,13 @@ async function sample(p,ms){
   }),ms);
 }
 async function runLive(ctx){
-  const p=await open(ctx,'/');
+  const p=await open(ctx,'/?verify='+decoder);
   await p.waitForFunction(()=>studioStatus().source==='hardware'&&studioStatus().plane);
   await p.waitForTimeout(600);
   const st=await sample(p,seconds*1000);
-  console.log('LIVE',JSON.stringify(st));
+  const policy=await p.evaluate(()=>[studioStatus().threaded,studioStatus().verifyFailures]);
+  console.log('LIVE',decoder,JSON.stringify(st),JSON.stringify(policy));
+  assert.deepEqual(policy,[decoder==='worker',0]);
   assert(st.presented>2&&st.point>0&&st.wrong===0);
   if(include!=='live'){
     await p.click('[data-view="disp"]');
@@ -107,7 +111,7 @@ async function runLive(ctx){
     try{
       const other=await second.newContext({viewport:{width:1366,height:768}});
       await other.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
-      const extra=await open(other,'/?cloud=1');
+      const extra=await open(other,'/?cloud=1&verify='+decoder);
       await extra.waitForFunction(()=>studioStatus().source==='hardware'&&studioStatus().points>0);
       await extra.waitForTimeout(600);
       const duo=await Promise.all([p,extra].map(t=>sample(t,Math.min(seconds*1000,20000))));

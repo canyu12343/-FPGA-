@@ -22,9 +22,12 @@ const origin='http://127.0.0.1:'+port;
   const pg=await ctx.newPage();
   pg.setDefaultTimeout(16000);
   pg.on('pageerror',e=>errors.push(e.name));
-  await pg.goto(origin+(process.argv[4]==="cloud"?"/?cloud=1":""),{waitUntil:'domcontentloaded'});
+  const worker=process.argv.includes('--worker');
+  await pg.goto(origin+'/?'+(process.argv[4]==="cloud"?'cloud=1&':'')+
+    'verify='+(worker?'worker':'main'),{waitUntil:'domcontentloaded'});
   await pg.waitForFunction(()=>window.studioStatus?.().source==='hardware');
   assert.equal((await pg.evaluate(()=>studioStatus().epoch)),99);
+  assert.equal(await pg.evaluate(()=>studioStatus().threaded),worker);
   await pg.click('[data-scene="xyz"]');
   await pg.waitForFunction(()=>studioStatus().mode==='xyz'&&studioStatus().points>0);
   const stats=await pg.evaluate(sec=>new Promise(resolve=>{
@@ -105,6 +108,7 @@ const origin='http://127.0.0.1:'+port;
     await pg.waitForFunction(id=>studioStatus().id>id,a.id);
   }
   assert.deepEqual(errors,[]);
+  assert.equal(await pg.evaluate(()=>studioStatus().verifyFailures),0);
   console.log('PASS visible hardware coordinates');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

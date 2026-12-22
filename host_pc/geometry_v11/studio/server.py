@@ -11,6 +11,8 @@ from ..dashboard import Handler as Base, encode
 HERE = Path(__file__).resolve().parent
 ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
           "xyz.js": ("xyz.js", "text/javascript"),
+          "frame-packet.js": ("frame-packet.js", "text/javascript"),
+          "live-reader.js": ("live-reader.js", "text/javascript"),
           "packing.js": ("packing.js", "text/javascript"),
           "location-proof.js": ("location-proof.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
