@@ -23,7 +23,7 @@ def sample(frames,geom):
 
 def run(n):
     binding,geom,grid=current()
-    require(binding["epoch"] in (94,95) and 1<=n<=48,"binding or count")
+    require(binding["epoch"] in (94,95,96) and 1<=n<=48,"binding or count")
     dest=RESULTS/("front_only_"+stamp())
     dest.mkdir()
     print(dest.name,flush=True)

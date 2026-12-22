@@ -16,12 +16,12 @@ sys.path.insert(0,str(Path("docs/v11_verify").resolve()))
 from live_binding import current,require
 from region_live_v10 import port_check
 binding,geom,_=current()
-require(binding["epoch"] in (93,94,95) and geom.wire.epoch==binding["epoch"],"Unsupported SRAM session")
+require(binding["epoch"] in (93,94,95,96) and geom.wire.epoch==binding["epoch"],"Unsupported SRAM session")
 port_check()
 print(binding["run"])
 "@
     $run=$lookup | python -s -B -X utf8 -
-    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
+    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
     $nics=@(Get-NetAdapter -Physical | Where-Object {
        $_.Status -eq 'Up' -and $_.FullDuplex -and $_.LinkSpeed -eq '1 Gbps' -and $_.MediaType -eq '802.3' -and
        !(Get-NetRoute -InterfaceIndex $_.ifIndex -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)

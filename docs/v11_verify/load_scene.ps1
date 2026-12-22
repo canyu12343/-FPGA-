@@ -1,5 +1,5 @@
-# Only the qualified private E93, E94 or E95 SRAM image, only a single PG2L200H on a single cable.
-param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
+# Only the qualified private E93, E94, E95 or E96 SRAM image, only a single PG2L200H on a single cable.
+param([Parameter(Mandatory)][ValidatePattern('^(?:scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
       [Parameter(Mandatory)][int]$Interface,[Parameter(Mandatory)][string]$LocalAddress,
       [switch]$IsolatedCable,[switch]$Program)
 $ErrorActionPreference='Stop'
@@ -9,7 +9,7 @@ if($a.LinkSpeed -ne '1 Gbps' -or !$a.FullDuplex -or !((Get-NetIPAddress -Interfa
 if(Get-NetRoute -InterfaceIndex $Interface -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue){throw 'Unexpected LAN gateway'}
 $env:PG200_LOCAL_MAC=$a.MacAddress
 $kind=$Run.Split('_')[0]
-$version=@{scene=93;light=94;bus=95}[$kind]
+$version=@{scene=93;light=94;bus=95;preview=96}[$kind]
 $row=python -s -B -X utf8 "$PSScriptRoot/${kind}_gate.py" $LocalAddress $Run --program-check
 if($LASTEXITCODE){throw 'Preflight failed'}
 $data=$row|ConvertFrom-Json

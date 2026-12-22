@@ -26,10 +26,10 @@ def parse(name):
     timing=text(inp[top+".rtr"])
     need("All Constraints Met" in timing,"timing")
     need(project.parent==ROOT/".sim_out/pds_v10" and project.resolve()==project and
-         re.fullmatch(r"(optical|scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]",project.name),"unknown project")
+         re.fullmatch(r"(optical|scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]",project.name),"unknown project")
     receipt=OUT/"timing"/(project.name+".json")
     report=get(receipt)
-    need(report["run"]==project.name and report["pass_internal"] and report["epoch"] in (92,93,94,95)
+    need(report["run"]==project.name and report["pass_internal"] and report["epoch"] in (92,93,94,95,96)
          and report["sha"]==sha(Path(report["file"])) and "START "+project.name in text(d/"status.log"),
          "unknown route")
     for k,h in report["sta"]["files"].items():

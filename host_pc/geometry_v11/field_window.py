@@ -163,6 +163,20 @@ class Window:
                             or result["depth_proof"]["cells"]<4):
                         raise ValueError("wrong_refit")
                     obs["verified_cells"]=int(result["depth_proof"]["cells"])
+                if result.get("support") is not None:
+                    proof=result["support"]
+                    retry=proof["selected"]=="quality"
+                    if (method!="rigid" or proof["original"]!="no_supported_fit" or
+                        proof["selected"] not in ("native","quality") or retry!=bool(result.get("box"))):
+                        raise ValueError("wrong_support")
+                    obs["support"]=dict(original=proof["original"],selected=proof["selected"],
+                            kept=int(proof["kept"]),secondary=proof["secondary"])
+                    if retry:
+                        from .recovery_policy import checked
+                        if (not checked(result) or result["inherited_dimensions"] is not False or
+                            result["single_frame"] is not True or result["accuracy_verified"] is not False):
+                            raise ValueError("missing_witness")
+                        obs["verified_cells"]=int(result["depth_proof"]["cells"])
                 box=model(result) if valid and method==self.kind else None
                 obs.update(eligible=bool(valid),surface=bool((result.get("surface") or {}).get("found")),
                    ms=float(result["ms"]),host_ms=float(result["host_ms"]),box=box,

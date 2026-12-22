@@ -1,4 +1,4 @@
-"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95/E96 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
@@ -18,11 +18,12 @@ def decode(wired):
     require(root.resolve()==root,"session path")
     w=get(root/"verified.json")
     run=w["run"]
+    is96=run.startswith("preview_")
     is95=run.startswith("bus_")
     is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene|light|bus)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
@@ -41,19 +42,25 @@ def decode(wired):
     d=PDS/run
     bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
     require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
-            sha(d/("bus.json" if is95 else "light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+            sha(d/("preview.json" if is96 else "bus.json" if is95 else "light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
             "image changed")
     prop=get(d/"src/depth_profile.json")
     require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
             prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
             "calibration changed")
-    if is95:
-        from bus_stage import payload as payload95
-        from geometry_v11.turnaround import FrameGeometry
-        grid=payload95(d,prop)
+    if is95 or is96:
+        links=[("bus","light"),("light","scene"),("scene","optical")]
+        if is96:
+            from preview_stage import payload as make_grid
+            from geometry_v11.screen_profile import FrameGeometry
+            links.insert(0,("preview","bus"))
+        else:
+            from bus_stage import payload as make_grid
+            from geometry_v11.turnaround import FrameGeometry
+        grid=make_grid(d,prop)
         parents=[]
         folder=d
-        for version,ancestor in (("bus","light"),("light","scene"),("scene","optical")):
+        for version,ancestor in links:
             receipt=folder/(version+".json")
             require(sha(receipt)==w["ancestry"][version]["manifest"],"wrong parent table")
             parent=get(receipt)["parent"]

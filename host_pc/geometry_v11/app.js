@@ -320,7 +320,7 @@ function placement(s,a){
     action='在原桌面缓慢移动同一包裹。更换物体、底面或机位请停止跟踪，重新测量。';
     cue='左右核实棱线 '+a.verified_lines.join(' / ')+' 条 · 边缘偏差中位 '+num(a.residual_px,2)+' px';
   }else if(a?.box){
-    title='已拟合 #'+a.frame.id;
+    title=(a.support?.selected==='quality'?'同帧复核 #':'已拟合 #')+a.frame.id;
     action='查看原帧上的八角线框，确认棱线与包裹对齐。用第二个角度复核遮挡边。';
     const r=a.box.rig_range_mm;
     if(r<500||r>3000)edge='中心超出 0.5–3 m';
@@ -370,10 +370,10 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',b?.support?.selected==='quality'?'同帧高可信点重算 · 原始视差通过 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',b?.support?.selected==='quality'?'同帧复核':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane);
@@ -383,6 +383,7 @@ function report(s){
         renewed?'三边与体积重测 #'+m.frame.id+' · 初始姿态 #'+tracking.source_frame.id:
         tracking?'尺寸与体积取自 #'+tracking.source_frame.id+' · 当前姿态 #'+m.frame.id:
         a?.kernel==='desk'?t+'区域定位，三边待确认':
+        b?.support?.selected==='quality'?t+'原拟合未通过，高可信点重算 · 待量尺':
         b?.consensus?'静置 #'+b.consensus.samples[0].id+' 至 #'+b.frame.id+' · 末帧点读 · 待实物核验':
         b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
@@ -455,7 +456,7 @@ async function unpack(res){
   const buffer=await res.arrayBuffer();
   const n=new DataView(buffer).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   const p=new Uint8Array(buffer,4+n);
-  if(p.length!==7*N||![92,93,94,95].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
+  if(p.length!==7*N||![92,93,94,95,96].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
   if(m.source!=='live'&&m.shots[m.source]?.key!==m.key)throw Error('unaligned snapshot');
   followNow(m);
   return {m,p};

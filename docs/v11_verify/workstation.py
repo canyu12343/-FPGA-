@@ -15,7 +15,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     if not reference:
         if table_native.attach():kernels["table"]=sha(table_native.MODULE)
         if box_native.attach():kernels["box"]=sha(box_native.MODULE)
-        if geom.wire.epoch in (93,94,95) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
+        if geom.wire.epoch in (93,94,95,96) and face_native.attach():kernels["surface"]=sha(face_native.MODULE)
     dest=RESULTS/("station_"+stamp())
     dest.mkdir()
     files=[Path(__file__),*dashboard.HERE.glob("*.py"),face_native.SOURCE]

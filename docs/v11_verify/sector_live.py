@@ -22,7 +22,7 @@ def describe(frame,geom):
 
 def run(seconds):
     binding,geom,grid=current()
-    require(10<=seconds<=90 and binding["epoch"]==95,"E95 only")
+    require(10<=seconds<=90 and binding["epoch"] in (95,96),"expected E95 or E96")
     root=RESULTS/("sector_"+stamp())
     root.mkdir()
     print(root.name,flush=True)
