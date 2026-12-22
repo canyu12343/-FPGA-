@@ -47,9 +47,16 @@ python -s -B -X utf8 docs/v11_verify/test_field_intake.py
 python -s -B -X utf8 docs/v11_verify/test_field_form.py
 python -s -B -X utf8 docs/v11_verify/test_hallway_capture.py
 python -s -B -X utf8 docs/v11_verify/field_receipts.py $measured $reference
+python -s -B -X utf8 docs/v11_verify/field_registration.py $measured $reference
 ```
 
 `$reference` 是含对应空场的原会话名。自检只读指定的 empty_ref、补拍的 dev_tune 和按档位的匿名保存回执。每次检查独立生成 audit 子目录，包含 CAPTURE_AUDIT_REPORT.md、manifest_summary.csv 和 index.json。数据不齐时仍允许查看阶段统计。
+
+如果调参者曾经听到过封存实物的部分尺寸，给 `field_receipts.py` 加 `--known-objects`。只记录这一限制，不输入具体数值。采集回执不能证明物体本身未知，也不能证明测量准确度。
+
+拍空场时需将所有盒子完全搬出两眼画面。静止检查无法证明地上没有盒子。若事后确认有物体残留，保留原件，在该会话的 exclusions 目录附加按 meta 摘要命名的更正文件。使用 `empty-reference-exclusion.v1` 格式，填入 `split=empty_ref`、原始 `meta_sha256`、`recorded_frames`、对照开发组的 `compared_dev_sha256` 和 `reason=object_still_visible`。核验先检查完整性，再将该组单列。这个入口无法排除开发样本。
+
+`field_registration.py` 通过两眼原图的局部特征和两段独立硬件 Q6 检查空地是否可共用。它只写入 diagnostics 子目录。只有两眼特征分布、背景偏移、当前帧的支撑面观测全部通过，才能采用对应空地。找不到配对时保留实物组，用不依赖空地的算法评估。固定支架一旦滑动，拍摄结束前再补一组空场。禁止用上一次俯角、名义距离或框选尺寸强制对齐。
 
 独立盲测保存在同盘仓库外的 OmniStereo_Private 目录。分区是采集工作流隔离，未提供加密或操作系统账户隔离。保管人应在交接时单独转存。开发自检不会遍历该目录，盲测数量仅表示采集时通过的保存回执。冻结模型、参数和代码摘要后，才可由保管人一次性组织正式盲测。
 

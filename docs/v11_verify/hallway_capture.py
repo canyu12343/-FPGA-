@@ -105,7 +105,7 @@ def native_planes(frame):
     return q.tobytes(order="C")+conf.tobytes(order="C")
 
 
-def run(session,scene,box,tier,yaw,save,seconds,native=False):
+def run(session,scene,box,tier,yaw,save,seconds,native=False,*,before_save=None):
     require(bool(re.fullmatch(r"hallway_\d{8}_\d{6}",session)),"local session")
     require(1<=seconds<=20,"bounded attempt")
     split,slug=names(scene,box,tier,yaw)
@@ -120,6 +120,9 @@ def run(session,scene,box,tier,yaw,save,seconds,native=False):
     ids=[a["frame"]["id"] for a,_ in frames]
     brief=dict(ids=ids,counters=counters,quality=stats,saved_pairs=0)
     if not save:return brief
+    if before_save is not None:
+        require(box=="empty" and before_save([f for _,f in frames],m.camera(geom)) is True,
+                "reference check failed, no group saved")
     require(binding==sha(ACTIVE),"binding changed")
     images=encode(frames)
     group=root/(slug+"_"+stamp())

@@ -63,10 +63,25 @@ def test():
               patch.object(c,"acquire",return_value=(frames,c.assess(frames),{}))):
             opts=("hallway_20010101_010101","near","empty",0,None)
             require(c.run(*opts,False,3)["saved_pairs"]==0 and not (r/opts[0]).exists(),"dry run")
-            c.run(*opts,True,3,native=True)
+            try:c.run(*opts,True,3,native=True,before_save=lambda data,cam:False)
+            except ValueError as err:require("reference check" in str(err),"wrong guard rejection")
+            else:raise AssertionError("rejected reference was saved")
+            require(not (r/opts[0]).exists(),"guard wrote files before acceptance")
+            c.run(*opts,True,3,native=True,before_save=lambda data,cam:len(data)==8 and cam["synthetic"])
             p,=(r/opts[0]/"empty_ref").iterdir()
             meta=json.loads((p/"meta.json").read_bytes())
             with patch.object(audit,"RESULTS",r):require(audit.audit(opts[0])==1,"audit failed")
+            digest=sha(p/"meta.json")
+            exc=p.parent.parent/"exclusions"/(digest+".json")
+            exc.parent.mkdir()
+            exc.write_text(json.dumps(dict(schema="empty-reference-exclusion.v1",split="empty_ref",
+                      meta_sha256=digest,recorded_frames=meta["source_ids"],reason="object_still_visible",
+                      compared_dev_sha256="3"*64)),encoding="utf8")
+            with patch.object(audit,"RESULTS",r):require(audit.audit(opts[0])==0,"occupied reference counted")
+            require(audit.excluded_empty(p,meta,digest),"missing exclusion")
+            try:audit.excluded_empty(p,dict(meta,split="dev_tune"),digest)
+            except ValueError:pass
+            else:raise AssertionError("a development observation was excluded")
             require(len(meta["images"])==16 and meta["source_ids"]==list(range(8)),"count")
             for i in range(8):
                 data=(p/f"q6_conf_{i:02d}.bin").read_bytes()

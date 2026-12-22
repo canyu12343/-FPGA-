@@ -9,6 +9,20 @@ def local(p):
     return p
 
 
+def excluded_empty(group,meta,digest):
+    """Recognise an occupied reference without rewriting a raw burst or excluding a box."""
+    folder=local(group.parent.parent/"exclusions")
+    entry=local(folder/(digest+".json"))
+    if not entry.exists():return False
+    note=json.loads(entry.read_bytes())
+    require(group.parent.name==meta["split"]==note["split"]=="empty_ref" and
+            note["schema"]=="empty-reference-exclusion.v1" and
+            note["meta_sha256"]==digest and note["recorded_frames"]==meta["source_ids"] and
+            note["reason"]=="object_still_visible" and
+            re.fullmatch("[0-9a-f]{64}",note["compared_dev_sha256"]),"wrong exclusion record")
+    return True
+
+
 def verify(group):
     local(group)
     p=local(group/"meta.json")
@@ -64,6 +78,9 @@ def audit(session):
         for group in sorted(root.iterdir()):
             if not group.is_dir():continue
             r,receipt=verify(group)
+            if excluded_empty(group,r,receipt):
+                print(group.name,"EXCLUDED occupied reference")
+                continue
             for row in r["exposures"]:
                 f=row["frame"]
                 key=(f["epoch"],f["cal"],int(f["tick"]),f["id"],f["crc"])

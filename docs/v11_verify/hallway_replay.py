@@ -10,7 +10,7 @@ import argparse
 import re
 from check_live_alignment import DTYPE,field
 from hallway_capture import RESULTS,sha,np,cv2,json,Path,require,EYES,m
-from hallway_audit import local,verify
+from hallway_audit import local,verify,excluded_empty
 from live_binding import current
 
 
@@ -71,6 +71,7 @@ def groups(session):
             entry=json.loads(local(g/"meta.json").read_bytes())
             if entry["quality"]["strict_still"] is not True:continue
             meta,hs=verify(g)
+            if excluded_empty(g,meta,hs):continue
             require(meta["quality"]["strict_still"] is True,"nonstatic group")
             require(meta["expected_pair_sha256"]==cal["fit_sha256"] and
                     meta["camera"]==camera and
