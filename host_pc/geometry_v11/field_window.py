@@ -49,6 +49,22 @@ def model(result):
     return dict(dims=dims.tolist(),xyz=xyz.tolist(),volume_cm3=v,distance_mm=r)
 
 
+def crease_proof(edges):
+    if not isinstance(edges,list) or len(edges)!=2:return False
+    try:
+        for r in edges:
+            if (not .5<=r["blur"]<=3. or not 0.<=r["worst"]<.09 or
+                    not r["margin"]>.003 or not math.isfinite(r["change"]) or
+                    not math.isfinite(r["shift"])):return False
+            if abs(r["shift"])>2.75:
+                v=r["support"]
+                if not (r["shift"]<0. and .1<r["alpha"]<.9 and v["bands"]>=3 and
+                        v["wins"]>=24 and v["available"]>=v["wins"]>v["available"]*.5):
+                    return False
+    except (TypeError,ValueError,KeyError):return False
+    return True
+
+
 def percentiles(values):
     if not values:return None
     return np.percentile(values,[5,50,95],axis=0).round(5).tolist()
@@ -204,6 +220,13 @@ class Window:
                                 result["depth_proof"]["cells"]<4 or result["lid"]["rear_cells"]<2 or
                                 result["box"]["accuracy_verified"] is not False):
                             raise ValueError("missing_carton_witness")
+                        if obs["engine"]=="native_crease":
+                            if "edges" in result:
+                                if not crease_proof(result["edges"]):raise ValueError("bad_side_proof")
+                                obs["edges"]=result["edges"]
+                            else:
+                                if not result.get("profile_reason"):raise ValueError("no_profile_outcome")
+                                obs["profile_reason"]=str(result["profile_reason"])[:64]
                         obs.update(verified_cells=int(result["depth_proof"]["cells"]),
                                    rear_cells=int(result["lid"]["rear_cells"]),
                                    face_points=int(result["face_support"]))

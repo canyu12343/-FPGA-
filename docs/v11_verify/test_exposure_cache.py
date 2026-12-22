@@ -1,5 +1,5 @@
 """Confirm the ROI optimization and exact-sharing contract without real images."""
-import copy,time
+import copy
 from test_parcel_shot import setup,shot,m,np,require
 from geometry_v11 import burst,fixed_session
 from udp_contest_v9 import reliable
@@ -10,7 +10,8 @@ def run():
     frames=pipe.rx.frames
     cam=m.camera(pipe.geom)
     gen=pipe.rx.gen
-    api=shot.Exposures()
+    stamp=[20.]
+    api=shot.Exposures(clock=lambda:stamp[0])
     before=shot.solve(frames,pipe.geom)
     proposal=before["box"]
     roi,n=shot.select_roi(frames,proposal)
@@ -25,6 +26,7 @@ def run():
     require(fixed_session.depth_proof(proposal,reference,cam)==before["consensus"]["selected_proof"],"full proof")
     def load():
         for f in frames:
+            stamp[0]+=1./30.
             meta=dict(frame=m.identity(f),rx_generation=gen,cam=cam,loc_ok=True,loc_error=False,dim=False)
             require(api(meta,f["raw"])["box"],"no contribution")
     load()
@@ -44,7 +46,7 @@ def run():
         v.pop("ms");v["consensus"].pop("shared")
         return v
     require(independent(before)==independent(after),"numeric changed")
-    time.sleep(.31)
+    stamp[0]+=.31
     require(not any(api.matching(gen,cam,frames)),"expired")
     print("PASS ROI equals full temporal Q6, 8 exact contributions, ID/CRC/tick/optical/profile/payload fences, expiration")
 

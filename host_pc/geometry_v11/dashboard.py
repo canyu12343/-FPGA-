@@ -382,7 +382,19 @@ class Server(ThreadingHTTPServer):
         if getattr(pipe,"cartons",False):
             page,mime=self.assets["/"]
             self.assets["/"]=(page.replace(b"<body>",b'<body data-cartons="on">',1),mime)
-        super().__init__(("127.0.0.1",port),Handler)
+        if port==0:
+            # A Windows ephemeral range may include browser-blocked ports (e.g. 1723).
+            # Bind directly, keeping exclusive access, without a probe/close race.
+            from secrets import randbelow
+            import errno
+            for attempt in range(32):
+                try:
+                    super().__init__(("127.0.0.1",30000+randbelow(30000)),Handler)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EADDRINUSE,errno.EACCES) or attempt==31:raise
+        else:
+            super().__init__(("127.0.0.1",port),Handler)
         self.origin="http://127.0.0.1:"+str(self.server_port)
     def server_bind(self):
         if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)

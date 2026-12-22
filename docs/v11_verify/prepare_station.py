@@ -1,7 +1,7 @@
 """Local preparation for the Windows operator shortcut. Never opens a camera or socket."""
 from live_binding import current,mi
 from geometry_v10 import input_v10,box_native_v10
-from geometry_v11 import face_native,grid_cache,table_native,radiometry,parcel_native
+from geometry_v11 import face_native,grid_cache,table_native,radiometry,parcel_native,crease_native
 import contest_native_v9
 import argparse,os,shutil
 from pathlib import Path
@@ -11,7 +11,7 @@ def prepare(kernels_only=False):
     if not kernels_only:current()
     # Build absent modules. Existing binaries must match their saved file
     # digests. A present but damaged module is an error, never overwritten.
-    parts=(contest_native_v9,input_v10,mi,grid_cache,table_native,box_native_v10,face_native,radiometry,parcel_native)
+    parts=(contest_native_v9,input_v10,mi,grid_cache,table_native,box_native_v10,face_native,radiometry,parcel_native,crease_native)
     maybe=os.environ.get("PG200_MINGW")
     if maybe:
         exe=(Path(maybe)/"g++.exe").resolve()
@@ -25,7 +25,7 @@ def prepare(kernels_only=False):
         part.build()
     mi.version()
     contest_native_v9.library()
-    if not all(part.attach() for part in (grid_cache,table_native,box_native_v10,face_native,radiometry,parcel_native)):
+    if not all(part.attach() for part in (grid_cache,table_native,box_native_v10,face_native,radiometry,parcel_native,crease_native)):
         raise RuntimeError("Missing geometry kernels")
     if kernels_only:print("Local readers and geometry kernels ready. No camera or hardware claim.")
     else:print("Ready to receive the active optical profile. No test packets were sent.")

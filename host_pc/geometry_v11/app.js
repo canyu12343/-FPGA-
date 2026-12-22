@@ -523,7 +523,9 @@ function report(s){
   if(parcel){
     write('fitState',box?'纸盒 · 估计':plane?'已找到正面':m.dim?'光线不足':'寻找纸盒');
     write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':'未确认完整盒面'));
-    write('modelCost','本帧纸盒求解');
+    const sides=parcel.edges?.length===2;
+    write('modelCost',sides?'本帧双目边界复核':'本帧纸盒求解');
+    if(sides&&box)write('modelId','#'+m.frame.id+'　双目侧边复核 · 待量尺');
     if(plane){
       write('aim','已识别正面 · 等待厚度');
       write('action','正面已在两眼中定位。本帧未确认完整箱体，三边与体积暂不报数。');

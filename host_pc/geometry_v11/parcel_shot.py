@@ -74,7 +74,16 @@ class Exposures:
     in its input ring. Never identify a measurement by sequence number alone.
     No optical buffers, encoded images or point clouds are retained here.
     """
-    def __init__(self):
+    def __init__(self,*,crease=False,clock=time.perf_counter):
+        self.clock=clock
+        self.engine="native_boundary"
+        self.live=parcel_route.solve
+        self.single=lambda meta,raw:parcel_native.analyze(meta,raw,5)
+        if crease:
+            from . import crease_native
+            if not crease_native.attach():raise RuntimeError("build the optical side kernel")
+            self.engine="native_crease"
+            self.live,self.single=crease_native.solve,crease_native.camera
         self.lock=threading.Lock()
         self.values=deque(maxlen=10)
 
@@ -84,16 +93,16 @@ class Exposures:
                 tuple(cam[k] for k in m.PARAMS))
 
     def __call__(self,meta,raw):
-        result=parcel_route.solve(meta,raw)
+        result=self.live(meta,raw)
         # The full-frame optical branch is not a native height observation.
         if (not meta["dim"] and meta["loc_ok"] and not meta["loc_error"] and
-                result.get("engine")=="native_boundary"):
+                result.get("engine")==self.engine):
             key=self.key(meta["rx_generation"],meta["frame"],meta["cam"],raw)
-            with self.lock:self.values.append((key,time.perf_counter(),result))
+            with self.lock:self.values.append((key,self.clock(),result))
         return result
 
     def matching(self,gen,cam,frames):
-        now=time.perf_counter()
+        now=self.clock()
         with self.lock:
             known={k:v for k,t,v in self.values if 0<=now-t<.30}
         return [known.get(self.key(gen,m.identity(f),cam,f["raw"])) for f in frames]
@@ -150,12 +159,16 @@ def solve(frames,geom,*,source=None,gen=None):
     values=source.matching(gen,cam,frames) if isinstance(source,Exposures) else [None]*len(frames)
     matched=sum(v is not None for v in values)
     for i in reversed(range(len(frames))):
-        if values[i] is None:values[i]=parcel_native.analyze(meta,frames[i]["raw"],5)
+        if values[i] is None:
+            values[i]=(source.single(meta,frames[i]["raw"]) if isinstance(source,Exposures)
+                       else parcel_native.analyze(meta,frames[i]["raw"],5))
+        if isinstance(source,Exposures):need(values[i]["engine"]==source.engine,"different_profile")
         if i==7:need(values[7].get("box") is not None,"missing_last_model")
     value,detail=fit(values,cam,frames)
     ticks=(int(last["certificate"]["tick"])-int(frames[0]["certificate"]["tick"]))&0xffffffffffffffff
     obs=dict(samples=[m.identity(f) for f in frames],selection="carton_rigid",peak=float(score),
-             shared=matched,capture_ms=1.e3*ticks/CLOCK,**detail)
+             shared=matched,solver=values[-1]["engine"],
+             corrected=sum("edges" in values[k] for k in detail["indices"]),capture_ms=1.e3*ticks/CLOCK,**detail)
     return dict(value,method="rigid",engine="carton_rigid",consensus=obs,frame=m.identity(last),
                 ms=1.e3*(time.perf_counter()-start),single_frame=False,
                 inherited_dimensions=False,accuracy_verified=False)

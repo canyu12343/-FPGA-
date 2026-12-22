@@ -1,7 +1,7 @@
 """Independent ruler join. Never import truth in the workstation or a solver."""
 import argparse,csv,re
 from dev_pixels import Path,RESULTS,get,np,sha,require,store,stamp
-from geometry_v11.field_window import summarize,SCHEMA,SECONDS,key
+from geometry_v11.field_window import summarize,SCHEMA,SECONDS,key,crease_proof
 from range_score import TARGET
 
 COLUMNS=("station","trial","sha256","nominal_mm","L_mm","W_mm","H_mm","rig_to_center_mm")
@@ -56,6 +56,10 @@ def checked(path):
                 require(a["eligible"] and a["surface"] and a["reason"]=="verified_carton" and
                         a.get("rear_cells",0)>=2 and a.get("verified_cells",0)>=4 and
                         a.get("face_points",0)>=40,"carton evidence")
+                if a.get("engine")=="native_crease":
+                    require(q.get("kernels",{}).get("crease") and
+                         (crease_proof(a["edges"]) if "edges" in a else bool(a.get("profile_reason"))),
+                         "missing optical profile evidence")
     expected=summarize(r["frames"],r["attempts"],kind)
     require(set(expected["faults"])<=set(r["report"]["faults"]),"hidden fault")
     extra=set(r["report"]["faults"])-set(expected["faults"])

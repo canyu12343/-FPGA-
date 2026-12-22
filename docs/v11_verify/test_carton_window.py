@@ -51,7 +51,7 @@ def run():
         trial=field_window.Window(folder)
         pipe.trial=trial
         pipe.rx=Clock(ok,flat,trial)
-        pipe.parcel_solver=shot.Exposures()
+        pipe.parcel_solver=shot.Exposures(crease=True)
         pipe.start()
         try:
             with dash.Server(pipe,0) as srv:
@@ -73,6 +73,8 @@ def run():
         require({r["kind"] for r in a}=={"carton"} and len(a)==len({field_window.key(r) for r in a})==450,
                 "duplicate or missing frames")
         require(not result["faults"] and 0<result["full"]<=330,"wrong count")
+        require(any(v.get("box") and v.get("engine")=="native_crease" and
+                    field_window.crease_proof(v.get("edges")) for v in a),"no optical evidence")
         require(any(v.get("eligible") and not v.get("box") for v in a),"no rejection recorded")
         require(not any(r.get("box") for r in a if 6.<=r["arrival"]-record["start"]<10.),
                 "stale dimensions in flat segment")
