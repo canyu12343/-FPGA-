@@ -6,6 +6,7 @@ import numpy as np
 from udp_contest_v9 import CLOCK
 from .. import dashboard as d, measure as m
 from .tracking import Tracker
+from .observability import view as assess_view
 
 
 def quantiles(items):
@@ -168,6 +169,8 @@ class Stream:
                 if self.auto:
                     meta["solid"] = self.auto.update(ring, meta, planes)
                     outcome["volume"] = meta["solid"]["state"] == "live"
+                if outcome.get("stable") and outcome.get("plane") and not outcome.get("volume"):
+                    outcome["view"] = assess_view(outcome["plane"], meta["cam"])
                 now = time.perf_counter()
                 latency = (now-start)*1000.
                 age = (now-f["seconds"])*1000.

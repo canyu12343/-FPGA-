@@ -112,6 +112,17 @@
      line(a,b,'#03131ab0',3.2,pat);
      line(a,b,hidden[k]?'#ffd38b':closed?'#55ffe5':(k%2?'#85c7ff':'#67ffe1'),1.65,pat);
    }
+   const guide=shot.m.tracking?.view||shot.m.face?.view;
+   if(!closed&&guide?.angle_deg&&shot.m.outcome!=='first'){
+     // Highlight the physical end that should move away. Never displace the
+     // measured contour to show the suggested position.
+     const [i,j]=guide.away==='right'?[1,2]:[0,3];
+     const a=poly[i],b=poly[j];
+     line(a,b,'#ffc670',2.8);
+     const tip=guide.away==='right'?'右端':'左端';
+     const l=(a[0]+b[0])*.5;
+     caption(l+(guide.away==='right'?10:-90),(a[1]+b[1])*.5,tip+'往远处转','#ffcf82');
+   }
    for(const [x,y] of poly){g.fillStyle='#10212a';g.fillRect(x-3.2,y-3.2,6.4,6.4);g.fillStyle='#fff';g.fillRect(x-1.7,y-1.7,3.4,3.4)}
    const x=Math.min(...poly.map(a=>a[0])),y=Math.min(...poly.map(a=>a[1]));
    const p=obj.xyz,cam=shot.m.cam,side=view==='right'?1:0;
@@ -223,6 +234,17 @@
  function row(i,label,value,extra='',fail=false){
    const c='abcd'[i];set('l'+c,label);set('v'+c,value);set('e'+c,extra);$('e'+c).classList.toggle('warn',fail);
  }
+ function guideText(m){
+   const hint=m?.tracking?.view||m?.face?.view;
+   if(hint?.angle_deg){
+     const turn=hint.away==='right'?'右端':'左端';
+     return (hint.common?'侧面太窄。':'仅一面可见。')+'把'+turn+'往远处转约 '+hint.angle_deg+'°，露出相邻面后静置。';
+   }
+   if(m.solid?.state==='discovering')return '正在用 8 帧找第二面，保持盒子静止。';
+   if(hint?.common&&['partial_floor','weak_floor_consensus','no_lower_span'].includes(m.solid?.reason))
+     return '地面依据不足。让箱底四周露出桌面，或点“分两次测”。';
+   return '当前只量到一面。斜放露出相邻面，或选择“分两次测”。';
+ }
  function geometry(m,box,plane){
    const score=m?.compare?.[selected];
    const surface=m?.origin==='inspection'?m.face:null;
@@ -248,8 +270,7 @@
      set('pointCaption','面心 XYZ');set('rangeCaption','面心距');
      range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
      set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。厚度未观测。':
-       m.solid?.state==='discovering'?'正在用 8 帧找第二面，保持盒子静止。':
-       '当前只量到一面。斜放露出相邻面，或选择“分两次测”。');
+       guideText(m));
    }else{
      ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
      set('modelTitle','测量结果');set('pointCaption','左目 XYZ');set('rangeCaption','中心距');
@@ -388,7 +409,7 @@
  $('help').onclick=()=>dialog('观测、定位和测量',[
    '#实时测量','左侧为同一曝光的亮度或 Q6 结果。切换“双目”核对校正前后。点选左校正、视差或深度图锁定一帧，连续点两个可信点可测三维间距。视差颜色覆盖 0～96 px，深度按 0.2～3.6 m 对数着色，范围外颜色饱和。点击读数不截断。',
    '#三维模型','拖动旋转点云，滚轮缩放。目标模式只画模型邻域内的原生可信点。全场模式每隔一个像素取样。几何模式只画测到的轮廓或正交包围盒。网格是观察标尺，不是测出的地面。',
-   '#从正面到三边','相机架高，能看到地面和箱子顶面，静止后点“静置测量”。需要两个立面时，先移走箱子记录空场，再把箱子斜放。没有地面或只有一个面，可在同一底面上分别让两相邻面正对镜头，点“分两次测”。',
+   '#从正面到三边','以镜头看去的左右为准。橙色标线提示该把哪一端往远处转，角度是几何建议。保持箱子完整，露出底部周围的桌面和相邻的两个面，静置后自动尝试三边。点“静置测量”可单次检查。清空桌面记录空场可辅助两立面拟合。没有地面或只有一个面，可在同一底面上分别让两相邻面正对镜头，点“分两次测”。',
    '#数值含义','左相机为 XYZ 原点，X 向右、Y 向下、Z 向前。面心和箱心距均从双目光心中点计算。面上尺寸为可见投影。箱体背面由正交模型推断。体积单位为升。片上预警按 5 个方向显示，红色为近距离。',
    '#实拍回放','回放和实时是两条独立通路。走廊为开发组，不参与实时输出。颜色和线框只用于显示，测量不使用真实尺寸或人工标出的距离。']);
  $('full').onclick=async()=>{

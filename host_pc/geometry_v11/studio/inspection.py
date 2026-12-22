@@ -13,7 +13,7 @@ from udp_contest_v9 import DTYPE
 from .. import burst, capture_scope, dashboard as d, field_solve, measure as m, stationary, turn
 from ..field_lab import solve
 from ..panels import need
-from . import tracking
+from . import tracking, observability
 
 
 def frames8(frames, geom):
@@ -68,7 +68,8 @@ def face8(frames, cam):
     typical = np.median(sizes, axis=0)
     need(np.max(np.ptp(sizes, axis=0)/typical) < .035, "unstable_edges")
     record = dict(observed_median_mm=typical.tolist(), span_mm=np.ptp(sizes, axis=0).tolist(),
-                  votes=len(accepted), plane=last, visibility=visibility(last, cam))
+                  votes=len(accepted), plane=last, visibility=visibility(last, cam),
+                  view=observability.view(last, cam))
     return record, accepted
 
 
