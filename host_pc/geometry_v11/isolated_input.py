@@ -1,7 +1,7 @@
 """Separate the measured OSC9 input from UI and fitting interpreter stalls.
 
-The native socket ring, packet validation, CRC, camera grid check and wire
-sequence tracking are unchanged. Only verified frames travel to this process.
+The default socket ring is unchanged. Optional Win64 ring alternatives
+use the same packet validation, CRC, camera grid and sequence checks. Only verified frames travel to this process.
 The bounded bridge sends numeric receipts and slot indices on its private
 pipe. It never overwrites an unacknowledged slot or writes pixels to disk.
 """
@@ -114,15 +114,19 @@ def bound_socket():
         raise
 
 
-def versions():
-    return dict(receiver=mi.version(),grid=grid_cache.sha(grid_cache.SOURCE),
+def versions(reader="direct"):
+    from .queued_reader import version
+    return dict(receiver=mi.version(),native=version(reader),grid=grid_cache.sha(grid_cache.SOURCE),
                 kernel=grid_cache.sha(grid_cache.MODULE))
 
 
-def collect(link,memory,stop,spec,grid,decoder):
+def collect(link,memory,stop,spec,grid,decoder,reader="direct"):
     try:
         key=hashlib.sha256(grid).hexdigest()
-        rx=Publish(spec,grid,key)
+        if reader=="direct":rx=Publish(spec,grid,key)
+        else:
+            from .queued_reader import Queued
+            rx=Queued(spec,grid,key,reader)
         if decoder is not None:
             if not issubclass(decoder,mi.MetricDecoder):raise TypeError("decoder")
             rx.dec=decoder(spec,grid,key)
@@ -130,11 +134,11 @@ def collect(link,memory,stop,spec,grid,decoder):
         plan=grid_cache.Plan(grid)
         if plan.digest!=key:raise ValueError("grid changed")
         rx.dec.rows=plan.check
-        rebinds=pump(rx,stop,bound_socket,lambda:link.send(("bound",key,versions())))
+        rebinds=pump(rx,stop,bound_socket,lambda:link.send(("bound",key,versions(reader))))
         if rx.dec.validated!=rx.delivery.total:raise ValueError("missing validated input")
         extra={k:getattr(rx.dec,k) for k in ("first","prev","partial","gaps") if hasattr(rx.dec,k)}
         details=dict(rx.details(),relay=rx.delivery.detail(),max_lag_ms=rx.max_delay*1e3)
-        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=versions())
+        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=versions(reader))
         if rx.epochs:details["discarded_kernel"]=None
         link.send(("end",dict(rx.dec.counts),rx.dec.validated,rx.high_water,details,rx.failure,extra))
         # Wait until the parent has acknowledged all payloads.
@@ -243,22 +247,22 @@ class View(Receiver):
 
 
 @contextmanager
-def live(geom,grid,*,decoder=None):
+def live(geom,grid,*,decoder=None,reader="direct"):
     ctx=get_context("spawn")
     memory=ctx.RawArray("B",NSLOT*SIZE)
     link,writer=ctx.Pipe()
     stop=ctx.Event()
     rx=View(geom,memory)
-    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid,decoder),daemon=True)
-    reader=threading.Thread(target=rx.receive,args=(link,),daemon=True)
+    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid,decoder,reader),daemon=True)
+    bridge=threading.Thread(target=rx.receive,args=(link,),daemon=True)
     proc.start()
     writer.close()
     try:
         if not link.poll(25.):raise TimeoutError("UDP process initialization")
         status=link.recv()
-        if status!=("bound",hashlib.sha256(grid).hexdigest(),versions()):
+        if status!=("bound",hashlib.sha256(grid).hexdigest(),versions(reader)):
             raise RuntimeError("OSC9 reader init "+str(status[:1]))
-        reader.start()
+        bridge.start()
         yield rx
     finally:
         stop.set()
@@ -268,7 +272,7 @@ def live(geom,grid,*,decoder=None):
             proc.join(3.)
             rx.failure=rx.failure or "reader stop timeout"
         if not proc.is_alive():proc.close()
-        if reader.ident is not None:reader.join(3.)
+        if bridge.ident is not None:bridge.join(3.)
         link.close()
         ct.memset(ct.addressof(memory),0,NSLOT*SIZE)
-        if reader.is_alive():raise RuntimeError("receiver thread stuck")
+        if bridge.is_alive():raise RuntimeError("receiver thread stuck")

@@ -1,0 +1,402 @@
+{
+  "calib": "2d1fad7a900ccaef92dee87d21f67fcb3d74aab326fcd0f9e8c2bd2e94f1601e",
+  "camera": {
+    "bus_sources": {
+      "bus_stage.py": "7cb0c39ecafa29e43d16e6afdac82972c44d32dd9d0a9d00add48d6a9632cf56",
+      "i2c_master.v": "f79bfb80f64027131ea8c7a0c4b735ad86a64c8396882ca16cf24ccf5ec63306",
+      "sccb_turnaround.py": "0bc7467be7959872c6d6429f65f9c99082eae292f8be079d476664afb94f1e7f"
+    },
+    "locator_sources": {
+      "desk_strip_v10.v": "d3466138db9596b628b2ad5d4c00b74b62a26a66c048b46d503640a8add3b10d",
+      "rank_v11.v": "61a9f3d2ce4fe2783184d22d6f67e47fb1bf60ab77c31b786ebf6b749b2a28b1",
+      "scene_gate_v11.v": "2e1a33b7b4e21336ba325da91049261ba8f61e7a377798eddd185dc2bc7944d9",
+      "scene_stage.py": "ae5cda2d7838a04a881068c0c597d1b0002d9f3d61cc4fa59e386799e26ae979",
+      "strip_overlay_v10.py": "122a39c097ecec5712c7adec3752d05648d85459530ffd5125c82f97fc490131",
+      "workcell_overlay_v10.py": "e54a574eed2954bc0ac8469b495ba8df0270a99f75cf5fdbc25cfd887d54e6bd",
+      "workcell_v10.v": "78f0296b38e6061477917fb2125f5e143fa78456457b5c1cb99c25ab4657136f"
+    },
+    "meter_sources": {
+      "contest_path_v9.v": "0bc5153f98c15c9ad61977bd01062837a8438cf6cd2a86384bdaf8d87005942c",
+      "highlight_v11.v": "98c75f521968b9d488ebbb01e748b69d1b3bf2ca71d03dcbd105bd5181c845b2",
+      "light_stage.py": "c0aa4f6500041e2ffc1b3f381ae1c1df56db103c14065c020a207a08f9f7da1d"
+    },
+    "payload_sha256": "de11f9d8e58bc74c124f582e7d95cc528e060aebf8681fda652e60bc16f29695",
+    "preview_sources": {
+      "contest_path_v9.v": "cc2ea0f83c2f6890ac224236152e6f75fa2a827c04afa7965eedfc0a46ea99f0",
+      "contest_view_v11.v": "aabda3b8c62c624f0cc62fa432f246f0a1bcf2938d4515622205c0d9b1635d30",
+      "preview_stage.py": "5e6b89467f6bb1ea8a36e6629478c5b2f3ce35aa75f6933014b62fe0982307d5",
+      "view_badge_v11.v": "e934f19a5d4cb33ce003f2eef74df51f51b17431c5f654123a671619670e4b59",
+      "view_cell_v11.v": "0e302f5bc90f2ab65e620761a6261d48eb5bed6e05ee82b1b1b879b436605460"
+    },
+    "profile_sha256": "66cbfdb4de20e87d03360a8c559fde806bbaeedb8bfcb6adbfef36aeacb57510",
+    "resync_sources": {
+      "contest_path_v9.v": "90712ad3db23239bcd1a0a82c9b0befc818f7adf3ff146bb565b0afd0919db6e",
+      "pair_cancel_v11.v": "7ae89b364d927c6297f0c8bd9242af929405894e40a2164b8ae9e980b0c83348",
+      "resync_stage.py": "d2f2ddc11d43e703a190af5cff06defa42e29ae6fca4d3cddd9921c68d38d34f",
+      "stereo_vision_top.v": "8e2f3fa2480519c444539d51ff7c50ac1aaf42b92eb7ff6640fcfdd756cf11fc"
+    },
+    "wire_id": 2396047181
+  },
+  "epoch": 97,
+  "files": [
+    {
+      "eol": "lf",
+      "leaf": "ad_census7_omni.v",
+      "sha": "df0e905a37b12cb8359aab54c0263b1ed63beaf2f1cca366a87643027763a5da",
+      "src": "fpga_core/ad_census7_omni.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "build.tcl",
+      "sha": "527d72de1ef459c23cf1b6883c22837e2e02425b5b4c4bb10950d2b22f1eed9a",
+      "src": "pds_board_vga64/gbe_v9/build.tcl"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "camera_lines_v9.v",
+      "sha": "4b7dbbcd325f4870f924e244cf25ab2ebb975afc65fefb7b7add6306501723bd",
+      "src": "pds_board_vga64/depth_v9/camera_lines_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "contest_board_v9.v",
+      "sha": "64b34c8a5858fc71b26bda7662608b3b8f4c6f489a4e4f506831d01470e8d658",
+      "src": "pds_board_vga64/contest_live_v9/contest_board_v9.v",
+      "target": "44597db1cb9a6d50a350135d22d7ab09ae0eee33ff844a31b75bc646be811a6f"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "contest_crc_v9.v",
+      "sha": "722e1a1e7dbd377da49d5de06ee8270068bd9607700b864423771552382cd965",
+      "src": "pds_board_vga64/contest_v9/contest_crc_v9.v"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "contest_join_v9.v",
+      "sha": "cbb12e6bfdb3e0b37b3eefba69d967936162647cf304b205da76590d39da8687",
+      "src": "pds_board_vga64/contest_v9/contest_join_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "contest_mac_v9.v",
+      "sha": "373bd0d8785506b7009ea4368db97b287f6dd5bbd094253e2e96ffd676d9d29e",
+      "src": "pds_board_vga64/contest_v9/contest_mac_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "contest_path_v9.v",
+      "sha": "24e0fa0e3fde2122e4b494f8f4e42db21e4ae309229756411eb358da5a5672d1",
+      "src": "pds_board_vga64/contest_live_v9/contest_path_v9.v",
+      "target": "90712ad3db23239bcd1a0a82c9b0befc818f7adf3ff146bb565b0afd0919db6e"
+    },
+    {
+      "eol": "lf",
+      "leaf": "contest_queue_v10.v",
+      "sha": "1500551b06ecbf442db1ba02fc749de6b80d1242532ad764dacb946bc5ba41b4",
+      "src": "pds_board_vga64/contest_v10/contest_queue_v10.v",
+      "target": "b636e691ea2a6fd784bbbaed8aa32812764f5ff8a308684d790b37a60f296bd4"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "contest_stats_v9.v",
+      "sha": "94080886295a9cd8e2e59e520ed3959d17b217eba72f25a107a92e2c69e9ba77",
+      "src": "pds_board_vga64/contest_v9/contest_stats_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "contest_view_v11.v",
+      "sha": "aabda3b8c62c624f0cc62fa432f246f0a1bcf2938d4515622205c0d9b1635d30",
+      "src": "pds_board_vga64/contest_v11/contest_view_v11.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "crc16_ccitt.v",
+      "sha": "23f98136fb94f781d74a4db4176a4bef8293d4ec3287cd9cce482d6a01bb078a",
+      "src": "fpga_sys/crc16_ccitt.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "frontier_ccl_v10.v",
+      "sha": "5e3937f5bdc30a48ae46219014a741a54516b5134cc0c6304c13cf1a07c28a41",
+      "src": "fpga_core/frontier_ccl_v10.v",
+      "target": "89d43b5bf0c2e13badbbabab0890d2296f5561a756f2f1b9b27e7c3fc22c3775"
+    },
+    {
+      "eol": "lf",
+      "leaf": "frontier_locator_v10.v",
+      "sha": "85e28bb87d2f50d9ffc49b1cf9ad1d460f88da0c12d4f70d23913f60e47782a8",
+      "src": "fpga_core/frontier_locator_v10.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "fwd_line_swap_v5.v",
+      "sha": "b95e0db48d5ddf1436d8b698b291d654a4e68d36227344705442737a4b476774",
+      "src": "fpga_core/fwd_line_swap_v5.v"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "grid_boot_v9.v",
+      "sha": "61c91892424f23de0c1cd5bac3482b9f30d9c5cedb9273161d067242fc1e2c59",
+      "src": "pds_board_vga64/depth_v9/grid_boot_v9.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "grid_commit_v9.v",
+      "sha": "3ae30e3268f71c452bc36cf147dd3778df080a3b3d0a9aec2a6642ac7f229cfd",
+      "src": "fpga_sys/grid_commit_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "grid_lut_interp.v",
+      "sha": "f00fc30c65403819181579b89a781a349c320e02cc66045268186d92fc4efe0f",
+      "src": "fpga_core/grid_lut_interp.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "hdmi_hud_quad.v",
+      "sha": "a697a641ac4b304dea758848be3bfd3ab015d725902be59789a1a8e54a93c62e",
+      "src": "fpga_sys/hdmi_hud_quad.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "highlight_v11.v",
+      "sha": "98c75f521968b9d488ebbb01e748b69d1b3bf2ca71d03dcbd105bd5181c845b2",
+      "src": "fpga_core/v11_live/highlight_v11.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "hole_fill_guided.v",
+      "sha": "8746285c1a6030c32c5837097fe8088e886ebbd8e1a646be04c3c42a5010374b",
+      "src": "fpga_core/hole_fill_guided.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "i2c_master.v",
+      "sha": "aba41e6f7154519ca6de8596b137aad5dc97102f7d81b23227139eecbb709b05",
+      "src": "pds_board_vga64/live_uart_dual/rtl/i2c_master.v",
+      "target": "f79bfb80f64027131ea8c7a0c4b735ad86a64c8396882ca16cf24ccf5ec63306"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "io_clocks_v8.v",
+      "sha": "05dc1441ace3a9a81f72fe9bb07abd48b9482cd5d121fb66829f49ab68ca5ef8",
+      "src": "pds_board_vga64/io_v8/io_clocks_v8.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "io_v8.fdc",
+      "sha": "9591981bb9570b4b6b74813f0ed31bd3527466a4ff147d371fff83030a145aca",
+      "src": "pds_board_vga64/io_v8/io_v8.fdc"
+    },
+    {
+      "eol": "lf",
+      "leaf": "latency_uart_v9.v",
+      "sha": "5a7a9646e75761ad6602e576e171fce0db6e1f8d14200606c6b63c18d31881a1",
+      "src": "pds_board_vga64/contest_live_v9/latency_uart_v9.v",
+      "target": "e19dde0e3a8b7cc9747fcc7040ecf46fa979f6832454a2d5c10dc580dcba13aa"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "line_pair_v9.v",
+      "sha": "1d5e7187e7bc137e5aced3e8e3dfee155fefab8e96231d17e0b9d40e58a24129",
+      "src": "pds_board_vga64/depth_v9/line_pair_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "log2_q16_v5.v",
+      "sha": "c2f1b7fd91ea5faecf3040abaa26a492c714d88ba3ab3c75bcc0bbc4091d6654",
+      "src": "fpga_core/log2_q16_v5.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "ms7210_rom_v8.v",
+      "sha": "07cef3c4aef34f3657490875c1eb9ab6b3201386aabac3ebe9f7ff8b69d206ed",
+      "src": "pds_board_vga64/io_v8/ms7210_rom_v8.v"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "ms7210_v8.v",
+      "sha": "cfc464fdc15e2d601aca26ae031e21e3ea3a26da4311487fddd5e8a0204ecdeb",
+      "src": "pds_board_vga64/io_v8/ms7210_v8.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "obstacle_5sector.v",
+      "sha": "c59c5578227bd6e8fdabd1672e1554456d7a5bdb46d59ff39d6c19381f0f4ebd",
+      "src": "fpga_sys/obstacle_5sector.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "optic_schedule_v10.v",
+      "sha": "0c8aed0f4df508c7b3076528eff9c81029079a8161d26e65d9f7f56c67dc2e21",
+      "src": "pds_board_vga64/contest_v10/optic_schedule_v10.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "ov5640_dual_init_sync.v",
+      "sha": "9238133e9aaccd54400c90ea6e106343a157c72e0b85d653efd2edd7993a3f1b",
+      "src": "pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v",
+      "target": "8dff87cbf80b137540f7ad15438a8b587d830a3344e2dd18f11936b23b205484"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "ov5640_init_rom_v4.v",
+      "sha": "bdd4818dc90b5b174038ad123e6c55be761e9f0d02dfe3b827a687e0929566a7",
+      "src": "pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom_v4.v"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "pair_boundary_v9.v",
+      "sha": "3e6c0139f4a5565e8e97ce8fb615a7e03a97c0a4e4bce3c3b9997980fdf15544",
+      "src": "pds_board_vga64/contest_live_v9/pair_boundary_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "pair_cancel_v11.v",
+      "sha": "7ae89b364d927c6297f0c8bd9242af929405894e40a2164b8ae9e980b0c83348",
+      "src": "pds_board_vga64/contest_v11/pair_cancel_v11.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "pair_timestamp_v6.v",
+      "sha": "17c53174f7a6378f603e898740a8c4d62fa45d5a8f5d8e78ebaefbecc940877f",
+      "src": "fpga_sys/pair_timestamp_v6.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "phy_v8.v",
+      "sha": "2da81a2e84a2a82490a5d849dfc97617a1c0c678cbb9f7b98f477623f7937d56",
+      "src": "pds_board_vga64/contest_v10/phy_v10.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "plane_gate_v5.v",
+      "sha": "244ad9f64edc2645f615c299389774294a74e00ec5244ef9397de15069be3ccd",
+      "src": "fpga_core/plane_gate_v5.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "rank_v11.v",
+      "sha": "61a9f3d2ce4fe2783184d22d6f67e47fb1bf60ab77c31b786ebf6b749b2a28b1",
+      "src": "fpga_core/v11_live/rank_v11.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "rect_join_v6.v",
+      "sha": "36a3ca117eda385fdaffd765d9ce93bba089b7dbc9c622df8f42980ae86ae7e2",
+      "src": "fpga_sys/rect_join_v6.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "region_record_v10.v",
+      "sha": "86fa590709102a7efdcdf28fab51ad9bc9e92a39aa4e040fb92c533ef42d33be",
+      "src": "fpga_core/region_record_v10.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "remap_bilinear.v",
+      "sha": "3ce4612d9e7ee2c5ec7c08d89e61b69338ba08e00714b6aefa6e1e7531408ba4",
+      "src": "fpga_core/remap_bilinear.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "remap_scheduler_v6.v",
+      "sha": "047a321227aed07d502356c96314b0bffbea1abe34007eaf39a443f9c8acda3b",
+      "src": "fpga_sys/remap_scheduler_v6.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "scene_gate_v11.v",
+      "sha": "2e1a33b7b4e21336ba325da91049261ba8f61e7a377798eddd185dc2bc7944d9",
+      "src": "fpga_core/v11_live/scene_gate_v11.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "sgm_5path_wta_fused.v",
+      "sha": "fb268bc1524c1cec59f6aefc8d069bc08a695a38c3c12e742caf557bf5a14d25",
+      "src": "fpga_core/sgm_5path_wta_fused.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "sgm_feedback_v5.v",
+      "sha": "2347bc38cdeb2ac18661d2fe8438b11b96bd1bb196fa084438fb3975cf5a1d99",
+      "src": "fpga_core/sgm_feedback_v5.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "sgm_feedback_v6.v",
+      "sha": "98070b3c66758856d5dbefede2d88d7b89b67e62726dcfcb1f87283960cfa603",
+      "src": "fpga_core/sgm_feedback_v6.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "sgm_min_cache_v9.v",
+      "sha": "4bed66d7dfe2d5c5c261c444dfa1e90a102752be3958cea92e18250aa926ef70",
+      "src": "fpga_core/sgm_min_cache_v9.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "stereo_sync_align.v",
+      "sha": "6ba70ad62adaf3db817cd9101228d975a3d6ee1d30c1b2f94091dff8d658f7f7",
+      "src": "fpga_sys/stereo_sync_align.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "stereo_vision_top.v",
+      "sha": "b5e5cd2022df0cce008dd95d7eeb3b3afaf03ef9ac51bf26d0c7b54b0351c387",
+      "src": "fpga_sys/stereo_vision_top.v",
+      "target": "8e2f3fa2480519c444539d51ff7c50ac1aaf42b92eb7ff6640fcfdd756cf11fc"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "turbo_cmap_lut.v",
+      "sha": "7a39128799c34befcb7890898ec6c1e07af2861f551341c2b202dbe622a9c360",
+      "src": "fpga_sys/turbo_cmap_lut.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "uart_tx_8n2.v",
+      "sha": "baa1b8b518e10858f1699ad5d0710a0ae5f7c9dabf5e6bf5f7fabea75977c0cc",
+      "src": "pds_board_vga64/live_uart_dual/rtl/uart_tx_8n2.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "udp_ipg_pacer.v",
+      "sha": "cbffe2f3898e28c71e28fc38b386d94128db966426efb27b3fd6a2ea7a9ff9ac",
+      "src": "fpga_sys/udp_ipg_pacer.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "udp_packet_framer.v",
+      "sha": "4abbaa51deda73ed4adf12c27726873cfef5e202ec6af1bae02f0adcfc410b1c",
+      "src": "fpga_sys/udp_packet_framer.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "view_badge_v11.v",
+      "sha": "e934f19a5d4cb33ce003f2eef74df51f51b17431c5f654123a671619670e4b59",
+      "src": "pds_board_vga64/contest_v11/view_badge_v11.v"
+    },
+    {
+      "eol": "lf",
+      "leaf": "view_cell_v11.v",
+      "sha": "0e302f5bc90f2ab65e620761a6261d48eb5bed6e05ee82b1b1b879b436605460",
+      "src": "pds_board_vga64/contest_v11/view_cell_v11.v"
+    },
+    {
+      "eol": "final_crlf",
+      "leaf": "vts_servo_fine_v9.v",
+      "sha": "36122bcc91043c4e2b0249335316cd02aaee07c9644d0a74ac5e45064b6d2281",
+      "src": "fpga_sys/vts_servo_fine_v9.v"
+    },
+    {
+      "eol": "crlf",
+      "leaf": "zncc11_refine_v6.v",
+      "sha": "e1a8de6c32c044502b4a23bd172204780c0800e3dc50349853165924e22be4e8",
+      "src": "fpga_core/zncc11_refine_v6.v"
+    }
+  ],
+  "fit": "5362d60a841cd2634ab592927bb4df616387697732d25e995c214cc5058dcf01",
+  "patch": "c659ebbfe073505accd36735d757e035895acd352d6d3a00fae3645a594397f6",
+  "sensor": "teammate_field_kit/same_rig/calib_640x480.json"
+}

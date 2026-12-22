@@ -1,10 +1,10 @@
-"""Cross-check calibrated E92/E93/E94/E95 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
+"""Cross-check calibrated E92 through E97 UDP, C1 photometry, D1 topology. Only scalar receipts leave RAM."""
 from live_binding import (decode, promote, live, RESULTS, require, store, stamp, sha, Path, stats, rates,
                           mg, mi, np, time, threading, Counter, json, CLOCK, reliable)
 from region_live_v10 import port_check, Parser, read_uart, compare, serial, FIELDS
 from geometry_v10.region_oracle import topology
-from geometry_v11 import screen_profile as exposure
-import argparse
+from geometry_v11 import recovery_profile as exposure
+import argparse,re,subprocess
 
 
 def witness(geom,f):
@@ -30,12 +30,12 @@ def witness(geom,f):
         v=f["raw_"+eye][48:432,64:576]
         probe["mean_"+k]=int(v.sum())>>10
         probe["clip_"+k]=int(np.count_nonzero(v>=248))>>10
-    if geom.wire.epoch in (93,94,95,96):
+    if geom.wire.epoch in (93,94,95,96,97):
         from test_highlight import flags
         a,b=[f["raw_"+eye][48:432,64:576] for eye in ("left","right")]
         flat,local,dark=flags(a,b)
         old=max(int((v>=248).sum()) for v in (a,b))>=a.size//8 or max(a.mean(),b.mean())>=164.
-        probe.update(flat=flat,mode94=local,dark=dark,bright=local if geom.wire.epoch in (94,95,96) else bool(old))
+        probe.update(flat=flat,mode94=local,dark=dark,bright=local if geom.wire.epoch in (94,95,96,97) else bool(old))
     click=geom.sample(f,320,240)
     if c["max_q"]:
         near=geom.sample(f,c["max_x"],c["max_y"])
@@ -73,7 +73,7 @@ def check(binding,rows,samples,packets,counters,errors,timing):
             issues["UART_fault"]+=1
             continue
         probe=v["probe"]
-        if binding["epoch"] in (94,95,96) or "bright" in probe:
+        if binding["epoch"] in (94,95,96,97) or "bright" in probe:
             if (bool(c["decision"]&32),bool(c["decision"]&16))!=(probe["bright"],probe["dark"]):
                 issues["illumination"]+=1
                 continue
@@ -122,10 +122,21 @@ def check(binding,rows,samples,packets,counters,errors,timing):
                 accuracy_verified=False)
 
 
-def run(wired,seconds,activate=False):
+def diagnostic_port(name):
+    require(re.fullmatch(r"COM[1-9]\d{0,2}",name),"invalid COM name")
+    if name=="COM9":return port_check()
+    script=r"""$a=@(Get-CimInstance Win32_SerialPort -Filter "DeviceID='__PORT__'" |
+      Where-Object {$_.PNPDeviceID -match '^USB\\VID_10C4&PID_EA60\\'})
+    if($a.Count -ne 1){exit 1}""".replace("__PORT__",name)
+    r=subprocess.run(["pwsh.exe","-NoProfile","-NonInteractive","-Command",script],
+               capture_output=True,timeout=45,creationflags=0x08000000)
+    require(not r.returncode,"missing designated PG200 USB UART")
+
+
+def run(wired,seconds,activate=False,uart_name="COM9"):
     require(8<=seconds<=300,"8..300 seconds")
     binding,geom,grid=decode(wired)
-    port_check()
+    diagnostic_port(uart_name)
     d=RESULTS/("optics_"+stamp())
     require(d.resolve()==d,"session path")
     d.mkdir()
@@ -134,7 +145,7 @@ def run(wired,seconds,activate=False):
     uart_stop,ready=threading.Event(),threading.Event()
     packets,problem,rows,samples=[],[],[],[]
     parser=Parser()
-    uart=threading.Thread(target=read_uart,args=("COM9",uart_stop,ready,packets,parser,problem),daemon=True)
+    uart=threading.Thread(target=read_uart,args=(uart_name,uart_stop,ready,packets,parser,problem),daemon=True)
     failure=""
     uart.start()
     try:
@@ -176,6 +187,7 @@ if __name__=="__main__":
     parser.add_argument("wired")
     parser.add_argument("--seconds",type=int,default=24)
     parser.add_argument("--activate",action="store_true")
+    parser.add_argument("--uart",default="COM9")
     args=parser.parse_args()
-    result=run(args.wired,args.seconds,args.activate)
+    result=run(args.wired,args.seconds,args.activate,args.uart)
     raise SystemExit(0 if result["hardware_matches"] else 1)

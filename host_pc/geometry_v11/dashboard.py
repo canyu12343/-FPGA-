@@ -87,7 +87,7 @@ class Pipeline:
         self.trial=trial
         self.rx=rx
         self.geom=geom
-        self.compiled=bool(compiled and geom.wire.epoch in (93,94,95,96))
+        self.compiled=bool(compiled and geom.wire.epoch in (93,94,95,96,97))
         if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
         self.complement=bool(complement and self.compiled)
         self.pool=pool
@@ -144,7 +144,7 @@ class Pipeline:
             estimate=current_position.locate(f,self.geom,self.complement)
             return dict(estimate,method="fast",frame=measure.identity(f),accuracy_verified=False,
                         ms=1000.*(time.perf_counter()-start))
-        if method=="fast" and self.geom.wire.epoch in (93,94,95,96):
+        if method=="fast" and self.geom.wire.epoch in (93,94,95,96,97):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def finished(self,method,gen,f,snap,result,slot=None):
@@ -240,7 +240,7 @@ class Pipeline:
                 traceback.print_exc()
                 self.stop.wait(.5)
             if accelerated:continue
-            self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96) else .065) if method=="fast" else .25)
+            self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97) else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.,aligned=False):
         deadline=time.perf_counter()+poll
         while True:

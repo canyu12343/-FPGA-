@@ -20,7 +20,7 @@ def checked(path):
        r["verified_accuracy"] is False,"header")
     q=get(start)
     proof=q["binding"]
-    require(proof["epoch"] in (92,93,94,95,96) and proof["accuracy_verified"] is False,"station")
+    require(proof["epoch"] in (92,93,94,95,96,97) and proof["accuracy_verified"] is False,"station")
     for item in r["frames"]+r["attempts"]:
         f=item["frame"]
         require(f["epoch"]==proof["epoch"] and f["cal"]==proof["wire_id"] and

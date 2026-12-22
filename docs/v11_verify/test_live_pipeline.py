@@ -7,9 +7,9 @@ import threading,argparse,sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 
 
-def run(index,seconds,lanes,isolated):
+def run(index,seconds,lanes,isolated,reader="direct"):
     from transport_trial import Cable,require,store,sample,Gaps,report,sha,transport_stats,workstation
-    from geometry_v11 import isolated_input
+    from geometry_v11 import isolated_input,queued_reader
     require(Path(sys.modules[Gaps.__module__].__file__).resolve()==Path(__file__).resolve().with_name(
             "transport_trial.py"),"wrong monitor")
     Cable(index).read()
@@ -18,7 +18,7 @@ def run(index,seconds,lanes,isolated):
     thread=threading.Thread(target=sample,args=(index,ts,done,faults))
     thread.start()
     try:
-        dest,dec=workstation.serve(seconds=seconds,monitor=Gaps,workers=lanes,isolated=isolated)
+        dest,dec=workstation.serve(seconds=seconds,monitor=Gaps,workers=lanes,isolated=isolated,reader=reader)
     finally:
         done.set()
         thread.join(10.)
@@ -26,9 +26,9 @@ def run(index,seconds,lanes,isolated):
     audit=report(dec,ts)
     data=store(dest/"wire_counts.json",dict(packets=dec.partial,gaps=dec.gaps,samples=ts))
     files=(Path(__file__),Path(__file__).with_name("live_binding.py"),Path(__file__).with_name("transport_trial.py"),
-        Path(transport_stats.__file__),Path(isolated_input.__file__),Path(workstation.__file__))
+        Path(transport_stats.__file__),Path(isolated_input.__file__),Path(queued_reader.__file__),Path(workstation.__file__))
     store(dest/"wire_report.json",dict(audit,source=data,station=sha(dest/"summary.json"),
-        versions={p.name:sha(p) for p in files},workers=lanes,isolated=isolated))
+        versions={p.name:sha(p) for p in files},workers=lanes,isolated=isolated,reader=reader))
     print("LINK",{k:audit[k] for k in ("expected","observed","missing","hardware_hz",
                                       "rx_hz","partial","cooccurrence","counters")})
 
@@ -39,5 +39,6 @@ if __name__=="__main__":
     cli.add_argument("--seconds",type=int,required=True)
     cli.add_argument("--workers",type=int,choices=(0,1,2),default=2)
     cli.add_argument("--isolate-input",action="store_true")
+    cli.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=cli.parse_args()
-    run(a.interface,a.seconds,a.workers,a.isolate_input)
+    run(a.interface,a.seconds,a.workers,a.isolate_input,a.reader)

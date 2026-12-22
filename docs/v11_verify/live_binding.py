@@ -1,4 +1,4 @@
-"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95/E96 application."""
+"""Read-only, single-station attachment for a previously programmed E92/E93/E94/E95/E96/E97 application."""
 from dev_pixels import ROOT, Path, WORK, RESULTS, get, store, require, dump, sha, np, cv2, json, sys, re, stamp
 sys.path.insert(0,str(ROOT/"docs/v10_verify"))
 from geometry_v10 import metric_input_v10 as mi, metric_scene_v10 as mg
@@ -12,18 +12,46 @@ import os, socket, time, threading, contextlib, hashlib
 ACTIVE=WORK/"active_optical.json"
 PDS=ROOT/".sim_out/pds_v10"
 
+def station_id(wired,run,root,w):
+    return dict(wired=wired,run=run,receipt=w["receipt"],bit=w["sha"],grid=w["grid"],epoch=w["epoch"],
+                calibration=w["profile"],wire_id=w["wire_id"],program=sha(root/"verified.json"),
+                done=sha(root/"result.txt"),accuracy_verified=False)
+
+
+def rebuilt_session(wired,run,root,w,d):
+    # Only after the same programming, STA, identity and source checks used
+    # for the lab build. Do not depend on a previously installed profile.
+    import portable_e97 as release
+    require(d==release.project(run) and sha(d/"assembly.json")==w["sources"],"assembly changed")
+    body=release.read(d/"src"/release.MAC)
+    address,=re.findall(rb"48'h([0-9a-f]{12}),48'h",body)
+    header,=re.findall(rb"160'h([0-9a-f]{40}),",body)
+    mac=bytes.fromhex(address.decode())
+    ip=socket.inet_ntoa(bytes.fromhex(header.decode())[-4:])
+    rec,geom,grid=release.verify(run,ip,mac)
+    require(release.sha(release.dump(rec["profile"]))==w["profile_json"] and
+            rec["profile"][0]["profile_sha256"]==w["profile"] and
+            release.sha(grid)==w["grid"] and geom.wire.calib_id==w["wire_id"] and
+            geom.wire.epoch==w["epoch"]==97 and not rec["measurement_verified"] and
+            [t["accepted"] for t in w["sim"]["tests"]]==[[4,5,6,7,8],[4,5,7,8]],
+            "unqualified rebuilt trial")
+    return station_id(wired,run,root,w),geom,grid
+
+
 def decode(wired):
     require(re.fullmatch(r"wired_\d{8}_\d{6}_\d{3}",wired),"SRAM session")
     root=RESULTS/wired
     require(root.resolve()==root,"session path")
     w=get(root/"verified.json")
     run=w["run"]
+    rebuilt=run.startswith("rebuild_")
+    is97=run.startswith("resync_")
     is96=run.startswith("preview_")
     is95=run.startswith("bus_")
     is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(97,"rebuild_trial") if rebuilt else (97,"resync_trial") if is97 else (96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light|bus|preview|resync|rebuild)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and
@@ -41,16 +69,22 @@ def decode(wired):
             require("cfg_program successfully" in value and "The done bit is 1" in value,"SRAM failed")
     d=PDS/run
     bit=d/"prj_tasks/pnr_1/generate_bitstream/contest_board_v9.sbit"
-    require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"] and
-            sha(d/("preview.json" if is96 else "bus.json" if is95 else "light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
+    require(bit.resolve()==bit and bit==Path(w["file"]) and sha(bit)==w["sha"],"SRAM image changed")
+    if rebuilt:
+        return rebuilt_session(wired,run,root,w,d)
+    require(sha(d/("resync.json" if is97 else "preview.json" if is96 else "bus.json" if is95 else "light.json" if is94 else "scene.json" if is93 else "optic.json"))==w["sources"] and sha(d/"src/depth_profile.json")==w["profile_json"],
             "image changed")
     prop=get(d/"src/depth_profile.json")
     require(prop["profile_sha256"]==w["profile"] and prop["payload_sha256"]==w["grid"] and
             prop["wire_id"]==w["wire_id"] and prop["proof"]["kind"] in ("ipad","teammate"),
             "calibration changed")
-    if is95 or is96:
+    if is95 or is96 or is97:
         links=[("bus","light"),("light","scene"),("scene","optical")]
-        if is96:
+        if is97:
+            from resync_stage import payload as make_grid
+            from geometry_v11.recovery_profile import FrameGeometry
+            links[0:0]=[("resync","preview"),("preview","bus")]
+        elif is96:
             from preview_stage import payload as make_grid
             from geometry_v11.screen_profile import FrameGeometry
             links.insert(0,("preview","bus"))
@@ -95,10 +129,7 @@ def decode(wired):
     else:
         grid=payload(d,prop)
         geom=mg.FrameGeometry(prop)
-    binding=dict(wired=wired,run=run,receipt=w["receipt"],bit=w["sha"],grid=w["grid"],epoch=epoch,
-                 calibration=w["profile"],wire_id=w["wire_id"],program=sha(root/"verified.json"),
-                 done=sha(root/"result.txt"),accuracy_verified=False)
-    return binding,geom,grid
+    return station_id(wired,run,root,w),geom,grid
 
 def promote(wired,folder):
     binding,_,_=decode(wired)

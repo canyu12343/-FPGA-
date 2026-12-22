@@ -1,0 +1,384 @@
+--- contest_board_v9.v
++++ contest_board_v9.v
+@@ -5 +5 @@
+-    parameter integer AE_CYCLES   = 2700000
++    parameter integer AE_CYCLES   = 27000000
+@@ -60,0 +61,4 @@
++    wire [19:0] exp_q4,new_e;
++    wire [9:0] gain_q4,new_g;
++    wire adjust,pause;
++    wire [87:0] meter_info;
+@@ -73,0 +78 @@
++        .ev_apply(adjust),.ev_e(new_e),.ev_g(new_g),.locked_e(exp_q4),.locked_g(gain_q4),
+@@ -124,0 +130 @@
++    wire [175:0] region;
+@@ -128 +134 @@
+-        clk,rst,stream_ok,pair_ready,c1_fcnt,c2_fcnt,pair_id,pair_tL,pair_dline,
++        clk,rst,stream_ok && !pause,pair_ready,c1_fcnt,c2_fcnt,pair_id,pair_tL,pair_dline,
+@@ -133 +139,2 @@
+-        live,published,skipped,join_errors,committed,commit_id,commit_start);
++        live,published,skipped,join_errors,committed,commit_id,commit_start,
++        exp_q4,gain_q4,stream_ok && vts_ready && !vts_req,pause,adjust,new_e,new_g,meter_info,region);
+@@ -154,0 +162,10 @@
++    // A54D payload version C1 has a committed frame ID. C0 describes
++    // startup / re-lock, has no image payload, and may contain unverified codes.
++    wire verified=ae_locked && flip_hw_ok && !init_err_flags;
++    wire [31:0] optics={verified,vts_locked,gain_q4,exp_q4};
++    wire [87:0] waiting={vts_app,first_addr,first_expected,first_actual,first_bus,retry_count,
++        init_err_flags,join_errors,cam1_ok,cam2_ok,init_done,ae_locked,flip_hw_ok,
++        vts_locked,vts_fault,vts_req,20'd0};
++    wire [175:0] status_cam=committed ?
++        {8'hc1,meter_info,optics,commit_id,16'h4da5}:
++        {8'hc0,waiting,optics,pair_id,16'h4da5};
+@@ -156 +173 @@
+-        committed,commit_id,commit_start,mono_time);
++        committed,commit_id,commit_start,mono_time,committed || (pair_ready && !stream_ok),status_cam,region);
+--- contest_path_v9.v
++++ contest_path_v9.v
+@@ -15 +15,5 @@
+-    output wire committed,output wire [31:0] commit_id,commit_start
++    output wire committed,output wire [31:0] commit_id,commit_start,
++    input wire [19:0] exp_q4,input wire [9:0] gain_q4,input wire meter_permit,
++    output wire pause,adjust,output wire [19:0] new_e,output wire [9:0] new_g,
++    output wire [87:0] meter_info,
++    output wire [175:0] region
+@@ -63,0 +68,7 @@
++    wire [23:0] loc_detail;
++    wire [15:0] meter_l,meter_r;
++    wire [7:0] sat_l,sat_r,decisions,changes;
++    exposure_meter_v10 meter(clk,rst,launch,cancel,fire,eol,commit,raw_l,raw_r,
++        exp_q4,gain_q4,meter_permit,pause,adjust,new_e,new_g,
++        meter_l,meter_r,sat_l,sat_r,decisions,changes);
++    assign meter_info={decisions,changes,loc_detail,sat_r,sat_l,meter_r,meter_l};
+@@ -64,0 +76,5 @@
++    wire [19:0] regions,largest;
++    wire [31:0] stat_crc;
++    region_record_v10 #(.EPOCH(V9_CFG_EPOCH)) region_tap(
++        clk,rst,launch,cancel,commit,current_id,loc_v,loc_result,loc_bad,
++        loc_detail,regions,largest,stat_crc,objects,region);
+@@ -102 +118 @@
+-        .in_plane_margin_q4(16'd0),.in_out_ready(1'b1),
++        .in_plane_margin_q4(16'd0),.in_out_ready(1'b1),.in_pair_cancel(cancel),
+@@ -108 +124,2 @@
+-        .loc_valid(loc_v),.loc_result_valid(loc_result),.loc_frame_error(loc_bad),
++        .loc_regions(regions),.loc_largest(largest),.loc_hash(stat_crc),
++        .loc_details_v10(loc_detail),.loc_valid(loc_v),.loc_result_valid(loc_result),.loc_frame_error(loc_bad),
+@@ -121 +138 @@
+-    contest_queue_v9 #(.W(W),.H(H),.AW(5),.EPOCH(V9_CFG_EPOCH),.CAL_ID(V9_WIRE_ID),
++    contest_queue_v10 #(.W(W),.H(H),.AW(5),.EPOCH(V9_CFG_EPOCH),.CAL_ID(V9_WIRE_ID),
+@@ -125 +142 @@
+-    contest_view_v9 preview(clk,rst,launch,commit,cancel,v,l,q,published,skipped,
++    contest_view_v11 preview(clk,rst,launch,commit,cancel,v,l,q,confidence,certificate[207:32],published,skipped,
+@@ -127,0 +145,101 @@
++
++// 27 MHz. A committed VGA pair is the only observation accepted by the loop.
++// The central 512x384 support has 196608 samples. Raw Y precedes remapping.
++// No serial input, host data, Q6 value or object decision can change a register.
++module exposure_meter_v10 #(
++    parameter integer STREAK=6, QUIET_FRAMES=20,
++    parameter integer X0=64, X1=576, Y0=48, Y1=432
++)(
++    input wire clk,rst,launch,cancel,fire,eol,commit,
++    input wire [7:0] l,r,
++    input wire [19:0] exposure,
++    input wire [9:0] gain,
++    input wire permit,
++    output reg pause,output wire apply,
++    output reg [19:0] next_e,output reg [9:0] next_g,
++    output wire [15:0] y_l,y_r,output wire [7:0] sat_l,sat_r,
++    output wire [7:0] decision,output reg [7:0] count
++);
++    localparam integer N=(X1-X0)*(Y1-Y0);
++    localparam [19:0] LIMIT=20'd15680; // 980 * 16. Nominal VTS is 984.
++    localparam [9:0] MAX_GAIN=10'd248; // Same ceiling as the sensor ROM
++    reg [9:0] x,y;
++    reg collecting;
++    reg [25:0] sum_l,sum_r;
++    reg [17:0] clip_l,clip_r,used;
++    reg [4:0] under,over;
++    reg [7:0] settle;
++    wire roi=collecting && x>=X0 && x<X1 && y>=Y0 && y<Y1;
++    assign y_l=sum_l[25:10];
++    assign y_r=sum_r[25:10];
++    assign sat_l=clip_l[17:10];
++    assign sat_r=clip_r[17:10];
++    wire good=collecting && used==N && !cancel && !launch;
++    wire flat_area;
++    highlight_v11 local_meter(clk,rst || launch || cancel,fire && collecting,eol,roi,l,r,flat_area);
++    // Two independent thresholds. Keep one full 1.5x rise between local
++    // dimming and the global dark threshold. Never request EV on one eye.
++    wire flat_bright=flat_area && sum_l>=N*90 && sum_r>=N*90;
++    wire bright=clip_l>=N/8 || clip_r>=N/8 || sum_l>=N*164 || sum_r>=N*164 || flat_bright;
++    wire dark=sum_l<N*60 && sum_r<N*60 && clip_l<N/32 && clip_r<N/32;
++    wire grow=exposure<LIMIT || gain<MAX_GAIN;
++    wire shrink=gain>16 || exposure>16;
++    wire rise=dark && grow && under>=STREAK-1;
++    wire fall=bright && shrink && over>=STREAK-1;
++    wire request=good && !settle && permit && (rise || fall) && commit;
++    // Bit 7 denotes valid meter support. Bit 6 denotes a requested update.
++    assign decision={good,request,bright,dark,settle!=0,!grow,!shrink,permit};
++    // This is sampled one tick after commit, with admission already closed.
++    // A pending servo correction cancels the request and has priority.
++    assign apply=pause && permit && !cancel && !launch;
++    wire [20:0] e_up={1'b0,exposure}+{2'b0,exposure[19:1]};
++    wire [10:0] g_up={1'b0,gain}+{2'b0,gain[9:1]};
++    wire [19:0] e_dn=exposure-((exposure+20'd3)>>2);
++    wire [9:0] g_dn=gain-((gain+10'd3)>>2);
++    always @(posedge clk)begin
++        if(rst || launch || cancel)begin
++            x<=0;y<=0;sum_l<=0;sum_r<=0;used<=0;clip_l<=0;clip_r<=0;
++            collecting<=!rst && launch && !cancel;
++        end else if(commit)begin
++            collecting<=0;
++        end else if(fire && collecting)begin
++            if(eol)begin x<=0;y<=y+1'b1;end
++            else x<=x+1'b1;
++            if(roi)begin
++                sum_l<=sum_l+{18'd0,l};sum_r<=sum_r+{18'd0,r};
++                used<=used+1'b1;
++                if(l>=248)clip_l<=clip_l+1'b1;
++                if(r>=248)clip_r<=clip_r+1'b1;
++            end
++        end
++    end
++    always @(posedge clk)begin
++        if(rst)begin
++            count<=0;under<=0;over<=0;settle<=0;pause<=0;
++            next_e<=0;next_g<=0;
++        end else begin
++            pause<=0;
++            if(cancel || !permit)begin under<=0;over<=0;end
++            else if(apply)begin
++                settle<=QUIET_FRAMES;
++                count<=count+1'b1;
++            end else if(commit)begin
++                if(settle!=0)settle<=settle-1'b1;
++                if(!good || settle!=0 || request)begin under<=0;over<=0;end
++                else begin
++                    under<=dark && grow ? under+1'b1:0;
++                    over<=bright && shrink ? over+1'b1:0;
++                end
++                if(request)begin
++                    pause<=1;
++                    next_e<=exposure;next_g<=gain;
++                    if(rise)begin
++                        if(exposure<LIMIT)next_e<=e_up>LIMIT ? LIMIT:e_up[19:0];
++                        else next_g<=g_up>MAX_GAIN ? MAX_GAIN:g_up[9:0];
++                    end else if(gain>16)next_g<=g_dn<16 ? 10'd16:g_dn;
++                    else next_e<=e_dn<16 ? 20'd16:e_dn;
++                end
++            end
++        end
++    end
++endmodule
+--- contest_queue_v10.v
++++ contest_queue_v10.v
+@@ -0,0 +1,44 @@
++// OSC9 only, TX clock (125 MHz) only. The queue still owns the 12-byte
++// minimum IFG and the write/read pointers. All inputs are local registers
++// on this clock, including the second Gray synchronizer (never ws1).
++module slot_pacer_v10 #(
++    parameter integer PERIOD=2464,
++    parameter integer HIGH=6
++) (
++    input wire clk,rst,start,
++    input wire [5:0] write_gray,read_binary,
++    output wire grant,
++    output reg drain
++);
++    wire [5:0] write_binary;
++    genvar b;
++    generate for(b=0;b<6;b=b+1)begin: gray
++        assign write_binary[b]=^write_gray[5:b];
++    end endgenerate
++    wire [5:0] slots=write_binary-read_binary;
++    localparam [5:0] HI=HIGH, LO=HIGH-2;
++    // The caller registers the issue condition. Issue at T-1 to start at T.
++    localparam [11:0] WAIT_TICKS=PERIOD-2;
++    reg [11:0] left;
++    reg ready;
++    always @(posedge clk)begin
++        if(rst)begin
++            drain<=0;
++            left<=0;
++            ready<=1;
++        end else begin
++            if(slots>=HI)drain<=1;
++            else if(slots<=LO)drain<=0;
++            if(start)begin
++                left<=WAIT_TICKS;
++                ready<=0;
++            end else if(!ready)begin
++                left<=left-1'b1;
++                ready<=left==12'd1;
++            end
++        end
++    end
++    // Drain can shorten the extra wait only. Never bypass MAC busy or FIFO empty.
++    assign grant=ready || drain;
++endmodule
++
+@@ -96,0 +141,2 @@
++    wire can_send,pacing_drain;
++    slot_pacer_v10 pacer(tx,trst,start,ws2,rp,can_send,pacing_drain);
+@@ -106 +152 @@
+-            issue<=!empty && !busy && !done && !issue;
++            issue<=can_send && !empty && !busy && !done && !issue;
+--- frontier_ccl_v10.v
++++ frontier_ccl_v10.v
+@@ -128 +128,3 @@
+-    assign item[0]=close_en && other[119:100]>=cutoff ? other:180'd0;
++    rank_v11 cell_rank(
++        .clk(clk),.rst_n(rst_n),.start(start),.closing(close_en),
++        .blob(other),.cutoff(cutoff),.admitted(item[0]));
+--- i2c_master.v
++++ i2c_master.v
+@@ -334 +334,6 @@
+-                if (st == ST_NEXT) begin
++                // Give the falling SCL edge time to reach the remote camera before
++                // changing SDA. At 27 MHz and QDIV=54 this is 2 us rather
++                // than 37 ns. Do not change normal byte-to-byte timing.
++                if (st == ST_NEXT && (nx_kind == K_STOP || nx_kind == K_RSTART) && !tick) begin
++                    qt <= qt + 16'd1;
++                end else if (st == ST_NEXT) begin
+--- latency_uart_v9.v
++++ latency_uart_v9.v
+@@ -10 +10,2 @@
+-    input wire [63:0] now_tick
++    input wire [63:0] now_tick,
++    input wire camera_valid,input wire [175:0] camera,region
+@@ -101,0 +103,4 @@
++    reg [175:0] camera_slot;
++    reg have_camera;
++    reg [175:0] region_slot;
++    reg have_region,region_overwrite;
+@@ -108,0 +114,2 @@
++    wire taking_region=taking_reply && !have_reply && !have_camera && have_region;
++    wire missed_region=committed && have_region && !taking_region;
+@@ -132 +139,2 @@
+-            start<=0;have_report<=0;have_reply<=0;
++            start<=0;have_report<=0;have_reply<=0;have_camera<=0;
++            have_region<=0;region_overwrite<=0;
+@@ -147,0 +156,4 @@
++            end else if(have_camera)begin
++                stream<=camera_slot;left<=22;tail<=2;out_crc<=16'hffff;have_camera<=0;
++            end else if(have_region)begin
++                stream<=region_slot;left<=22;tail<=2;out_crc<=16'hffff;have_region<=0;
+@@ -150,0 +163,6 @@
++        if(committed)begin
++                if(missed_region)region_overwrite<=1;
++                region_slot<={region[175:168],region_overwrite || missed_region,region[166:0]};
++                have_region<=1;
++            end
++            if(camera_valid)begin camera_slot<=camera;have_camera<=1;end
+--- ov5640_dual_init_sync.v
++++ ov5640_dual_init_sync.v
+@@ -40,0 +41,2 @@
++    input wire ev_apply,input wire [19:0] ev_e,input wire [9:0] ev_g,
++    output wire [19:0] locked_e,output wire [9:0] locked_g,
+@@ -88 +90 @@
+-        S_VTS_WAIT   = 5'd24;
++        S_VTS_WAIT   = 5'd24, S_MASTER = 5'd25;
+@@ -123,0 +126,2 @@
++    assign locked_e={ae_e0[3:0],ae_e1,ae_e2};
++    assign locked_g={ae_g0[1:0],ae_g1};
+@@ -286 +290 @@
+-                            phase <= 4'd4; cur_bus <= 2'd1; sync_step <= 4'd0; st <= S_SYNC_LOAD;
++                            phase <= 4'd4; cur_bus <= 2'd1; sync_step <= 4'd0; st <= S_MASTER;
+@@ -453,0 +458,8 @@
++                // The last gain byte is available one clock after its transaction.
++                S_MASTER: begin
++                    if(locked_e>20'd15680){ae_e0,ae_e1,ae_e2}<=24'd15680;
++                    else if(locked_e<16){ae_e0,ae_e1,ae_e2}<=24'd16;
++                    if(locked_g>10'd248){ae_g0,ae_g1}<=16'd248;
++                    else if(locked_g<16){ae_g0,ae_g1}<=16'd16;
++                    st<=S_SYNC_LOAD;
++                end
+@@ -456 +468,9 @@
+-                    if (FRAME_SYNC && vts_valid && vts_ready) begin
++                    // VTS has priority including its restoration command.
++                    if (FRAME_SYNC && ev_apply && vts_ready && !vts_valid &&
++                        flip_verified && !err_flags && ev_e>=16 && ev_e<=15680 &&
++                        ev_g>=16 && ev_g<=248) begin
++                        {ae_e0,ae_e1,ae_e2}<={4'b0,ev_e};
++                        {ae_g0,ae_g1}<={6'b0,ev_g};
++                        ae_locked<=0; flip_verified<=0; retry_count<=0;
++                        phase<=4; sync_step<=0; cur_bus<=1; st<=S_SYNC_LOAD;
++                    end else if (FRAME_SYNC && vts_valid && vts_ready) begin
+--- stereo_vision_top.v
++++ stereo_vision_top.v
+@@ -96,0 +97 @@
++    input  wire               in_pair_cancel,
+@@ -182,0 +184,3 @@
++    output wire [23:0] loc_details_v10,
++    output wire [19:0] loc_regions,loc_largest,
++    output wire [31:0] loc_hash,
+@@ -354 +358 @@
+-            remap_scheduler_v6 #(
++            optic_schedule_v10 #(
+@@ -489,0 +494,5 @@
++    wire source_discard;
++    pair_cancel_v11 u_guard(
++        .clk(clk),.rst_n(rst_n),.cancel(in_pair_cancel),
++        .writing(cam_open),.waiting(awaiting_rect_sof),.active(frame_admit_busy),
++        .flush(wd_flush_pulse),.mask_busy(|wd_lut_mask_cnt),.discard(source_discard));
+@@ -502 +511 @@
+-    assign frame_ready = grid_descriptor_ok && (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (bypass_i || (wd_lut_mask_cnt == 3'd0));
++    assign frame_ready = !source_discard && grid_descriptor_ok && (!frame_admit_busy || all_credits_done) && !sgm_swap_busy && eff_out_ready && !wd_flush_pulse && (bypass_i || (wd_lut_mask_cnt == 3'd0));
+@@ -512,3 +521,3 @@
+-    wire sof_fire_ok = raw_st_v && raw_st_sof && rect_sof_ready && entry_ready_w;
+-    wire sof_drop    = raw_st_v && raw_st_sof && !(rect_sof_ready && entry_ready_w);
+-    wire st_in_v     = raw_st_v && entry_ready_w && (raw_st_sof ? rect_sof_ready : frame_accept_cur);
++    wire sof_fire_ok = !source_discard && raw_st_v && raw_st_sof && rect_sof_ready && entry_ready_w;
++    wire sof_drop    = !source_discard && raw_st_v && raw_st_sof && !(rect_sof_ready && entry_ready_w);
++    wire st_in_v     = !source_discard && raw_st_v && entry_ready_w && (raw_st_sof ? rect_sof_ready : frame_accept_cur);
+@@ -644 +653 @@
+-            if (frame_admit_busy && all_credits_done && !sof_fire_ok) begin
++            if (frame_admit_busy && all_credits_done && !sof_fire_ok && !source_discard) begin
+@@ -648 +657 @@
+-            end else if (wd_expired && !sof_fire_ok) begin
++            end else if (source_discard || (wd_expired && !sof_fire_ok)) begin
+@@ -657,2 +666,2 @@
+-                stat_drop_reason[3] <= 1'b1;
+-                if (prep_expired || (in_pix_cnt < (IMG_W * IMG_H)))
++                if (!source_discard) stat_drop_reason[3] <= 1'b1;
++                if (source_discard || prep_expired || (in_pix_cnt < (IMG_W * IMG_H)))
+@@ -860,0 +870 @@
++    assign loc_details_v10={loc_err_u,loc_fg_u};
+@@ -870 +880,17 @@
+-    ccl_3d_locator #(
++    assign loc_largest=loc_area_u;
++    // E91: filter only the CCL proposal. A malformed row invalidates
++    // that proposal; the independent alert/telemetry remain available.
++    wire strip_v,strip_sof,strip_eol,strip_hot,strip_fault,base_error,base_valid;
++    wire [15:0] strip_q;
++    wire [8:0] strip_rows;
++    wire [3:0] strip_objects;
++    scene_gate_v11 u_strip(
++        .clk(clk),.rst_n(pipe_rst_n),
++        .in_valid(pg_v),.in_sof(pg_sof),.in_eol(pg_eol),.in_q(pg_disp),.in_conf(pg_conf_u),
++        .out_valid(strip_v),.out_sof(strip_sof),.out_eol(strip_eol),.out_fg(strip_hot),
++        .out_q(strip_q),.protocol_error(strip_fault),.support_rows(strip_rows));
++    assign loc_frame_error=base_error || strip_fault;
++    assign loc_result_valid=base_valid && !strip_fault;
++    assign loc_obj_valid=strip_fault ? 4'd0 : strip_objects;
++
++    frontier_locator_v10 #(
+@@ -874,2 +900,2 @@
+-        .USE_PLANE_SUB((USE_PLANE_GATE != 0) ? 0 : USE_PLANE_SUB),
+-        .USE_EXTERNAL_FG((USE_PLANE_GATE != 0) ? 1 : 0)
++        .USE_PLANE_SUB(0),
++        .USE_EXTERNAL_FG(1)
+@@ -878,2 +904,2 @@
+-        .in_valid(pg_v), .in_sof(pg_sof), .in_eol(pg_eol),
+-        .in_disp_q4(pg_disp), .in_fg(pg_fg_u),
++        .in_valid(strip_v), .in_sof(strip_sof), .in_eol(strip_eol),
++        .in_disp_q4(strip_q), .in_fg(strip_hot),
+@@ -886,0 +913 @@
++        .out_components(loc_regions),.out_stat_crc(loc_hash),
+@@ -888 +915 @@
+-        .out_obj_valid(loc_obj_valid),
++        .out_obj_valid(strip_objects),
+@@ -894 +921 @@
+-        .out_ccl_done(loc_ccl_done), .out_frame_error(loc_frame_error), .out_result_valid(loc_result_valid)
++        .out_ccl_done(loc_ccl_done), .out_frame_error(base_error), .out_result_valid(base_valid)

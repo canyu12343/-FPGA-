@@ -1,6 +1,6 @@
 # Rebind one previously proven local station after power loss, with no flash writes.
 [CmdletBinding()]
-param([switch]$Program,[switch]$IsolatedCable)
+param([switch]$Program,[switch]$IsolatedCable,[ValidatePattern('^COM[1-9]\d{0,2}$')][string]$Uart='COM9')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -16,12 +16,12 @@ sys.path.insert(0,str(Path("docs/v11_verify").resolve()))
 from live_binding import current,require
 from region_live_v10 import port_check
 binding,geom,_=current()
-require(binding["epoch"] in (93,94,95,96) and geom.wire.epoch==binding["epoch"],"Unsupported SRAM session")
+require(binding["epoch"] in (93,94,95,96,97) and geom.wire.epoch==binding["epoch"],"Unsupported SRAM session")
 port_check()
 print(binding["run"])
 "@
     $run=$lookup | python -s -B -X utf8 -
-    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus|preview)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
+    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus|preview|resync|rebuild)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
     $nics=@(Get-NetAdapter -Physical | Where-Object {
        $_.Status -eq 'Up' -and $_.FullDuplex -and $_.LinkSpeed -eq '1 Gbps' -and $_.MediaType -eq '802.3' -and
        !(Get-NetRoute -InterfaceIndex $_.ifIndex -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)
@@ -49,7 +49,7 @@ print(binding["run"])
     if($wired -notmatch '^wired_\d{8}_\d{6}_\d{3}$' -or $folder -ne (Join-Path $root "board_test_kit\results_v11\$wired")){throw 'Unexpected JTAG receipt.'}
     Write-Host 'DONE=1. Letting the cameras settle before checking the actual stream.'
     Start-Sleep -Seconds 7
-    & python -s -B -X utf8 -u "$PSScriptRoot/bringup.py" $wired --seconds 24 --activate
+    & python -s -B -X utf8 -u "$PSScriptRoot/bringup.py" $wired --seconds 24 --uart $Uart --activate
     if($LASTEXITCODE){throw 'Live evidence did not qualify this session. Do not use it as a measurement.'}
     Write-Host 'Board verified. Start Open_Metric_Station.cmd to view. Box accuracy still requires a reference.'
 }
