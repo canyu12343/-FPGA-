@@ -100,6 +100,7 @@
   <p class="small">尺寸及中心距离均为 mm，以双目中点计距。隐藏面按刚体推算。</p>
   <p id="modelId">等待独立几何拟合</p>
   <button id="inspect" class="wide" disabled>查看建模原帧与线框</button>
+  <button id="line8" class="wide" hidden disabled title="不需空桌。保持纸盒静止，分别拟合末帧与八帧平均亮度，核对首末帧原生视差。">双目轮廓精测 · 8 帧</button>
   <button id="static8" class="wide" disabled title="不需空桌。保留末帧图像，按连续八帧硬件视差一致性测量">静置测量 · 8 帧</button>
   <p class="small" id="staticNote" role="status"></p>
   <div id="tracker" hidden>

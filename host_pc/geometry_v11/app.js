@@ -548,10 +548,10 @@ function report(s){
     '片上候选 #'+m.frame.id+'　框 ('+hw.x0+', '+hw.y0+') – ('+hw.x1+', '+hw.y1+')　XYZ '+[hw.x_mm,hw.y_mm,hw.z_mm].join(' / ')+' mm':
     '片上未给出完整候选');
   write('posId',a?'#'+a.frame.id:'');
-  write('surface',box&&b?.desk_revision?'空桌 #'+b.empty.id+' · 本次视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.support?.selected==='quality'?'同帧高可信点重算 · 原始视差通过 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
+  write('surface',box&&b?.desk_revision?'空桌 #'+b.empty.id+' · 本次视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.support?.selected==='quality'?'同帧高可信点重算 · 原始视差通过 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.engine==='binocular_lines'?'末帧'+({native:'原生',textured:'纹理分区',contrast:'对照分区'}[b.depth_proof.basis])+'视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.consensus?'末帧内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':renewed?'本帧独立复核 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':tracking?'本帧投影和视差复核通过，沿用参考尺寸':b?.views?'包裹内部视差一致 '+b.depth_proof.agree+' / '+b.depth_proof.trusted+' 点':b?.observations?'按第二面摆位建模，平均公共竖边 '+num(box.dims[2])+' mm':pos?.found?'可见面像素 ('+list(pos.uv,1)+')　XYZ '+list(pos.xyz)+' mm':
         a?explain(pos?.reason||a.reason):'正在检测可见面');
   write('center',box?'箱体中心 XYZ '+list(box.xyz)+' mm':'左相机坐标 X 向右、Y 向下、Z 向前');
-  write('fitState',box&&b?.desk_revision?'工位自动':m.desk?.phase==='blocked'?'参照失效':m.desk?.phase==='on'?'等待包裹':b?.support?.selected==='quality'?'同帧复核':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
+  write('fitState',box&&b?.desk_revision?'工位自动':m.desk?.phase==='blocked'?'参照失效':m.desk?.phase==='on'?'等待包裹':b?.support?.selected==='quality'?'同帧复核':b?.engine==='binocular_lines'?'轮廓 · 8 帧':b?.consensus?'8 帧估计':renewed?'本帧重测':tracking?'跟踪 · 尺寸沿用':m.tracking?.phase==='lost'?'跟踪停止':m.tracking?'核对本帧':b?.views?(b.views.length===2?'转角复核':'空桌估计'):b?.observations?'双面估计':box?'几何估计':plane?'单面定位':a?.kernel==='desk'?'区域定位':m.dim?'光线不足':b?'暂不报尺寸':'求解中');
   write('distance',num(box?.rig_range_mm));write('vol',num(box?.volume_cm3/1000,3));
   ['len','wid','hei'].forEach((el,i)=>write(el,num(box?.dims[i])));
   mini(box,box||plane?a.key:'none',plane,!!parcel?.side_witness);
@@ -798,7 +798,7 @@ function autoControls(){
   $('deskAuto').disabled=pending||!online||paused||!!shown?.m.tracking||!!(!active&&(benchKey||firstFace));
   write('deskAuto',active?'停止自动测箱':'确认空桌，开始自动测箱');
   if(active){
-    for(const id of ['static8','empty','parcel','front','recheck'])$(id).disabled=true;
+    for(const id of ['static8','line8','empty','parcel','front','recheck'])$(id).disabled=true;
     const shot=shown.m.shots.rigid;
     const waiting=shot?.reason;
     let hint=shot?.box?'取走后再放下一件。':waiting==='moved_desk'||waiting==='reference_not_global'?
@@ -926,6 +926,7 @@ async function startTrack(renew){
 function faceControls(){
   benchControls();
   $('static8').disabled=pending||!online||paused||!!shown?.m.tracking;
+  $('line8').disabled=$('static8').disabled||shown?.m.desk?.phase==='on';
   $('front').disabled=paused||!online||pending;
   $('clear').hidden=!firstFace;$('clear').disabled=pending;
   write('front',pending?'处理中…':firstFace?'确认同一盒子，记录邻面':'记录第一面');
@@ -935,19 +936,62 @@ function faceControls(){
 function forgetFace(note){
   firstFace='';firstAt=0;write('turnNote',note);faceControls();
 }
-$('static8').onclick=async()=>{
+function confirmedOptics(m,b){
+  const obs=b.consensus,last=m.frame,samples=obs.samples;
+  const same=(a,d)=>['cal','epoch','generation','id','tick','crc'].every(k=>a?.[k]===d[k]);
+  const checks=obs.checks;
+  const validCheck=(r,j)=>{
+    if(!same(r.frame,j?samples[7]:samples[0])||r.exterior?.length!==2||
+       !r.exterior.every(e=>e.known>=12&&e.near>=0&&e.near<=4)||!r.solid)return false;
+    const v=r.visibility,n=v?.rows,d=r.depth_proof;
+    if(!(n>=4&&n<=25&&3*Math.max(v.outside_l,v.outside_r)<n&&
+         4*Math.max(v.left,v.right)<n&&v.cross*3<n&&v.interior*10<n*17&&
+         d?.cells>=4&&d.trusted>=24&&d.agree>0&&d.agree<=d.trusted))return false;
+    if(d.basis==='native')return 2*d.agree>d.trusted&&['point','wall','patches'].includes(r.solid.kind);
+    if(d.basis==='textured')return r.solid.kind==='wall'&&2*d.agree>d.trusted&&d.refined?.cells>=4&&
+       3*d.refined.agree>=2*d.refined.trusted&&d.spatial?.occupied>=6;
+    return d.basis==='contrast'&&d.native_pass===false&&r.solid.kind==='wall'&&d.windows>=12&&
+      d.tests?.length===3&&d.tests.every(t=>t.gap>2*t.scatter&&2*t.wins>d.windows);
+  };
+  return b.engine==='binocular_lines'&&same(b.frame,last)&&same(samples[7],last)&&
+    m.source==='rigid'&&b.box.accuracy_verified===false&&m.loc_ok&&!m.loc_error&&!m.dim&&
+    b.key===m.key&&obs.optical==='mean_gray'&&obs.peak>=0&&obs.peak<=1&&
+    obs.vertex_px>=0&&obs.vertex_px<=2&&obs.disparity_px>=0&&obs.disparity_px<=.5&&
+    samples.every((f,i)=>!i||((t)=>t>675000n&&t<1215000n)(
+       BigInt.asUintN(64,BigInt(f.tick)-BigInt(samples[i-1].tick))))&&
+    obs.delta_mm?.length===3&&obs.delta_mm.every((v,i)=>Number.isFinite(v)&&v>=0&&
+      Math.abs(v-Math.abs(obs.last_dims[i]-b.box.dims[i]))<.00001)&&
+    obs.independent?.length===2&&obs.independent.every(f=>f.converged===true&&
+       f.gains?.length===2&&f.gains.every(g=>g>0))&&checks?.length===3&&checks.every(validCheck)&&
+    ['cells','trusted','agree','basis'].every(k=>b.depth_proof[k]===checks[2].depth_proof[k]);
+}
+$('line8').hidden=document.body.dataset.precision!=='lines';
+$('line8').onclick=()=>staticShot(true);
+$('static8').onclick=()=>staticShot(false);
+async function staticShot(precise){
   if(pending||paused||!online||shown?.m.tracking)return;
-  const e=lockEpoch,parcel=cartons&&shown?.m.carton_static===true;
+  const e=lockEpoch,parcel=!precise&&cartons&&shown?.m.carton_static===true;
   pending=true;faceControls();
-  write('staticNote',parcel?'正在核对八次曝光的棱线和视差…':'保持静止，正在核对八帧和当前画面…');
+  write('staticNote',precise?'请保持静止，正在独立拟合双目轮廓并核对首末帧…':parcel?'正在核对八次曝光的棱线和视差…':'保持静止，正在核对八帧和当前画面…');
   try{
     const headers={'X-OmniStereo':'osc9-v11'};
-    if(parcel)headers['X-Observation']='carton';
+    if(precise)headers['X-Observation']='lines';
+    else if(parcel)headers['X-Observation']='carton';
     const res=await fetch('/static8',{method:'POST',cache:'no-store',headers,signal:AbortSignal.timeout(14000)});
     if(!res.ok)throw Error('static request');
     if(res.headers.get('content-type')?.startsWith('application/json')){
       const a=await res.json();
-      const hints={expired:'测量已超时，请重试。',field_trial:'15 秒记录进行中，请稍后再测。',
+      const hints={precise_unavailable:'当前工作站未启用轮廓精测。',
+        no_paired_proposal:'两眼未找到同一个完整轮廓，请检查背景与遮挡。',
+        insufficient_relief:'尚不能分清物体和桌面，暂不报尺寸。',
+        flat_or_unverified:'未获得足够立体证据，请露出顶面和侧面。',
+        blocked_end:'侧边附近有近物或缺少可信视差，暂不报尺寸。',
+        occluded_carton:'盒子附近有遮挡，请检查两眼的画面。',
+        moved_surface:'八帧内画面或光照变化较大，请静置重测。',
+        plain_support:'桌面纹理不足，可在盒子下垫有字的纸。',
+        too_little_table:'双目无法确认桌面，请让底部四周保留桌面。',
+        did_not_converge:'两眼轮廓尚未稳定，请换一个角度。',
+        discontinuity:'连续帧不完整，请稍后重测。',expired:'测量已超时，请重试。',field_trial:'15 秒记录进行中，请稍后再测。',
         carton_unavailable:'当前工作站没有启用纸盒精测。',missing_last_model:'末帧后沿未确认。请露出顶面和背景，静置重测。',
         few_cartons:'八帧中完整箱体不足六次。请摆稳并露出顶面。',unstable_carton:'棱线位置不稳定，请放稳纸盒。',
         ambiguous_consensus:'八帧中有两种可能的形状，请换个角度。',different_faces:'可见面不一致，请保持纸盒静止。',
@@ -959,10 +1003,11 @@ $('static8').onclick=async()=>{
     }
     const s=await unpack(res),b=s.m.shots.rigid,obs=b?.consensus,g=obs?.samples,end=g?.at(-1),id=s.m.frame;
     if(!b?.box||b.single_frame!==false||b.inherited_dimensions!==false||
-       obs?.selection!==(parcel?'carton_rigid':'q6_only')||g?.length!==8||
+       obs?.selection!==(precise?'independent_lines':parcel?'carton_rigid':'q6_only')||g?.length!==8||
        !g.every((r,i)=>r.cal===id.cal&&r.epoch===id.epoch&&r.generation===id.generation&&
           ((id.id-r.id)>>>0)===7-i)||end.tick!==id.tick||end.crc!==id.crc||b.depth_proof?.cells<4||
           !b.depth_proof||b.accuracy_verified!==false)throw Error('unaligned snapshot');
+    if(precise&&!confirmedOptics(s.m,b))throw Error('invalid line support');
     if(parcel){
       const ix=obs.indices;
       if(b.engine!=='carton_rigid'||!Array.isArray(ix)||ix.length<6||ix.at(-1)!==7||
@@ -974,7 +1019,8 @@ $('static8').onclick=async()=>{
     if(e!==lockEpoch||paused||!online||shown?.m.tracking)return;
     lockEpoch++;paused=true;selected=null;show(s);change(6);focus=true;centerView();readings();
     const review=b.reason||b.checks?.length?'边缘或稳定性有限，建议用空桌或另一姿态复核。':'请检查八角线框。';
-    write('staticNote',parcel?obs.independent+' / 8 帧一致，跨度 '+num(obs.capture_ms,0)+' ms。长宽高极差 '+
+    write('staticNote',precise?'首末帧视差通过。独立末帧与八帧估计相差 '+list(obs.delta_mm,2)+
+      ' mm，仅反映重复性。':parcel?obs.independent+' / 8 帧一致，跨度 '+num(obs.capture_ms,0)+' ms。长宽高极差 '+
       list(obs.span_mm,1)+' mm，仅反映重复性。':'采集跨度 '+num(obs.capture_ms,0)+' ms，使用 '+
       obs.retained.toLocaleString('zh-CN')+' 个一致点。'+review);
   }catch(err){

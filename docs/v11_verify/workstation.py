@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False,verified_desk=False,q6_islands=False,voted_cartons=False,independent_sides=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False,verified_desk=False,q6_islands=False,voted_cartons=False,independent_sides=False,precision_lines=False):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
     from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
@@ -16,6 +16,12 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     binding,geom,grid=current()
     kernels={}
     solver=None
+    if precision_lines:
+        if reference:raise ValueError("precision shots require the live optical path")
+        from geometry_v11 import precision_view as pv
+        if not pv.attach():raise RuntimeError("run prepare_station.py before --precision-lines")
+        kernels["precision_lines"]=sha(pv.line_fit.native.MODULE)
+        kernels["precision_area"]=sha(pv.line_fit.area.MODULE)
     if independent_sides and not voted_cartons:
         raise ValueError("--independent-sides requires --voted-cartons")
     if voted_cartons and (not fast_cartons or q6_islands or legacy_rims or direct_fold or reference):
@@ -64,6 +70,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     if q6_islands:files.append(island_native.SOURCES[0])
     if voted_cartons:files.extend(support_vote.SOURCES[:2])
     if independent_sides:files.append(corner_native.SOURCES[0])
+    if precision_lines:files.extend((*pv.line_fit.native.SOURCES,*pv.line_fit.area.SOURCES))
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
     store(dest/"start.json",dict(lanes=lanes,carton_model=solver.engine if solver else None,stream_cartons=bool(solver and not poll_cartons),desk_evidence=bench_record.ENGINE if verified_desk else "relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
@@ -75,6 +82,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
         pipe=dashboard.Pipeline(rx,geom,compiled="surface" in kernels,trial=field_window.Window(dest),
                                 complement=complement,pool=pool,verified_desk=verified_desk)
         pipe.cartons=cartons
+        pipe.precision_lines=precision_lines
         pipe.parcel_solver=solver
         pipe.stream_cartons=bool(solver and not poll_cartons)
         with dashboard.Server(pipe,port) as srv:
@@ -115,6 +123,7 @@ if __name__=="__main__":
     p.add_argument("--verified-desk",action="store_true",help="Independently confirm automatic desk measurements on two exposures")
     p.add_argument("--fast-cartons",action="store_true",help="Enable the native parcel solver with same-frame depth search")
     p.add_argument("--voted-cartons",action="store_true",help="Use Q6 wall votes and independent stereo checks of the return face")
+    p.add_argument("--precision-lines",action="store_true",help="Independent stationary stereo normals and raw Q6 validation")
     p.add_argument("--independent-sides",action="store_true",help="Cross-check both endpoints and report a measured side separately")
     p.add_argument("--q6-islands",action="store_true",help="Retry missing optical proposals with connected Q6 support")
     p.add_argument("--direct-fold",action="store_true",help="Compare direct roof measurement only")
@@ -127,4 +136,4 @@ if __name__=="__main__":
     p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     p.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold,verified_desk=a.verified_desk,q6_islands=a.q6_islands,voted_cartons=a.voted_cartons,independent_sides=a.independent_sides)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold,verified_desk=a.verified_desk,q6_islands=a.q6_islands,voted_cartons=a.voted_cartons,independent_sides=a.independent_sides,precision_lines=a.precision_lines)

@@ -381,6 +381,9 @@ class Server(ThreadingHTTPServer):
         if getattr(pipe,"cartons",False):
             page,mime=self.assets["/"]
             self.assets["/"]=(page.replace(b"<body>",b'<body data-cartons="on">',1),mime)
+        if getattr(pipe,"precision_lines",False):
+            page,mime=self.assets["/"]
+            self.assets["/"]=(page.replace(b"<body",b'<body data-precision="lines"',1),mime)
         if port==0:
             # A Windows ephemeral range may include browser-blocked ports (e.g. 1723).
             # Bind directly, keeping exclusive access, without a probe/close race.
@@ -465,6 +468,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.deliver(dict(ok=False,why="following"),None)
                 if self.path=="/static8":
                     methods=h.get_all("X-Observation",[])
+                    if methods==["lines"] and getattr(self.server.pipe,"precision_lines",False):
+                        from . import precision_shot
+                        return self.deliver(*precision_shot.take(self.server.pipe))
                     if methods==["carton"]:
                         from . import parcel_shot
                         return self.deliver(*parcel_shot.take(self.server.pipe))
