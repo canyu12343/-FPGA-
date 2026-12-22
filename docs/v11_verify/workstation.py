@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import argparse,webbrowser
 
 
-def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False,verified_desk=False,q6_islands=False):
+def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,complement=True,workers=0,isolated=False,reader="direct",cartons=False,fast_cartons=False,legacy_rims=False,poll_cartons=False,direct_fold=False,verified_desk=False,q6_islands=False,voted_cartons=False):
     from live_binding import current,live,mi,RESULTS,stamp,store,sha,Path,time
     from geometry_v11 import dashboard,face_native,field_window,table_native,area_worker,radiometry
     from geometry_v10 import box_native_v10 as box_native
@@ -16,6 +16,8 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     binding,geom,grid=current()
     kernels={}
     solver=None
+    if voted_cartons and (not fast_cartons or q6_islands or legacy_rims or direct_fold or reference):
+        raise ValueError("select --fast-cartons with one full carton solver")
     if q6_islands and (not fast_cartons or legacy_rims or direct_fold or reference):
         raise ValueError("--q6-islands requires --fast-cartons and the full optical solver")
     if fast_cartons:
@@ -33,6 +35,13 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
             solver.single=island_native.camera
             solver.live=island_native.solve
             kernels["island"]=sha(island_native.MODULE)
+        if voted_cartons:
+            from geometry_v11 import return_gate,wall_native,support_vote
+            if not (wall_native.attach() and support_vote.attach()):
+                raise RuntimeError("run prepare_station.py before --voted-cartons")
+            solver.single=solver.live=return_gate.solve
+            kernels["wall"]=sha(wall_native.MODULE)
+            kernels["support_vote"]=sha(support_vote.MODULE)
     if not reference:
         if table_native.attach():kernels["table"]=sha(table_native.MODULE)
         if radiometry.attach():kernels["radiometry"]=sha(radiometry.MODULE)
@@ -46,6 +55,7 @@ def serve(port=18613,open_view=False,seconds=0,reference=False,*,monitor=None,co
     if solver:files.append(parcel_native.SOURCE)
     if "crease" in kernels:files.extend(crease_native.SOURCES[:-1])
     if q6_islands:files.append(island_native.SOURCES[0])
+    if voted_cartons:files.extend(support_vote.SOURCES[:2])
     files.extend(dashboard.HERE/v[0] for v in dashboard.STATIC.values())
     lanes=workers if complement and 'surface' in kernels else 0
     store(dest/"start.json",dict(lanes=lanes,carton_model=solver.engine if solver else None,stream_cartons=bool(solver and not poll_cartons),desk_evidence=bench_record.ENGINE if verified_desk else "relief_wall_v1",cartons=cartons,isolated=isolated,socket_mode=reader,binding=binding,reader=mi.version(),port=port,kernels=kernels,
@@ -96,6 +106,7 @@ if __name__=="__main__":
     p.add_argument("--cartons",action="store_true",help="Open in same-exposure parcel mode")
     p.add_argument("--verified-desk",action="store_true",help="Independently confirm automatic desk measurements on two exposures")
     p.add_argument("--fast-cartons",action="store_true",help="Enable the native parcel solver with same-frame depth search")
+    p.add_argument("--voted-cartons",action="store_true",help="Use Q6 wall votes and independent stereo checks of the return face")
     p.add_argument("--q6-islands",action="store_true",help="Retry missing optical proposals with connected Q6 support")
     p.add_argument("--direct-fold",action="store_true",help="Compare direct roof measurement only")
     p.add_argument("--legacy-rims",action="store_true",help="Compare the previous front edge estimator")
@@ -107,4 +118,4 @@ if __name__=="__main__":
     p.add_argument("--isolate-input",action="store_true",help="Separate verified UDP ingest from the UI interpreter")
     p.add_argument("--reader",choices=("direct","wide","iocp"),default="direct")
     a=p.parse_args()
-    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold,verified_desk=a.verified_desk,q6_islands=a.q6_islands)
+    serve(a.port,a.open,a.seconds,a.reference,complement=not a.front_only,workers=a.workers,isolated=a.isolate_input,reader=a.reader,cartons=a.cartons,fast_cartons=a.fast_cartons,legacy_rims=a.legacy_rims,poll_cartons=a.poll_cartons,direct_fold=a.direct_fold,verified_desk=a.verified_desk,q6_islands=a.q6_islands,voted_cartons=a.voted_cartons)

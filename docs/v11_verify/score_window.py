@@ -54,17 +54,31 @@ def checked(path):
     require(all(v["kind"] in ("fast",kind) for v in r["attempts"]),"mixed solvers")
     if kind=="carton":
         require(r["reference"] is None,"unexpected carton reference")
+        kernels=q.get("kernels",{})
+        voting=bool(kernels.get("support_vote"))
+        require(not voting or (kernels.get("wall") and not kernels.get("island")),"inconsistent station")
+        guarded=voting or bool(kernels.get("island"))
         for a in r["attempts"]:
             if a["kind"]!=kind:continue
             require(not a.get("skipped") or (not a.get("eligible") and not a.get("box") and
                     a["reason"]=="no_carton_attempt"),"filled missing outcome")
             if ("visibility" in a or a.get("reason")=="occluded_carton" or
-                    (a.get("box") and q.get("kernels",{}).get("island"))):
+                    (a.get("box") and guarded)):
                 from geometry_v11.visibility import valid as valid_v,blocked
                 v=a.get("visibility")
-                require(q.get("kernels",{}).get("island") and a.get("eligible") and valid_v(v) and
+                require(guarded and a.get("eligible") and valid_v(v) and
                        blocked(v)==(a.get("reason")=="occluded_carton") and blocked(v)!=bool(a.get("box")),
                        "visibility veto mismatch")
+            if "near_samples" in a or a.get("reason")=="near_surface":
+                require(q.get("kernels",{}).get("support_vote") and a.get("eligible") and
+                       not a.get("surface") and not a.get("box") and
+                       a.get("reason") in ("occluded_carton","near_surface") and
+                       type(a.get("near_samples")) is int and 1<=a["near_samples"]<=42,"invalid foreground cue")
+            if ((a.get("box") and voting) or a.get("proposal") in ("upright_votes","upright_front")
+                    or any(k in a for k in ("wall","support_fit","return_face","rim_votes","top_check"))):
+                from geometry_v11.return_gate import direct_record,return_record
+                require(voting and a.get("box") and "visibility" in a and
+                        (direct_record(a) or return_record(a)),"incomplete upright evidence")
             if "island" in a or a.get("proposal")=="q6_island":
                 from geometry_v11.island_native import valid_proposal
                 require(q.get("kernels",{}).get("island") and a.get("proposal")=="q6_island"

@@ -215,6 +215,25 @@ function wire(c,a,shadow=true){
   c.strokeStyle='#65ffcb'; c.lineWidth=1.6;c.stroke();
   c.restore();
 }
+function showNearLayer(c,s,h,right){
+  const poly=right?h.right:h.left;
+  c.save();
+  c.beginPath();
+  for(const xy of poly)c.lineTo(...xy);
+  c.closePath();c.setLineDash([6,4]);
+  c.strokeStyle='rgba(7,20,28,.68)';c.lineWidth=3.5;c.stroke();
+  c.strokeStyle='#f8cc74';c.lineWidth=1.5;c.stroke();
+  c.setLineDash([]);
+  // A right-camera stamp would require independent pixel support there.
+  if(!right)for(const [x,y,q] of h.near){
+    const p=point(x,y,s);
+    if(p.q!==q||!p.xyz)continue;
+    c.beginPath();c.arc(x+.5,y+.5,3,0,2*Math.PI);
+    c.fillStyle='#ff674e';c.fill();
+    c.strokeStyle='#461f16';c.lineWidth=1;c.stroke();
+  }
+  c.restore();
+}
 function outline(c,a){
   c.save();c.beginPath();for(const p of a)c.lineTo(...p);c.closePath();
   c.lineWidth=4;c.strokeStyle='rgba(4,14,20,.65)';c.stroke();
@@ -329,6 +348,13 @@ function parcelNow(m){
      a.accuracy_verified!==false||!['id','tick','crc','cal','epoch','generation'].every(k=>a.frame[k]===m.frame[k])||
      ((a.box||a.plane)&&(m.dim||m.loc_error||!m.loc_ok||!a.surface?.found||!(a.face_support>=40)))||
      (a.box&&(!a.plane||a.reason!=='verified_carton'||!(a.depth_proof?.cells>=4)||!(a.lid?.rear_cells>=2))))throw Error('carton proof');
+  if(a.guide&&(a.box||a.plane||a.surface||m.dim||m.loc_error||!m.loc_ok||
+     !['near_surface','occluded_carton'].includes(a.reason)||!(a.guide.near?.length>=1)||
+     !(a.guide.agrees>=64&&a.guide.cells>=5&&a.guide.known>=96)))throw Error('guide evidence');
+  if(a.box&&a.proposal==='upright_front'&&(!a.visibility||a.wall?.accepted!==1))throw Error('front evidence');
+  if(a.box&&a.proposal==='upright_votes'&&(!a.visibility||a.wall?.accepted!==1||
+     a.support_fit?.accepted!==1||a.return_face?.tested!==1||!a.rim_votes||
+     (a.return_face.visible_px>=8&&a.return_face.confirmed!==1)))throw Error('return face');
   return a;
 }
 function followNow(m){
@@ -401,6 +427,7 @@ function draw(){
   }
   const left=[2,4,5].includes(viewMode);
   if(!parcel&&overlay(m,viewMode))liveOutline(ctx,m.hw);
+  if(shot?.guide&&(left||viewMode===3))showNearLayer(ctx,s,shot.guide,viewMode===3);
   if(box&&(left||viewMode===3))wire(ctx,viewMode===3?box.right:box.left);
   if(!box&&shot?.plane&&(left||viewMode===3))outline(ctx,viewMode===3?shot.plane.right:shot.plane.left);
   if(!shot?.plane&&shot?.surface?.found&&left){
@@ -418,7 +445,7 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',parcel&&left&&annotate?(box?'绿色为同帧纸盒线框 · 单击测距':shot?.plane?'黄色为实测正面 · 厚度待确认':'等待完整盒面'):shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
+  write('hint',shot?.guide&&left?'虚线是候选面范围 · 红点是近景实测点':shot?.guide&&viewMode===3?'虚线是同帧候选面投影':parcel&&left&&annotate?(box?'绿色为同帧纸盒线框 · 单击测距':shot?.plane?'黄色为实测正面 · 厚度待确认':'等待完整盒面'):shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
         shot?.label==='remeasured'&&(left||viewMode===3)?'绿色为当前帧重测线框':
         shot?.inherited_dimensions&&(left||viewMode===3)?'绿色为当前姿态 · 尺寸沿用参考帧':which==='live'&&shot?.plane&&(left||viewMode===3)?
     (left?'青色为片上候选 · 黄线为同帧平面投影':'黄线为同帧右目投影'):overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
@@ -426,7 +453,7 @@ function draw(){
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
 const reasonText={
- occluded_carton:'轮廓附近有更近的物体，暂不报数',
+ front_above_lid:'面上纹理超过所选顶边，请检查真实棱线',near_surface:'候选面附近有近景，请检查遮挡',occluded_carton:'轮廓附近有更近的物体，暂不报数',
  too_little_table:'可用桌面不足，请检查光照和取景',weak_rims:'可见边缘不够清楚',
  confirm_target:'正在用下一次独立观测确认目标',weak_contrast:'多个深度假设仍有冲突',
  weak_wall:'竖直侧面证据不足',unresolved_height:'物体与桌面的深度差太小',
@@ -549,6 +576,28 @@ function report(s){
       write('fitState','遮挡待排除');
       write('aim','轮廓深度冲突');
       write('action','两眼都需要看清纸盒的左右边缘。请移开手或紧靠箱体的物体。');
+    }
+    if(parcel.guide){
+      const h=parcel.guide;
+      const zs=h.near.map(([x,y,q])=>{
+        const p=point(x,y,s);
+        if(p.q!==q||!p.xyz)throw Error('unbound foreground');
+        return p.xyz[2];
+      }).sort((a,b)=>a-b);
+      write('fitState','遮挡待排除');
+      write('aim','候选面前有近景');
+      write('margin','近景深度约 '+Math.round(zs[zs.length>>1]/10)+' cm');
+      write('action','红点标出挡在候选面前的视差样本。请从左校正图检查近物，保持两眼可见箱边。');
+      write('modelId','#'+m.frame.id+'　轮廓不完整，三边暂不报数');
+      write('surface','同帧平面支持 '+h.agrees+' / '+h.known+' 点');
+    }
+    if(box&&parcel.proposal==='upright_front'){
+      write('modelId','#'+m.frame.id+'　正面与顶面复核 · 待量尺');
+      write('surface','同帧 Q6 平面内点 '+parcel.wall.inliers+' · 顶面 '+parcel.checks.lid_fit.tiles+' 区');
+    }
+    if(box&&parcel.proposal==='upright_votes'){
+      write('modelId','#'+m.frame.id+'　'+(parcel.return_face.confirmed?'相邻双面复核':'正面与顶面复核')+' · 待量尺');
+      write('surface','同帧 Q6 平面内点 '+parcel.wall.inliers+' · 顶面 '+parcel.support_fit.lid_tiles+' 区');
     }
     if(!box&&!plane&&parcel.reason==='too_little_table'){
       write('fitState','桌面不足');

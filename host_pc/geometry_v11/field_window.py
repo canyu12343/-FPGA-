@@ -220,6 +220,28 @@ class Window:
                         if (not valid_v(v) or blocked(v)!=(result["reason"]=="occluded_carton") or
                                 blocked(v)==bool(result.get("box"))):raise ValueError("bad_visibility")
                         if valid:obs["visibility"]=dict(v)
+                    if "guide" in result or result["reason"]=="near_surface":
+                        from .surface_hint import checked as checked_hint
+                        if (result.get("surface") or result.get("box") or result.get("plane") or
+                                result["reason"] not in ("near_surface","occluded_carton") or
+                                not checked_hint(result.get("guide")) or not result["guide"]["near"]):
+                            raise ValueError("invalid_guide")
+                        if valid:obs["near_samples"]=len(result["guide"]["near"])
+                    if (any(k in result for k in ("wall","support_fit","return_face","rim_votes","top_check")) or
+                            result.get("box") and result.get("proposal") in ("upright_front","upright_votes")):
+                        from .return_gate import direct_record,return_record
+                        if (not result.get("box") or "visibility" not in result or
+                                result["checks"]["foot_offset"]!=result["top_check"]["foot_mm"] or
+                                not (direct_record(result) or return_record(result))):
+                            raise ValueError("invalid_wall_proof")
+                        if result["proposal"]=="upright_votes" and (
+                                result["folds"]["tried"]!=result["support_fit"]["starts"] or
+                                result["checks"]["lid_fit"]["tiles"]!=result["support_fit"]["lid_tiles"]):
+                            raise ValueError("invalid_return_proof")
+                        if valid:
+                            obs.update(proposal=result["proposal"],wall=dict(result["wall"]))
+                            for k in ("support_fit","return_face","rim_votes","top_check"):
+                                if k in result:obs[k]=dict(result[k])
                     if "island" in result or result.get("proposal")=="q6_island":
                         from .island_native import valid_record
                         if not result.get("box") or not valid_record(result):

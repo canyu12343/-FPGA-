@@ -25,7 +25,7 @@ assert(Number.isInteger(seconds)&&seconds>=5&&seconds<=120&&process.argv[3]==='-
     await page.goto(origin+'/?carton=1',{waitUntil:'domcontentloaded',timeout:12000});
     await page.waitForFunction(()=>online&&shown?.m?.shots?.carton&&!paused,null,{timeout:9000});
     const result=await page.evaluate(async ms=>{
-      const counters={page:0,face:0,box:0,miss:0,malformed:0,unseen:0,q6:0,occluded:0};
+      const counters={page:0,face:0,box:0,miss:0,malformed:0,unseen:0,q6:0,occluded:0,guided:0,direct:0,adjacent:0};
       const reasons={},engines={},gaps=[],compute=[],age=[],sizes=[];
       const t0=performance.now();
       let prior=shown.m.frame,prev=t0,start=prior,firstComplete=shown.m.counts.complete;
@@ -50,6 +50,20 @@ assert(Number.isInteger(seconds)&&seconds>=5&&seconds<=120&&process.argv[3]==='-
           counters.q6++;
           if(!r.box||r.island?.accepted!==1||!r.crossing||!r.visibility||
                 !$('modelId').textContent.includes('Q6 区域定位'))counters.malformed++;
+        }
+        if(r.box&&r.proposal==='upright_front'){
+          counters.direct++;
+          if(!r.visibility||r.wall?.accepted!==1||!$('modelId').textContent.includes('正面与顶面复核'))counters.malformed++;
+        }
+        if(r.box&&r.proposal==='upright_votes'){
+          counters.adjacent++;
+          if(!r.visibility||r.return_face?.confirmed!==1||!(r.rim_votes?.back>=14)||
+             !$('modelId').textContent.includes('相邻双面复核'))counters.malformed++;
+        }
+        if(r.guide||r.reason==='near_surface'){
+          counters.guided++;
+          if(r.box||r.plane||r.surface||!r.guide?.near?.length||$('fitState').textContent!=='遮挡待排除'||
+             !r.guide.near.every(([x,y,q])=>{const p=point(x,y,shown);return p.q===q&&p.xyz;}))counters.malformed++;
         }
         if(r.reason==='occluded_carton'){
           counters.occluded++;
