@@ -1,6 +1,9 @@
 """Synthetic view, temporal and depth changes on a fixed stereo rig."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from test_field_support import case,np,cv2,require,m
 from geometry_v11 import field_reference as reference
+import field_registration as record
 
 
 def run():
@@ -28,6 +31,23 @@ def run():
     moved=[a.copy() for a in g]
     for a in moved:a["raw_right"][:]=np.roll(a["raw_right"],5,axis=1)
     rejected(moved,cam)
+    # Same Q6 angle in both bursts cannot authorize an optical mismatch.
+    aligned=record.select({"ref":ref},g,cam)
+    different=record.select({"ref":ref},moved,cam)
+    require(aligned["matched"]=="ref" and different["matched"] is None and
+            aligned["native_floor"]==different["native_floor"],"pose notes cannot override raw pixels")
+    other=reference.Reference(moved,cam)
+    pairs=record.reference_pairs({"ref":ref,"second":other})
+    require(len(pairs)==1 and not pairs[0]["ok"] and
+            pairs[0]["eyes"][0]["ok"] and not pairs[0]["eyes"][1]["ok"],"one-eye shift")
+    with TemporaryDirectory() as temp:
+        dest=Path(temp)/"registration.json"
+        report=dict(eligible_development=2,accepted=1,rows={"g":aligned,"bad":different},
+                    reference_floors={"ref":ref.floor[2],"second":other.floor[2]},reference_pairs=pairs)
+        signature=record.store(dest,report)
+        record.write_summary(dest,report,signature)
+        text=dest.with_suffix(".md").read_text(encoding="utf8")
+        require(signature in text and "独立估计地面" in text and "ref" in text,"diagnostic report")
     moved=[a.copy() for a in g]
     moved[3]["raw_right"][100:190,100:170]=245
     rejected(moved,cam)
