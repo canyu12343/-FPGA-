@@ -102,8 +102,16 @@ def reconstruct(raw, cam, ref=(), *, fast=True):
         if ref:
             sight.check(raw, cam, box)
         else:
-            box = static_review.solve(raw, cam, result["floor"], box)
+            from ..quality import contact_check
+            initial = box
+            box = static_review.solve(raw, cam, result["floor"], initial)
             status.update(boundary=box["review"], adjusted=box["review"]["applied"])
+            # Never let an alternative contact solve replace the evaluated six-plane output.
+            other, detail = contact_check.check(raw, cam, result["floor"], initial, box)
+            if detail["applied"]:
+                checked = m.geometry(other["dims"], other["corners"], cam, other["xyz"])
+                detail["model"] = dict(checked, method=other["method"])
+            status["contact"] = detail
     except m.NUMERIC as exc:
         status.update(combined=str(exc)[:72], visibility="not_confirmed")
         return None, status
@@ -134,12 +142,15 @@ class Inspection:
         self.guard = threading.RLock()
         self.first = self.reference = self.report = Timed(None, 0.)
         self.job = None
+        self.series = None
         self.state = dict(phase="idle")
         self.counts = Counter()
         self.closed = False
 
     def status(self):
         with self.guard:
+            if self.series and self.series.until <= time.perf_counter():
+                self.series = None
             if not self.report.active():
                 self.report = Timed(None, 0.)
             if not self.first.active():
@@ -157,8 +168,29 @@ class Inspection:
                 return dict(error="expired_report"), None
             return value
 
+    def keep(self, request, token):
+        # Only use a report made here. Do not accept geometry from the browser.
+        from .repeated import Series
+        with self.guard:
+            record = self.report.active()
+            need(not self.closed and record and self.state["phase"] == "ready" and
+                 record[0]["request"] == request, "expired_report")
+            now = time.perf_counter()
+            gen, ring, _, _ = self.stream.rx.read(now)
+            need(ring and not self.stream.rx.closed and not self.stream.fault and
+                 -.002 <= now-ring[-1]["seconds"] < .25, "missing_frames")
+            result = record[0]
+            newest = m.identity(ring[-1])
+            need(all(newest[k] == result["frame"][k] for k in ("epoch","cal","generation")) and
+                 (newest["id"]-result["frame"]["id"])&0xffffffff < 1<<31, "different_profile")
+            updated, receipt = Series.add(self.series, token, result, gen, now)
+            d.encode(receipt)
+            self.series = updated
+            return receipt
+
     def close(self):
         with self.guard:
+            self.series = None
             self.closed = True
             j = self.job
         if j:
@@ -171,6 +203,7 @@ class Inspection:
             need(not self.closed and mode in self.modes, "invalid_command")
             need(self.state["phase"] != "running", "busy")
             if mode == "clear":
+                self.series = None
                 self.first = self.reference = self.report = Timed(None, 0.)
                 self.state = dict(phase="idle")
                 return self.status()
@@ -184,6 +217,8 @@ class Inspection:
                  -.002 <= now-ring[-1]["seconds"] < .16, "missing_frames")
             if mode == "first":
                 self.first = Timed(None, 0.)
+            if mode in ("reference", "first", "adjacent"):
+                self.series = None
             if mode == "reference":
                 self.reference = Timed(None, 0.)
             self.report = Timed(None, 0.)
@@ -229,7 +264,7 @@ class Inspection:
         last = frames[-1]
         meta = d.info(geom, last, 0., 0., {}, time.perf_counter())
         result = dict(meta, origin="inspection", live=False, request=request, mode=mode,
-                      frames=[m.identity(f) for f in frames], motion=motion, box=None,
+                      frames=[m.identity(f) for f in frames], motion=motion, box=None, rx_generation=gen,
                       face=None, outcome="rejected")
         first = ref = None
         if mode == "reference":
@@ -254,7 +289,8 @@ class Inspection:
         else:
             previous = self.reference.active()
             box, detail = reconstruct(raw, cam, [previous] if previous else [])
-            result.update(box=box, evidence=detail, boundary=detail.get("boundary"))
+            contact = detail.pop("contact", None)
+            result.update(box=box, evidence=detail, boundary=detail.get("boundary"), contact=contact)
             if box is not None:
                 result["outcome"] = "solid"
             else:

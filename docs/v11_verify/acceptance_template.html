@@ -65,6 +65,12 @@ footer{padding-block:16px 32px;font-size:12px}
 @media(max-width:500px){header{gap:8px;padding-block:14px}.meta{font-size:11px}.value b{font-size:22px}.value span{font-size:11px}.ledger small{font-size:11px}.ledger article{padding-block:10px}.method{gap:4px}.method button,.tabs button{padding:4px 8px}.hero{margin-top:15px}.above{gap:15px}.above>div{min-width:0}.tabs,.flex{gap:6px}.tag{font-size:11px}.legend{gap:9px}#wire{height:205px}table{font-size:12px}td,th{padding:7px 2px}.numbers{font-size:11px}}
 @media(pointer:coarse){button,.tabs button,select{min-height:44px}}
 @media print{body{background:white}header,main,footer{padding-inline:0}header{padding-top:0}.panel{break-inside:avoid}button{color:var(--text)!important}button[aria-pressed=true]{outline:1px solid var(--good)}}
+.scores{padding:8px 22px 14px}.inline{min-height:30px;padding:3px 0;border:none;font-size:inherit;color:var(--good);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+ .inline:hover{color:var(--text)}.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+ .picks select{min-width:0;width:100%;font-size:13px;padding-inline:6px}.above>div{min-width:0}
+ @media(max-width:650px){.scores{padding:10px}.scores table{font-size:11.5px}.scores button{max-width:42px;line-height:1.4}.scores td,.scores th{padding-inline:1px}.picks select{font-size:12px;padding-inline:2px}}
+ @media(max-width:380px){.scores table{font-size:10.6px}.scores{padding:6px}.scores th{max-width:40px}.picks{gap:3px}.picks select{font-size:11px}}
+ @media(max-width:360px){.method{display:grid;grid-template-columns:1fr 1fr}.method button{font-size:12px}}
 </style>
 </head>
 <body>
@@ -88,12 +94,39 @@ footer{padding-block:16px 32px;font-size:12px}
     <figure class="viz">
       <div class="top"><strong id="picked"></strong><span class="tag" id="sourceTag"></span></div>
       <div id="wire" role="img" aria-label="实物几何示意"></div>
-      <figcaption class="top"><span id="modelNote" class="notice"></span><div id="fit" class="method"><button type="button" data-method="first">初始解</button><button type="button" data-method="review">六面复核</button></div></figcaption>
+      <figcaption class="top"><span id="modelNote" class="notice"></span><div id="fit" class="method"><button type="button" data-method="first">初始解</button><button type="button" data-method="review">六面复核</button><button type="button" data-method="walls">双立面</button><button type="button" data-method="support">双面与接地</button></div></figcaption>
     </figure>
     <div class="detail" aria-live="polite" id="summary"></div>
   </div>
   <div id="bands"></div>
   <p class="blurb" id="groupNote"></p>
+ </section>
+ <section class="panel">
+  <div class="cap top"><div><h2>同一批原图，四种几何解</h2><p>各指标是已出值样本的绝对相对误差中位数。三边通过率按整组统计。</p></div>
+   <select id="scoreAt" aria-label="统计分组"><option value="measured">尺量组 10</option><option value="earlier">早期组 11</option></select>
+  </div>
+  <div class="scores">
+   <table><thead><tr><th>切换方法</th><th>三边过线</th><th>长 %</th><th>宽 %</th><th>高 %</th><th>体积 %</th><th>距离 %</th></tr></thead><tbody id="matrix"></tbody></table>
+   <p id="tradeoff" class="footnote"></p>
+  </div>
+  <p class="blurb">立面法用两个竖面的视差变化确定箱子朝向。接地法只在顶面可见时，利用箱子周围的地面推算箱底。两项均为对照，当前现场程序保留六面复核的输出。</p>
+ </section>
+ <section class="panel" id="repeat">
+  <div class="cap top"><div><h2>三次摆放，一份复测结果</h2><p>取六面复核的三次独立观测，保留每条边的中位数。点击下方编号可回到该次观测。</p></div><span class="tag">走廊 27 组 · 开发回放</span></div>
+  <div class="above">
+   <div>
+    <div class="top"><h3>更换观测组合</h3><div class="tabs"><button type="button" id="tourCase">下一组通过</button><button type="button" id="testDeny">看拒测</button></div></div>
+    <div class="picks" id="picker"></div>
+    <table><thead><tr><th>观测</th><th>长 mm</th><th>宽 mm</th><th>高 mm</th></tr></thead><tbody id="single"></tbody></table>
+    <p class="footnote" id="range"></p>
+   </div>
+   <div aria-live="polite">
+     <div class="top"><h3>一致性核查</h3><strong id="consensus"></strong></div>
+     <div id="repeatResult"></div>
+     <p class="footnote">须人工确认同一实物、同一条边朝上。视线夹角至少 15° 或最远距离至少是最近的 1.20 倍，每条边的最大与最小值之比不超过 1.08。尺寸接近的不同实物仍有误合风险。</p>
+    </div>
+   </div>
+   <div class="blurb" id="sampleLimits"></div>
  </section>
  <section class="panel">
    <div class="cap top"><div><h2>三维点能否追溯到原始像素</h2><p>独立重算坐标，核对两眼数据、帧序号、曝光时刻与原生视差。</p></div><span class="meta" id="audit"></span></div>
@@ -130,7 +163,7 @@ $('ledger').innerHTML=title('板端采集',f(run.hardware_hz,3),'FPS','完整收
  title('主机核验的板端点',f(cloud.points_hz/1e4,1),'万点 / 秒','每帧中位 '+count(cloud.point_count.median)+' 点')+
  title('深度到预警',f(q.max[1]),'ms','最长耗时，队内核验线 50 ms')+
  title('开发实物建模',yes+' / 21','组','首轮 '+(main.first+early.first)+' 组 · 空场误报 0 / 6');
-let phase='measured',current=bench.rows.find(r=>r.set===phase&&r.tier===3000),algorithm='review';
+let phase='measured',current=bench.rows.find(r=>r.set===phase&&r.tier===2000&&r.kind==='two_walls'),algorithm='support';
 function toggle(host,attr,active){
  for(const b of host.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===active));
 }
@@ -226,15 +259,27 @@ function gallery(){
    area.append(choices);$('bands').append(area);
  }
 }
+const methods={first:'初始解',review:'六面复核',walls:'双立面',support:'双面与接地'};
+const methodName=id=>methods[id];
+function describe(r){
+ if(!r.review)return '几何证据不足';
+ if(algorithm==='first')return '初始估计';
+ if(algorithm==='review')return r.applied?'六面复核':'保留初始解';
+ if(r.kind==='two_walls')return '两面共同定向';
+ if(r.kind==='contact'&&algorithm==='support')return '周边地面定箱底';
+ return r.applied?'沿用六面复核':'保留初始解';
+}
+function bucket(s){return bench.comparison[phase][s==='first'?'initial':s]}
 function group(){
- const a=current.first,b=current.review,r=current[algorithm];
- const bundle=bench.comparison[phase][algorithm==='first'?'initial':'review'];
+ const source=algorithm==='support'||algorithm==='walls'?'review':'first';
+ const dest=source==='first'?'review':algorithm;
+ const a=current[source],b=current[dest],r=current[algorithm],bundle=bucket(algorithm);
  $('fit').style.display='flex';$('bands').style.display='grid';
  toggle($('fit'),'method',algorithm);
  label('第 '+String(current.n+1).padStart(2,'0')+' 组　·　'+tier(current.tier));
- caption('走廊开发实拍，每组 8 对双目。点击下方编号切换样本，误差表保留两种算法。');
+ caption('走廊开发实拍，每组 8 对双目。选下方编号看不同场景，切换算法查看同一物体的三边。');
  tag('E97 · '+setTitle(phase));box(r?.dims);
- thumb(r?'按实测三边绘制　/　mm':'几何证据不足');
+ thumb(describe(current)+(r?'　/　mm':''));
  const limit=goal[current.tier];
  const status=r?(r.pass3?'三边均达标':'三边未全达标'):'本组拒测';
  let s='<div class="top"><h3>相对误差 · %</h3><span id="verdict" class="'+(r?.pass3?'ok':'warn')+'">'+status+'</span></div>';
@@ -242,17 +287,40 @@ function group(){
    const names=['长','宽','高','体积','箱心距'];
    const max=Math.max(limit,...a.error.map(Math.abs),...b.error.map(Math.abs))*1.08;
    const signed=n=>(n>0?'+':'')+f(n,2);
-   s+='<div class="legend"><span><i class="before"></i>初始解</span><span><i></i>六面复核</span><span><i class="target"></i>三边目标 '+f(limit,1)+'%</span></div><div class="plot">';
+   s+='<div class="legend"><span><i class="before"></i>'+methodName(source)+'</span><span><i></i>'+methodName(dest)+'</span><span><i class="target"></i>三边目标 '+f(limit,1)+'%</span></div><div class="plot">';
    for(const [i,v] of a.error.entries()){
      const t=b.error[i];
      s+='<div class="line"><strong>'+names[i]+'</strong><div class="pair"><div class="bar" style="width:'+ratio(Math.abs(v),max)+'%"></div><div class="bar after '+(i<3&&Math.abs(t)>=limit?'over':'')+'" style="width:'+ratio(Math.abs(t),max)+'%"></div>'+
       (i<3?'<span class="limit" style="left:'+ratio(limit,max)+'%"></span>':'')+'</div><div class="numbers"><span>'+signed(v)+'</span>　<b>'+signed(t)+'</b></div></div>';
    }
-   s+='</div><p class="footnote">条长表示误差绝对值。正值偏大，负值偏小。'+(current.applied?'本组已复核可见面。':'本组复核支持不足，保留初值。')+'</p>';
+   s+='</div><p class="footnote">条长表示误差绝对值。正值偏大，负值偏小。体积和距离另计。</p>';
  }else s+='<p style="margin-top:24px">轮廓或深度不足以同时确认三条边，无法给出体积。拒测仍计入分母。</p>';
  summary(s);gallery();
  margin(setTitle(phase)+'建模 '+bundle.candidates+' / '+bundle.total+'，三边同时达到队内目标 '+bundle.pass_sides+' / '+bundle.total+'。编号后 ✓ 达标，× 超差，— 拒测。四档分别要求三边均严格小于 1%、1.5%、2%、3%。两批有重复实物。');
 }
+function setScore(){
+ const keys=Object.keys(methods);
+ const set=$('scoreAt').value;
+ const group=bench.comparison[set];
+ const slot=k=>group[k==='first'?'initial':k];
+ const fmt=v=>v==null?'—':f(v);
+ $('matrix').innerHTML=keys.map(k=>{
+   const a=slot(k),row=a.median_pct;
+   return '<tr><td><button class="inline" type="button" data-study="'+k+'">'+methods[k]+'</button></td><td><strong>'+a.pass_sides+'/'+a.total+'</strong></td>'+
+       [0,1,2,3,4].map(i=>'<td>'+fmt(row[i])+'</td>').join('')+'</tr>';
+ }).join('');
+ const ar=slot('review'),br=slot('support');
+ $('tradeoff').textContent='六面复核加入立面与接地校验后，体积误差中位数从 '+fmt(ar.median_pct[3])+'% 变为 '+fmt(br.median_pct[3])+
+    '%，高度误差中位数从 '+fmt(ar.median_pct[2])+'% 变为 '+fmt(br.median_pct[2])+'%，高度误差第 90 百分位从 '+fmt(ar.p90_pct[2])+'% 变为 '+fmt(br.p90_pct[2])+'%。'+
+    (set==='measured'?'三边、箱心距和体积五项同时过线 '+br.pass_all+' / '+br.total+'。':'早期组无独立箱心尺量，无法核验距离。');
+ for(const b of $('matrix').querySelectorAll('button'))b.onclick=()=>{
+   phase=set;algorithm=b.dataset.study;
+   if(current.set!==phase)current=bench.rows.find(z=>z.set===phase);
+   paint();$('demo').scrollIntoView({block:'start'});
+ };
+}
+$('scoreAt').onchange=setScore;
+setScore();
 function paint(){
  toggle($('sources'),'set',phase);
  if(phase==='desk')showDesk();else group();
@@ -264,6 +332,57 @@ for(const b of $('sources').querySelectorAll('button'))b.onclick=()=>{
 };
 for(const b of $('fit').querySelectorAll('button'))b.onclick=()=>{algorithm=b.dataset.method;paint()};
 
+const rec=bench.repeats;
+let tourIndex=0,denyAt=0;
+const menu=[0,1,2].map((n)=>{
+ const sel=document.createElement('select');
+ sel.setAttribute('aria-label','第 '+(n+1)+' 次观测');
+ for(const r of bench.rows){
+   const label=r.set==='empty'?'空场':tier(r.tier);
+   sel.append(new Option('#'+String(r.n+1).padStart(2,'0')+' · '+label,String(r.n)));
+ }
+ $('picker').append(sel);
+ sel.onchange=renderTriple;
+ return sel;
+});
+const denyCodes=Object.keys(rec.lookup).filter(k=>rec.lookup[k].state!=='accepted');
+function jump(id){
+ const r=bench.rows[id];if(r.set==='empty')return;
+ current=r;phase=r.set;algorithm='review';paint();$('demo').scrollIntoView({block:'start'});
+}
+function renderTriple(){
+ const ordered=menu.map(b=>Number(b.value));
+ const ids=ordered.slice().sort((u,v)=>u-v);
+ const rows=ordered.map(i=>bench.rows[i]);
+ const el=$('repeatResult'),note=$('range'),verdict=$('consensus');
+ const key=ids.join('.'),data=rec.lookup[key],empty=rows.some(row=>row.set==='empty');
+ const state=new Set(ids).size<3?'repeat':(data?.state||'missing_model');
+ const valid=state==='accepted';
+ verdict.textContent={repeat:'观测重复',accepted:'可汇总三边',different_shapes:'三次尺寸不一致',similar_pose:'角度或距离太接近',missing_model:empty?'含空场':'有观测缺少三边'}[state];
+ verdict.className=valid?'ok':'warn';
+ const asCells=a=>[0,1,2].map(i=>'<td>'+(a?f(a[i],1):'—')+'</td>').join('');
+ $('single').innerHTML=rows.map(r=>'<tr><td>'+(r.set==='empty'?'空场':'<button type="button" class="inline" data-visit="'+r.n+'">#'+String(r.n+1).padStart(2,'0')+'</button>')+'</td>'+asCells(r.review?.dims)+'</tr>').join('')+
+ (valid?'<tr class="ok"><td><strong>中位值</strong></td>'+asCells(data.mm)+'</tr>':'');
+ for(const b of $('single').querySelectorAll('button'))b.onclick=()=>jump(Number(b.dataset.visit));
+ note.textContent=data?'最大视线夹角 '+f(data.angle,1)+'°，距离比 '+f(data.ratio,2)+' 倍。三边最大相对跨度 '+f(Math.max(...data.spread))+'%。':'缺少三次不同且完整的观测。';
+ if(!valid){
+   el.innerHTML='<p class="notice warn" style="margin:20px 0">未输出汇总尺寸或体积。</p>';
+   return;
+ }
+ const mm=data.mm,errs=data.err;
+ el.innerHTML='<p style="margin:8px 0"><b>'+mm.map(q=>f(q,1)).join(' × ')+' mm</b>　'+f(data.volume/1000.,3)+' L</p>'+
+  '<table><thead><tr><th>指标</th><th>三次的误差范围</th><th>复测误差</th></tr></thead><tbody>'+
+    errs.map((value,i)=>{
+     const e=rows.map(r=>r.review.error[i]);
+     return line(['长','宽','高','体积'][i],f(Math.min(...e))+' 至 '+f(Math.max(...e))+'%',f(value)+'%');
+    }).join('')+'</tbody></table>';
+}
+function selectTriple(ids){ids.forEach((i,n)=>menu[n].value=String(i));renderTriple()}
+selectTriple(rec.examples[tourIndex]);
+$('tourCase').onclick=()=>{tourIndex=(tourIndex+1)%rec.examples.length;selectTriple(rec.examples[tourIndex])};
+$('testDeny').onclick=()=>{selectTriple(denyCodes[denyAt++%denyCodes.length].split('.').map(Number))};
+const num=o=>Object.values(o).reduce((s,v)=>s+v,0),sameN=num(rec.counts.same),npos=rec.stats.triplet.n;
+$('sampleLimits').textContent='共 '+count(num(rec.counts.empty)+num(rec.counts.other)+sameN)+' 个组合。同一实物共 '+sameN+' 个，'+npos+' 个可汇总，'+(sameN-npos)+' 个拒测。可汇总的组合里，三边误差均小于 3% 的有 '+rec.stats.triplet.below[2]+' 个，小于 2% 的有 '+rec.stats.triplet.below[1]+' 个。混合实物和含空场的组合均未出值。可汇总的组合只涉及 '+rec.counts_per_object.length+' 个实物，反复使用同一批原图，不能据此推算盲测通过率。';
 const totals=run.totals, face=run.face_horizontal_vertical_xyz_sigma;
 const e=cloud.to_surface_mm, seconds=f(run.seconds,1);
 const bar=(what,used,full,tone='good',peak=100)=>{
@@ -309,7 +428,7 @@ const worst=key=>f(Math.min(...seeds.map(s=>Math.min(...['Fast','Slow'].map(corn
 $('clockNote').textContent='最小保持裕量 '+worst('Hold')+' ns，最小脉宽裕量 '+worst('Minimum Pulse Width')+
  ' ns。上板版本有 '+board.unconstrained+' 个外部端口未约束。';
 for(const entry of [stream.trial+'　'+stream.sha,sync.trial+'　'+sync.sha,
-  '走廊开发组对照　'+bench.sha,'已下载镜像　'+board.image,...seeds.map(s=>s.run+'　'+s.receipt),
+  '走廊开发组对照　'+bench.sha,'接地与双立面　'+bench.check,'三次观测　'+rec.seal,'复测统计　'+rec.score,'已下载镜像　'+board.image,...seeds.map(s=>s.run+'　'+s.receipt),
   power.estimate+'　PDS 估算记录','三维视图按估计尺寸绘制，仅表示比例。六个面由刚体约束推断，无图像补全。',
   '建模数包含未达到尺寸目标的样本。分档按现场标记，箱心距仅在有尺量值的样本中统计。未使用封存盲测数据。']){
  const item=document.createElement('li');item.textContent=entry;$('proofs').append(item);

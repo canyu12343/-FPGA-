@@ -95,7 +95,10 @@ h2 svg{color:#83b6df}
 .coords b{font:14px var(--num);color:var(--ink)}
 .coords #rangeCaption{margin-left:auto}
 #reason{margin:2px 16px 12px;color:var(--muted);font-size:12px;min-height:18px}
-.action{margin-top:14px;min-height:64px;padding:10px 14px;gap:12px}
+.action{margin-top:14px;min-height:64px;padding:10px 14px;gap:12px;flex-wrap:wrap}
+#algorithms{flex-wrap:wrap}
+#repeatView.recorded{color:var(--gold)}
+#checkContact.active{color:var(--gold);border-color:var(--gold)}
 .notice,#truth{color:#a8c2d4;margin-left:auto;font-size:13px}
 #caseStatus{color:var(--gold);font-size:13px}
 #roster{margin-left:4px}

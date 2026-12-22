@@ -38,7 +38,7 @@ const file=pathToFileURL(path.resolve(__dirname,'../../board_test_kit/results_v1
      for(const [code,total] of [['measured',10],['earlier',11]]){
        await pg.click('[data-set='+code+']');
        assert.equal(await pg.locator('.band button').count(),total);
-       for(const m of ['first','review']){
+       for(const m of ['first','review','walls','support']){
          await pg.click('[data-method='+m+']');
          const ids=width===1440||width===360?Array.from({length:total},(_,i)=>i):[0,total-1];
          for(const i of ids){
@@ -55,6 +55,42 @@ const file=pathToFileURL(path.resolve(__dirname,'../../board_test_kit/results_v1
      await validate(1);
      assert.equal(await pg.locator('#summary tbody tr').count(),5);
      assert(!await pg.isVisible('#fit'));
+     for(const k of ['measured','earlier']){
+       await pg.selectOption('#scoreAt',k);
+       assert.equal(await pg.locator('#matrix tr').count(),4);
+       await pg.click('[data-study=support]');
+       assert.equal(await pg.evaluate(()=>phase),k);await validate(3);
+     }
+     const sweep=await pg.evaluate(all=>{
+       const ans={accepted:0,refused:0,total:0,caption:0};
+       const cases=all?Object.keys(rec.lookup).map(k=>k.split('.').map(Number)):rec.examples;
+       for(const ids of cases){
+         selectTriple(ids.slice().reverse());
+         const state=rec.lookup[ids.join('.')].state;
+         const visible=document.querySelectorAll('#single tr').length===4;
+         if(state==='accepted'&&visible)ans.accepted++;
+         else if(state!=='accepted'&&!visible)ans.refused++;
+         if(document.getElementById('consensus').textContent===(visible?'可汇总三边':'三次尺寸不一致')||state==='similar_pose')ans.caption++;
+         ans.total++;
+       }
+       return ans;
+     },width===1440);
+     assert.equal(sweep.accepted,34);
+     assert.equal(sweep.total,width===1440?969:34);
+     assert.equal(sweep.total,sweep.accepted+sweep.refused);
+     assert.equal(sweep.caption,sweep.total);
+     await pg.evaluate(()=>selectTriple([0,1,21]));
+     assert.equal(await pg.locator('#consensus').textContent(),'含空场');
+     await pg.evaluate(()=>selectTriple([0,1,1]));
+     assert.equal(await pg.locator('#consensus').textContent(),'观测重复');
+     assert.equal(await pg.locator('#single tr').count(),3);
+     await pg.click('#testDeny');await validate(3);
+     await pg.click('#tourCase');await validate(3);
+     assert.equal(await pg.locator('#single tr').count(),4);
+     await pg.locator('[data-visit]').first().click();
+     assert.equal(await pg.evaluate(()=>algorithm),'review');
+     await validate(3);
+     await pg.click('[data-set=desk]');
      await pg.click('details summary');
      await validate(1);
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

@@ -127,11 +127,13 @@
     <button id="measure" class="go"><svg><use href="#scan"/></svg><span>静置测量 · 8 帧</span></button>
     <button id="pose">分两次测</button>
     <button id="background">空场参照</button>
+    <button id="repeatView" title="同箱换角度，各做一次静置测量。仅保留三次测量值。">三次复测</button>
+    <button id="checkContact" hidden>对照解</button>
     <button id="return" hidden>返回实时</button>
     <div class="notice" id="notice" role="status">保持箱体静止，尽量露出两个相邻面</div>
   </section>
   <section class="action card reviewOnly">
-    <div class="switch" id="algorithms"><button id="new" class="active" data-fit="auto">无空场</button><button hidden id="sixFit" data-fit="review" title="用原生视差和双目轮廓分别复核六个边界面">六面复核</button><button id="pairFit" data-fit="joint">联合精修</button><button id="baseFit" data-fit="combined">有空场</button><button id="old" data-fit="prior">首轮</button></div>
+    <div class="switch" id="algorithms"><button id="new" class="active" data-fit="auto">无空场</button><button hidden id="sixFit" data-fit="review" title="用原生视差和双目轮廓分别复核六个边界面">六面复核</button><button hidden id="extraFit" data-fit="support" title="立面复核或观测周边地面，查看对照解的变化">双面与接地</button><button id="pairFit" data-fit="joint">联合精修</button><button id="baseFit" data-fit="combined">有空场</button><button id="old" data-fit="prior">首轮</button></div>
     <div id="truth">封存数据核验中</div>
     <span id="caseStatus"></span>
   </section>

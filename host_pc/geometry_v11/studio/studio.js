@@ -5,6 +5,7 @@
  let archive=config.has('review'), cloud=config.has('cloud'), frozen=false, snapshot=false;
  let view='left',palette=0,overlay=true,pin=null,selected='auto',busy=false,last='',shown=null,client=null;
  let index=null,subset=[],cursor=0,front=null;
+ let repeatState=null,trialView=false;
  let generation=0,lastOK=0,lastOpen=0,lastFPS=0,accepted=0,seen=0,rendered=0;
  const visits=[], maxAge=400;
  const when=()=>performance.now();
@@ -35,6 +36,8 @@
   turn_to_front:'请让要测的面正对镜头，并将它居中',different_support:'两次拍摄的箱底高度不一致',
   height_conflict:'两次测到的共同高度不一致',different_base:'转面时请保持底面不变',
   similar_views:'两个面过于相似，无法确定是相邻面',different_profile:'画面中断，请重新记录第一面',
+  expired_series:'本组复测已过期，请重记第一次',expired_report:'本次观测已过期，请重新静置测量',
+  only_six_planes:'复测需要无空场的六面复核',static_measurement_required:'请重新做静置测量',
   expired_front:'第一面已过期，请重新开始',inconsistent_floor:'两段支撑面估计不一致',
   discontinuity:'采集存在间断，请重新拍摄',busy:'正在处理本组观测',no_seed:'片上未给出目标区域',
   independent_fits_disagree:'两条路线的几何结果不一致',no_compatible_background:'空场和当前机位不匹配',
@@ -272,7 +275,13 @@
      set('reason',m.mode==='adjacent'?'两个独立姿态，按同底面和公共高度配准。':
        m.live&&box.fresh?'初始帧 #'+m.solid.initial+' · 本帧核对 '+box.evidence.lines+' 条边、'+box.evidence.measured.reduce((a,b)=>a+b,0)+' 个深度点。虚线为推断边。':
        '箱心距以双目中点为原点。虚线表示由正交约束推断的遮挡边。');
-     if(m.boundary&&(archive?selected==='review':m.origin==='inspection')){
+     if(m.contact&&(archive?selected==='support':snapshot&&trialView)){
+       const k=m.contact,wall=k.kind==='two_walls';
+       set('modelTitle',k.applied?(wall?'双立面对照':'接地对照'):'沿用主解');
+       set('reason',!k.applied?'额外几何约束不足，保留六面复核结果。':wall?
+          '用两个立面的视差变化复核箱子朝向。当前是对照解，虚线表示推断边。':
+          '用四周地面复核箱底，高度变化 '+(k.delta_mm>=0?'+':'')+fmt(k.delta_mm,2)+' mm。当前是对照解。');
+     }else if(m.boundary&&(archive?selected==='review':m.origin==='inspection')){
        const c=m.boundary.checks;
        if(m.boundary.applied&&c){
          const n=c.tiles.filter(v=>v>0).length;
@@ -315,7 +324,13 @@
    const now=m.live&&m.solid?.state==='live';
    if(now&&(!m.solid.box?.fresh||m.frame.id!==m.solid.frame||m.frame.crc!==m.solid.crc))
      throw Error('实时量测与当前帧不一致');
-   const box=archive?m[selected==='combined'?'box':selected]:now?m.solid.box:m.box;
+   const support=archive?selected==='support':snapshot&&trialView;
+   const box=support?m.contact?.model:archive?m[selected==='combined'?'box':selected]:now?m.solid.box:m.box;
+   if(snapshot){
+     $('checkContact').hidden=!(m.contact?.applied&&m.contact.model&&m.box);
+     set('checkContact',trialView?'返回主解':m.contact?.kind==='contact'?'接地对照':'双立面对照');
+     active('checkContact',trialView);
+   }
    const plane=box?null:m.tracking?.plane||m.face?.plane;
    shown={...pkt,box,plane};$('emptyView').hidden=true;
    if(!archive){
@@ -369,6 +384,7 @@
    }
  }
  function back(){
+   trialView=false;$('checkContact').hidden=true;
    snapshot=false;document.body.classList.remove('inspection');
    $('return').hidden=true;
    freeze(false);
@@ -511,7 +527,7 @@
  $('window').onclick=()=>window.open('/?cloud=1'+(archive?'&review=1&n='+String(subset[cursor]?.index||0):''),'_blank','noopener');
  function lock(t){
    busy=t;
-   for(const id of ['measure','pose','background','archive'])$(id).disabled=t;
+   for(const id of ['measure','pose','background','archive','repeatView','checkContact','return'])$(id).disabled=t;
  }
  function confirmPose(){
    if(front){
@@ -526,7 +542,85 @@
          ['记录第一面',()=>submit('first')]]);
    }
  }
+ function refreshRepeat(){
+   const n=repeatState?.total||0;
+   set('repeatView',n===3?'复测报告':n?'复测 '+n+' / 3':'三次复测');
+   $('repeatView').classList.toggle('recorded',n>0);
+ }
+ function dropRepeat(){
+   repeatState=null;refreshRepeat();
+ }
+ function readyVisit(){
+   const m=shown?.m;
+   return snapshot&&m?.origin==='inspection'&&m.mode==='measure'&&m.outcome==='solid'&&
+          m.evidence?.route==='review'&&m.evidence?.visibility==='checked'&&m.box&&!trialView;
+ }
+ function guideRepeat(){
+   if(busy||archive)return;
+   const memo=repeatState;
+   if(memo?.total===3){showRepeat(memo);return}
+   const title=memo?'同一箱子 · 已记录 '+memo.total+' / 3':'同一箱子 · 三次静置复测';
+   const rules=['整组保持同一实物，同一条边朝上，每次都能看见顶面和侧面或两个立面。移动后完全松手再测。',
+      '在 3 分钟内完成。至少有两次视线方向相差 15°，或距离比达到 1.20。三条边各自的最大相对跨度须不超过 8%。',
+      '只记录当前静置报告中的六面复核值，手动确认后生效。三次取中位数，不叠加三次图像。'];
+   const reset=['结束本组',()=>{dropRepeat();write('已退出本次复测。下次从第一组开始。')}];
+   if(!readyVisit()||memo?.saved===shown?.m.request){
+     const note=trialView?'请先点“返回主解”。':snapshot&&shown?.m?.evidence?.route==='joint'?
+          '当前使用了空场参照。先在“空场参照”中清除参照，再做静置测量。':
+          memo?'返回实时，换角度或距离，点“静置测量”。能量出三边时再点“复测”。':
+          '点“静置测量”，能量出三边后点“三次复测”。单面、转面拼合和空场辅助结果不能加入。';
+     dialog(title,[note,...rules],[...(memo?[reset]:[]),...(snapshot&&!trialView?[['返回实时',back]]:[])]);
+     return;
+   }
+   const m=shown.m;
+   const who=memo?'确认同一箱、底面不变，加入本次':'确认底面，记录第一次';
+   dialog(title,['#观测末帧 #'+m.frame.id+'　'+m.box.dims.map(v=>fmt(v)).join(' × ')+' mm',...rules],
+          [...(memo?[reset]:[]),[who,()=>keepVisit(m.request,memo?.next||'start')]]);
+ }
+ function showRepeat(memo){
+   const summary=memo.summary;
+   const body=[['静置末帧','长 mm','宽 mm','高 mm']];
+   for(const [i,a] of memo.mm.entries())body.push(['#'+memo.frames[i],...a.map(v=>fmt(v))]);
+   if(summary.ok)body.push(['复测中位值',...summary.median_mm.map(v=>fmt(v))]);
+   body.push(['相对跨度',...summary.span_pct.map(v=>nicePercent(v,2))]);
+   const desc=summary.ok?'三边中位数 '+summary.median_mm.map(v=>fmt(v)).join(' × ')+' mm，估算体积 '+fmt(summary.median_volume_cm3/1000.,3)+' L。':
+     summary.reason==='different_shapes'?'至少一边的跨度大于 8%。三次结果不一致，暂不汇总。':'距离和视角过于相似，暂不汇总。换大一些的角度重测。';
+   dialog('同箱复测 · '+(summary.ok?'三次一致':'未通过'),[
+     desc,table(body),'视线方向最大相差 '+fmt(summary.angle_deg)+'°，最远距离为最近的 '+fmt(summary.ratio,2)+' 倍。',
+     '仅检验重复性。复测后的汇总不对应单张图，画面中仍显示当次观测和当次距离。'],
+     [['结束本组',dropRepeat]]);
+ }
+ async function keepVisit(id,token){
+   if(busy||!readyVisit()||shown.m.request!==id)return;
+   const before=generation;
+   lock(true);
+   try{
+     const {m}=await request('/repeat',{method:'POST',headers:{'X-Series':token,'X-Observation':id,'X-Upright':'confirmed'}});
+     if(before!==generation||!readyVisit()||shown.m.request!==id)return;
+     if(m.phase!=='recorded'){
+       if(['expired_series','different_profile','discontinuity'].includes(m.reason))dropRepeat();
+       write(why(m.reason));return;
+     }
+     const t=token==='start'?1:1+repeatState.total;
+     if(!m.repeat_only||m.accuracy_verified!==false||m.total!==t||m.frames?.[t-1]!==shown.m.frame.id||
+         m.mm?.length!==t||Boolean(m.summary)!==(t===3))throw Error('复测回执不匹配');
+     repeatState={...m,saved:id};refreshRepeat();
+     if(m.summary)showRepeat(m);
+     else{
+       back();
+       write('已记 '+m.total+' / 3。同一箱子换个角度，静置测量后点“复测”。');
+     }
+   }catch(e){write('复测未确认 · '+e.message)}
+   finally{lock(false)}
+ }
+ $('repeatView').onclick=guideRepeat;
+ $('checkContact').onclick=()=>{
+   if(busy||!snapshot||!shown?.m.contact?.applied||!shown.m.contact.model)return;
+   trialView=!trialView;show(shown);
+   write(trialView?'仅查看对照解。三次复测使用六面复核。':'当前为主解，可以核对三边。');
+ };
  function inspectDisplay(packet){
+   trialView=false;
    newContext();clearProbe();snapshot=true;frozen=false;
    document.body.classList.remove('paused');document.body.classList.add('inspection');
    $('return').hidden=false;set('hold','定格');
@@ -546,6 +640,7 @@
  }
  async function submit(mode){
    if(busy||archive)return;
+   if(mode!=='measure')dropRepeat();
    if(snapshot||frozen)back();
    lock(true);write('正在核验 8 对完整观测，实时流继续更新…');
    try{
@@ -667,6 +762,7 @@
  }
  async function openArchive(n){
    newContext();const my=generation;
+   dropRepeat();trialView=false;$('checkContact').hidden=true;
    frozen=false;snapshot=false;archive=true;selected='auto';
    document.body.classList.remove('paused','inspection');archiveControls();
    $('return').hidden=true;set('hold','定格');
@@ -683,7 +779,7 @@
        else await wait(360);
      }
      if(generation!==my)return;
-     $('sixFit').hidden=!index.static_digest;
+     $('sixFit').hidden=!index.static_digest;$('extraFit').hidden=!index.check_digest;
      const roster=$('roster');roster.replaceChildren();
      for(const k of [500,1000,2000,3000,0]){
        const b=document.createElement('button');
@@ -757,7 +853,8 @@
    if(!index)return;
    const a=index.summary.measured,b=index.summary.earlier;
    const rows=[['方法','尺量组','早期组','空场误报','三边达标¹','体积中位误差¹']];
-   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','有空场可用'],['facets','无空场双立面'],['auto','自动 · 无空场'],['joint','联合精修'],['review','六面复核 · 无空场']]){
+   for(const [k,name] of [['prior','首轮'],['single','实时单帧'],['lines','单帧轮廓'],['walls','两立面'],['top','正面与顶面'],['combined','有空场可用'],['facets','无空场双立面'],['auto','自动 · 无空场'],['joint','联合精修'],['review','六面复核 · 无空场'],['support','双面与接地 · 对照']]){
+     if(k==='support'&&!index.check_digest)continue;
      if(k==='review'&&!index.static_digest)continue;
      rows.push([name,a[k].candidates+'/'+a[k].total,b[k].candidates+'/'+b[k].total,a[k].false+'/'+a[k].empty,
        a[k].pass_sides+'/'+a[k].total,nicePercent(a[k]?.median_pct?.[3],2)]);
@@ -782,6 +879,7 @@
      '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
      '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。',
      ...(index.static_digest?['六面复核 '+index.static_digest+'。静置时按三个正交方向调整六个边界位置，只使用可见轮廓和原生视差。未通过复核的初始解有单独标记。']:[]),
+     ...(index.check_digest?['双面与接地 '+index.check_digest+'。在尺量组上体积误差中位数降低，高度误差尾部增大。默认显示主解。']:[]),
      '四档巡览按封存顺序选每档第一组尺量实拍，再检查一次拒测和一次空场。每组约 10 秒，可随时点击画面停下。'],
      [['四档巡览 · 约 1 分钟',()=>beginTour()],['完整 27 组 · 约 4 分半',()=>beginTour(true)]]);
  };
@@ -791,6 +889,7 @@
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
    chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
+   repeatCount:repeatState?.total||0,hasExtra:!!shown?.m.contact?.applied,trialView,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
    hidden:document.hidden,age:when()-lastOK,view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});
  async function init(){

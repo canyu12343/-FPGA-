@@ -37,6 +37,81 @@ for(let j=0;j<1599*8;j++){
 }
 const proj=n=>corners.map(([x,y,z])=>[x+320-n*30,y+240]);
 const plane={corners,xyz:[0,0,600],normal:[0,0,1],observed:[290,178],left:proj(0),right:proj(1)};
+let rid=0,posted=0;
+const bench=process.argv.includes('--repeat');
+function mockReport(){
+  const points=Array.from({length:8},(_,i)=>[(i&2)?145:-145,(i&1)?-89:89,(i&4)?680:600]);
+  const project=k=>points.map(([x,y,z])=>[320+600*(x-k*30)/z,240+600*y/z]);
+  const shape={dims:[290,80,178],volume_cm3:4129.6,xyz:[0,0,640],rig_range_mm:640.18,
+    method:'top',accuracy_verified:false,corners:points,left:project(0),right:project(1)};
+  return {cam,origin:'inspection',accuracy_verified:false,frame:{id:rid*20,epoch:99,crc},live:false,request:String(rid),
+    mode:'measure',outcome:'solid',box:shape,trusted:100,invalid:0,sectors:[0,1,2,1,2],
+    evidence:{route:'review',visibility:'checked'},boundary:{applied:false},
+    contact:{kind:'contact',model:shape,applied:true,delta_mm:1.8}};
+}
+function simplePacket(val){
+  const m=Buffer.from(JSON.stringify(val)),n=Buffer.alloc(4);
+  n.writeUInt32LE(m.length);
+  return {body:Buffer.concat([n,m,raw]),contentType:'application/octet-stream'};
+}
+async function benchMock(r,a){
+ if(a==='/do/measure')return r.fulfill({json:{phase:'ready',request:String(++rid),has_report:true}});
+ if(a==='/observation')return r.fulfill(simplePacket(mockReport()));
+ if(a==='/repeat'){
+   const h=r.request().headers();
+   assert.equal(h['x-upright'],'confirmed');
+   assert.equal(h['x-series'],posted?'key'+posted:'start');
+   assert.equal(h['x-observation'],String(rid));
+   assert.equal(r.request().postData(),null);
+   posted++;
+   const j={frames:Array.from({length:posted},(_,i)=>(i+1)*20),mm:Array.from({length:posted},()=>mockReport().box.dims),
+      phase:'recorded',total:posted,next:'key'+posted,repeat_only:true,accuracy_verified:false};
+   if(posted===3)j.summary={ok:true,median_mm:[290,80,178],median_volume_cm3:4129.6,
+       span_pct:[0,0,0],angle_deg:23,ratio:1.25};
+   return r.fulfill({json:j});
+ }
+ return r.fulfill({status:404});
+}
+async function repeatButtons(page){
+ page.setDefaultTimeout(13000);
+ const click=id=>page.click('#'+id);
+ await click('repeatView');
+ assert.equal(await page.locator('#dialogActions button').count(),0);
+ await click('dismiss');
+ for(const w of [1440,1280,390]){
+   await page.setViewportSize({width:w,height:855});
+   await click('measure');
+   await page.waitForFunction(()=>studioStatus().snapshot&&studioStatus().cube).catch(async e=>{
+     console.log('synthetic report',w,await page.locator('#notice').innerText());throw e;
+   });
+   await click('checkContact');
+   assert.equal(await page.locator('#modelTitle').textContent(),'接地对照');
+   await click('repeatView');
+   assert(!((await page.locator('#dialogActions').textContent()).includes('确认')));
+   await click('dismiss');
+   await click('checkContact');
+   assert.equal(await page.locator('#modelTitle').textContent(),'保留初始解');
+   await click('repeatView');
+   assert((await page.locator('#sheetText').textContent()).includes('三次取中位数'));
+   await page.locator('#dialogActions button').last().click();
+   const expected=[1440,1280,390].indexOf(w)+1;
+   await page.waitForFunction(n=>studioStatus().repeatCount===n,expected);
+   assert.equal(posted,expected);
+   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+   assert(overflow<3,'horizontal overflow '+overflow);
+   if(posted!==3)await page.waitForFunction(()=>!studioStatus().snapshot&&studioStatus().source==='hardware');
+ }
+ assert.equal(await page.locator('#sheetTitle').textContent(),'同箱复测 · 三次一致');
+ assert((await page.locator('#sheetText').textContent()).includes('4.130 L'));
+ await click('dismiss');await click('repeatView');
+ await page.locator('#dialogActions button').last().click();
+ assert.equal((await page.evaluate(()=>studioStatus())).repeatCount,0);
+ await click('return');
+ await page.waitForFunction(()=>!studioStatus().snapshot&&studioStatus().source==='hardware');
+ assert(!await page.isVisible('#checkContact'));
+ await page.setViewportSize({width:1440,height:900});
+ console.log('PASS view transitions, confirmation, three distinct static reports and summary');
+}
 await ctx.route('**/*',async r=>{
  const url=new URL(r.request().url()),a=url.pathname;
  if(url.host!=='127.0.0.1:18900')return r.abort();
@@ -57,6 +132,7 @@ await ctx.route('**/*',async r=>{
    const len=Buffer.alloc(4);len.writeUInt32LE(json.length);
    return r.fulfill({body:Buffer.concat(useXYZ?[len,json,raw,pts]:[len,json,raw]),contentType:'application/octet-stream'});
  }
+ if(bench)return benchMock(r,a);
  return r.fulfill({status:204});
 });
 
@@ -64,7 +140,8 @@ const page=await ctx.newPage();
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://127.0.0.1:18900/');
-await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:10000});
+await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:16500});
+if(bench)await repeatButtons(page);
 if(useXYZ){
  await page.click('[data-scene="xyz"]');
  const s=await page.evaluate(()=>studioStatus());

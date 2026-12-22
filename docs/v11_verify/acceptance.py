@@ -10,6 +10,7 @@ import re
 import numpy as np
 from dev_pixels import RESULTS,require,sha,get,stamp
 import review_history as history
+import contact_history as contact
 import cloud_postroute
 import power_optics
 
@@ -23,6 +24,7 @@ def directory(prefix,name):
 
 def geometry():
     summary,extra=history.records()
+    support,checks=contact.records((summary,extra))
     items,cases,table=history.old.comparison()
     order=sorted(items,key=lambda k:(
         {"measured":0,"earlier":1,"empty":2}[cases.get(k,{}).get("partition","empty")],
@@ -46,7 +48,11 @@ def geometry():
                         pass3=bool(stats["pass_sides"]),error=valid)
         baseline=entry(review["initial"],result and result["initial"])
         update=entry(review["review"],result and result["review"])
+        alt,scored=checks.pop(m["ref"])
+        a=entry(alt["support"],scored and scored["support"])
+        w=entry(alt["walls"],scored and scored["walls"])
         out.append(dict(n=i,tier=m["tier"],set=m["partition"],first=baseline,review=update,
+                        support=a,walls=w,kind=contact.method(alt["support"]),
                         applied=review["review"].get("review",{}).get("applied")))
     require(len(out)==27 and not extra and sum(bool(a["review"]) for a in out)==19 and
             all(not a["review"] for a in out if a["set"]=="empty"),"ledger")
@@ -54,7 +60,11 @@ def geometry():
     for name in ("measured","earlier"):
         comparison[name]={k:summary[name][k] for k in ("initial","review")}
         comparison[name]["first"]=table[name]["prior"]["candidates"]
-    return dict(rows=out,comparison=comparison,sha=history.CHECKSUM)
+        comparison[name].update({u:support[name][u] for u in ("walls","support")})
+    require(not checks,"unused diagnostics")
+    visits=contact.repeats(order,out)
+    return dict(rows=out,comparison=comparison,sha=history.CHECKSUM,check=contact.CHECKSUM,
+                repeats=visits)
 
 
 def sensor(trial):

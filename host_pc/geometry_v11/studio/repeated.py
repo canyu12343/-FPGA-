@@ -1,0 +1,79 @@
+"""Three user-confirmed, upright, static observations from a single physical stream.
+
+A Series holds numbers only. Never keep the images here or use the summary as
+a box, as a stream frame or for alert generation.
+"""
+from dataclasses import dataclass
+import secrets
+from udp_contest_v9 import CLOCK
+from .. import capture_scope
+from ..panels import need
+from ..quality import replicate
+
+
+def tick_span(a,b):
+    return (int(b["tick"])-int(a["tick"]))&0xffffffffffffffff
+
+
+@dataclass(frozen=True)
+class Visit:
+    first: dict
+    last: dict
+    generation: int
+    key: tuple
+    shape: replicate.Measurement
+
+    @classmethod
+    def from_report(cls,r,gen):
+        need(r.get("origin")=="inspection" and r["live"] is False and
+             r.get("mode")=="measure" and r.get("outcome")=="solid" and
+             r.get("rx_generation")==gen,"static_measurement_required")
+        audit=r["evidence"]
+        need(audit["route"]=="review" and audit["used_reference"] is False and
+             audit["visibility"]=="checked" and not r["box"].get("fresh"),"only_six_planes")
+        frames=r["frames"]
+        need(len(frames)==8 and frames[-1]==r["frame"],"wrong_observation")
+        for x,y in zip(frames,frames[1:]):
+            need(all(x[a]==y[a] for a in ("cal","epoch","generation")) and
+                 (y["id"]-x["id"])&0xffffffff==1 and
+                 .025*CLOCK<tick_span(x,y)<.045*CLOCK,"discontinuity")
+        cam=r["cam"]
+        profile=tuple(cam[x] for x in ("fx","fy","cx","cy","baseline_mm","d_cx"))
+        return cls(dict(frames[0]),dict(frames[-1]),gen,profile,
+                   replicate.Measurement.read(r["box"],cam))
+
+    def after(self,prior):
+        need(prior.key==self.key and prior.last["generation"]==self.first["generation"],
+             "different_profile")
+        capture_scope.validate(prior.last,self.last,prior.generation,self.generation)
+        delta=(self.last["id"]-prior.last["id"])&0xffffffff
+        need(.025*CLOCK<tick_span(prior.last,self.first) and
+             tick_span(prior.last,self.last)<.045*CLOCK*delta,"discontinuity")
+
+
+@dataclass(frozen=True)
+class Series:
+    visits: tuple
+    token: str
+    until: float
+
+    @classmethod
+    def add(cls,previous,token,report,gen,now):
+        require_more=token!="start"
+        if require_more:
+            need(previous and previous.until>now and len(previous.visits)<replicate.COUNT and
+                 isinstance(token,str) and token.isascii() and
+                 secrets.compare_digest(token,previous.token),"expired_series")
+        old=previous.visits if require_more else ()
+        visit=Visit.from_report(report,gen)
+        for obs in old:
+            visit.after(obs)
+        visits=(*old,visit)
+        last=len(visits)==replicate.COUNT
+        state=cls(visits,"" if last else secrets.token_hex(12),previous.until if old else now+180.)
+        receipt=dict(phase="recorded",total=len(visits),next=state.token,
+                     remaining_s=max(0.,state.until-now),repeat_only=True,accuracy_verified=False,
+                     frames=[v.last["id"] for v in visits],mm=[v.shape.spans for v in visits])
+        if last:
+            receipt["summary"]=replicate.compare([v.shape for v in visits])
+        return (None if last else state),receipt

@@ -75,6 +75,14 @@ class Web(Base):
             self.close_connection = True
             return self.reply(403, "text/plain")
         desk = self.server.desk
+        if self.path == "/repeat" and desk:
+            if h.get_all("X-Upright") != ["confirmed"] or any(
+                    len(h.get_all(k) or []) != 1 for k in ("X-Observation", "X-Series")):
+                return self.reply(400, "text/plain")
+            try:
+                return self.send(desk.keep(h["X-Observation"], h["X-Series"]))
+            except ValueError as exc:
+                return self.send(dict(phase="rejected", reason=str(exc)[:80]))
         if not desk or self.path not in {"/do/"+s for s in desk.modes}:
             return self.reply(404, "text/plain")
         try:
