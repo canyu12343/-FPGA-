@@ -58,12 +58,27 @@ def checked(path):
             if a["kind"]!=kind:continue
             require(not a.get("skipped") or (not a.get("eligible") and not a.get("box") and
                     a["reason"]=="no_carton_attempt"),"filled missing outcome")
+            if ("visibility" in a or a.get("reason")=="occluded_carton" or
+                    (a.get("box") and q.get("kernels",{}).get("island"))):
+                from geometry_v11.visibility import valid as valid_v,blocked
+                v=a.get("visibility")
+                require(q.get("kernels",{}).get("island") and a.get("eligible") and valid_v(v) and
+                       blocked(v)==(a.get("reason")=="occluded_carton") and blocked(v)!=bool(a.get("box")),
+                       "visibility veto mismatch")
+            if "island" in a or a.get("proposal")=="q6_island":
+                from geometry_v11.island_native import valid_proposal
+                require(q.get("kernels",{}).get("island") and a.get("proposal")=="q6_island"
+                    and a.get("engine")=="native_roof" and a.get("box") and "crossing" in a
+                    and valid_proposal(a.get("island")) and a["island"]["rear"]==a.get("rear_cells")
+                    and a["island"]["support"]==a.get("face_points"),"missing Q6 region evidence")
             if a.get("box"):
                 require(a["eligible"] and a["surface"] and a["reason"]=="verified_carton" and
                         a.get("rear_cells",0)>=2 and a.get("verified_cells",0)>=4 and
                         a.get("face_points",0)>=40,"carton evidence")
                 if a.get("engine")=="native_roof":
                     from geometry_v11.roof_contract import valid_record
+                    if q.get("kernels",{}).get("island"):
+                        require(a.get("proposal") in ("light","q6_island"),"missing proposal identity")
                     require(q.get("carton_model")=="native_roof" and valid_record(a),
                        "missing rear projection or transition evidence")
                 if a.get("engine") in ("native_crease","native_roof"):

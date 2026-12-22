@@ -426,6 +426,7 @@ function draw(){
     '原始及右目图像仅供观察，请在左校正图或深度图点选');
 }
 const reasonText={
+ occluded_carton:'轮廓附近有更近的物体，暂不报数',
  too_little_table:'可用桌面不足，请检查光照和取景',weak_rims:'可见边缘不够清楚',
  confirm_target:'正在用下一次独立观测确认目标',weak_contrast:'多个深度假设仍有冲突',
  weak_wall:'竖直侧面证据不足',unresolved_height:'物体与桌面的深度差太小',
@@ -544,6 +545,11 @@ function report(s){
   if(parcel){
     write('fitState',box?'纸盒 · 估计':plane?'已找到正面':m.dim?'光线不足':'寻找纸盒');
     write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':reasonText[parcel.reason]||'未确认完整盒面'));
+    if(!box&&!plane&&parcel.reason==='occluded_carton'){
+      write('fitState','遮挡待排除');
+      write('aim','轮廓深度冲突');
+      write('action','两眼都需要看清纸盒的左右边缘。请移开手或紧靠箱体的物体。');
+    }
     if(!box&&!plane&&parcel.reason==='too_little_table'){
       write('fitState','桌面不足');
       write('aim','未确认支撑面');
@@ -551,7 +557,9 @@ function report(s){
     }
     const sides=parcel.edges?.length===2;
     write('modelCost',sides?'本帧双目边界复核':'本帧纸盒求解');
-    if(sides&&box)write('modelId','#'+m.frame.id+'　双目侧边复核 · 待量尺');
+    if(box&&parcel.proposal==='q6_island'&&parcel.island?.accepted===1){
+      write('modelId','#'+m.frame.id+'　Q6 区域定位 · 双目复核 · 待量尺');
+    }else if(sides&&box)write('modelId','#'+m.frame.id+'　双目侧边复核 · 待量尺');
     if(plane){
       write('aim','已识别正面 · 等待厚度');
       write('action','正面已在两眼中定位。本帧未确认完整箱体，三边与体积暂不报数。');

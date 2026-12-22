@@ -214,6 +214,19 @@ class Window:
                             result.get("desk_revision") or result.get("source_frame")):
                         raise ValueError("wrong_carton")
                     obs["engine"]=str(result.get("engine","python"))[:40]
+                    if "visibility" in result:
+                        from .visibility import valid as valid_v,blocked
+                        v=result["visibility"]
+                        if (not valid_v(v) or blocked(v)!=(result["reason"]=="occluded_carton") or
+                                blocked(v)==bool(result.get("box"))):raise ValueError("bad_visibility")
+                        if valid:obs["visibility"]=dict(v)
+                    if "island" in result or result.get("proposal")=="q6_island":
+                        from .island_native import valid_record
+                        if not result.get("box") or not valid_record(result):
+                            raise ValueError("missing_q6_witness")
+                        if valid:obs.update(proposal="q6_island",island=dict(result["island"]))
+                    elif valid and result.get("box") and obs["engine"]=="native_roof" and result.get("proposal")=="light":
+                        obs["proposal"]="light"
                     if result.get("box"):
                         if (result["reason"]!="verified_carton" or not result.get("plane") or
                                 not result["surface"]["found"] or result["face_support"]<40 or
