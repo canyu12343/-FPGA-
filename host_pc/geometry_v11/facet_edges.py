@@ -113,7 +113,7 @@ def ridge(values,mode,s,data,cam,A,B,v):
     return center,0.
 
 
-def proposal(data,cam,base,mode):
+def proposal(data,cam,base,mode,*,rear_selector=None):
     need(mode in MODES,"fit_mode")
     O,R,s,(left,right,top)=base
     u,n,w=R.T
@@ -137,10 +137,16 @@ def proposal(data,cam,base,mode):
     need(slope>.10,"unobservable_rear")
     step=.55*s/slope
     back=scan(data,cam,front0,front1,w,(12*step,2*max(h,x1-x0)),step)
+    if rear_selector is None:
+        need(len(back)<2 or back[1][1]<.88*back[0][1],"ambiguous_rear")
+        need(back[0][2]>.45,"unconfirmed_edges")
+    else:
+        # The independent burst test can only choose a measured binocular peak.
+        index=rear_selector(back,front0,front1,w,n)
+        need(type(index) is int and 0<=index<len(back),"bad_rear_index")
+        back=[back[index]]
     depth=back[0][0]
-    need(len(back)<2 or back[1][1]<.88*back[0][1],"ambiguous_rear")
-    # Distinguish rear support from text on the top panel.
-    need(back[0][2]>.45 and min(e[0][2] for e in edges+[crest,foot])>.40,"unconfirmed_edges")
+    need(min(e[0][2] for e in edges+[crest,foot])>.40,"unconfirmed_edges")
     lengths=np.array([h,x1-x0,depth])
     axes=np.stack([n,u,w])*lengths[:,None]
     first=O+x0*u+y0*n

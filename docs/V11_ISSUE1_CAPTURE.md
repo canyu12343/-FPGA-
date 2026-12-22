@@ -63,3 +63,24 @@ python -s -B -X utf8 docs/v11_verify/field_registration.py $measured $reference
 操作员确认的开发组角度更正独立保存在 corrections 目录。只有原始 meta 和 ruler 的 SHA-256 均吻合，且原角度一致，更正才能生效。审核清单同时保留原始值和更正后的值。原始图像和记录无需改动。
 
 工程仓库仅提交代码、使用说明和经确认的公开统计，禁止提交本地配置、图像、深度、真值和混合清单。
+
+## 开发组离线诊断
+
+先生成独立预测，再用指定审核版本评分。原始图和同帧 FPGA 视差是预测输入。相机内参和基线来自当前绑定。预测器只能从这个会话的开发和空场分区重建图像，不加载尺量清单。各方法在相同观测上分别运行，不能按真值挑选每个样本成绩最好的方法。
+
+```powershell
+python -s -B -X utf8 docs/v11_verify/test_field_rim.py
+python -s -B -X utf8 docs/v11_verify/test_field_triplet.py
+python -s -B -X utf8 docs/v11_verify/test_field_terminal.py
+python -s -B -X utf8 docs/v11_verify/field_terminal_predict.py $measured
+# $prediction 填输出的 terminals_*.json 文件名，$auditId 填 field_receipts 输出的时间目录名
+python -s -B -X utf8 docs/v11_verify/field_terminal_score.py $measured $prediction $auditId
+```
+
+| 诊断项 | 用途 | 可能拒测的原因 |
+|---|---|---|
+| strongest | 原有双目光度峰值选后沿，比较基线 | 多条相近边线、桌面不可靠 |
+| physical | 对每条后沿候选检查前方是否有连续顶面、越过边线是否出现实测视差下降。前四帧和后四帧独立复核 | 印刷纹理、遮挡、顶面太窄、背景无可靠视差 |
+| triplet | 两眼分别找落地点、顶面前折线和后沿。两边分别解出三维顶点，再交叉投影并核对原生视差 | 缺边、多解、视角太浅、顶面或正面缺乏硬件观测 |
+
+每种方法都报告候选数、三边同时通过数、五项同时通过数和空场误报数。拒测保留在总分母内。五项依次为底长、底宽、高度、体积和双目中心距。诊断的内部目标按半米、1 米、2 米和 3 米依次取 1%、1.5%、2% 和 3%，按现场档位统计，结果不能用于证明盲测成绩。运行时间是离线单组耗时。诊断方法未自动切入实时工作站。
