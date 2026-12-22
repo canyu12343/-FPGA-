@@ -5,7 +5,7 @@ from pathlib import Path
 from dev_pixels import cv2,np,stamp,store,sha,require,RESULTS
 from geometry_v11 import measure
 from geometry_v11.optics import native,evidence
-from geometry_v11.quality import occlusion
+from geometry_v11.quality import occlusion,visibility
 from geometry_v11.studio import automatic
 import room_verify
 import metric_score
@@ -13,16 +13,16 @@ import metric_trial
 import development_bench as dev
 
 METHODS=("original","guard")
-TITLE="sight"
+TITLE="stereo_guard"
 def inputs():
-    return [Path(__file__),Path(occlusion.__file__),Path(automatic.__file__),*sorted(
+    return [Path(__file__),Path(occlusion.__file__),Path(visibility.__file__),Path(automatic.__file__),*sorted(
         Path(native.__file__).parent.glob("*.py")),native.SO,native.SOURCE]
 
 
 def apply(frames,cam,model):
     if "dims" not in model:return model
     try:
-        proof=occlusion.check(frames,cam,model)
+        proof=visibility.check(frames,cam,model)
     except measure.NUMERIC as exc:
         return dict(reason=str(exc)[:99])
     return dict(model,visibility=proof)
@@ -30,6 +30,11 @@ def apply(frames,cam,model):
 
 def measured(frames,cam,prior):
     orig=prior["unassisted"]
+    return dict(original=orig,guard=apply(frames,cam,orig))
+
+
+def combined(frames,cam,prior):
+    orig=prior["combined"]
     return dict(original=orig,guard=apply(frames,cam,orig))
 
 
@@ -70,13 +75,16 @@ def independent(build,trial):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("kind",choices=["measured","rig","independent"])
+    p.add_argument("kind",choices=["measured","combined","rig","independent"])
     p.add_argument("--build")
     p.add_argument("--series")
     args=p.parse_args()
     if args.kind=="measured":
         f=dev.predict(TITLE,METHODS,measured,inputs())
         dev.score(TITLE,METHODS,f,inputs())
+    elif args.kind=="combined":
+        f=dev.predict("combined_visibility",METHODS,combined,inputs())
+        dev.score("combined_visibility",METHODS,f,inputs())
     elif args.kind=="independent":
         independent(metric_trial.trial_path(args.build),args.series)
     else:

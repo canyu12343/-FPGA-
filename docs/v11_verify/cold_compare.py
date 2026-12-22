@@ -14,19 +14,21 @@ from geometry_v11.studio.stream import quantiles
 from geometry_v11.optics import native
 
 
-def versions():
+def versions(guarded):
     pkg = ROOT/"host_pc/geometry_v11"
     paths = [Path(__file__), Path(automatic.__file__), pkg/"joint/current.py",
              native.SOURCE, native.SO, native.TAG]
     paths += [pkg/"optics"/(name+".py") for name in
               ("__init__","bootstrap","support","native","projective","anchor","rim")]
-    return dict(source=source.versions(),
+    if guarded:
+        paths.append(pkg/"quality/visibility.py")
+    return dict(source=source.versions(),guarded=guarded,
                 fast={v.relative_to(ROOT).as_posix():sha(v) for v in paths})
 
 
-def cold(frames, cam, fast):
+def cold(frames, cam, fast, start_engine):
     start = time.perf_counter()
-    engine, record = automatic.prime(frames, cam, accelerated=fast)
+    engine, record = start_engine(frames, cam, accelerated=fast)
     ms = (time.perf_counter()-start)*1000.
     box = record["unassisted"]
     state = []
@@ -76,10 +78,11 @@ def controls(engines, pool, empty):
     return dict(cases=dict(cases), false=dict(false))
 
 
-def run():
+def run(guarded=False):
+    start_engine = automatic.guarded if guarded else automatic.prime
     cv2.setNumThreads(1)
     require(native.connect(), "run build_optics.py first")
-    version = versions()
+    version = versions(guarded)
     empty = {key for name in (source.EARLY,source.SESSION)
              for key,_,_ in source.bursts(source.session(name),"empty_ref")}
     require(len(empty)==6, "empty bank")
@@ -89,7 +92,7 @@ def run():
         require(key not in rows and len(frames)==8 and all(not f.flags.writeable for f in frames),
                 "input verification")
         first = bool(i%2)
-        result = {flag:cold(frames,cam,flag) for flag in (first,not first)}
+        result = {flag:cold(frames,cam,flag,start_engine) for flag in (first,not first)}
         _, ref, a = result[False]
         engine, new, b = result[True]
         require((ref["decision"], ref["state"]) == (new["decision"], new["state"]),
@@ -121,7 +124,7 @@ def run():
                                eligible=len(engines), scenes=len(positives),
                                frame_ms=quantiles(times), fresh=len(times), total=8*len(positives))
     tests = controls(engines,pool,empty)
-    require(version==versions(),"code changed")
+    require(version==versions(guarded),"code changed")
     out = RESULTS/("optics_compare_"+stamp()+".json")
     print(out.name,store(out,dict(source=version,rows=rows,summary=summary,negative=tests,
                                  epoch=97,overlap_with_seed=True,development_only=True,
@@ -134,4 +137,7 @@ def run():
 
 
 if __name__=="__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--guarded",action="store_true")
+    run(parser.parse_args().guarded)

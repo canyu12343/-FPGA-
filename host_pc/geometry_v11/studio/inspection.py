@@ -83,6 +83,14 @@ def reconstruct(raw, cam, ref=()):
     status["adjusted"] = box.get("adjusted", False)
     if "dims" not in box:
         return None, status
+    # Both reference-assisted and independent cuboids need the same stereo witnesses.
+    from ..quality import visibility as sight
+    try:
+        sight.check(raw, cam, box)
+    except m.NUMERIC as exc:
+        status.update(combined=str(exc)[:72], visibility="not_confirmed")
+        return None, status
+    status.update(visibility="checked")
     # Recheck the unit convention, corners and projections before serialization.
     shape = m.geometry(box["dims"], box["corners"], cam, box["xyz"])
     return dict(shape, method=box["method"], dual_support=box.get("dual_support", False),

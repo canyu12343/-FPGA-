@@ -32,11 +32,21 @@ def prime(raw, cam, *, accelerated):
     return engine, record
 
 
+def guarded(raw, cam, *, accelerated):
+    """Keep the solver separate from the physical evidence needed to release a hull."""
+    from ..quality import visibility
+    engine, row = prime(raw, cam, accelerated=accelerated)
+    if engine is None:
+        return None, row
+    visibility.check(raw, cam, row["unassisted"])
+    return engine, row
+
+
 def initialize(geom, frames):
     start = time.perf_counter()
     try:
         raw, _ = inspection.frames8(frames, geom)
-        engine, record = prime(raw, measure.camera(geom), accelerated=native.connect())
+        engine, record = guarded(raw, measure.camera(geom), accelerated=native.connect())
         if engine is None:
             cause = next((entry.get("reason") for entry in (record["floor"], record["unassisted"])
                           if entry.get("reason")), "missing_views")
