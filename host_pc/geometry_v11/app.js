@@ -24,9 +24,14 @@ const palettes=[
 ];
 // Display masks are subsets of reliable measured codes. Picking always
 // uses the underlying original pixel from this exposure.
-const masks=[0,64,192], qualityTitles=['原生有效','相关通过','峰值通过'];
+const masks=[0,64,192,65], qualityTitles=['原生有效','相关通过','峰值通过','双轴支持'];
+function axial(m){return m?.frame?.epoch===98&&m.confidence_layout==='axes_r4_q6_v11';}
+function axisPass(c){return (c&83)===67;}
+const opts=new URLSearchParams(location.search);
+let cartons=opts.has('carton')?opts.get('carton')!=='0':document.body.dataset.cartons==='on';
+let holdSince=0;
 let quality=1;
-let palette=0, exposure=0, viewMode=sub?6:4, paused=false, lockEpoch=0;
+let palette=0, exposure=0, viewMode=sub?6:cartons?2:4, paused=false, lockEpoch=0;
 let shown=null, online=false, previous='', lastArrival=0, focus=false, selected=null;
 let spinX=-.18,spinY=.18,zoom=1,drag=null,panX=0,panY=0, lastCam='';
 let frames=[],lastModelKey='',lastShown=0;
@@ -95,18 +100,22 @@ function caliperStatus(){
   segment=Caliper.measure(shown.p,shown.m.cam,a,selected);
   planar=Caliper.faceLine(shown.p,shown.m.cam,pickedFace(),a,selected);
   write('faceLength',planar?'沿本帧已核实表面推算 '+num(planar.length,2)+' mm · '+planar.support+' 点支持':'');
-  $('lineNote').dataset.confirmed=segment?.fitted?'1':'0';
+  const hasAxes=axial(shown.m);
+  const strong=hasAxes&&segment&&axisPass(segment.first.c)&&axisPass(segment.second.c);
+  const confirmed=segment?.fitted&&(!hasAxes||strong);
+  $('lineNote').dataset.confirmed=confirmed?'1':'0';
   if(!segment){
     write('lineLength',start+'　'+frame);
     write('lineDelta',a.x===selected?.x&&a.y===selected?.y?'在同帧左校正图或深度图点选 B。':'端点缺少可信视差，原始点距不可用。');
     write('lineSupport','');return;
   }
   const s=segment,b=s.second;
-  write('lineLength',(s.fitted?'原始点距 AB  ':'未核实点距  ')+num(s.length,2)+' mm　'+frame);
+  write('lineLength',(confirmed?'原始点距 AB  ':'未核实点距  ')+num(s.length,2)+' mm　'+frame);
   write('lineDelta',start+' → B ('+b.x+', '+b.y+')　ΔXYZ '+list(s.change,2)+' mm');
   const step=Math.max(s.first.step??NaN,b.step??NaN);
   const detail=Number.isFinite(step)?'端点深度每码最大变化 '+num(step,2)+' mm':'接近视差极限';
-  write('lineSupport',(s.fitted?'局部平面估计 '+num(s.fitted.length,2)+' mm':'端点不稳，请换点或检查遮挡')+' · '+detail);
+  write('lineSupport',(s.fitted?'局部平面估计 '+num(s.fitted.length,2)+' mm':'端点不稳，请换点或检查遮挡')+' · '+detail+
+    (hasAxes?(strong?' · 双端有双轴支持':' · 至少一端缺少双轴支持') :''));
 }
 function lineMarker(context,project){
   if(!endpoint||endpoint.exposure!==shown||!paused)return;
@@ -146,6 +155,7 @@ function readings(){
   write('z',a&&a.xyz?num(a.xyz[2]):'—');
   write('clickXYZ',a?(a.xyz?'XYZ  '+list(a.xyz)+' mm':'无可信深度，不补点'):'仅使用当前像素的原始 Q6');
   write('guide',a?'Q6  '+a.q+'　置信 0x'+a.c.toString(16).padStart(2,'0')+
+    (axial(shown.m)&&a.xyz?(axisPass(a.c)?'　双轴支持':'　双轴未通过'):'')+
     (a.xyz&&!visibleCode(a.q,a.c)?'　未过显示筛选':''):'在深度图或左校正图点选，可锁定当前帧。');
 }
 function copyImages(s){
@@ -276,6 +286,15 @@ function areaNow(m){
   return a?.key===m.key&&a.kernel==='desk'&&a.reason==='verified_area'&&a.surface?.found&&!a.box&&
      !a.plane&&['id','tick','crc','cal','epoch','generation'].every(k=>a.frame[k]===m.frame[k])?a:null;
 }
+function parcelNow(m){
+  const a=m.shots?.carton;
+  if(!a)return null;
+  if(m.source!=='live'||a.method!=='carton'||a.key!==m.key||a.inherited_dimensions!==false||
+     a.accuracy_verified!==false||!['id','tick','crc','cal','epoch','generation'].every(k=>a.frame[k]===m.frame[k])||
+     ((a.box||a.plane)&&(m.dim||m.loc_error||!m.loc_ok||!a.surface?.found||!(a.face_support>=40)))||
+     (a.box&&(!a.plane||a.reason!=='verified_carton'||!(a.depth_proof?.cells>=4)||!(a.lid?.rear_cells>=2))))throw Error('carton proof');
+  return a;
+}
 function followNow(m){
   const x=m.shots?.track;
   if(!x)return null;
@@ -308,7 +327,8 @@ function draw(){
   const s=shown;if(!s)return;
   const m=s.m, which=m.source;
   const track=followNow(m);
-  const shot=which==='rigid'||which==='fast'?m.shots[which]:track&&annotate?track:surfaceNow(m)||areaNow(m);
+  const parcel=parcelNow(m);
+  const shot=which==='rigid'||which==='fast'?m.shots[which]:parcel?(annotate?parcel:null):track&&annotate?track:surfaceNow(m)||areaNow(m);
   const box=shot?.box;
   const filtered=viewMode===4||viewMode===6;
   $('quality').hidden=!filtered;
@@ -317,7 +337,7 @@ function draw(){
   write('frameSrc',(which==='live'?'':'求解原帧 ')+'#'+m.frame.id);
   $('main').classList.toggle('orbit',viewMode===6);
   $('reset').hidden=$('isolate').hidden=viewMode!==6;
-  $('isolate').disabled=which==='live'||(!box&&!shot?.surface?.found);
+  $('isolate').disabled=which==='live'&&!paused||(!box&&!shot?.surface?.found);
   $('isolate').classList.toggle('on',focus);
   $('proposal').hidden=which!=='live'||viewMode<2;
   $('palette').disabled=viewMode<4;
@@ -344,9 +364,9 @@ function draw(){
     ctx.putImageData(view,0,0);
   }
   const left=[2,4,5].includes(viewMode);
-  if(overlay(m,viewMode))liveOutline(ctx,m.hw);
+  if(!parcel&&overlay(m,viewMode))liveOutline(ctx,m.hw);
   if(box&&(left||viewMode===3))wire(ctx,viewMode===3?box.right:box.left);
-  if(shot?.plane&&(left||viewMode===3))outline(ctx,viewMode===3?shot.plane.right:shot.plane.left);
+  if(!box&&shot?.plane&&(left||viewMode===3))outline(ctx,viewMode===3?shot.plane.right:shot.plane.left);
   if(!shot?.plane&&shot?.surface?.found&&left){
     const [x,y,x1,y1]=shot.surface.roi;
     ctx.save();ctx.strokeStyle='#ffd878';ctx.setLineDash([5,4]);
@@ -362,7 +382,7 @@ function draw(){
     ctx.moveTo(x-13,y+.5);ctx.lineTo(x+13,y+.5);ctx.moveTo(x+.5,y-13);ctx.lineTo(x+.5,y+13);
     ctx.stroke();ctx.restore();
   }
-  write('hint',shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
+  write('hint',parcel&&left&&annotate?(box?'绿色为同帧纸盒线框 · 单击测距':shot?.plane?'黄色为实测正面 · 厚度待确认':'等待完整盒面'):shot?.kernel==='desk'&&left?'黄色虚线为本帧双目定位 · 青色角标为片上候选':
         shot?.label==='remeasured'&&(left||viewMode===3)?'绿色为当前帧重测线框':
         shot?.inherited_dimensions&&(left||viewMode===3)?'绿色为当前姿态 · 尺寸沿用参考帧':which==='live'&&shot?.plane&&(left||viewMode===3)?
     (left?'青色为片上候选 · 黄线为同帧平面投影':'黄线为同帧右目投影'):overlay(m,viewMode)?'青色角标为同帧候选 · 单击测距':viewMode===5?'显示全部有效视差码，低置信点不计量':left?
@@ -424,10 +444,10 @@ function placement(s,a){
 function report(s){
   const m=s.m,c=m.cam,shots=m.shots;
   const tracking=followNow(m),renewed=tracking?.label==='remeasured';
-  const b=tracking||shots.rigid,box=b?.box;
+  const parcel=parcelNow(m),b=tracking||parcel||shots.rigid,box=b?.box;
   document.querySelector('.output').classList.toggle('inherited',!!tracking?.inherited_dimensions);
-  const a=box?b:shots.fast?.surface?.found?shots.fast:b?.surface?.found?b:shots.fast||b;
-  const plane=a?.plane, pos=a?.surface;
+  const a=parcel||box?b:shots.fast?.surface?.found?shots.fast:b?.surface?.found?b:shots.fast||b;
+  const plane=box?null:a?.plane, pos=a?.surface;
   placement(s,a);
   write('seq','#'+m.frame.id);
   write('invalid',num(m.invalid,2)+'%');write('trust',num(m.trusted,2)+'%');
@@ -464,6 +484,15 @@ function report(s){
         b?.consensus?'静置 #'+b.consensus.samples[0].id+' 至 #'+b.frame.id+' · 末帧点读 · 待实物核验':
         b?.views?'空桌 #'+b.empty.id+' · 测量 #'+b.views.map(v=>v.id).join(' 与 #')+' · 待核验':
         b?.observations?'双面 #'+b.observations.map(v=>v.frame.id).join(' 与 #')+' · 相邻面估算':box?t+'同帧模型，待实物核验':plane?t+'仅测得轮廓投影。请转动箱体露出侧面。':b?t+explain(b.reason):'等待完整且静止的目标');
+  if(parcel){
+    write('fitState',box?'纸盒 · 估计':plane?'已找到正面':m.dim?'光线不足':'寻找纸盒');
+    write('modelId','#'+m.frame.id+'　'+(box?'本帧估计，待量尺复核':plane?'正面已定位，后沿证据不足':'未确认完整盒面'));
+    write('modelCost','本帧纸盒求解');
+    if(plane){
+      write('aim','已识别正面 · 等待厚度');
+      write('action','正面已在两眼中定位。本帧未确认完整箱体，三边与体积暂不报数。');
+    }
+  }
   $('inspect').disabled=!!m.tracking||!(box||pos?.found)||paused;
   write('inspect',renewed?'连续重测中，可按空格定格':tracking?'同帧跟踪中，可按空格定格':box?'查看建模原帧与线框':plane?'查看原帧与单面轮廓':pos?.found?'查看定位原帧与范围':'等待目标定位');
   let tip='';
@@ -474,16 +503,30 @@ function report(s){
   write('banner',tip);$('banner').hidden=!tip;
 }
 function status(){
-  faceControls();
+  faceControls();parcelControls();
   write('live',paused?'已定格':online?(document.body.dataset.test?'合成测试':'硬件在线'):'等待输入');
   $('live').className='pill'+(paused?' warn':online?'':' mute');
   write('freeze',paused?'恢复':'定格');$('freeze').disabled=!shown;
-  $('none').hidden=!!shown;
+  $('none').hidden=!!shown||!!holdSince;
+  $('held').hidden=!holdSince;
+  if(holdSince){write('live','接收暂停');$('live').className='pill warn';}
 }
-function erase(){
+function erase(keep=false){
   if(paused)return;
+  if(keep&&holdSince)return;
+  if(keep&&shown){
+    // Retain only pixels during a gap. Remove annotations, numbers and picking.
+    holdSince=performance.now();
+    const old=annotate;
+    annotate=false;selected=null;endpoint=null;segment=null;
+    if(shown.m.source==='live')draw();
+    annotate=old;
+    write('hint','等待下一对完整双目图像');write('frameSrc','上一帧 #'+shown.m.frame.id);
+  }else{
+    holdSince=0;
+    for(const c of [...feeds,main])c.getContext('2d').clearRect(0,0,W,H);
+  }
   if(shown){
-    for (const c of [...feeds,main])c.getContext('2d').clearRect(0,0,W,H);
     mini(null,'none');
     for(const k of ['sensor','fps','hz','seq','invalid','trust','skew','crc','light','locTime','alertTime',
         'hostTime','fitTime','severity','near','hardware','posId','surface','center','distance','vol','len',
@@ -494,12 +537,14 @@ function erase(){
     write('modelCost','单次箱体求解');
     write('fitState','无数据');$('inspect').disabled=true;
   }
-  online=false;shown=null;previous='';selected=null;frames=[];focus=false;
+  online=false;shown=null;selected=null;frames=[];focus=false;
+  // Keep the last wire key across a brief gap. A repeated exposure is not a recovery.
   readings();status();$('banner').hidden=true;
 }
 function show(s){
   if(endpoint&&s!==endpoint.exposure){endpoint=null;segment=null;selected=null;readings();}
-  shown=s;online=true;
+  if(quality===3&&!axial(s.m))quality=1;
+  shown=s;online=true;holdSince=0;
   copyImages(s);draw();report(s);status();
   const now=performance.now();
   if(!paused){
@@ -518,7 +563,7 @@ function pause(on){
   if(!shown||paused===on)return;
   lockEpoch++;paused=on;
   if(!on){
-    write('staticNote','');selected=null;focus=false;erase();
+    write('staticNote','');previous='';selected=null;focus=false;erase(true);
   }else{report(shown);status();}
   readings();
 }
@@ -534,9 +579,10 @@ async function unpack(res){
   const buffer=await res.arrayBuffer();
   const n=new DataView(buffer).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,n)));
   const p=new Uint8Array(buffer,4+n);
-  if(p.length!==7*N||![92,93,94,95,96,97].includes(m.frame.epoch)||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
+  const compatible=axial(m)||(!m.confidence_layout&&[92,93,94,95,96,97].includes(m.frame.epoch));
+  if(p.length!==7*N||!compatible||!m.frame.cal||m.cam.fx<=0)throw Error('frame metadata');
   if(m.source!=='live'&&m.shots[m.source]?.key!==m.key)throw Error('unaligned snapshot');
-  followNow(m);
+  followNow(m);parcelNow(m);
   return {m,p};
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -546,15 +592,15 @@ async function run(){
     if(paused){await wait(60);continue;}
     const e=lockEpoch;
     try{
-      const s=await read('/live?align='+(annotate?1:0)+'&after='+encodeURIComponent(previous));
+      const s=await read('/live?align='+(annotate?1:0)+(cartons?'&carton=1':'')+'&after='+encodeURIComponent(previous));
       if(paused||e!==lockEpoch)continue;
       if(s){
         previous=s.m.key;
         lastArrival=performance.now();show(s);
-      }else if(s===null){erase();await wait(115);}
+      }else if(s===null){if(shown)erase(true);await wait(35);}
     }catch(err){
-      if(!paused&&e===lockEpoch)erase();
-      await wait(400);
+      if(!paused&&e===lockEpoch&&shown)erase(true);
+      await wait(120);
     }
   }
 }
@@ -793,6 +839,9 @@ setInterval(()=>{
 $('inspect').onclick=async()=>{
   if(paused||!shown)return;
   const e=lockEpoch;
+  if(parcelNow(shown.m)){
+    pause(true);change(2);return;
+  }
   const {rigid:b,fast:a}=shown.m.shots;
   const which=(b?.box||(!a?.surface?.found&&b?.surface?.found))?'rigid':'fast';
   try{
@@ -811,13 +860,22 @@ $('inspect').onclick=async()=>{
 $('freeze').onclick=()=>pause(!paused);
 $('quality').onclick=()=>{
   if(![4,6].includes(viewMode)||!shown)return;
-  quality=(quality+1)%masks.length;draw();readings();
+  quality=(quality+1)%(axial(shown.m)?masks.length:3);draw();readings();
 };
 $('palette').onclick=()=>{palette=(palette+1)%palettes.length;if(shown)lut(shown.m.cam);draw();};
 $('gain').onclick=()=>{exposure=(exposure+1)%3;write('gain',['原始亮度','显示增亮','暗部增强'][exposure]);if(shown)copyImages(shown);draw();};
 $('reset').onclick=centerView;
 $('isolate').onclick=()=>{focus=!focus;centerView();};
-$('pop').onclick=()=>window.open('/?cloud','_blank','noopener');
+function parcelControls(){
+  $('cartonMode').setAttribute('aria-pressed',String(cartons));
+  $('cartonMode').classList.toggle('on',cartons);
+  $('cartonMode').disabled=paused||pending;
+}
+$('cartonMode').onclick=()=>{
+  if(paused||pending)return;
+  cartons=!cartons;lockEpoch++;previous='';parcelControls();
+};
+$('pop').onclick=()=>window.open('/?cloud&carton='+(cartons?1:0),'_blank','noopener');
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>change(+b.dataset.view));
 main.addEventListener('pointerdown',e=>{
   if(!shown)return;
@@ -847,5 +905,10 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape')pause(false);
   if('1234'.includes(e.key))change([4,5,2,6][+e.key-1]);
 });
-setInterval(()=>{if(!paused&&online&&performance.now()-lastArrival>430)erase();},90);
+setInterval(()=>{
+  if(paused)return;
+  const now=performance.now();
+  if(online&&now-lastArrival>430)erase(true);
+  if(holdSince&&now-holdSince>4000)erase();
+},90);
 change(viewMode);run();

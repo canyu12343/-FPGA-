@@ -17,6 +17,10 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
       await page.waitForFunction(()=>document.querySelector('#len').textContent!=='—');
       assert.equal(await page.locator('#len').textContent(),'168.0');
       assert((await page.textContent('#aim')).includes('已拟合 #'));
+      // The fixture deliberately emits only one unique exposure. Lock it while
+      // decoding ten packets and painting a full-page fixture on a loaded PC.
+      // Never extend the production freshness deadline to cover test time.
+      await page.evaluate(()=>{if(!online||paused||!shown)throw Error('missing active sample');pause(true);});
       const profiles=await page.evaluate(async()=>{
         const outcomes=[];
         for(const epoch of [92,93,94,95,96,97,1,0,98,99]){
@@ -55,6 +59,8 @@ assert(synthetic?new URL(url).port!=='18613':url==='http://127.0.0.1:18613');
         assert.deepEqual(a,[2669364899,950558690,'4321']);
         await page.screenshot({path:'.sim_out/v11/synthetic_test.png',fullPage:true});
       }
+      await page.evaluate(()=>pause(false));
+      await page.waitForFunction(()=>!paused&&online&&shown?.m?.source==='live');
     }else{
       // Numeric DOM assertions only. Never screenshot, trace, record, or export the camera feed.
       await page.waitForTimeout(3100);

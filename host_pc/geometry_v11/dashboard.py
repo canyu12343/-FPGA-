@@ -78,6 +78,8 @@ def info(geom,f,rate,hz,counts,now):
         # At-pixel code and coordinates validated in the OSC9 terminal certificate.
         near=dict(z_mm=geom.cam["fx"]*geom.cam["baseline_mm"]/(c["max_q"]/64.-geom.cam["d_cx"]),
                   u=c["max_x"],v=c["max_y"],q6=c["max_q"])
+    if geom.wire.epoch==98 and f["cfg_epoch"]==98:
+        r=dict(r,confidence_layout="axes_r4_q6_v11")
     return dict(r,cam=measure.camera(geom),key=tag(f),sectors=c["sectors"],level=c["global_alert"],
                 nearest=near,commit_ms=c["commit_ms"],loc_ok=c["loc_ok"],loc_error=c["loc_error"],
                 fps=rate,sensor_window_hz=hz,counts=counts,age_ms=max(0.,now-f["seconds"])*1000,
@@ -89,7 +91,7 @@ class Pipeline:
         self.trial=trial
         self.rx=rx
         self.geom=geom
-        self.compiled=bool(compiled and geom.wire.epoch in (93,94,95,96,97))
+        self.compiled=bool(compiled and geom.wire.epoch in (93,94,95,96,97,98))
         if self.compiled and face_native.LIB is None:raise RuntimeError("surface kernel not loaded")
         self.complement=bool(complement and self.compiled)
         self.pool=pool
@@ -153,7 +155,7 @@ class Pipeline:
             estimate=current_position.locate(f,self.geom,self.complement)
             return dict(estimate,method="fast",frame=measure.identity(f),accuracy_verified=False,
                         ms=1000.*(time.perf_counter()-start))
-        if method=="fast" and self.geom.wire.epoch in (93,94,95,96,97):
+        if method=="fast" and self.geom.wire.epoch in (93,94,95,96,97,98):
             return dict(measure.solve(f,self.geom,"live_fast"),method="fast")
         return measure.solve(f,self.geom,method)
     def finished(self,method,gen,f,snap,result,slot=None):
@@ -253,7 +255,7 @@ class Pipeline:
             if method=="rigid" and self.auto_desk.state()["phase"]=="on":
                 self.stop.wait(.008)
                 continue
-            self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97) else .065) if method=="fast" else .25)
+            self.stop.wait((.010 if self.geom.wire.epoch in (93,94,95,96,97,98) else .065) if method=="fast" else .25)
     def get(self,after="",kind="live",poll=0.,aligned=False):
         deadline=time.perf_counter()+poll
         while True:
@@ -359,7 +361,11 @@ class Server(ThreadingHTTPServer):
     def __init__(self,pipe,port=18613):
         self.pipe=pipe
         self.command_gate=threading.Lock()
+        self.carton_gate=threading.Lock()
         self.assets={k:((HERE/name).read_bytes(),mime) for k,(name,mime) in STATIC.items()}
+        if getattr(pipe,"cartons",False):
+            page,mime=self.assets["/"]
+            self.assets["/"]=(page.replace(b"<body>",b'<body data-cartons="on">',1),mime)
         super().__init__(("127.0.0.1",port),Handler)
         self.origin="http://127.0.0.1:"+str(self.server_port)
     def server_bind(self):
@@ -452,9 +458,34 @@ class Handler(BaseHTTPRequestHandler):
         if path.path not in ("/live","/fast","/rigid","/status"):return self.reply(404,"text/plain")
         query=parse_qs(path.query)
         kind=path.path[1:]
+        if kind=="live" and query.get("carton")==["1"]:
+            if not self.server.carton_gate.acquire(timeout=.09):return self.reply(204,"text/plain")
+            try:meta,raw=self.parcel_frame(query.get("after",[""])[0])
+            finally:self.server.carton_gate.release()
+            return self.deliver(meta,raw)
         meta,raw=self.server.pipe.get(query.get("after",[""])[0],kind,.08 if kind=="live" else 0.,
                                        aligned=query.get("align")==["1"])
         return self.deliver(meta,raw)
+    def parcel_frame(self,after):
+        from . import carton_now
+        pipe=self.server.pipe
+        meta,raw=pipe.get(after,"live",.08,aligned=False)
+        if raw is None or meta.get("tracking") or (meta.get("desk") or {}).get("phase","off")!="off":
+            return meta,raw
+        start=time.perf_counter()
+        frame=meta["frame"]
+        v=carton_now.analyze(meta,carton_now.decoded(raw))
+        elapsed=1000*(time.perf_counter()-start)
+        age=meta["age_ms"]+elapsed
+        _,cur,_,_=pipe.latest()
+        if (cur is None or cur["generation"]!=frame["generation"] or
+                cur["calib_id"]!=frame["cal"] or cur["cfg_epoch"]!=frame["epoch"] or
+                age>=1000*FRESH):return None,None
+        item=dict(v,key=meta["key"],frame=frame,ms=elapsed,host_ms=age,age_ms=age,
+                  accuracy_verified=False,inherited_dimensions=False)
+        return dict(meta,age_ms=age,hw_visible=False,exact_surface=False,exact_position=False,
+                    shots=dict(carton=item)),raw
+
     def deliver(self,meta,raw):
         if meta is None:return self.reply(204,"text/plain")
         if raw is None:return self.reply(200,"application/json",encode(meta))

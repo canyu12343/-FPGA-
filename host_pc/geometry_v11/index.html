@@ -61,7 +61,7 @@
    <button data-view="5">视差</button>
    <button data-view="2">左校正</button>
    <button data-view="6">三维点云</button>
-   <button id="quality" title="切换显示筛选。原生有效、ZNCC 相关通过、峰值通过。点选、预警和计量仍读取硬件原始数据。">相关通过</button>
+   <button id="quality" title="切换显示筛选。原生有效、ZNCC 相关通过、峰值通过。E98 另有双轴支持。点选、预警和计量仍读取硬件原始数据。">相关通过</button>
    <button id="palette">配色</button>
    <button id="freeze">定格</button>
   </nav>
@@ -69,12 +69,13 @@
    <canvas id="main" width="640" height="480"></canvas>
    <span id="mode">FPGA · D96 · Q6</span>
    <span id="frameSrc"></span>
+   <div id="held" hidden>暂停 · 上一帧画面，测量与预警已清空</div>
    <div id="none"><b>等待有效整帧</b><span>输入限定为已标定的 PG200 硬件数据</span></div>
   </div>
   <div class="scale">
    <span id="lower">近 · 200 mm</span><canvas id="legend" width="256" height="8"></canvas><span id="upper">3000 mm · 远</span>
   </div>
-  <div class="help"><span id="hint">暗色区域缺少可信视差</span><button id="proposal" class="on" aria-pressed="true" title="只标当前帧的片上候选与核实轮廓">同帧标注</button><button id="reset">复位视角</button><button id="isolate">目标特写</button></div>
+  <div class="help"><span id="hint">暗色区域缺少可信视差</span><button id="cartonMode" aria-pressed="false" title="仅使用本帧的盒面与双目视差。关闭后显示高速深度流。">纸盒识别</button><button id="proposal" class="on" aria-pressed="true" title="只标当前帧的片上候选与核实轮廓">同帧标注</button><button id="reset">复位视角</button><button id="isolate">目标特写</button></div>
   <div class="quality">
    <span>同步偏差 <strong id="skew">—</strong></span>
    <span>无效点 <strong id="invalid">—</strong></span>
