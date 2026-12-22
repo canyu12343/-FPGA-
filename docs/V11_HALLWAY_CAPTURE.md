@@ -66,3 +66,14 @@ python -s -B -X utf8 docs/v11_verify/hallway_capture.py $run N S --tier 500 --ya
 ```powershell
 python -s -B -X utf8 docs/v11_verify/hallway_audit.py $run
 ```
+## 原生视差留存与离线复原
+
+经现场另行同意保存硬件视差和可信度时，给同一条保存命令加 `--native`。不重新曝光。每个 `q6_conf_XX.bin` 顺序存储 640 × 480 个小端无符号 16 位 Q6 码及同数量的 8 位可信度码，保留无效值和原始位标志。每对图像配一个文件。没有此参数时只保存左右眼原图和元数据。
+
+```powershell
+python -s -B -X utf8 docs/v11_verify/test_hallway_capture.py
+python -s -B -X utf8 docs/v11_verify/hallway_audit.py $run
+python -s -B -X utf8 docs/v11_verify/hallway_replay.py $run
+```
+
+最后一项使用本地已核验的物理校正网格。软件按 FPGA 的整数舍入、边界规则重算左校正和右校正亮度，按原始字节顺序与原图、硬件视差和可信度重新组合，检查整帧 CRC32。匹配才能用于计算。没有保存原生视差的组无法执行这项验证。该检查无法证明现场标签、镜头高度或计量精度，不能代替量尺。

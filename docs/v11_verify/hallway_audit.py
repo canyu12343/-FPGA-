@@ -25,6 +25,13 @@ def verify(group):
     expected={f"{eye}_{i:02d}.png" for i in range(N) for eye in "LR"}
     require(set(r["images"])==expected and {p.name for p in group.glob("*.png")}==expected,
             "unexpected images")
+    depth=r.get("native",{})
+    expected_native={f"q6_conf_{i:02d}.bin" for i in range(N)} if depth else set()
+    require(set(depth)==expected_native and {x.name for x in group.glob("*.bin")}==expected_native,
+            "incomplete hardware data")
+    for name,digest in depth.items():
+        f=local(group/name)
+        require(f.is_file() and f.stat().st_size==640*480*3 and sha(f)==digest,"Q6 hash")
     frames=[]
     for i,row in enumerate(exp):
         pair={}
@@ -66,7 +73,7 @@ def audit(session):
             require(signature not in copies,"duplicate images")
             copies.add(signature)
             count+=1
-            print(group.name,receipt[:12],r["source_ids"][0],r["source_ids"][-1],
+            print(group.name,receipt[:12],r["source_ids"][0],r["source_ids"][-1],len(r.get("native",{})),"Q6",
                   "static-check" if r["quality"]["strict_still"] else "local-change-review")
     print("image integrity only",count,"groups,",len(seen),"pairs")
     return count

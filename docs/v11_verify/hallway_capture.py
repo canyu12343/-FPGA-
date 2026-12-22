@@ -1,7 +1,7 @@
 """Operator-triggered, local-only OSC9 field groups on the verified receiver.
 
 No automatic capture. One explicit command saves at most eight pairs, with
-no depth images and no labels passed to inference. The portable team's OSV8
+optional original Q6/confidence planes and no labels passed to inference. The portable team's OSV8
 directory and the held-out partition are never used here.
 """
 import argparse
@@ -95,7 +95,14 @@ def encode(frames):
     require(len(output)==2*N,"incomplete group")
     return output
 
-def run(session,scene,box,tier,yaw,save,seconds):
+def native_planes(frame):
+    q,conf=frame["disp_q"],frame["conf"]
+    require(q.shape==conf.shape==(480,640) and q.dtype==np.dtype("<u2") and
+            conf.dtype==np.uint8,"native plane shape")
+    return q.tobytes(order="C")+conf.tobytes(order="C")
+
+
+def run(session,scene,box,tier,yaw,save,seconds,native=False):
     require(bool(re.fullmatch(r"hallway_\d{8}_\d{6}",session)),"local session")
     require(1<=seconds<=20,"bounded attempt")
     split,slug=names(scene,box,tier,yaw)
@@ -120,7 +127,16 @@ def run(session,scene,box,tier,yaw,save,seconds):
         with path.open("xb") as h:h.write(raw)
         hashes[name]=hashlib.sha256(raw).hexdigest()
         require(sha(path)==hashes[name],"disk verification")
-    meta=dict(schema="osc9.field.1",split=split,setup=scene,source_mode="osc9",
+    extra={}
+    if native:
+        for i,(_,f) in enumerate(frames):
+            name=f"q6_conf_{i:02d}.bin"
+            data=native_planes(f)
+            with (group/name).open("xb") as h:h.write(data)
+            extra[name]=hashlib.sha256(data).hexdigest()
+            require(sha(group/name)==extra[name],"Q6 disk verification")
+    meta=dict(native=extra,native_format="640x480 u16le disp_q, then u8 conf, row-major" if native else None,
+              schema="osc9.field.1",split=split,setup=scene,source_mode="osc9",
               captured_local=captured,active_sha256=binding,receiver_sha256=sha(Path(__file__)),
               expected_pair_sha256=cal["fit_sha256"],camera=m.camera(geom),
               app_crc_checked=True,swap_lr=False,frame_numbers_verified=True,
@@ -135,7 +151,7 @@ def run(session,scene,box,tier,yaw,save,seconds):
               dist_true_mm=None,ruler_gt_mm=None,accuracy_verified=False)
     digest=store(group/"meta.json",meta)
     require(sha(group/"meta.json")==digest,"metadata verification")
-    brief.update(saved_pairs=N,path=str(group),digest=digest)
+    brief.update(saved_pairs=N,native_sets=len(extra),path=str(group),digest=digest)
     print(json.dumps(brief,ensure_ascii=False),flush=True)
     if box!="empty":
         from geometry_v11 import precision_view
@@ -158,5 +174,6 @@ if __name__=="__main__":
     parser.add_argument("--yaw",type=int)
     parser.add_argument("--seconds",type=float,default=10.)
     parser.add_argument("--save",action="store_true",help="explicit operator confirmation required")
+    parser.add_argument("--native",action="store_true",help="include the corresponding FPGA Q6 and confidence planes")
     result=run(**vars(parser.parse_args()))
     if result:print(json.dumps(result,ensure_ascii=False))
