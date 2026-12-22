@@ -6,25 +6,41 @@ import time
 import numpy as np
 from .. import field_corner, field_rim, measure, stationary
 from ..joint import current, inference
+from ..optics import bootstrap, native
 from ..panels import need
 from . import inspection, tracking
+
+
+def prime(raw, cam, *, accelerated):
+    """Discover and attach current-frame witnesses to a static seed."""
+    if accelerated:
+        start = bootstrap.initialize(raw, cam)
+        record = start.result
+        model = record["unassisted"]
+        if "dims" not in model:
+            return None, record
+        engine = current.Refit(start.chart, start.evidence.eyes, *start.evidence.observed, model)
+    else:
+        record = inference.run(raw, cam)
+        model = record["unassisted"]
+        if "dims" not in model:
+            return None, record
+        support = record["floor"]
+        chart = field_corner.Chart((support["normal"], support["height_mm"]), cam)
+        eyes = field_rim.data8(raw)[:2]
+        engine = current.Refit(chart, eyes, *field_corner.observed(raw), model)
+    return engine, record
 
 
 def initialize(geom, frames):
     start = time.perf_counter()
     try:
         raw, _ = inspection.frames8(frames, geom)
-        cam = measure.camera(geom)
-        record = inference.run(raw, cam)
-        model = record["unassisted"]
-        if "dims" not in model:
-            cause = next((entry.get("reason") for entry in (record["floor"], model)
+        engine, record = prime(raw, measure.camera(geom), accelerated=native.connect())
+        if engine is None:
+            cause = next((entry.get("reason") for entry in (record["floor"], record["unassisted"])
                           if entry.get("reason")), "missing_views")
             raise ValueError(cause)
-        support = record["floor"]
-        chart = field_corner.Chart((support["normal"], support["height_mm"]), cam)
-        eyes = field_rim.data8(raw)[:2]
-        engine = current.Refit(chart, eyes, *field_corner.observed(raw), model)
     except measure.NUMERIC as exc:
         return None, str(exc)[:72], 1000.*(time.perf_counter()-start)
     return engine, "", 1000.*(time.perf_counter()-start)

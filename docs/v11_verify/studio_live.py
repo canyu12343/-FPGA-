@@ -17,6 +17,11 @@ def sources():
     package = ROOT/"host_pc/geometry_v11"
     for folder in [package, package/"studio", package/"field_lab"]:
         paths.extend(folder.glob("*.py"))
+    from geometry_v11.optics import native
+    paths.extend((package/"optics").glob("*.py"))
+    paths.append(native.SOURCE)
+    if native.connect():
+        paths.extend([native.SO, native.TAG])
     return {v.relative_to(ROOT).as_posix(): sha(v) for v in paths}
 
 
