@@ -58,7 +58,8 @@ def main(session):
     a=row()
     height=field(a,"h",catalog.get("height_cm",""),w=7)
     distance=field(a,"r",catalog.get("range_cm",""),w=8)
-    angle=field(a,"机位俯角 °",catalog.get("pitch_deg",""),w=5)
+    # A saved operator note cannot establish the current orientation of a stand.
+    angle=field(a,"俯角 ° 不确定留空","",w=5)
     a=row()
     box=field(a,"实物",names[catalog.get("default","S")],list(by_name),7)
     dims=[field(a,t,"",w=5) for t in ("底长","底宽","高")]
@@ -105,6 +106,7 @@ def main(session):
         btn.config(text=f"确认无人 · {action}{box.get()}  {pose}  ·  8 对")
     def switch_band(*args):
         distance.set("")
+        angle.set("")
         tier=int(float(band.get().split()[0])*1000)
         if partition.get()=="盲测":
             change()
