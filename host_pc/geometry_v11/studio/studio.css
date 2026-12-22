@@ -93,6 +93,10 @@ select{font-size:13px;min-width:170px}
 #compare{color:var(--blue)}
 footer{min-height:48px;gap:1.4vw;color:var(--muted);font-size:12px;flex-wrap:wrap}
 footer em{font:13px var(--num);color:#e1edfc}
+#alignment{padding:4px 7px;font-size:12px;color:var(--muted);gap:5px;background:transparent}
+#alignment span{color:var(--cyan)}
+.dyGrid{display:grid;gap:4px;grid-template-columns:repeat(6,minmax(0,1fr));margin:12px auto}
+.dyGrid b{padding:12px 1px;background:#192535;text-align:center;font:clamp(10px,2.5vw,14px) var(--num);color:#e9f4ff;border-radius:5px}
 footer #stamp{margin-left:auto;font-size:12px}
 #zones{gap:4px}
 #zones b{font-weight:400;margin-right:4px}

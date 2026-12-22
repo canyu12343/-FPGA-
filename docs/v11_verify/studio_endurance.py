@@ -40,12 +40,19 @@ def run(seconds, index):
     store(run/"start.json", dict(source=pre, seconds=seconds, binding=binding, reader="direct"))
     print(run.name, flush=True)
     hints = Counter()
+    checks_y = {}
     angles, frames, checks, timing = [], [], Counter(), []
     samples, errors, done = [], [], threading.Event()
     monitor = threading.Thread(target=tr.sample, args=(index,samples,done,errors), daemon=True)
 
     def observe(_, ring, meta):
         f = meta["frame"]
+        optical = meta.get("optical")
+        if optical:
+            require(0 <= optical["lag_ms"] <= 1300, "stale optics")
+            if optical["status"]=="sample":
+                checks_y[optical["id"], optical["crc"]] = [optical[k] for k in
+                    ("features","pairs","cells","median_px","p90_px","signed_px")]
         plane = meta["tracking"].get("plane")
         guide = meta["tracking"].get("view")
         if guide:
@@ -61,7 +68,7 @@ def run(seconds, index):
     monitor.start()
     try:
         with isolated_input.live(geom, grid, decoder=tr.Gaps) as rx:
-            with Stream(rx,geom,observe,automatic=True) as pipe:
+            with Stream(rx,geom,observe,automatic=True,diagnostics=True) as pipe:
                 start = time.perf_counter()
                 next_time = start+15.
                 key = ""
@@ -92,6 +99,8 @@ def run(seconds, index):
                                       observed=frames, intervals=timing))
     result = dict(station=pipe.rates.report(), driver=audit, receiver=rx.details(), proof=cert,
                   output=dict(checks), guidance=dict(hints), angles=quantiles(angles),
+                  optical=dict(pipe.optical.stats),
+                  features_pairs_cells_median_p90_signed_px=quantiles(list(checks_y.values())),
                   shapes=pipe.auto.report(), decoder=dict(rx.dec.counts), valid_sources=versions()==pre,
                   failure=rx.failure or pipe.fault, stored_images=False, accuracy_verified=False)
     print(run.name,store(run/"summary.json", result))

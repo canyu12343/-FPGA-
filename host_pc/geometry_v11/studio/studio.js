@@ -406,6 +406,37 @@
    $('sheet').showModal();
  }
  $('dismiss').onclick=()=>$('sheet').close();
+ $('alignment').onclick=()=>{
+   const m=shown?.m;
+   if(archive||m?.origin!=='hardware'){
+     dialog('双目自检',['等待收到同一组双目数据。']);return;
+   }
+   const q=m.optical;
+   const parts=[
+     '#采集时差  /  第 '+m.frame.id+' 帧',
+     '两路帧起点相差 '+fmt(m.dt,3)+' 行。以传感器的行周期为单位，显示采集时间差。运动物体还需另做曝光同步验证。'
+   ];
+   if(q){
+     parts.push('#图像对齐  /  第 '+q.id+' 帧',
+       '相对上方样本早 '+q.lag_ms+' ms。候选 '+q.features+' 个，左右往返一致 '+q.pairs+' 个，覆盖 '+q.cells+' / 24 格。');
+   }
+   if(q?.status==='sample'){
+     parts.push('竖直残差绝对值的中位数 '+fmt(q.median_px,2)+' px，P90 为 '+fmt(q.p90_px,2)+' px。');
+     const grid=document.createElement('div');grid.className='dyGrid';
+     for(const value of q.grid){
+        const t=document.createElement('b');
+        const missing=value==null;
+        t.textContent=missing?'—':(value>0?'+':'')+fmt(value,2);
+        if(!missing){
+          t.style.backgroundColor='rgba('+(value>0?'245,164,86,':'99,164,253,')+Math.min(.55,.06+Math.abs(value)*.45)+')';
+        }
+        grid.append(t);
+     }
+     parts.push(grid,'每格为左目纵坐标减右目纵坐标的中位数，单位为像素。橙色为正，蓝色为负。少于 3 对时留空。');
+   }else parts.push(q?'可用纹理分布不足，暂不报告误差。':'暂无近期样本。');
+   parts.push('这是点击时的快照。仅在片上可信点附近做双向匹配检查，可能低估大错位。结果仅帮助检查相机，不能代替棋盘标定，也不参与深度计算。');
+   dialog('双目自检',parts);
+ };
  $('help').onclick=()=>dialog('观测、定位和测量',[
    '#实时测量','左侧为同一曝光的亮度或 Q6 结果。切换“双目”核对校正前后。点选左校正、视差或深度图锁定一帧，连续点两个可信点可测三维间距。视差颜色覆盖 0～96 px，深度按 0.2～3.6 m 对数着色，范围外颜色饱和。点击读数不截断。',
    '#三维模型','拖动旋转点云，滚轮缩放。目标模式只画模型邻域内的原生可信点。全场模式每隔一个像素取样。几何模式只画测到的轮廓或正交包围盒。网格是观察标尺，不是测出的地面。',

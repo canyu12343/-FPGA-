@@ -66,7 +66,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                                                  seconds=seconds, history=history))
             print(destination.name, flush=True)
             receiver = stack.enter_context(isolated_input.live(geom, grid, reader=reader))
-            pipe = stack.enter_context(stream.Stream(receiver, geom, automatic=True))
+            pipe = stack.enter_context(stream.Stream(receiver, geom, automatic=True, diagnostics=True))
             desk = inspection.Inspection(pipe)
             stack.callback(desk.close)
         srv = stack.enter_context(server.Server(pipe, desk, ledger, port))
@@ -93,7 +93,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         data = pipe.rates.report()
         store(destination/"summary.json", dict(data, wire=dict(receiver.dec.counts),
             receiver=receiver.details(), complete=receiver.dec.validated, replies=pipe.sent,
-            solids=pipe.auto.report(),
+            solids=pipe.auto.report(), optical=dict(pipe.optical.stats),
             failure=receiver.failure or pipe.fault, observations=dict(desk.counts),
             stored_images=False, accuracy_verified=False))
         require(not receiver.failure and not pipe.fault, "verification stopped")

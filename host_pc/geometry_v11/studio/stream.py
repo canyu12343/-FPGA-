@@ -118,13 +118,17 @@ class Rates:
 
 
 class Stream:
-    def __init__(self, rx, geom, observer=None, *, automatic=False):
+    def __init__(self, rx, geom, observer=None, *, automatic=False, diagnostics=False):
         self.rx, self.geom = rx, geom
         self.observer = observer
         self.auto = None
         if automatic:
             from .automatic import Automatic
             self.auto = Automatic(geom)
+        self.optical = None
+        if diagnostics:
+            from .rect_quality import Watch
+            self.optical = Watch()
         self.tracker = Tracker()
         self.rates = Rates()
         self.stop = threading.Event()
@@ -150,6 +154,8 @@ class Stream:
                         self.tracker.reset()
                         if self.auto:
                             self.auto.reset()
+                        if self.optical:
+                            self.optical.reset()
                         self.publish(None)
                         prev = None
                     self.stop.wait(.003)
@@ -164,6 +170,8 @@ class Stream:
                 stats = self.rates.rates()
                 meta = d.info(self.geom, f, rate, stats["sensor"], counts, start)
                 meta.update(rx_generation=gen, origin="hardware", live=True)
+                if self.optical:
+                    meta["optical"] = self.optical.update(gen,f,meta)
                 planes = m.planes(f)
                 outcome = self.tracker.update(meta, planes)
                 if self.auto:
@@ -218,6 +226,8 @@ class Stream:
             raise RuntimeError("panel did not finish")
         if self.auto:
             self.auto.close()
+        if self.optical:
+            self.optical.close()
         self.rates.ingest(self.rx.drain()[0])
         if not exc[0] and self.fault:
             raise RuntimeError(self.fault)

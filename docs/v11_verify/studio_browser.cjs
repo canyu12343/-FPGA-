@@ -83,6 +83,13 @@ async function runLive(ctx){
     await p.click('#return');
     await p.waitForFunction(()=>studioStatus().source==='hardware');
     await p.click('#help');assert(await p.locator('dialog').isVisible());await p.click('#dismiss');
+    await p.click('#alignment');
+    assert.equal(await p.textContent('#sheetTitle'),'双目自检');
+    assert((await p.textContent('#sheetText')).includes('采集时差'));
+    const cells=await p.locator('.dyGrid b').count();
+    assert(cells===0||cells===24);
+    console.log('OPTICAL_CELLS',cells);
+    await p.click('#dismiss');
     // Two independent headless renderers. A second tab in the same
     // process may have an intentionally throttled animation clock.
     const second=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking']});
