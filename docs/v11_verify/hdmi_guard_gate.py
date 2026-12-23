@@ -3,7 +3,7 @@ from hdmi_guard_sta import validate
 from optical_gate import queue,timing,need,sha,get,store,read,receiver,Path,argparse,json,re
 from cloud_pins import wrapper
 from cloud_postroute import module
-import hdmi_guard_build as source
+import guard_panel as source
 import hdmi_guard_test as test
 import screen_gate
 import swift_gate
@@ -34,6 +34,8 @@ def verify(run,local):
          "elaboration")
     trial=test.simulate(d/"src")
     need(len(trial["checks"])==4 and not trial["physical"],"missing display tests")
+    if source.LAYOUT in rec:
+        trial["layout"]=source.evidence(d,rec)
     return dict(p,run=run,mode=kind+"_trial",sources=sha(d/"assembly.json"),
                 auditor=sha(Path(__file__)),elab=sha(d/"elab.log"),display=trial,
                 display_parent=base,screen_verified=False,

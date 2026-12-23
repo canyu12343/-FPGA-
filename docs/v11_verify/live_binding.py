@@ -26,7 +26,7 @@ def rebuilt_session(wired,run,root,w,d):
     if guard or run.startswith(("cloud_","screen_","swift_")):
         if guard or run.startswith(("screen_","swift_")):
             if guard:
-                import hdmi_guard_build as release
+                import guard_panel as release
                 require(w["inherited"]["scope"]=="sensor_compute_packet_only" and
                         w["display_parent"].startswith("swift_" if high_rate else "screen_"),
                         "wrong peripheral parent")
@@ -73,6 +73,10 @@ def rebuilt_session(wired,run,root,w,d):
             [t["accepted"] for t in w["sim"]["tests"]]==accepted,
             "unqualified rebuilt trial")
     if guard:
+        is_panel=release.LAYOUT in rec
+        require(is_panel==("layout" in w["display"]),"display type mismatch")
+        if is_panel:
+            require(release.evidence(d,rec)==w["display"]["layout"],"unverified panel raster")
         require(rec["mode"]==run.split("_",1)[0]+"_display" and
                 rec["display_parent"]==w["display_parent"], "unbound display assembly")
     if high_rate:

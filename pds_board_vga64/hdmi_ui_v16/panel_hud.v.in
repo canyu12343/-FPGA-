@@ -1,0 +1,127 @@
+// Display-only, 74.25 MHz. A new image is counted once, at the existing
+// reader bank handoff. Counts are invalid until a full live second elapsed.
+module panel_hud_v16(
+    input wire pix,prst,
+    input wire [10:0] x,
+    input wire [9:0] y,
+    input wire swap,live,has,nx,ny,
+    input wire [15:0] bx,by,bz,
+    input wire [9:0] zones,
+    output reg [23:0] ink
+);
+    reg [5:0] scans;
+    reg [7:0] count,rate;
+    reg rate_ok;
+    wire [7:0] increment=(count[3:0]==9) ? {count[7:4]+4'd1,4'd0} : count+8'd1;
+    wire [7:0] updated=swap ? increment : count;
+    always @(posedge pix) begin
+        if(prst || !live)begin
+            scans<=0;count<=0;rate<=0;rate_ok<=0;
+        end else if(x==1649 && y==749)begin
+            if(scans==59)begin
+                scans<=0;count<=0;rate<=updated;rate_ok<=1;
+            end else begin
+                scans<=scans+6'd1;count<=updated;
+            end
+        end
+    end
+
+    // 10 plus, 11 minus, 12 space. Never wrap or invent a measurement.
+    function [3:0] decimal_cell;
+        input [2:0] index;
+        input [15:0] b;
+        input sign_bit,signed_axis,present;
+        reg [3:0] sign_glyph;
+        begin
+            sign_glyph=signed_axis ? (sign_bit ? 4'd11 : 4'd10) : 4'd12;
+            if(!present)decimal_cell=index==2 ? 4'd11 : 4'd12;
+            else case(index)
+              0:decimal_cell=|b[15:12] ? sign_glyph : 4'd12;
+              1:decimal_cell=|b[15:12] ? b[15:12] : |b[11:8] ? sign_glyph : 4'd12;
+              2:decimal_cell=|b[15:8] ? b[11:8] : |b[7:4] ? sign_glyph : 4'd12;
+              3:decimal_cell=|b[15:4] ? b[7:4] : sign_glyph;
+              4:decimal_cell=b[3:0];
+              default:decimal_cell=4'd12;
+            endcase
+        end
+    endfunction
+
+    // Look ahead by eight pixels. Map and atlas take three registers each.
+    // The ribbon enters the same single-pixel overlay slot as the ROI.
+    wire carry=x>=11'd1642;
+    wire [10:0] xp=carry ? x-11'd1642 : x+11'd8;
+    wire [9:0] yp=carry ? (y==749 ? 10'd0 : y+10'd1) : y;
+    wire ribbon=xp<1280 && (yp<120 || (yp>=600 && yp<720));
+    wire [9:0] line=(yp>=600) ? (yp-10'd480) : yp;
+    reg [12:0] map_a,digit_a;
+    reg [10:0] x1;
+    reg [9:0] y1;
+    reg [5:0] sub1,sub2,sub3;
+    reg [5:0] is_rate;
+    reg [3:0] code;
+    wire [6:0] cell_no=x1[10:4];
+    wire [2:0] offset=cell_no[2:0]-3'd4;
+    always @* begin
+        if(y1<120)
+            code=!(rate_ok && live) ? 4'd11 :
+                 cell_no[0] ? rate[3:0] : |rate[7:4] ? rate[7:4] : 4'd12;
+        else if(cell_no<16)code=decimal_cell(offset,bx,nx,1'b1,has);
+        else if(cell_no<28)code=decimal_cell(cell_no[2:0],by,ny,1'b1,has);
+        else code=decimal_cell(offset,bz,1'b0,1'b0,has);
+    end
+    wire ten=(y1>=16 && y1<48) || (y1>=656 && y1<688);
+    always @(posedge pix) begin
+        map_a<=ribbon ? {line[7:3],xp[10:3]} : 13'd0;
+        x1<=ribbon ? xp : 11'd0;
+        y1<=ribbon ? yp : 10'd0;
+        sub1<={y1[2:0],x1[2:0]};
+        sub2<=sub1;sub3<=sub2;
+        digit_a<=ten ? {code,y1[4:0]^5'd16,x1[3:0]} : 13'd0;
+        is_rate<={is_rate[4:0],(y1<120)};
+    end
+    wire [9:0] tile_id;
+    wire [7:0] index;
+    wire [3:0] alpha;
+    panel_map_v16 grid(pix,map_a,tile_id);
+    panel_tiles_v16 tiles(pix,{tile_id,sub3},index);
+    panel_digits_v16 digits(pix,digit_a,alpha);
+    reg [3:0] alpha5,alpha6;
+    function [23:0] swatch;
+        input [7:0] id;
+        begin
+            case(id)
+                // INSERT_SWATCH
+                default:swatch=24'h091420;
+            endcase
+        end
+    endfunction
+    function [23:0] alert;
+        input [1:0] level;
+        begin
+            case(level)
+               0:alert=24'h46e1aa;
+               1:alert=24'hffc361;
+               2:alert=24'hff7565;
+               default:alert=24'h5f8099;
+            endcase
+        end
+    endfunction
+    reg [23:0] color;
+    reg [8:0] warm;
+    always @(posedge pix)begin
+        alpha5<=alpha;alpha6<=alpha5;
+        if(prst)warm<=0;
+        else warm<={warm[7:0],1'b1};
+        case(index)
+            200:color<=alert(zones[1:0]);
+            201:color<=alert(zones[3:2]);
+            202:color<=alert(zones[5:4]);
+            203:color<=alert(zones[7:6]);
+            204:color<=alert(zones[9:8]);
+            205:color<=live ? 24'h46e1aa : 24'hffc361;
+            206:color<=swatch({is_rate[5] ? 4'd2 : 4'd1,alpha6});
+            default:color<=swatch(index);
+        endcase
+        ink<=(!prst && warm[7]) ? color : 24'h091420;
+    end
+endmodule

@@ -3,7 +3,8 @@
 param([Parameter(Mandatory)][ValidateSet('Stage','Route','Verify')][string]$Action,
       [Parameter(Mandatory)][int]$Interface,
       [Parameter(Mandatory)][string]$Run,
-      [ValidateRange(1,3)][int]$Seed=1)
+      [ValidateRange(1,3)][int]$Seed=1,
+      [switch]$Panel)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -23,13 +24,14 @@ $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 
 if($Action -eq 'Stage'){
-    python -s -B -X utf8 "$PSScriptRoot/hdmi_guard_build.py" $Run --stage $Seed
+    $generator=if($Panel){'guard_panel.py'}else{'hdmi_guard_build.py'}
+    python -s -B -X utf8 "$PSScriptRoot/$generator" $Run --stage $Seed
     if($LASTEXITCODE){throw 'Assembly or elaboration failed'}
     exit 0
 }
 if($Run -cnotmatch '^guard(?:30|42)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Invalid guard route'}
 $d="$root/.sim_out/pds_v10/$Run"
-python -s -B -X utf8 "$PSScriptRoot/hdmi_guard_build.py" $Run
+python -s -B -X utf8 "$PSScriptRoot/guard_panel.py" $Run
 if($LASTEXITCODE){throw 'Assembly changed'}
 if($Action -eq 'Route'){
     foreach($n in @('build.log','status.log','prj_tasks')){
