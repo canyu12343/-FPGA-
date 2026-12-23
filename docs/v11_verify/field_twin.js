@@ -50,6 +50,41 @@ function texture(a,w,h,colors){
 }
 const supportColor=[[6,16,26],[81,97,120],[206,145,68],[94,171,255],[71,224,178]];
 const supportText=['八帧均未显示','仅早期有点，未达静置要求','末帧有点，未达静置要求','末帧无点，有跨帧支持','末帧有点，有跨帧支持'];
+function surfaces(r,q){
+  const {fit,cam,check}=r;
+  if(!fit)return null;
+  const [fx,fy,cx,cy,B,dc]=cam,[p]=fit.corners;
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const m=[1,2,4].map(k=>sub(fit.corners[k],p));
+  const inv=m.map((ax,j)=>{
+    const normal=cross(m[(j+1)%3],m[(j+2)%3]);
+    return mul(normal,1/dot(normal,ax));
+  });
+  const origin=inv.map(a=>dot(a,p)),what=new Uint8Array(W*H);
+  const expected=new Float64Array(what.length);
+  let crc32=0xffffffff;
+  const counts=[0,0,0,0,0];
+  for(let i=0;i<what.length;i++){
+    const rx=(i%W-cx)/fx,ry=((i/W|0)-cy)/fy;
+    let near=-Infinity,far=Infinity;
+    for(let j=0;j<3;j++){
+      const d=inv[j],den=rx*d[0]+ry*d[1]+d[2];
+      const a=origin[j]/den,b=(origin[j]+1)/den;
+      near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
+    }
+    if(near>0&&near<=far){
+      expected[i]=fx*B/near+dc;
+      const gap=q[i]/64-expected[i];
+      what[i]=!q[i]?1:Math.abs(gap)<=.5?2:gap>0?3:4;
+    }
+    counts[what[i]]++;
+    crc32=crc[(crc32^what[i])&255]^(crc32>>>8);
+  }
+  if(((~crc32)>>>0)!==check.checksum||counts.some((v,k)=>v!==check.count[k]))
+    throw Error('inconsistent projected faces');
+  const raster=texture(what,W,H,[[6,16,26],[63,80,103],[70,223,179],[255,167,77],[174,138,255]]);
+  return {what,expected,raster,counts};
+}
 function build(r,q,b,status,extra){
   const [fx,fy,cx,cy,B,dc]=r.cam,fit=r.fit;
   const fixedLut=Array.from({length:6144},(_,i)=>map(i,null));
@@ -116,7 +151,7 @@ function build(r,q,b,status,extra){
     }
     relief=texture(mm,W,H,[table[0],...Array.from({length:1024},(_,i)=>tint(1+29*i/1023))]);
   }
-  return {r,q,b,status,support,improved,perPixel,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut,above,relief};
+  return {r,q,b,status,support,improved,perPixel,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut,above,relief,surface:surfaces(r,q)};
 }
 let S=null,tab='model',lines=true,showPts=true,enhance=false,zoom=1,pan=[0,0],yaw=0,pitch=0;
 let held=false,trial=false;
@@ -175,7 +210,7 @@ async function select(i){
     const view=new DataView(raw.buffer);
     const q=Uint16Array.from({length:W*H},(_,j)=>view.getUint16(2*j,true));
     S=build(r,q,level,state,extra);
-    if(!S.fit && (tab==='model'||tab==='height'))tab='native';
+    if(!S.fit && (tab==='model'||tab==='height'||tab==='surface'))tab='native';
     tableFor(r);plot.style.visibility='visible';reset();
   }catch(e){put('pin','记录未通过检查');put('status','无数据');put('message','请用支持解压流的新版浏览器打开完整本机文件。');console.error(e)}
 }
@@ -284,7 +319,7 @@ function draw2(w,h){
   const divider=Math.max(x,0)+(Math.min(w,x+ww)-Math.max(x,0))*($('cut').value/100);
   rect={x,y,scale,divider,split};
   ctx.imageSmoothingEnabled=false;
-  const raster=tab==='height'?S.relief:split?(trial?S.improved:frame):held?S.support:enhance?local:frame;
+  const raster=tab==='surface'?S.surface.raster:tab==='height'?S.relief:split?(trial?S.improved:frame):held?S.support:enhance?local:frame;
   ctx.drawImage(raster,x,y,ww,hh);
   if(split){
     ctx.save();ctx.beginPath();ctx.rect(0,0,divider,h);ctx.clip();ctx.drawImage(panel,x,y,ww,hh);ctx.restore();
@@ -299,6 +334,14 @@ function draw2(w,h){
     }
   }
   plot.dataset.drawn=S.r.points;plot.dataset.model=String(!!fit&&lines);
+  if(tab==='surface'){
+    const [,none,close,front,back]=S.surface.counts,total=close+front+back;
+    put('meter','箱面范围 '+nf(total+none)+' 像素 · 其中 '+nf(total)+' 个有可信读数');
+    put('foot','绿 · 相差 ≤ 0.5 px　橙 · 比箱面近　紫 · 比箱面远　灰 · 缺测');
+    put('scale','绿点占可信读数 '+f(close*100/total,1)+'%');
+    put('caption','当前模型投影里有 '+f(100*none/(total+none),1)+'% 缺少可信视差。指向绿、橙、紫三色可核对实测与模型，不会填补灰色区域。该对照使用同一批观测，精度请看尺量表。');
+    return;
+  }
   if(tab==='height'){
     put('meter','可用点 '+nf(r.points)+' · 指向图像查看高度');
     put('foot','以拟合箱底为 0 mm，冷色低、暖色高');
@@ -342,7 +385,7 @@ function draw(){
   put('rhs',trial?'新版候选':'原生 Q6');$('candidate').setAttribute('aria-pressed',String(trial));
   put('candidate',trial?'右侧看原生':'右侧看新版');
   document.querySelectorAll('[data-tab]').forEach(b=>{
-    b.disabled=(b.dataset.tab==='model'||b.dataset.tab==='height')&&!has;
+    b.disabled=(b.dataset.tab==='model'||b.dataset.tab==='height'||b.dataset.tab==='surface')&&!has;
     b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
   });
   $('points').hidden=tab!=='model';$('color').hidden=tab!=='native';$('held').hidden=tab!=='native';$('color').disabled=held;
@@ -353,13 +396,13 @@ function draw(){
   put('zoom',zoom>1.01?'还原大小':'放大查看');
   put('guide',geo?'拖动旋转 · 滚轮缩放':split?'拖动白线对照 · 可隐藏边线':'指向像素读数 · 放大后可拖动');
   put('pin',no(S.r.n)+' / '+kind[S.r.split]+(S.r.tier?' · '+label(S.r):'')+' · '+
-      ({model:'六面复核',cloud:'原生点重投影',native:'原生 Q6',height:'相对箱底高度',compare:'同帧对照'})[tab]);
+      ({model:'六面复核',cloud:'原生点重投影',native:'原生 Q6',height:'相对箱底高度',surface:'箱面核对',compare:'同帧对照'})[tab]);
   $('scale').innerHTML=(enhance&&tab==='native'? f(S.range[0],2):'远')+
     '<em><i></i></em>'+(enhance&&tab==='native'? f(S.range[1],2)+' px':'近');
   if(geo)draw3(w,h);else draw2(w,h);
   plot.dataset.ready=String(S.r.n);plot.dataset.tab=tab;
   plot.dataset.yaw=f(yaw,4);plot.dataset.zoom=f(zoom,4);
-  plot.setAttribute('aria-label',geo?'三维视图，方向键旋转，按 Esc 复位':'视差热图，不填充无效点');
+  plot.setAttribute('aria-label',geo?'三维视图，方向键旋转，按 Esc 复位':tab==='surface'?'核对画面中实测视差与箱面的位置':'视差热图，不填充无效点');
 }
 function at(e){
   const bb=plot.getBoundingClientRect();
@@ -382,6 +425,12 @@ function sample(e){
   }
   if(held&&!rect.split){put('meter','('+u+', '+v+') · '+supportText[S.status[v*W+u]]);return}
   const q=S.q[v*W+u];
+  if(tab==='surface'){
+    const i=v*W+u,k=S.surface.what[i],p=S.surface.expected[i];
+    const msg=k===0?'在箱体投影外':k===1?'缺少可信读数，不补值':
+      '实测 '+f(q/64,3)+' · 模型 '+f(p,3)+' · 差 '+f(q/64-p,3)+' px';
+    put('meter','('+u+', '+v+') · '+msg);return;
+  }
   if(tab==='height'){
     put('meter','('+u+', '+v+') · '+(q?'相对箱底 '+f(S.above(u,v,q))+' mm · 视差 '+f(q/64,4)+' px':'未通过显示检查'));
     return;
@@ -389,9 +438,13 @@ function sample(e){
   put('meter','('+u+', '+v+') · '+(q?f(q/64,4)+' px · Z '+f(S.r.cam[0]*base/(q/64-delta))+' mm':'未通过显示检查'));
 }
 function switchTab(name){
-  if((name==='model'||name==='height')&&!S?.fit)return;
+  if((name==='model'||name==='height'||name==='surface')&&!S?.fit)return;
   tab=name;held=false;trial=false;angle();
-  if(tab==='compare'||tab==='cloud'||tab==='height')lines=false;
+  if(tab==='compare'||tab==='cloud'||tab==='height'||tab==='surface')lines=false;
+  if(tab==='surface'&&S.fit){
+    const vertices=S.fit.left,dx=vertices.map(a=>a[0]),dy=vertices.map(a=>a[1]);
+    zoom=clamp(.70*Math.min(W/(Math.max(...dx)-Math.min(...dx)),H/(Math.max(...dy)-Math.min(...dy))),1,5);
+  }
   if(tab==='native')lines=true;
   redraw();
 }

@@ -79,6 +79,29 @@ def box(meta):
     return result
 
 
+def check_surfaces(fit, q, intrinsics):
+    """Independent contour agreement check. Never fill a missing disparity."""
+    if not fit:
+        return None
+    fx,fy,cx,cy,B,dc = intrinsics
+    corners = np.asarray(fit["corners"])
+    inv = np.linalg.inv(corners[[1,2,4]]-corners[0])
+    p = corners[0]@inv
+    v,u = np.indices(q.shape)
+    rays = np.stack(((u-cx)/fx,(v-cy)/fy,np.ones_like(v)),2)@inv
+    with np.errstate(divide="ignore",invalid="ignore"):
+        a = p/rays
+        b = (p+1.)/rays
+    near = np.minimum(a,b).max(2)
+    far = np.maximum(a,b).min(2)
+    hit = (near>0)&(near<=far)
+    discrepancy = q/64.-(fx*B/np.where(hit,near,1.)+dc)
+    mark = np.select([~hit,q==0,abs(discrepancy)<=.5,discrepancy>0],[0,1,2,3],4).astype("u1")
+    count = np.bincount(mark.ravel(),minlength=5)
+    require(count[2]>0 and int(count[2:].sum())==int((hit&(q>0)).sum()),"model support")
+    return dict(checksum=zlib.crc32(mark.tobytes()),count=count.tolist())
+
+
 def view(i, meta, raw):
     entry = meta["sample"]
     require(i==entry["index"] and meta["origin"]=="development" and not meta["live"] and
@@ -105,8 +128,10 @@ def view(i, meta, raw):
     cam = meta["cam"]
     require(abs(cam["d_cx"])<.000001 and cam["fx"]==cam["fy"],"non-rectified frame")
     intrinsics = [float(cam[k]) for k in ("fx","fy","cx","cy","baseline_mm","d_cx")]
+    fit = box(meta)
+    audit = check_surfaces(fit,native,intrinsics)
     return dict(n=i+1,split=entry["partition"],tier=entry["tier"],cam=intrinsics,
-                fit=box(meta),q=packed(native),bin=packed(level),candidate=detail,
+                fit=fit,check=audit,q=packed(native),bin=packed(level),candidate=detail,
                 points=int(use.sum()),blocks=int(np.count_nonzero(level)))
 
 

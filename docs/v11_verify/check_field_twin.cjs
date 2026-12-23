@@ -96,11 +96,19 @@ const url=pathToFileURL(input).href;
         if(t==='拒测')rejects++;else empty++;
         assert(await p.locator('[data-tab="model"]').isDisabled());
         assert(await p.locator('[data-tab="height"]').isDisabled());
+        assert(await p.locator('[data-tab="surface"]').isDisabled());
         assert.equal(await p.getAttribute('#plot','data-model'),'false');
         assert.equal(await get('#volume'),'—');assert.equal(await get('#distance'),'—');
         assert.equal((await get('#report')).match(/—/g).length,15);
       }else{
         models++;
+        const readings=await get('#report');
+        await tab('surface');
+        assert.match(await get('#pin'),/箱面核对/);
+        assert.match(await get('#scale'),/绿点占可信读数/);
+        assert.match(await get('#caption'),/缺少可信视差/);
+        assert.match(await get('#meter'),/个有可信读数/);
+        assert.equal(readings,await get('#report'));
         await tab('height');
         assert.match(await get('#pin'),/相对箱底高度/);
         await tab('model');
@@ -116,7 +124,7 @@ const url=pathToFileURL(input).href;
     await p.click('summary');
     for(const width of [1536,1280,1024,890,831,730,640,390,320]){
       await p.setViewportSize({width,height:860});
-      for(const mode of ['model','compare','native']){
+      for(const mode of ['model','compare','native','surface','height']){
         await tab(mode);
         const result=await p.evaluate(()=>({
           scroll:document.documentElement.scrollWidth,
@@ -128,6 +136,6 @@ const url=pathToFileURL(input).href;
       }
     }
     assert.equal(p.url(),url);assert.deepEqual(errors,[]);
-    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 4 views, V16/V17 comparison, 8-frame coverage, zoom, orbit, split, 9 widths, no external requests');
+    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 6 views, all projected ray checks, V16/V17 comparison, 8-frame coverage, zoom, orbit, split, 9 widths, no external requests');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
