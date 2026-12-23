@@ -6,10 +6,29 @@ window.XYZSlots=(()=>{
   const count=1599*8;
   const fail=()=>{throw Error('板端三维点与本帧不一致')};
   const probes=Int32Array.of(9,15,3,21);
+  function verifyRim(r,w,n,c){
+    if(!r||!['top','bottom'].includes(r.edge)||
+       Object.keys(r).sort().join(',')!=='edge,left,right')fail();
+    const offset=n.reduce((s,v,i)=>s+v*w.xyz_mm[i],0);
+    if(!(offset>0))fail();
+    for(const [pts,pixel] of [[r.left,w.uv],[r.right,w.right]]){
+      if(!Array.isArray(pts)||pts.length!==2||!pts.every(p=>Array.isArray(p)&&p.length===2&&
+         p.every(Number.isFinite)&&p[0]>=6&&p[0]<634&&p[1]>=6&&p[1]<474))fail();
+      const [[x,y],[u,v]]=pts,dx=u-x,dy=v-y;
+      if(dx<=0||Math.hypot(dx,dy)<5||
+         (r.edge==='top'?1:-1)*(dx*(pixel[1]-y)-dy*(pixel[0]-x))<=0)fail();
+    }
+    for(let i=0;i<2;i++){
+      const [x,y]=r.left[i],[u,v]=r.right[i],d=x-u;
+      const pred=c.fx*c.baseline_mm*(n[0]*(x-c.cx)/c.fx+n[1]*(y-c.cy)/c.fy+n[2])/offset;
+      if(!(Math.abs(y-v)<1.e-5&&d>0&&Math.abs(d-pred)<.7))fail();
+    }
+  }
   function surface(m,raw,v){
     const p=m.surface;
     if(p===undefined)return null;
     if(!p||typeof p.available!=='boolean'||!(p.elapsed_ms>=0&&Number.isFinite(p.elapsed_ms)))fail();
+    if('rim' in p&&(!p.available||p.source!=='patch'))fail();
     if(!p.available){
       if(p.record||p.token||p.source)fail();
       return null;
@@ -47,6 +66,7 @@ window.XYZSlots=(()=>{
            p.correlation<=.68||p.correlation>1.000001||n?.length!==3||!n.every(Number.isFinite)||
            Math.abs(Math.hypot(...n)-1.)>.001||Math.abs(n[1])>=.55||n[2]<=.35||w.support<9||
            w.support<.70*w.considered||w.spread_px>=.14||Math.abs(w.residual_px)>.24)fail();
+        if('rim' in p)verifyRim(p.rim,w,n,c);
       }
     }else{
       const solid=m.solid;

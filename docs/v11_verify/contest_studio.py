@@ -28,7 +28,7 @@ def existing(port):
         con.close()
 
 
-def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False):
+def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False):
     from dev_pixels import ROOT, RESULTS, cv2, sha, stamp, store, require
     from geometry_v11.studio import inspection, server, stream
     from studio_live import sources
@@ -46,7 +46,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         raise RuntimeError("Station already running")
     ledger = None
     if history or review:
-        from ground_history import Catalog
+        from guide_history import Catalog
         ledger = Catalog()
     pipe = desk = destination = receiver = None
     with ExitStack() as stack:
@@ -63,8 +63,10 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                      Path(__file__).with_name("studio_archive.py"),
                      Path(__file__).with_name("review_history.py"),
                      Path(__file__).with_name("contact_history.py"),
+                     Path(__file__).with_name("guide_history.py"),
                      Path(__file__).with_name("ground_history.py"),
                      server.HERE/"ground_link.py"]
+            if prefer_reader:extra.append(Path(__file__).with_name("reader_budget.py"))
             extra.extend((ROOT/"host_pc/geometry_v11/joint").glob("*.py"))
             extra.extend((ROOT/"host_pc/geometry_v11/quality").glob("*.py"))
             if geom.wire.epoch == 99:
@@ -77,9 +79,13 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             version = sources()
             version.update({p.relative_to(ROOT).as_posix(): sha(p) for p in extra})
             store(destination/"start.json", dict(binding=binding, files=version, reader=reader,
-                                                 seconds=seconds, history=history, chart=chart))
+                                                 seconds=seconds, history=history, chart=chart, prefer_reader=prefer_reader))
             print(destination.name, flush=True)
-            receiver = stack.enter_context(isolated_input.live(geom, grid, reader=reader))
+            opened = isolated_input.live(geom, grid, reader=reader)
+            if prefer_reader:
+                from reader_budget import preferred
+                opened=preferred(opened)
+            receiver = stack.enter_context(opened)
             pipe = stack.enter_context(stream.Stream(receiver, geom, automatic=True, diagnostics=True, chart=chart))
             desk = inspection.Inspection(pipe)
             stack.callback(desk.close)
@@ -110,7 +116,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             solids=pipe.auto.report(), optical=dict(pipe.optical.stats),
             surface=pipe.marker.report() if pipe.marker else None,
             failure=receiver.failure or pipe.fault, observations=dict(desk.counts),
-            stored_images=False, accuracy_verified=False, chart=pipe.chart))
+            stored_images=False, accuracy_verified=False, chart=pipe.chart, prefer_reader=prefer_reader))
         require(not receiver.failure and not pipe.fault, "verification stopped")
 
 
@@ -123,6 +129,7 @@ if __name__ == "__main__":
     p.add_argument("--live-only", action="store_false", dest="history", help="Disable the replay endpoints.")
     p.add_argument("--reader", choices=("direct", "wide", "iocp"), default="direct")
     p.add_argument("--chart", action="store_true", help="E99 asynchronous surface discovery")
+    p.add_argument("--prefer-reader", action="store_true", help="above normal for this Windows UDP child only")
     opts = p.parse_args()
     if opts.review and not opts.history:
         p.error("Choose review or live-only")

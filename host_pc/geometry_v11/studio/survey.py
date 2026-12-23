@@ -10,8 +10,8 @@ import time
 import zlib
 from .. import measure
 from ..panels import need
-from . import tracking, chart_search, chart_sample, surface_stage
-from . import cargo_points, cargo_voter
+from . import tracking, chart_search, chart_sample, chart_refresh, surface_stage
+from . import cargo_points, cargo_voter, chart_span, chart_crossing
 
 
 def acquire(data, cam, seed):
@@ -118,12 +118,16 @@ class Proposals:
         if self.anchor is not None:
             start = time.perf_counter()
             try:
-                measured = tracking.refit(data,meta["cam"],self.anchor,meta["hw"])
+                measured = chart_refresh.refit(data,meta["cam"],self.anchor,meta["hw"])
                 need(tracking.agree(measured,self.anchor),"moving_border")
-                current = chart_sample.confirm(data,meta["cam"],measured)
+                cam=meta["cam"]
+                d=cam["fx"]*cam["baseline_mm"]/measured["xyz"][2]+cam["d_cx"]
+                chart_crossing.verify(data,measured["left"],d)
+                current = chart_sample.confirm(data,cam,measured)
                 self.anchor = current
             except measure.NUMERIC as exc:
                 reason = str(exc)[:72]
+                if reason=="crossing_layer":self.votes.clear()
             self.refits.append(1000.*(time.perf_counter()-start))
         self.votes.append((now,current))
         votes = sum(tracking.agree(current,old) for then,old in self.votes
@@ -153,11 +157,11 @@ class Locator(surface_stage.Marker):
     def __init__(self, proposals):
         super().__init__()
         self.proposals = proposals
-        self.identity = None
+        self.identity = self.rim = None
 
     def reset(self):
         super().reset()
-        self.identity = None
+        self.identity = self.rim = None
 
     def candidates(self,wire,crc,meta,data):
         frame = meta["frame"]
@@ -183,6 +187,11 @@ class Locator(surface_stage.Marker):
                 return dict(available=False,reason=str(exc)[:72])
             if "conservative" in cargo_voter.release(gate):
                 self.patch.reset()
+                try:
+                    chart_crossing.verify(data,gate["component"]["window"],gate["record"]["q6"]/64.)
+                except measure.NUMERIC as exc:
+                    self.reset()
+                    return dict(available=False,reason=str(exc)[:72])
                 return dict(available=True,source="standing",record=gate["record"],token=frame.copy(),
                     cloud_crc=crc,component=gate["component"],edges=gate["edges"],
                     votes=gate["votes"],optical_votes=gate["optical_votes"])
@@ -194,10 +203,25 @@ class Locator(surface_stage.Marker):
                 (x0,y0),(x1,y1) = tracker.site["bounds"]
                 need(max(seed["x0"],x0)<min(seed["x1"],x1) and
                      max(seed["y0"],y0)<min(seed["y1"],y1),"changed_proposal")
-                current = chart_sample.locate(data,cam,wire,tracker.site)
+                request = tracker.site
+                try:
+                    current = chart_sample.locate(data,cam,wire,request)
+                except measure.NUMERIC:
+                    if "span" not in request:raise
+                    # The three-line mode must repeat all tests on this exposure.
+                    # It does not supply model dimensions or a replacement plane.
+                    patch = chart_sample.fit(data,cam,request)
+                    current = chart_span.observe(data,cam,wire,patch,request["span"])
             except measure.NUMERIC as exc:
                 reason = str(exc)[:72]
-        point = self.patch.update(current,*args)
+        if current:
+            try:
+                chart_crossing.verify(data,current["component"]["window"],current["record"]["q6"]/64.)
+            except measure.NUMERIC as exc:
+                self.patch.reset()
+                return dict(available=False,reason=str(exc)[:72])
+            self.rim = current.get("rim",{}).get("edge")
+        point = self.patch.update(current,*args[:2],(args[2],self.rim))
         if point:
             return dict(point,available=True,source="patch",token=frame.copy(),cloud_crc=crc)
         return dict(available=False,reason=reason if not current else "unconfirmed_patch")

@@ -6,7 +6,7 @@ import socket
 import struct
 from urllib.parse import urlsplit, parse_qs
 from ..dashboard import Handler as Base, encode
-from . import gauge
+from . import gauge,guide_session
 from .. import measure
 
 
@@ -16,6 +16,7 @@ ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/cs
           "frame-packet.js": ("frame-packet.js", "text/javascript"),
           "live-reader.js": ("live-reader.js", "text/javascript"),
           "gauge.js": ("gauge.js", "text/javascript"),
+          "ruler.js": ("ruler.js", "text/javascript"), "ruler.css": ("ruler.css", "text/css"),
           "packing.js": ("packing.js", "text/javascript"),
           "location-proof.js": ("location-proof.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
@@ -25,11 +26,12 @@ class Web(Base):
     def same_origin(self):
         h = self.headers
         return (len(h.get_all("Host", [])) == 1 and "http://"+h.get("Host", "") == self.server.origin
+                and len(h.get_all("Sec-Fetch-Site", [])) <= 1 and len(h.get_all("Origin", [])) <= 1
                 and h.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
                 and h.get("Origin", self.server.origin) == self.server.origin)
 
     def authorized(self):
-        return self.same_origin() and self.headers.get("X-OmniStereo") == "studio-v11"
+        return self.same_origin() and self.headers.get_all("X-OmniStereo", []) == ["studio-v11"]
 
     def send(self, data, raw=None):
         if data is None:
@@ -76,10 +78,29 @@ class Web(Base):
     def do_POST(self):
         h = self.headers
         if (not self.authorized() or h.get("Origin") != self.server.origin or
-                h.get("Content-Length", "") != "0" or "Transfer-Encoding" in h):
+                h.get_all("Content-Length", []) != ["0"] or "Transfer-Encoding" in h):
             self.close_connection = True
             return self.reply(403, "text/plain")
         desk = self.server.desk
+        if self.path.startswith("/ruler/"):
+            match=re.fullmatch(r"/ruler/(?:(open)/(camera|[0-9]{1,2})|(hint-face|hint-corner|corner|face|release))",
+                               self.path)
+            if not match:return self.reply(404,"text/plain")
+            tag=h.get_all("X-Guide",[])
+            taps=h.get_all("X-Pixels",[])
+            action=match[1] or match[3]
+            if (len(tag)!=int(action!="open") or len(taps)!=int(action in ("face","corner")) or
+                (tag and not guide_session.TOKEN.fullmatch(tag[0])) or
+                (taps and not guide_session.PIXELS.fullmatch(taps[0]))):
+                return self.reply(400,"text/plain")
+            try:
+                return self.send(*self.server.ruler.dispatch(action,match[2] or tag[0],taps[0] if taps else ""))
+            except measure.NUMERIC as exc:
+                why=str(exc) if isinstance(exc,ValueError) else "guide_solver"
+                if not re.fullmatch(r"[a-z0-9_]{1,56}",why):why="guide_solver"
+                return self.send(dict(phase="rejected",reason=why))
+            except (OSError,RuntimeError):
+                return self.send(dict(phase="rejected",reason="guide_inputs"))
         if self.path.startswith("/target/") and self.server.gauge is not None:
             match = re.fullmatch(r"/target/(?:(read|fit|reset)|(probe|add|validate)/(18|24))",self.path)
             if not match:return self.reply(404,"text/plain")
@@ -114,6 +135,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, stream, desk, history, port=18615):
         self.stream = stream
+        self.ruler = guide_session.Session(stream,history)
         self.gauge = gauge.Survey(stream) if stream is not None else None
         self.desk = desk
         self.history = history
@@ -123,8 +145,12 @@ class Server(ThreadingHTTPServer):
         self.origin = "http://127.0.0.1:"+str(self.server_port)
         self.timeout = .12
 
-    def handle_request(self):
+    def service_actions(self):
+        self.ruler.expire()
         if self.gauge:self.gauge.expire()
+
+    def handle_request(self):
+        self.service_actions()
         return super().handle_request()
 
     def server_bind(self):

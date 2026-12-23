@@ -66,4 +66,12 @@ assert.equal(XYZSlots.inspect(p,raw,chip).surface.ordinal,ordinal);
 for(const f of [a=>delete a.hw,(a,r,s)=>s.normal[0]=.2,(a,r,s)=>s.correlation=.3,
    (a,r,s)=>s.edge_counts[1]=4,(a,r)=>r.spread_px=.2,(a,r)=>r.support=9,
    (a,r,s)=>s.votes=2,(a,r,s)=>s.component.window[1]=250])rejected(p,f);
+const partial=structuredClone(p);
+partial.surface.rim={edge:'top',left:[[222,170],[410,171]],right:[[192,170],[380,171]]};
+assert.equal(XYZSlots.inspect(partial,raw,chip).surface.ordinal,ordinal);
+for(const f of [(a,r,s)=>s.rim.edge='bottom',(a,r,s)=>s.rim.edge='x',
+    (a,r,s)=>s.rim.dims=[4,5,1],(a,r,s)=>s.rim.right[0][1]++,
+    (a,r,s)=>s.rim.left[0][0]-=2,(a,r,s)=>s.rim.right[1][0]=Infinity,
+    (a,r,s)=>s.rim.left.reverse(),(a,r,s)=>delete s.rim.right])rejected(partial,f);
+rejected(m,(a,r,s)=>s.rim=partial.surface.rim);
 console.log('PASS plane, cuboid, isolated foreground, patch, void and legacy descriptors;',faults,'tamper cases');

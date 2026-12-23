@@ -9,7 +9,7 @@ import time
 import upright_rig as rig
 from dev_pixels import np,cv2,require
 from geometry_v11 import measure
-from geometry_v11.studio import chart_search as search,chart_sample as site,tracking
+from geometry_v11.studio import chart_search as search,chart_sample as site,chart_refresh,tracking
 from geometry_v11.quality import cloud_profile as xyz
 
 
@@ -59,7 +59,7 @@ def check():
         t=time.perf_counter()
         if result.get("plane"):
             try:
-                face=tracking.refit(data,rig.CAM,result["plane"],seed)
+                face=chart_refresh.refit(data,rig.CAM,result["plane"],seed)
                 if tracking.agree(face,result["plane"]):
                     box=site.confirm(data,rig.CAM,face)
             except measure.NUMERIC as exc:issues.append(str(exc))

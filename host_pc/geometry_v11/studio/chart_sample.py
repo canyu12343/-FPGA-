@@ -5,10 +5,37 @@ The position is one untouched E99 hardware word, with its matching Q6 and
 cross-check flags, for the current exposure alone.
 """
 from types import SimpleNamespace
+import cv2
 import numpy as np
 from .. import panels as p
 from ..panels import need
 from . import patch_witness as witness, chart_search
+from .chart_contact import layer_test, flanks
+
+
+def interior(x,y,good):
+    """Find a support point, allowing an unprinted centre.
+
+    Maximize the weakest nearby quadrant among the currently supported
+    positions. A global split at the middle of the bounding rectangle can
+    lie outside every printed region. All four quadrants remain mandatory.
+    """
+    w,h=float(x[-1]-x[0]),float(y[-1]-y[0])
+    r=min(42.,max(14.,.4*min(w,h)))
+    row,col=np.nonzero(good)
+    prefix=np.pad(good.astype("i4"),((1,0),(1,0))).cumsum(0).cumsum(1)
+    i,j=x[col],y[row]
+    l,rgt=np.searchsorted(x,i-r),np.searchsorted(x,i+r,side="right")
+    t,b=np.searchsorted(y,j-r),np.searchsorted(y,j+r,side="right")
+    def count(Y,X,V,U):
+        return prefix[V,U]-prefix[Y,U]-prefix[V,X]+prefix[Y,X]
+    weakest=np.minimum.reduce((count(t,l,row,col),count(t,col+1,row,rgt),
+             count(row+1,l,b,col),count(row+1,col+1,b,rgt)))
+    ok=weakest>=9
+    need(ok.any(),"partial_patch")
+    score=((i-.5*(x[0]+x[-1]))/w)**2+((j-.5*(y[0]+y[-1]))/h)**2
+    best=np.argmax(np.where(ok, np.minimum(weakest,25)/25.-score,-1.))
+    return np.array([i[best],j[best]],float)
 
 
 def fit(data, cam, hypothesis):
@@ -37,51 +64,41 @@ def fit(data, cam, hypothesis):
     plane = a*x+b*y[:,None]+k
     diff = abs(disp-plane)
     good = candidate&(diff<np.clip(.02*disp,.17,.39))
-    inside = (np.arange(len(x))[None,:]>=.5*len(x)).astype(int)+2*(
-              np.arange(len(y))[:,None]>=.5*len(y)).astype(int)
-    need(np.bincount(inside[good],minlength=4).min()>=9,"partial_patch")
+    center = interior(x,y,good)
     need(good.sum()>=.6*usable.sum() and np.max(abs(pred-plane))<.55,"new_layer")
-    return SimpleNamespace(normal=normal,distance=distance,samples=samples)
+    return SimpleNamespace(normal=normal,distance=distance,samples=samples,center=center)
 
 
 def locate(data,cam,payload,hypothesis):
     patch = fit(data,cam,hypothesis)
     ref,lo,hi,inv,corr = witness.stereo(data,cam,patch)
     layer_test(data,lo,hi,inv)
-    evidence = witness.isolation(data,ref,lo,hi,inv)
-    rec = witness.choose(data,cam,payload,ref,lo,hi,inv)
+    evidence = flanks(data,ref,lo,hi,inv)
+    rec = witness.choose(data,cam,payload,patch.center,lo,hi,inv)
+    need((lo<=rec["uv"]).all() and (rec["uv"]<=hi).all(),"outside_patch")
     return dict(record=rec,normal=patch.normal.tolist(),edge_counts=evidence,correlation=corr,
                 component=dict(window=np.r_[np.floor(lo),np.ceil(hi)].astype(int).tolist()))
 
 
-def layer_test(data, lo, hi, plane):
-    """Reject a truncated support and a nearer layer crossing either flank.
+def inside_test(data,poly,coeff):
+    """Challenge an extended contour against measured regions *inside* it.
 
-    The left match domain itself ends at x-d=0. Looking at the left image
-    bounds alone accepts a partial graphic when its other eye is clipped.
-    Sample along and across the region, using measured disparity ordering.
+    Never trust an edge solely because a second line on a background has
+    contrast. Examine a strip one eighth of a face inside all four edges.
     """
     q,c = data[2:]
-    a,b,k = plane
-    for dim in (0,1):
-        other = 1-dim
-        l,h = lo[dim],hi[dim]
-        s,t = lo[other],hi[other]
-        pad = int(np.clip(.38*(h-l),18.,42.))
-        axis = np.arange(max(0,int(l)-pad),min(q.shape[1-dim],int(h)+pad+1))
-        ribs = np.rint(np.linspace(s+.2*(t-s),t-.2*(t-s),17)).astype(int)
-        x,y = (axis[None,:],ribs[:,None]) if dim==0 else (ribs[:,None],axis[None,:])
-        disp = q[y,x] / 64.
-        conf = c[y,x]
-        expected = x*a+y*b+k
-        valid = ((conf & 18)==2)&(disp>=2.)&(disp<96.)
-        same = valid&(abs(disp-expected)<np.clip(.03*expected,.4,.8))
-        edge = ((x-disp<=16.)|(x>=629)) if dim==0 else ((y<=10)|(y>=469))
-        need(np.mean(np.sum(same&edge,axis=1)>=2)<.30, "truncated_field")
-        ahead = valid&(disp-expected > np.maximum(1.,.083*expected))
-        # Occluders should occupy adjacent pixels on many scanlines.
-        block = ahead[:,2:] & ahead[:,1:-1] & ahead[:,:-2]
-        need(np.mean(block.sum(1)>=max(2.,.08*pad))<.36,"nearer_layer")
+    t = np.linspace(.14,.86,25)
+    side = (poly[:,None,:]*(1.-t[:,None])+np.roll(poly,-1,axis=0)[:,None,:]*t[:,None])
+    opposite = np.roll(side,2,axis=0)[:,::-1]
+    sample = np.array([.055,.093,.13])
+    xy = side[:,:,None,:]+(opposite-side)[:,:,None,:]*sample[:,None]
+    x,y = np.rint(xy).astype(int).transpose(3,0,1,2)
+    pred = x*coeff[0]+y*coeff[1]+coeff[2]
+    measured = q[y,x]/64.
+    good = ((c[y,x]&211)==195)&(measured>=2.)&(measured<96.)
+    match = good&(abs(pred-measured)<np.clip(.03*pred,.36,.75))
+    count = good.sum((1,2))
+    need(not ((count>=20)&(match.sum((1,2))<.33*count)).any(),"outside_face")
 
 
 def eye_test(data, xy, pred):
@@ -92,18 +109,41 @@ def eye_test(data, xy, pred):
     good = (((c[y,x]&0xd3)==0xc3)&(x-disp>3.)&(disp>=2.)&(disp<96.)&
             (abs(disp-pred)<np.clip(.02*pred,.25,.55)))
     need(good.sum()>=45,"weak_plane")
+    xi,yi = x,y
     x,y,d = x[good],y[good],disp[good]
     j = x-d
     i = j.astype(int)
-    u = left[y,x].astype(float)
-    v = right[y,i]*(1.-(j-i))+right[y,i+1]*(j-i)
-    u -= u.mean()
-    v -= v.mean()
-    x2,y2 = u@u, v@v
-    if max(x2,y2) < len(u)*16.:
+    def agree(a,b):
+        u = a.astype(float)-np.mean(a)
+        v = b-np.mean(b)
+        x2,y2 = u@u, v@v
+        return (min(x2,y2) > .08*max(x2,y2) and
+                (u@v) > .48*np.sqrt(x2*y2))
+    def pair(one,two):
+        return one[y,x],two[y,i]*(1.-(j-i))+two[y,i+1]*(j-i)
+    u,v=pair(left,right)
+    if max(np.var(u),np.var(v))<16. or agree(u,v):
         return
-    need(min(x2,y2) > .08*max(x2,y2) and
-         (u@v) > .48*np.sqrt(x2*y2),"inconsistent_images")
+    # Demosaicing and repeated print can alias differently in the two
+    # pinholes. Low-pass only the validation luma at the same Q6 bearing.
+    # No displacement is searched. A flat low-pass signal proves nothing.
+    filtered=[cv2.GaussianBlur(z,(7,7),1.35) for z in (left,right)]
+    coarse=pair(*filtered)
+    if min(map(np.var,coarse))>16. and agree(*coarse):
+        return
+    # On separate printed regions the reliable-depth mask itself selects
+    # only the high-frequency ink. Test the large-scale layout including
+    # the gaps on the same calibrated plane, without filling a single Q6.
+    r=xi-pred
+    need(r.min()>2. and r.max()<638.,"cropped_warp")
+    ix=r.astype(int)
+    a=filtered[0][yi,xi].astype(float)
+    b=filtered[1][yi,ix]*(1.-(r-ix))+filtered[1][yi,ix+1]*(r-ix)
+    a-=a.mean()
+    b-=b.mean()
+    power=a@a,b@b
+    need(min(power)>len(a)*36. and min(power)>.15*max(power) and
+         a@b>.68*np.sqrt(power[0]*power[1]),"inconsistent_images")
 
 
 def confirm(data,cam,face):
@@ -112,6 +152,7 @@ def confirm(data,cam,face):
     off = n@face["xyz"]
     rel = chart_search.coeff(cam,n,off)
     layer_test(data,poly.min(0),poly.max(0),rel)
+    inside_test(data,poly,rel)
     i = np.linspace(.09,.91,32)[None,:,None]
     j = np.linspace(.09,.91,24)[:,None,None]
     xy = ((1.-j)*((1.-i)*poly[0]+i*poly[1])+j*((1.-i)*poly[3]+i*poly[2]))

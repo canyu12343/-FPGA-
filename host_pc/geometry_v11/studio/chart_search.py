@@ -11,7 +11,7 @@ import numpy as np
 from .. import measure, panels as p
 from ..field_lab import panel
 from ..panels import need
-from . import tracking
+from . import chart_parts, chart_envelope, chart_refresh, chart_span, tracking
 
 
 def coeff(cam, n, distance):
@@ -25,33 +25,7 @@ def nominate(data, cam, seed):
     need(seed, "no_proposal")
     pts = panel.points(data, cam, seed)
     need(abs(pts.normal[1]) < .6 and pts.normal[2] > .35, "not_vertical")
-    n, offset, sigma = pts.normal, pts.distance, pts.error
-    q, c = data[2:]
-    step = 3
-    part = np.s_[1::step, 1::step]
-    raw, code = q[part], c[part]
-    v,u = np.nonzero(((code & 211) == 195) & (raw >= 128) & (raw < 6144))
-    X,Y = u*step+1, v*step+1
-    D = raw[v,u] / 64.
-    inside = ((X >= seed["x0"]) & (X <= seed["x1"]) &
-              (Y >= seed["y0"]) & (Y <= seed["y1"]))
-    for _ in range(2):
-        a,b,k = coeff(cam,n,offset)
-        mask = abs(D-(a*X+b*Y+k)) < np.clip(3.25*sigma, .29, .59)
-        support = np.zeros(raw.shape,"u1")
-        support[v[mask],u[mask]] = 1
-        # Morphology can join nearby support, but never creates a measured point.
-        blob = cv2.dilate(support, np.ones((5,5),"u1"))
-        _, labels = cv2.connectedComponents(blob)
-        lab = labels[v,u]
-        votes = np.bincount(lab[mask & inside], minlength=1)
-        need(votes.max() >= 10 and 2*votes.max() > votes.sum(), "unstable_seed")
-        selected = mask & (lab == votes.argmax())
-        cloud = np.column_stack([X[selected], Y[selected], D[selected]])
-        need(len(cloud) >= 48, "little_measured_area")
-        n,offset,sigma = p.pencil(cloud,cam)
-        need(sigma < .30 and np.linalg.norm(n-pts.normal) < .17 and
-             abs(n[1]) < .6 and n[2] > .35, "ambiguous_slope")
+    n,offset,sigma,cloud = chart_parts.supported(data,cam,coeff,pts)
     rays = p.rays(cloud[:,:2],cam)
     slope = rays@n
     need(slope.min() > .1, "grazing_surface")
@@ -132,13 +106,15 @@ def axes(data, cam, patch):
     return p.rotate(np.mean(observations))
 
 
-def boundary(data,cam,seed,patch):
-    rotation = axes(data,cam,patch)
+def boundary(data,cam,seed,patch,rotation,*,external=False):
     xy = patch.xy@rotation
     lo,hi = np.percentile(xy,[.5,99.5],axis=0)
     need((hi-lo).min()>=20., "tiny_surface")
-    out = [panel.scan(data,cam,patch,rotation,lo,hi,a,s,18.)
-           for a,s in ((0,-1),(0,1),(1,-1),(1,1))]
+    if external:
+        out = chart_envelope.expand(data,cam,patch,rotation,lo,hi)
+    else:
+        out = [panel.scan(data,cam,patch,rotation,lo,hi,a,s,18.)
+               for a,s in ((0,-1),(0,1),(1,-1),(1,1))]
     offsets,angles,weights,strengths = np.array(out).T
     change = np.average(angles,weights=weights)
     need(max(abs(angles))<.1 and abs(change)<.042, "nonparallel")
@@ -155,7 +131,7 @@ def boundary(data,cam,seed,patch):
          "clipped_border")
     # Proposals too close to the image boundary, continued planes, and
     # an unsupported exterior all face the original independent test too.
-    face = tracking.refit(data,cam,dict(left=uv[0]),seed)
+    face = chart_refresh.refit(data,cam,dict(left=uv[0]),seed)
     need(np.max(np.linalg.norm(uv[0]-face["left"],axis=1))<4.,"unstable_outline")
     return face
 
@@ -167,6 +143,7 @@ def hypothesis(data,cam,seed):
     if not seed:
         reasons["patch"] = "no_proposal"
         return result
+    chart = None
     try:
         chart = nominate(data,cam,seed)
         result["site"] = dict(normal=chart.normal.tolist(),distance=float(chart.distance),
@@ -175,13 +152,30 @@ def hypothesis(data,cam,seed):
         reasons["patch"] = str(exc)[:56]
     else:
         try:
-            face = boundary(data,cam,seed,chart)
-            result.update(plane=face,method="chart")
-            return result
+            orientation = axes(data,cam,chart)
         except measure.NUMERIC as exc:
-            reasons["border"] = str(exc)[:56]
+            reasons["axis"] = str(exc)[:56]
+        else:
+            try:
+                result["site"]["span"]=chart_span.propose(data,cam,chart,orientation)
+            except measure.NUMERIC as exc:
+                reasons["span"]=str(exc)[:56]
+            for external in (True,False):
+                try:
+                    face = boundary(data,cam,seed,chart,orientation,external=external)
+                    need(chart_envelope.covers(face,chart),"partial_footprint")
+                    result.update(plane=face,method="outer" if external else "chart")
+                    return result
+                except measure.NUMERIC as exc:
+                    reasons["outer" if external else "border"] = str(exc)[:56]
+                    # A near print stroke cannot break a tie between two
+                    # plausible external edges. Only a point remains eligible.
+                    if external and str(exc)=="competing_edges":
+                        return result
     standard,reason = tracking.fit(data,cam,seed)
-    if standard is not None:
+    if standard is not None and chart is not None and not chart_envelope.covers(standard,chart):
+        reasons["standard"] = "partial_footprint"
+    elif standard is not None:
         result.update(plane=standard,method="standard")
     else:
         reasons["standard"] = reason

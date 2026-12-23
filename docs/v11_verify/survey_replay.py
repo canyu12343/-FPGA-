@@ -11,9 +11,10 @@ import re
 import zlib
 import surface_union as combined
 import upright_faces_score as cards
+import contact_trial as contact
 from dev_pixels import cv2,np,require,stamp,sha,get,store,RESULTS
 from geometry_v11 import measure
-from geometry_v11.studio import survey, surface_slot
+from geometry_v11.studio import survey, surface_slot, chart_contact, chart_parts, chart_envelope
 from surface_frontiers import (rig, CAM, checked, capacity, resolve,
                                trial_path, pixels)
 from surface_union import corridor as dev, corridor_xyz, audit
@@ -21,7 +22,8 @@ from surface_union import corridor as dev, corridor_xyz, audit
 
 def versions():
     deps=[Path(m.__file__) for m in (combined,cards,survey,survey.chart_sample,
-              survey.chart_search,cards.rig,cards.test)]
+              survey.chart_search,survey.chart_refresh,survey.chart_refresh.chart_steps,
+              survey.chart_span,survey.chart_crossing,survey.chart_span.chart_obstruction,chart_contact,chart_parts,chart_envelope,cards.rig,cards.test,contact,contact.rig)]
     return dev.db.versions([Path(__file__),*deps,*combined.gate.files(),
             *combined.EXTRA,Path(survey.tracking.__file__),Path(dev.axes.__file__),
             Path(dev.registry.__file__),Path(measure.__file__)])
@@ -75,7 +77,9 @@ class Replay:
             except measure.NUMERIC as ex:r["reason"]=str(ex)[:64]
         else:
             result=self.locator.candidates(wire,zlib.crc32(wire),meta,data)
-            if result["available"]:r.update(origin=result["source"],slot=result["record"])
+            if result["available"]:
+                r.update(origin=result["source"],slot=result["record"])
+                if "rim" in result:r["rim"]=result["rim"]["edge"]
             else:r["reason"]=result["reason"]
 
     def finish(self):
@@ -132,8 +136,8 @@ def stereo(argv,delay):
     return records
 
 
-def upright(argv,delay):
-    folder,entries=cards.test.source(trial_path(argv[0]),*argv[1:])
+def upright(argv,delay,source=cards.test.source):
+    folder,entries=source(trial_path(argv[0]),*argv[1:])
     records=[]
     for i,d in enumerate(entries):
         if not i%6:capacity()
@@ -173,16 +177,27 @@ def score_field(records):
     return dict(counts=dict(stats))
 
 
-def score_generated(records,flat):
+def contact_depth(world,uv):
+    a=contact.rig.CAM
+    ray=np.array([(uv[0]-a["cx"])/a["fx"],(uv[1]-a["cy"])/a["fy"],1.])
+    z=world["ctr"]@world["normal"]/(ray@world["normal"])
+    relative=z*ray-world["ctr"]
+    extent=np.abs(relative@np.column_stack((world["across"],world["down"])))
+    return float(z) if np.all(extent<=world["wh"]*.5) else None
+
+
+def score_generated(records,mode):
+    flat=mode in ("upright","contact")
+    fixture=contact.rig if mode=="contact" else cards.rig
     stats=Counter()
     position=[]
     dimensions=[]
     first=[]
-    require(len(records)==(cards.rig.TOTAL if flat else rig.SIZE),"number of subjects")
+    require(len(records)==(fixture.TOTAL if flat else rig.SIZE),"number of subjects")
     for i,r in enumerate(records):
         if flat:
-            world=cards.rig.world(i)
-            target=i<cards.rig.N
+            world=fixture.plan(i) if mode=="contact" else fixture.world(i)
+            target=i<fixture.N
         else:
             world=rig.world(i)
             target=world["positive"]
@@ -195,7 +210,7 @@ def score_generated(records,flat):
                     detected=True
                     if flat:
                         m=s["face"]
-                        q=np.r_[m["observed"]/world["wh"],m["xyz"][2]/world["center"][2]]
+                        q=np.r_[m["observed"]/world["wh"],m["xyz"][2]/world["ctr" if mode=="contact" else "center"][2]]
                         dimensions.append((100.*abs(q-1.)).tolist())
                 else:
                     stats[world["mode"]+"_face"]+=1
@@ -210,7 +225,7 @@ def score_generated(records,flat):
             stats["initial" if j<8 else "later"]+=1
             if flat:
                 rec=s["slot"]
-                ideal=cards.exact(world,rec["uv"])
+                ideal=(contact_depth if mode=="contact" else cards.exact)(world,rec["uv"])
                 dz=100.*abs(rec["xyz_mm"][2]/ideal-1.) if ideal else None
             else:
                 err=audit.ray_errors(world,s)
@@ -231,7 +246,8 @@ def score_generated(records,flat):
 
 def run(mode,argv,delay):
     start=versions()
-    records={"field":field,"rig":stereo,"upright":upright}[mode](argv,delay)
+    if mode=="contact":records=upright(argv,delay,source=contact.source)
+    else:records={"field":field,"rig":stereo,"upright":upright}[mode](argv,delay)
     require(versions()==start,"software changed during replay")
     out=RESULTS/("survey_predictions_"+stamp()+".json")
     digest=store(out,dict(mode=mode,inputs=argv,development=True,physical_xyz=False,
@@ -248,7 +264,7 @@ def profile(name,digest):
     mode=a["mode"]
     require(a["software"]==versions() and a["development"] and not a["physical_xyz"] and
         a["synthetic"]==(mode!="field"),"source")
-    stats=score_field(a["records"]) if mode=="field" else score_generated(a["records"],mode=="upright")
+    stats=score_field(a["records"]) if mode=="field" else score_generated(a["records"],mode)
     print(stats)
     name=RESULTS/("survey_scores_"+stamp()+".json")
     print(name.name,store(name,dict(summary=stats,input=target.name,sha=digest,
@@ -261,11 +277,12 @@ if __name__=="__main__":
     options.add_argument("--field",nargs=2)
     options.add_argument("--rig",nargs=5)
     options.add_argument("--upright",nargs=3)
+    options.add_argument("--contact",nargs=3)
     options.add_argument("--score",nargs=2)
     parser.add_argument("--delay",choices=(1,2,4),type=int,default=2)
     opts=parser.parse_args()
     cv2.setNumThreads(1)
     if opts.score:profile(*opts.score)
     else:
-        for k in ("field","rig","upright"):
+        for k in ("field","rig","upright","contact"):
             if getattr(opts,k):run(k,getattr(opts,k),opts.delay)

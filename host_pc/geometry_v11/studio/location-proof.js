@@ -121,6 +121,8 @@ window.LocatorProof=(()=>{
      ctx.lineWidth=3;ctx.strokeStyle='#ffbe67';ctx.stroke();
    }
    if(s.xyz?.surface){
+     const rim=s.m.surface?.rim;
+     if(rim)outline(ctx,eye?rim.right:rim.left,'#75f6d8',2.5);
      const [x,y]=eye?s.xyz.surface.right:s.xyz.surface.uv;
      outline(ctx,[[x-11,y],[x,y-11],[x+11,y],[x,y+11],[x-11,y]],'#e7acff',2.5);
    }
@@ -162,6 +164,10 @@ window.LocatorProof=(()=>{
    const lines=[];
    if(mark){
      n.dataset.ordinal=String(mark.ordinal);
+     if(m.surface.rim){
+       lines.push('青线表示当前双目共同支持的'+(m.surface.rim.edge==='top'?'上沿':'底边')+
+         '。两侧分别有 '+m.surface.edge_counts.slice(0,2).join('、')+' 条采样线看到了更远的背景，每侧共 19 条。另一条横边尚未确认。');
+     }
      const why=m.surface.source==='standing'?'离地候选经双眼边缘和连续帧确认':
        m.surface.source==='patch'?'局部平面经过两眼纹理和连续帧确认':'两眼均落在当前可见面内';
      lines.push('紫色菱形由主机在本帧选取，'+why+'。数据包序号 '+mark.packet+'，包内像素偏移 '+mark.slot+

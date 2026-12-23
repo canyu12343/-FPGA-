@@ -139,6 +139,16 @@
    const p=shot.xyz?.surface;
    if(!p||!overlay||view==='raw')return;
    const [u,v]=view==='right'?p.right:p.uv,color='#e7acff';
+   const rim=shot.m.surface?.rim;
+   if(rim){
+     const [a,b]=view==='right'?rim.right:rim.left;
+     line(a,b,'#041019',4);
+     line(a,b,'#75f6d8',2);
+     for(const [x,y] of [a,b]){
+       g.fillStyle='#061a21';g.fillRect(x-4,y-4,8,8);
+       g.fillStyle='#75f6d8';g.fillRect(x-2.5,y-2.5,5,5);
+     }
+   }
    const d=[[u-8,v],[u,v-8],[u+8,v],[u,v+8]];
    for(let i=0;i<4;i++)line(d[i],d[(i+1)%4],'#07131c',4);
    for(let i=0;i<4;i++)line(d[i],d[(i+1)%4],color,2);
@@ -316,10 +326,13 @@
        guideText(m));
    }else if(point){
      ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
-     badge('定位到表面','info');set('modelTitle',m.surface.source==='standing'?'离地物体候选':'局部表面');
+     const rim=m.surface.rim;
+     badge('定位到表面','info');
+     set('modelTitle',rim?'可见边与表面点':m.surface.source==='standing'?'离地物体候选':'局部表面');
      set('rangeCaption','点距');set('pointCaption','采样点 XYZ');
      range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
-     set('reason',m.surface.source==='standing'?
+     set('reason',rim?'青线标出双目确认的'+(rim.edge==='top'?'上沿，底边':'底边，上沿')+
+       '待确认。菱形是板端实测点。保留箱底四周的桌面，露出相邻面。':m.surface.source==='standing'?
        '两眼边缘和连续观测支持这个离地点。紫色菱形标出板端采样点。三边尚未确认。':
        '片上候选有连续的双目纹理和视差支持。紫色菱形标出实测点。外轮廓尚未确认。');
    }else{
@@ -459,8 +472,17 @@
  }
  $('hold').onclick=()=>{if(shown)freeze(!frozen)};
  $('return').onclick=back;
+ $('assisted').onclick=()=>{
+   if(busy||snapshot||frozen)return;
+   if(tour)exitTour();
+   const recorded=archive?shown?.m:null;
+   if(archive&&(!recorded||recorded.origin!=='development'||recorded.sample?.index!==subset[cursor]?.index))return;
+   const item=recorded?{crc:recorded.sensor_crc,index:recorded.sample.index}:null;
+   if(!archive)newContext();
+   LocalRuler.open(request,item,()=>{if(!archive)newContext()});
+ };
  function currentLive(){
-   return !archive&&!frozen&&!snapshot&&client?.physical&&!document.hidden;
+   return !$('ruler').open&&!archive&&!frozen&&!snapshot&&client?.physical&&!document.hidden;
  }
  function readOne(){
    const after=last,start=when(),owner=generation;
@@ -505,6 +527,7 @@
    setTimeout(tick,interval);
  }
  setInterval(()=>{
+   if($('ruler').open)return;
    if(!archive&&!frozen&&!snapshot&&when()-(lastOK||lastOpen)>maxAge)offline();
    else if(!archive&&!frozen&&!snapshot&&shown&&lastOK&&when()-lastOK>180){
      status('等待新帧','wait');set('exposure','上一帧 #'+shown.m.frame.id);set('display','—');
@@ -978,7 +1001,7 @@
    threaded,verifyFailures,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
-   hasMetric:!!shown?.xyz?.surface,metricSource:shown?.m.surface?.source,
+   hasMetric:!!shown?.xyz?.surface,metricSource:shown?.m.surface?.source,metricRim:shown?.m.surface?.rim?.edge,
    metricFrame:shown?.m.surface?.token?.id,metricOrdinal:shown?.xyz?.surface?.ordinal,
    metricClip:Space.near(),chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,

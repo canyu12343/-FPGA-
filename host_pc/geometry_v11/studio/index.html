@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OmniStereo · 双目三维测量</title>
 <link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/ruler.css">
 <script src="/space.js" defer></script>
 <script src="/location-proof.js" defer></script>
 <script src="/xyz.js" defer></script>
 <script src="/frame-packet.js" defer></script>
 <script src="/packing.js" defer></script>
 <script src="/gauge.js" defer></script>
+<script src="/ruler.js" defer></script>
 <script src="/studio.js" defer></script>
 </head>
 <body>
@@ -80,6 +82,7 @@
         </div>
       </div>
       <div class="scopeFoot">
+        <button id="assisted" title="新取连续 8 帧，手动指定箱角或矩形位置做独立测量">四点测量</button>
         <svg><use href="#aim"/></svg><span id="probe">点击校正图或深度图，读取该帧的原生视差和坐标</span>
         <button id="clearProbe" hidden>清除</button>
         <span id="uv">—</span>
@@ -156,6 +159,47 @@
     <span id="stamp">—</span>
   </footer>
 </main>
+<dialog id="ruler" aria-labelledby="rulerTitle">
+  <div class="ruHead">
+    <h2 id="rulerTitle"><svg><use href="#aim"/></svg>四点测量</h2>
+    <span id="ruSource"></span>
+    <button id="ruClose" aria-label="关闭四点测量">关闭 ×</button>
+  </div>
+  <section class="ruBody">
+    <div class="ruMain">
+      <div class="ruTools">
+        <div class="switch" id="ruKinds">
+          <button data-ruler="corner">量三条棱</button><button data-ruler="face">量面内矩形</button>
+        </div>
+        <button id="ruHint" title="用同一组图像的自动检测结果预选，仍需核对">自动选点</button>
+        <button id="ruNew">重新取景</button>
+      </div>
+      <div class="ruSensor">
+        <canvas id="ruImage" width="1280" height="960" tabindex="0" aria-label="定格左校正图，按提示依次点选。可拖动已选点。方向键可微移选中的点。"></canvas>
+      </div>
+      <div class="ruStrip">
+        <span id="ruCoord">左目校正图</span>
+        <button id="ruUndo">撤销</button><button id="ruClear">清空</button>
+        <button id="ruMeasure" class="go" disabled>核对双目</button>
+      </div>
+    </div>
+    <div class="ruInspect">
+      <div class="ruCard">
+        <div class="ruRow"><b id="ruLabel">从一个箱角开始</b><span id="ruStep">0 / 4</span></div>
+        <canvas id="ruShape" width="640" height="324" aria-label="四点顺序示意或实测线框"></canvas>
+        <p id="ruHow"></p>
+        <div id="ruTags"></div>
+      </div>
+      <div class="ruCard ruRead">
+        <div class="ruRow"><b id="ruTitle">双目核对</b><span id="ruFlag">未测量</span></div>
+        <div id="ruValue"></div>
+        <p id="ruPrompt" role="status"></p>
+        <button id="ruToggle" hidden>核对右目投影</button>
+      </div>
+      <p class="ruFoot">独立复核 · 本机内存保留 3 分钟<br>选点仅指定位置，未观测到的面按长方体推断。辅助结果不写入自动成绩。</p>
+    </div>
+  </section>
+</dialog>
 <dialog id="sheet">
   <div class="bar"><h2 id="sheetTitle">操作说明</h2><button id="dismiss" aria-label="关闭">关闭 ×</button></div>
   <div id="sheetText"></div>

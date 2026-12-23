@@ -7,13 +7,18 @@ assert(Number.isInteger(secs)&&secs>=2&&secs<=180);
 async function rate(page,where){
  const out=await page.evaluate(ms=>new Promise(ok=>{
    let t0=performance.now(), t=t0, first=studioStatus(), n=0, markers=0, wrong=0,
-       lost=0, painted=0, gap=0, prev=null, clip=0, points=0, boxes=0, planes=0;
+       lost=0, painted=0, gap=0, prev=null, clip=0, points=0, boxes=0, planes=0, rims=0;
    const count=()=>{
      const d=studioStatus(), when=performance.now(), ink=document.getElementById('space').dataset.mark;
      if(!d.source)lost++;
      if(d.source&&prev!==d.id){
        n++;
        if(d.source!=='hardware'||d.epoch!==99||d.chipFrame!==d.id||d.chipMax>.14)wrong++;
+       if(d.metricRim){
+         rims++;
+         if(!['top','bottom'].includes(d.metricRim)||d.metricSource!=='patch'||
+             !d.hasMetric||d.cube||d.plane)wrong++;
+       }
        if(d.hasMetric){
          markers++;
          if(d.metricFrame!==d.id||!(d.metricOrdinal>=0&&d.metricOrdinal<12792))wrong++;
@@ -28,7 +33,7 @@ async function rate(page,where){
        gap=Math.max(gap,when-t);prev=d.id;t=when;
      }
      if(when-t0<ms)return requestAnimationFrame(count);
-     ok({n,markers,painted,clip,wrong,boxes,planes,lost,points:Math.round(points/(n||1)),
+     ok({n,markers,rims,painted,clip,wrong,boxes,planes,lost,points:Math.round(points/(n||1)),
        gap_ms:+gap.toFixed(2),seconds:+((when-t0)/1000).toFixed(3),
        hz:+(1000*n/(when-t0)).toFixed(3),checks:d.verifyFailures-first.verifyFailures});
    };requestAnimationFrame(count);
@@ -93,11 +98,26 @@ async function check(page,decoder){
  try{
    const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
    await ctx.route('**/*',r=>new URL(r.request().url()).origin===url?r.continue():r.abort());
+   if(process.argv[4]==='--preflight'){
+     const warm=await ctx.newPage();
+     await warm.evaluate(()=>document.createElement('canvas').getContext('2d').clearRect(0,0,1,1));
+     await warm.close();
+     const cue=new Promise((resolve,reject)=>{
+       process.stdin.once('data',x=>resolve(x.toString().trim()));
+       process.stdin.once('end',()=>reject(new Error('No station')));
+       process.stdin.once('error',reject);
+     });
+     console.log('LOCAL_CHECK_READY');
+     assert.equal(await cue,'start');
+     process.stdin.destroy();
+   }
+   const operator=process.argv.includes('--operator');
+   const routine=operator?((p,d)=>require('./test_ruler_live.cjs')(p,url,d,rate)):check;
    let verified=0;
    for(const decoder of ['main','worker']){
      const page=await ctx.newPage();
      page.on('pageerror',e=>errors.push(String(e).slice(0,80)));
-     try{verified+=Number(await check(page,decoder))}finally{await page.close()}
+     try{verified+=Number(await routine(page,decoder))}finally{await page.close()}
    }
    assert.deepEqual(errors,[]);
    console.log('LIVE_CHECK',verified,verified===2?'PASS':'INCOMPLETE');
