@@ -19,7 +19,7 @@ TOP = "hdmi_live_v15"
 RUN = r"hdmi_live_\d{8}_\d{6}_\d{6}"
 
 
-def internal(text):
+def internal(text,expected_rates=RATES):
     require("Design Summary : All Constraints Met." in text, "internal timing failed")
     require(re.search(r"Timing analysis mode\s*:\s*multi corner", text), "single corner")
     rates = {}
@@ -27,7 +27,7 @@ def internal(text):
     group = None
     for line in text.splitlines():
         row = line.split()
-        if len(row) == 8 and row[0] in RATES and row[2] == row[4] == "MHz":
+        if len(row) == 8 and row[0] in expected_rates and row[2] == row[4] == "MHz":
             rates[row[0]] = dict(target_mhz=float(row[1]), fmax_mhz=float(row[3]),
                                  period_ns=float(row[5]), slack_ns=float(row[7]))
         if "Summary(" in line:
@@ -40,18 +40,18 @@ def internal(text):
                 groups[group] = {}
         elif line.strip() == "Slow Corner":
             break
-        elif group and row and row[0] in RATES:
+        elif group and row and row[0] in expected_rates:
             pairs = "/".join(row[:-4])
             slack, total, failed, count = row[-4:]
             require(float(slack) >= 0 and float(total) == 0 and int(failed) == 0 and int(count) > 0,
                     "negative timing row")
             require(pairs not in groups[group], "duplicate clock pair")
             groups[group][pairs] = float(slack)
-    require(set(rates)==set(RATES) and len(groups)==6, "missing timing groups")
-    for clk, value in RATES.items():
+    require(set(rates)==set(expected_rates) and len(groups)==6, "missing timing groups")
+    for clk, value in expected_rates.items():
         require(abs(rates[clk]["target_mhz"]-value)<.01, "unexpected clock")
     for group, paths in groups.items():
-        expected = set(RATES) if group.startswith("Minimum") else {f"{k}/{k}" for k in RATES}
+        expected = set(expected_rates) if group.startswith("Minimum") else {f"{k}/{k}" for k in expected_rates}
         require(set(paths)==expected, "unexpected coverage "+group+" "+str(paths))
     return rates, groups
 
@@ -94,6 +94,11 @@ def audit(directory):
     require(seen == {p.name for p in (d/"src").iterdir() if p.is_file()} and len(seen) == 12,
             "changed file list")
     check_sources(d/"src")
+    return check_route(d)
+
+
+def check_route(d,expected_rates=RATES):
+    """Shared internal timing and physical pin gate after the caller checks the source set."""
     log = (d/"build.log").read_text(encoding="utf-8", errors="replace")
     require("HDMI_LIVE_COMPLETE" in log and not re.search(r"^E:|Adm-40(?:88|96)", log, re.M),
             "PDS errors")
@@ -126,7 +131,7 @@ def audit(directory):
             actual[values[4]]=values[0]
     require(pins==actual,"final package pin mismatch")
     text = rtr.read_text(errors="replace")
-    rates, timing = internal(text)
+    rates, timing = internal(text,expected_rates)
     pads = external_delays(text, rates["pixel"]["period_ns"])
     require(min(min(v["pre_edge_budget_ns"], v["post_edge_budget_ns"])
                 for v in pads.values()) > 1., "no positive pad envelope")

@@ -1,16 +1,25 @@
-# This loader only accepts the audited standalone SRAM image.
-param([Parameter(Mandatory)][ValidatePattern('^hdmi_live_\d{8}_\d{6}_\d{6}$')][string]$Run,
+# Standalone SRAM only. RGB and gray have distinct source and route audits.
+param([Parameter(Mandatory)][ValidatePattern('^hdmi_(live|pair)_\d{8}_\d{6}_\d{6}$')][string]$Run,
       [switch]$Program)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $dir=Join-Path $root ".sim_out/v11/$Run"
-$row=python -s -B -X utf8 "$PSScriptRoot/audit_live.py" $dir
+$pair=$Run.StartsWith('hdmi_pair_')
+if($pair){
+    $row=python -s -B -X utf8 "$PSScriptRoot/../hdmi_ui_v16/duo_build.py" audit $Run
+}else{
+    $row=python -s -B -X utf8 "$PSScriptRoot/audit_live.py" $dir
+}
 if($LASTEXITCODE){throw 'Pin and timing checks failed'}
 $data=$row|ConvertFrom-Json
 if($data.run -ne $Run -or !$data.internal_only -or $data.screen_verified -or
    $data.pins_checked -ne 63 -or $data.lines -ne 720){throw 'Wrong image'}
+if($pair -and ($data.view -ne 'direct_dual_rgb565' -or $data.simulation_sha256 -notmatch '^[0-9a-f]{64}$')){
+    throw 'Missing RGB proof'
+}
 $bit=(Resolve-Path -LiteralPath $data.file).Path.Replace('\','/')
-if(!$bit.EndsWith('/hdmi_live_v15.sbit') -or
+$expected=Join-Path $dir 'prj_tasks/pnr_1/generate_bitstream/hdmi_live_v15.sbit'
+if($bit -ne $expected.Replace('\','/') -or
    (Get-FileHash -LiteralPath $bit).Hash -ne $data.bit_sha256){throw 'Bad hash'}
 if(!$Program){$row;exit 0}
 if(Get-Process -Name cdt_cfg_shell -ErrorAction SilentlyContinue){throw 'JTAG already in use'}

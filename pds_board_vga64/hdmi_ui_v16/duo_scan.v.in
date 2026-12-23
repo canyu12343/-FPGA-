@@ -1,0 +1,205 @@
+// 720p60 scan. Video never stalls on a camera, a statistic or a glyph lookup.
+// 'blank' is the only exchange point. All inputs except request are in pix.
+module live_scan(
+    input pix,reset,input [1:0] request,output reg [1:0] mode,
+    output blank,output reg frame_toggle,output [16:0] read_addr,
+    input [15:0] l,r,input ll,rl,lt,rt,output reg [26:0] pixels
+);
+    reg [10:0] x,x1,x2;
+    reg [9:0] y,y1,y2;
+    reg [16:0] base;
+    reg [8:0] idx;
+    reg [1:0] m1,m2,m3;
+    reg [4:0] pipe0,pipe1;
+    assign blank=(x==1649 && y==749);
+    wire active=x<1280 && y<720;
+    wire image=y>=120 && y<600 && x<1280;
+    assign read_addr=image ? base+idx : 17'd0;
+
+    // Pixel word, view selector, address and DE all refer to the same camera sample.
+    wire right_view=pipe1[1];
+    wire showing=right_view ? rl : ll;
+    wire [15:0] sample_word=right_view ? r : l;
+    wire [7:0] red={sample_word[15:11],sample_word[15:13]};
+    wire [7:0] green={sample_word[10:5],sample_word[10:9]};
+    wire [7:0] blue={sample_word[4:0],sample_word[4:2]};
+    wire [9:0] energy={2'd0,red}+{1'd0,green,1'd0}+{2'd0,blue};
+    wire [7:0] lum=showing ? energy[9:2] : 8'd0;
+    wire [9:0] u=right_view ? x2-11'd640 : x2;
+    wire [8:0] v=y2-10'd120;
+    wire [9:0] inset_x=u<320 ? u : 10'd639-u;
+    wire [8:0] inset_y=v<240 ? v : 9'd479-v;
+    wire corner=inset_x>=16 && inset_y>=16 && inset_x<38 && inset_y<38 &&
+                (inset_x<18 || inset_y<18);
+    wire [23:0] accent=right_view ? 24'h82bbff : 24'h4ae1c0;
+    reg [23:0] ink;
+    wire [23:0] rgb=!pipe1[0] ? ((y2==0 && x2<3) ? 24'h091420 : ink) :
+        (x2>=638 && x2<=641) ? 24'h273d50 : !showing ? 24'h081824 :
+        corner ? accent : {red,green,blue};
+    always @(posedge pix) begin
+        if(reset) begin
+            x<=0;y<=0;idx<=0;base<=0;pipe0<=0;pipe1<=0;pixels<=0;
+            m1<=0;m2<=0;m3<=0;mode<=0;frame_toggle<=0;
+            x1<=0;x2<=0;y1<=0;y2<=0;
+        end else begin
+            m1<=request;m2<=m1;m3<=m2;
+            if(x==1649) begin
+                x<=0;
+                if(y==749) begin y<=0;base<=0;frame_toggle<=~frame_toggle;end
+                else begin
+                    y<=y+1'b1;
+                    if(y>=120 && y<599 && y[0]) base<=base+17'd320;
+                end
+            end else x<=x+1'b1;
+            if(x==639 || x>=1279) idx<=0;
+            else if(x[0]) idx<=idx+1'b1;
+            if(x==1500 && y==740 && m2==m3) mode<=m3;
+            x1<=x;x2<=x1;y1<=y;y2<=y1;
+            pipe0<={active,(x>=1390 && x<1430),(y>=725 && y<730),x>=640,image};
+            pipe1<=pipe0;
+            pixels<={pipe1[4] ? (mode[1] ? rgb & 24'hf0f0f0 : rgb) : 24'd0,pipe1[4:2]};
+        end
+    end
+
+    // Count changed banks, not scan pulses. Discard a partial second on loss.
+    wire [7:0] fps_l,fps_r;
+    wire start=x==0 && y==0;
+    duo_fps fps_left (pix,reset,start,ll,lt,fps_l);
+    duo_fps fps_right(pix,reset,start,rl,rt,fps_r);
+
+    // Exactly one accumulation per source sample. The exposure bars have
+    // 40 bins per eye, each with 8 columns x 240 rows. Read a bin well
+    // ahead of its write. Its contents are ignored on the first source row.
+    reg [24:0] sum_l,sum_r;
+    reg [10:0] part;
+    reg [18:0] bins_y[0:79];
+    reg [18:0] bucket;
+    wire unique_sample=pipe1[0] && !x2[0] && !y2[0];
+    wire [6:0] bar_addr;
+    wire [6:0] read_bin=pipe1[0] ? x2[10:4] : bar_addr;
+    wire [18:0] collected=(y2==120 ? 19'd0 : bucket)+{8'd0,part}+{11'd0,lum};
+    always @(posedge pix) begin
+        bucket<=bins_y[read_bin];
+        if(unique_sample && x2[3:0]==14) bins_y[x2[10:4]]<=collected;
+    end
+    always @(posedge pix) begin
+        if(reset) begin sum_l<=0;sum_r<=0;part<=0;end
+        else if(unique_sample) begin
+            if(right_view) sum_r<=((x2==640 && y2==120) ? 25'd0 : sum_r)+lum;
+            else sum_l<=((x2==0 && y2==120) ? 25'd0 : sum_l)+lum;
+            part<=(x2[3:0]==0 ? 11'd0 : part)+lum;
+        end
+    end
+    // Divide after the two image windows. Both quotients settle before
+    // line 601, long before the first numerical read on line 656.
+    wire [11:0] mean_l,mean_r;
+    wire div_start=x2==0 && y2==600;
+    duo_avg avg_left (pix,reset,div_start,sum_l,mean_l);
+    duo_avg avg_right(pix,reset,div_start,sum_r,mean_r);
+
+    // Three pixels of lookahead compensate the longer text path relative
+    // to the image memories. Wrap across both line and field boundaries.
+    reg [10:0] x0;
+    reg [9:0] y0;
+    reg [9:0] tiles [0:8191];
+    reg [7:0] atlas [0:65535];
+    reg [3:0] glyphs [0:8191];
+    initial begin
+        $readmemh("@ROM@/duo_map.hex",tiles);
+        $readmemh("@ROM@/duo_atlas.hex",atlas);
+        $readmemh("@ROM@/duo_digits.hex",glyphs);
+    end
+    reg [9:0] tile;
+    reg [5:0] low;
+    reg [12:0] ga;
+    reg [7:0] index;
+    reg [3:0] alpha,code;
+    reg right1,right2,right3,top1,top2,bar3,lit3;
+    reg [9:0] line1,line2,line3;
+    reg [23:0] flat3;
+    wire header=y0<120;
+    wire hud=x0<1280 && (header || (y0>=600 && y0<720));
+    wire [7:0] row=header ? y0[7:0] : y0[7:0]+8'd32; // omit 480 lines
+    wire [4:0] gy=header ? y0[4:0]-5'd12 : y0[4:0]^5'd16;
+    wire [12:0] ma=hud ? {row[7:3],x0[10:3]} : 13'd0;
+    wire [7:0] rate=x0<640 ? fps_l : fps_r;
+    wire [11:0] mean=x0<640 ? mean_l : mean_r;
+    wire on_air=x0<640 ? ll : rl;
+    always @* begin
+        case (x0[10:4])
+            32,72: code=rate[7:4]==0 ? 4'd12 : rate[7:4];
+            33,73: code=rate[3:0];
+            2,42:  code=on_air && mean[11:8]!=0 ? mean[11:8] : 4'd12;
+            3,43:  code=!on_air ? 4'd11 : mean[11:4]==0 ? 4'd12 : mean[7:4];
+            4,44:  code=on_air ? mean[3:0] : 4'd12;
+            default: code=12;
+        endcase
+    end
+    wire is_bar=index>=208 && index<248;
+    assign bar_addr=is_bar ? (index[6:0]-7'd80)+(right2 ? 7'd40 : 7'd0) : 7'd0;
+    wire [7:0] digit_base=top2 ? (right2 ? 8'd128 : 8'd112) :
+                                  (right2 ? 8'd96 : 8'd32);
+    wire [7:0] color_id=(index==206) ? (digit_base+alpha) :
+        index==200 ? (ll ? 8'd4 : 8'd11) : index==201 ? (rl ? 8'd5 : 8'd11) : index;
+    function [23:0] swatch;
+        input [7:0] id;
+        begin
+            case (id)
+@PALETTE@
+                default: swatch=24'h091420;
+            endcase
+        end
+    endfunction
+    wire [5:0] height=6'd1+bucket[18:14]+bucket[18:15]+bucket[18:16];
+    wire bar_on=lit3 && line3>=10'd697-height;
+    wire [23:0] chart=bar_on ? (right3 ? 24'h82bbff : 24'h4ae1c0) : 24'h152b3b;
+    always @(posedge pix) begin
+        if(x>=1647) begin
+            x0<=x-11'd1647;
+            y0<=y==749 ? 10'd0 : y+1'b1;
+        end else begin
+            x0<=x+11'd3;y0<=y;
+        end
+        tile<=tiles[ma];low<=hud ? {y0[2:0],x0[2:0]} : 6'd0;
+        ga<=hud ? {code,gy,x0[3:0]} : 13'd0;
+        right1<=x0>=640;top1<=header;line1<=y0;
+        index<=atlas[{tile,low}];alpha<=glyphs[ga];
+        right2<=right1;top2<=top1;line2<=line1;
+        flat3<=swatch(color_id);
+        line3<=line2;right3<=right2;bar3<=is_bar;lit3<=right2 ? rl : ll;
+        ink<=bar3 ? chart : flat3;
+    end
+endmodule
+
+
+module duo_fps(input pix,reset,start,live,tick,output reg [7:0] rate);
+    reg last;
+    reg [7:0] bcd;
+    reg [5:0] scans;
+    wire [7:0] inc=bcd[3:0]==9 ? {bcd[7:4]+1'b1,4'd0} : bcd+1'b1;
+    wire [7:0] total=(tick==last) ? bcd : inc;
+    always @(posedge pix) begin
+        if(reset) begin rate<=8'hbb;bcd<=0;scans<=0;last<=0;end
+        else if(start) begin
+            last<=tick;
+            if(!live) begin bcd<=0;scans<=0;rate<=8'hbb;end
+            else if(scans==59) begin rate<=total;bcd<=0;scans<=0;end
+            else begin bcd<=total;scans<=scans+1'b1;end
+        end
+    end
+endmodule
+
+
+module duo_avg(input pix,reset,start,input [24:0] sum,output reg [11:0] bcd);
+    reg [24:0] rest;
+    always @(posedge pix) begin
+        if(reset) begin rest<=0;bcd<=0;end
+        else if(start) begin rest<=sum;bcd<=0;end
+        else if(rest>=25'd76800) begin
+            rest<=rest-25'd76800;
+            if(bcd[7:0]==8'h99) bcd<={bcd[11:8]+1'b1,8'd0};
+            else if(bcd[3:0]==9) bcd[7:0]<={bcd[7:4]+1'b1,4'd0};
+            else bcd[3:0]<=bcd[3:0]+1'b1;
+        end
+    end
+endmodule

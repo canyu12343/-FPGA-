@@ -48,10 +48,13 @@ class Decoder:
                  fault=fault,echo=echo,status_0502=status,reads=reads,raster=raster,
                  left=left,right=right,errors=bad))
 
-    def summary(self):
+    def summary(self,expected_fps=30):
+        if expected_fps not in (30,42):
+            raise ValueError("unknown camera rate")
+        lo,hi=(6,9) if expected_fps==30 else (9,12)
         rows=self.rows
         out=dict(packets=len(rows),crc=self.bad,invalid=self.invalid,gaps=self.missing,
-                 panel_verified=False,internal_ok=False)
+                 panel_verified=False,internal_ok=False,expected_fps=expected_fps)
         if not rows:
             return out
         last=rows[-1]
@@ -72,7 +75,8 @@ class Decoder:
             and all(r["cam_flags"]==63 and r["step"]==51 and r["echo"]==90
                     and r["fault"]==r["errors"]==0 for r in tail)
             and all(n==15 for n in intervals["raster"])
-            and all(6<=n<=9 for eye in ("left","right") for n in intervals[eye])
+            and all(lo<=n<=hi for eye in ("left","right") for n in intervals[eye])
+            and all(abs(out["hz_from_board"][eye]-expected_fps)<.6 for eye in ("left","right"))
             and sum(intervals["reads"])>0)
         return out
 
@@ -84,7 +88,7 @@ def command(mode):
     return bytes((0xa5,0x5a,code,code^0xff))
 
 
-def run(seconds,mode):
+def run(seconds,mode,expected_fps=30):
     sys.path.insert(0, str(ROOT/"docs/v11_verify"))
     from hdmi_uart_win import open_port
     if not 3<=seconds<=1800:
@@ -103,7 +107,7 @@ def run(seconds,mode):
                 if link.write(payload)!=len(payload):
                     raise OSError("incomplete mode request")
                 changed=True
-    report=rx.summary()
+    report=rx.summary(expected_fps)
     report.update(mode_requested=mode,mode_confirmed=mode is None or (
         changed and len(rx.rows)>=6 and all(r["mode"]==mode for r in rx.rows[-3:])))
     name="eyes_"+datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -120,5 +124,6 @@ if __name__=="__main__":
     cli.add_argument("--seconds",type=int,default=8)
     cli.add_argument("--mode",type=int,choices=range(4),default=None,
                      help="Optional volatile data phase (bit 0), RGB444 (bit 1)")
+    cli.add_argument("--expected-fps",type=int,choices=(30,42),default=30)
     args=cli.parse_args()
-    raise SystemExit(0 if run(args.seconds,args.mode) else 1)
+    raise SystemExit(0 if run(args.seconds,args.mode,args.expected_fps) else 1)
