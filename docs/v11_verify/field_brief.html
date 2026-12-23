@@ -94,10 +94,10 @@ nav{padding-top:16px}
 <nav class="tools"><span>仅本机 · 开发实拍与真板记录 · 2026.12.23</span><div class="actions"><a href="http://127.0.0.1:18616/?review=1&n=9" target="_blank" rel="noreferrer">走廊工作站 ↗</a><button id="toTable">全部实测 ↓</button><button class="action" id="pdf">两页 PDF</button></div></nav>
 <article id="first">
 <header><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#008878" d="M1 7L14 3v26L1 25z"/><path fill="#1f576e" d="M17 3l14 4v18l-14 4z"/></svg>OmniStereo</span><b>PG200　双目三维测量</b><span class="serial">阶段验收　 /　2026.12.23　 /　E99</span></header>
-<div class="head"><div><h1>双屏已跑通，箱体测量还差多少？</h1><p>21 组走廊实物中有 19 组建出箱体，6 组空地均未误报。10 组有尺量距离的实物中，2 组三边同时达标。</p></div></div>
+<div class="head"><div><h1>从双目深度到箱体测量，还差多少？</h1><p>21 组走廊实物中有 19 组建出箱体，6 组空地均未误报。10 组有尺量距离的实物中，2 组三边同时达标。</p></div></div>
 <div class="metrics">
  <div><strong>30.016 <small>帧/秒</small></strong><p>真板采集 · 640 × 480 双目</p></div>
- <div><strong>0.146 <small>行</small></strong><p>双目最大同步偏差</p></div>
+ <div><strong>0.146 <small>行</small></strong><p>两轮同帧抽查最大偏差</p></div>
  <div><strong>30.90 <small>ms</small></strong><p>深度到片上预警最长计时</p></div>
  <div><strong class="warn">0 / 10</strong><p>三边、体积、中心距全达标</p></div>
 </div>
@@ -132,18 +132,18 @@ nav{padding-top:16px}
 <p class="note"><b>需复量</b>　白盒登记高 85 mm，三次结果约为 94 mm。保留全部原始得分，待独立核对带盖外尺寸与量距基准。</p>
 </section>
 <section><h2 class="sectionTitle">真板输出与电脑接收</h2>
-<div class="finding"><b>HDMI 直出，现场确认双画面跟随</b><p>副屏左侧为左目校正灰度，右侧为彩色视差。输出 720p60，每侧从 320 × 240 放大。原生匹配为 VGA，D96，Q6，ZNCC11。</p></div>
-<div class="finding"><b>电脑早间 29.98，下午 24.95 帧/秒</b><p>约 245 秒完整接收 7,350 / 7,358 帧。下午多任务下，480 秒收到 11,976 / 14,410 帧，缺 2,434 帧。两段负载不同。</p></div>
-<div class="finding"><b>定位候选与完整箱体分别计数</b><p>双输出抽查 242 帧全部对上帧号，其中 240 帧有硬件候选，完整箱体 0。片上定位计时最长 33.522 ms，未计入屏幕与主机。</p></div>
+<div class="finding"><b>副屏彩条通过，双目画面待复核</b><p>旧双目固件接副屏后黑屏。独立 720p60 彩条和移动白块正常。原生匹配为 VGA，D96，Q6，ZNCC11。</p></div>
+<div class="finding"><b>电脑完整接收 29.98 → 24.95 → 23.54 帧/秒</b><p>三段负载不同。早间 7,350 / 7,358，下午 11,976 / 14,410，演示 632 秒收到 14,891 / 18,984 帧，缺 4,093 帧。</p></div>
+<div class="finding"><b>定位候选与完整箱体分别计数</b><p>网口和串口抽查 242 帧全部对上帧号，其中 240 帧有硬件候选，完整箱体 0。片上定位计时最长 33.522 ms，未计入屏幕与主机。</p></div>
 <div class="finding"><b>3 个布局种子的片内时序均通过</b><p>板上版本用 99,245 LUT、95,487 FF、330 / 415 DRM、434 APM。仍有 28 个外部端口的时序约束待核定。</p></div>
 </section>
 </div>
 <div class="band">
-<div><b>01　先解决桌面识别</b><p>114 组短测中，96 组缺少可靠支撑面，18 组运动过大。先核对地面观测再改定位。</p></div>
+<div><b>01　先提高完整帧率</b><p>先核对双目、匹配、HDMI、整帧接收四处计数。目标 40～45 帧，不重复计帧。</p></div>
 <div><b>02　再解决尺寸偏差</b><p>用同一批左右原图重放硬件匹配，比较原校正和跨场次校正。按十组全部结果决定取舍。</p></div>
 <div><b>03　最后复验比赛链路</b><p>固定固件与算法，联合记录双屏、完整帧率、误差和拒测率。另做新物品与不同光照验证。</p></div>
 </div>
-<footer><span>本机核验　尺寸报告 947bf0181b50　 /　双屏 1627093c0e88、0cc5c972d137　 /　桌面 51ecbe8c0caa</span><span>02　/　02</span></footer>
+<footer><span>本机核验　尺寸报告 947bf0181b50　 /　同帧 1627093c0e88、0cc5c972d137　 /　演示 b1169f79f368</span><span>02　/　02</span></footer>
 </article>
 <script>
 'use strict';

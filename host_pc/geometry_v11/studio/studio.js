@@ -27,6 +27,11 @@
   lost_second_surface:'当前帧缺第二面的可靠深度。',
   single_plane_explains_corner:'单个平面也能解释，尚不能确定箱角。',
   missing_frames:'未收齐连续 8 帧，请静置片刻后再测',poor_signal:'亮度不足，增加照明后再测',
+  camera_offline:'真板数据已中断，请检查网线和供电',
+  capture_timeout:'未收到连续 8 帧，检查整帧接收率后重试',
+  weak_floor_consensus:'地面点不够一致，请露出箱底和周围的地面',
+  mixed_seed:'定位区域内有多组物体，请移开紧邻箱体的杂物',
+  incoherent_lines:'箱体棱线不一致，请让两眼都看清相邻的面',
   insufficient_views:'未在足够多的帧中确认四条边',invalid_seed:'片上区域范围无效',unverified_seed:'片上区域缺少同深度支持',
   unstable_edges:'边界变化太大，请保持相机和箱子静止',last_unsupported:'末帧没有独立支持',
   no_ground_direction:'未观测到支撑面',sparse_confirmed_floor:'地面可用深度不足',
@@ -759,11 +764,15 @@
      }
      const started=when();
      while(t.phase==='running'){
+       if(t.step==='acquire'){
+         const status=t.motion_restarts?'刚才有移动，请松手静置':t.receiver_changes?'收到断帧，已重新计数':'请保持静止';
+         write(status+' · 新帧 '+t.contiguous+' / 8 · '+(t.wait_ms/1000).toFixed(1)+' 秒');
+       }else if(t.step==='verify')write('连续 8 帧已收齐 · 正在核验静止和几何');
        await wait(130);t=(await request('/state')).m;
        if(t.request!==id||when()-started>25000)throw Error('任务已变更或超时');
      }
      if(t.phase==='rejected'){
-       write(why(t.reason));
+       write(why(t.reason)+(t.reason==='capture_timeout'?' · 最多连续收到 '+t.peak+' 帧':''));
        if(t.reason==='expired_front'){front=null;set('pose','分两次测')}
        return;
      }

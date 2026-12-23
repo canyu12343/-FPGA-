@@ -30,7 +30,7 @@ def existing(port):
 
 def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False):
     from dev_pixels import ROOT, RESULTS, cv2, sha, stamp, store, require
-    from geometry_v11.studio import inspection, server, stream
+    from geometry_v11.studio import exposure_trigger, server, stream
     from studio_live import sources
     cv2.setNumThreads(1)
     if not 1024 <= port <= 65535 or seconds < 0:
@@ -87,7 +87,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 opened=preferred(opened)
             receiver = stack.enter_context(opened)
             pipe = stack.enter_context(stream.Stream(receiver, geom, automatic=True, diagnostics=True, chart=chart))
-            desk = inspection.Inspection(pipe)
+            desk = exposure_trigger.Trigger(pipe)
             stack.callback(desk.close)
         srv = stack.enter_context(server.Server(pipe, desk, ledger, port))
         print(srv.origin+"/"+suffix, flush=True)

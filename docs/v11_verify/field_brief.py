@@ -19,7 +19,8 @@ FILES=[
  ("contest_20261223_142728_905645/summary.json","5be1a85466c324027d5cfc086f6a8a05208cfe2d9e7a8987ae2ff4054a33dc46"),
  ("display_join_20261223_143249_975675.json","1627093c0e88fbc01c5c343b641970e186a3a2ba3390881679b617461aef011f"),
  ("display_join_20261223_143417_676024.json","0cc5c972d137930c4d96329fb3d0ada47341a922b1c8f39e4847167a0eeeda1e"),
- ("isolated_change_20261223_150407_862868.json","51ecbe8c0caa8403098df41a17bc9095992193b1671df214967d6183f14869ef")
+ ("isolated_change_20261223_150407_862868.json","51ecbe8c0caa8403098df41a17bc9095992193b1671df214967d6183f14869ef"),
+ ("contest_20261223_152118_074485/summary.json","b1169f79f3686007e15d096630cbfab412145921813fc4b915cd02f625dc7ba0")
 ]
 
 
@@ -76,8 +77,8 @@ def case_data():
 
 
 def make():
-    morning,afternoon,u,v,d=[receipt(*r) for r in FILES]
-    for m in [morning,afternoon,u,v,d]:
+    morning,afternoon,u,v,d,late=[receipt(*r) for r in FILES]
+    for m in [morning,afternoon,u,v,d,late]:
         need(m["stored_images"] is False,"privacy")
     need(morning["totals"]["received"]==7350 and morning["expected"]==7358 and
             afternoon["totals"]["received"]==11976 and afternoon["expected"]==14410 and
@@ -87,6 +88,10 @@ def make():
             sum(m["summary"]["confirmed_counts"]["solid"] for m in (u,v))==0,"HDMI")
     need(d["summary"]["answers"]==dict(weak_floor_consensus=93,no_lower_span=3,broad_motion=18),
          "table support survey")
+    need(late["valid_interval"] and late["totals"]["received"]==late["complete"]==14891
+         and late["totals"]["missing"]==4093 and late["expected"]==18984
+         and round(late["rx_hz"],2)==23.54 and round(late["hardware_hz"],3)==30.016
+         and late["solid_hz"]==0,"full stage interval")
     data,sig=case_data()
     document=(HERE/"field_brief.html").read_text("utf8")
     payload=json.dumps(dict(items=data,scores=sig,files=FILES),ensure_ascii=True,allow_nan=False)
@@ -101,16 +106,23 @@ def make():
 
 
 def show(port):
-    files={"/":("text/html; charset=utf-8",(DEST/(NAME+".html")).read_bytes())}
-    pdf=DEST/(NAME+".pdf")
-    if pdf.is_file():files["/report.pdf"]=("application/pdf",pdf.read_bytes())
+    files={"/":("text/html; charset=utf-8",DEST/(NAME+".html")),
+           "/report.pdf":("application/pdf",DEST/(NAME+".pdf"))}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             name=urlsplit(self.path).path
             if self.headers.get_all("Host")!=["127.0.0.1:"+str(port)] or name not in files:
                 self.send_error(404)
                 return
-            mime,content=files[name]
+            mime,path=files[name]
+            if not path.is_file() or path.resolve()!=path:
+                self.send_error(404)
+                return
+            content=path.read_bytes()
+            if (name=="/" and b'data-source="E99-local-report"' not in content) or (
+                    name=="/report.pdf" and not content.startswith(b"%PDF-")):
+                self.send_error(503)
+                return
             self.send_response(200)
             self.send_header("Content-Type",mime)
             self.send_header("X-Content-Type-Options","nosniff")
