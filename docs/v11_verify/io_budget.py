@@ -33,6 +33,12 @@ def report(run):
     require(route["run"] == run and route["epoch"] == epoch and route["pass_internal"] and
             not route["external_pass"] and not route["measurement_verified"], "configuration")
     directory = ROOT/".sim_out/pds_v10"/run
+    return dict(run=run, epoch=epoch, profile=route["profile"], timing=sha(path),
+                **windows(directory, sta))
+
+
+def windows(directory, sta):
+    """Decode immutable pad evidence. The caller owns the run and bitstream checks."""
     for name, check in sta["files"].items():
         p = directory/name
         require(p.resolve()==p and p.is_relative_to(directory) and sha(p)==check, "implementation drift")
@@ -76,7 +82,7 @@ def report(run):
         out[corner] = dict(values_ns=tx,
             latest_data_minus_earliest_clock_ns=round(max(d["max_r"] for d in rest)-tx["txc"]["min_f"],5),
             earliest_data_minus_latest_clock_ns=round(min(d["min_f"] for d in rest)-tx["txc"]["max_r"],5))
-    return dict(run=run, epoch=epoch, profile=route["profile"], timing=sha(path), rtr=sta["files"][TIMING], worst=worst, dvp=dvp, control=remaining,
+    return dict(rtr=sta["files"][TIMING], worst=worst, dvp=dvp, control=remaining,
                 tx=out, external_pass=False, phase_known=False,
                 clocks={c: dict(wns=v["wns"], max_mhz=v["fmax"]) for c,v in sta["clocks"].items()})
 
