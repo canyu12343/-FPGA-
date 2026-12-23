@@ -130,6 +130,18 @@ def check(binding,rows,samples,packets,counters,errors,timing):
         status.update(lost_delta=(legacy[-1]["lost32"]-legacy[0]["lost32"])&0xffffffff,
                       stale_delta=(legacy[-1]["stale16"]-legacy[0]["stale16"])&0xffff)
     quality=rates(rows,timing["elapsed"])
+    if binding.get("run","").startswith("swift_"):
+        from geometry_v11.studio.cadence import line_ok, interval
+        if not certs or not all(line_ok(c) for c in certs):
+            issues["swift_line_period"]+=1
+        for a,b in zip(rows,rows[1:]):
+            gap=(b["frame_id"]-a["frame_id"])&0xffffffff
+            dt=(b["certificate"]["tick"]-a["certificate"]["tick"])&0xffffffffffffffff
+            if not interval(dt,gap,42):
+                issues["swift_frame_period"]+=1
+        if not 41.8 <= (quality.get("sensor_hz") or 0.) <= 42.25:
+            issues["swift_sensor_rate"]+=1
+        telemetry.update(line_r=stats([c["line_r"] for c in certs]),capture_class=42)
     fatal=("crc","row_fault","phase","point_count","nearest","ccl_status","timestamp",
            "inconsistent","conflict","ccl_range","time_order","illegal_code","metadata",
            "cloud_mismatch","cloud_conflict")

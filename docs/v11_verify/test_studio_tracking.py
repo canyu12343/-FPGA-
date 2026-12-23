@@ -42,7 +42,7 @@ def run():
     require(not tk.agree(a, dict(a, right=(b+[5., 1.]).tolist())), "inconsistent right eye")
     # The front end is forbidden from retrieving old RGB/depth across epoch changes.
     fake_rx = SimpleNamespace(closed=False, read=lambda now: (7, (1,), 0., {}))
-    pipe = Stream(fake_rx, None)
+    pipe = Stream(fake_rx, SimpleNamespace(wire=SimpleNamespace(epoch=98)))
     fresh = dict(seconds=time.perf_counter(), raw=b"fresh")
     pipe.publish((7, fresh, dict(key="k")))
     require(pipe.head()[1] == b"fresh" and pipe.head("k", 0.) == (None, None), "delivery")
@@ -50,6 +50,15 @@ def run():
     require(pipe.head()[1] is None, "rollback")
     pipe.publish((7, dict(fresh, seconds=time.perf_counter()-.4), dict(key="k")))
     require(pipe.head()[1] is None, "expired frame")
+    current = Stream(fake_rx, SimpleNamespace(wire=SimpleNamespace(epoch=99),capture_class=42))
+    packet = dict(fresh, seconds=time.perf_counter(), xyz8=bytes(1599*64), cfg_epoch=99,
+                  xyz_count=21, xyz_crc=18, frame_id=9, crc32=7)
+    current.publish((7, packet, dict(key="p")))
+    header, data = current.head(with_points=True)
+    require(header["xyz8"]["frame"]==9 and data==b"fresh"+packet["xyz8"],
+            "new camera stream lost the paired points")
+    current.publish((6, packet, dict(key="p")))
+    require(current.head(with_points=True)[1] is None, "expired XYZ8 attached to new source")
     rates = Rates()
     rates.ingest([dict(certificate=dict(tick=900000*i, found=True, loc_error=False, alert_ms=31.,
                       skew_lines=.2, location_ms=32., commit_ms=35., invalid=10, excluded=23),

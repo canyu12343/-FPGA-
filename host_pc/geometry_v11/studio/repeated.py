@@ -6,7 +6,7 @@ a box, as a stream frame or for alert generation.
 from dataclasses import dataclass
 import secrets
 from udp_contest_v9 import CLOCK
-from .. import capture_scope
+from . import cadence
 from ..panels import need
 from ..quality import replicate
 
@@ -36,7 +36,7 @@ class Visit:
         for x,y in zip(frames,frames[1:]):
             need(all(x[a]==y[a] for a in ("cal","epoch","generation")) and
                  (y["id"]-x["id"])&0xffffffff==1 and
-                 .025*CLOCK<tick_span(x,y)<.045*CLOCK,"discontinuity")
+                 cadence.interval(tick_span(x,y),1,cadence.rate_pair(x,y)),"discontinuity")
         cam=r["cam"]
         profile=tuple(cam[x] for x in ("fx","fy","cx","cy","baseline_mm","d_cx"))
         return cls(dict(frames[0]),dict(frames[-1]),gen,profile,
@@ -45,10 +45,12 @@ class Visit:
     def after(self,prior):
         need(prior.key==self.key and prior.last["generation"]==self.first["generation"],
              "different_profile")
-        capture_scope.validate(prior.last,self.last,prior.generation,self.generation)
+        cadence.disjoint(prior.last,self.last,prior.generation,self.generation)
         delta=(self.last["id"]-prior.last["id"])&0xffffffff
-        need(.025*CLOCK<tick_span(prior.last,self.first) and
-             tick_span(prior.last,self.last)<.045*CLOCK*delta,"discontinuity")
+        kind=cadence.rate_pair(prior.last,self.first)
+        gap=(self.first["id"]-prior.last["id"])&0xffffffff
+        need(cadence.interval(tick_span(prior.last,self.first),gap,kind) and
+             cadence.interval(tick_span(prior.last,self.last),delta,kind),"discontinuity")
 
 
 @dataclass(frozen=True)

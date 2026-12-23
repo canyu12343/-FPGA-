@@ -87,7 +87,8 @@ class Session:
         _,ring,_,_=pipe.rx.read(now)
         need(not pipe.rx.closed and not pipe.fault and ring and
              -.002<now-ring[-1]["seconds"]<.45,"missing_frames")
-        model=measure.identity(ring[-1])
+        from . import cadence
+        model=cadence.stamp(ring[-1],pipe.geom)
         model["arrival"]=ring[-1]["seconds"]
         return model,ring
 
@@ -119,7 +120,8 @@ class Session:
                     need(step<1<<31 and gauge.clock_matches(previous,current),"guide_expired")
                     if step>=8:
                         try:
-                            frames,_=inspection.frames8(ring,self.live.geom)
+                            from . import cadence
+                            frames,_=cadence.frames8(ring,self.live.geom)
                         except ValueError as exc:
                             if str(exc)!="moved_surface":raise
                             previous=current

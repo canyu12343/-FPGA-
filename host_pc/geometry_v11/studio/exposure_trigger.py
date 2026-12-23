@@ -6,13 +6,13 @@ can retry motion, never a reconstruction, and does not touch the archive.
 import secrets
 import threading
 import time
-from . import inspection as base
+from . import inspection as base, cadence
 from .gauge import clock_matches
 from ..panels import need
 
 
-def stamp(frame):
-    return dict(base.m.identity(frame),arrival=frame["seconds"])
+def stamp(frame,geom=None):
+    return dict(cadence.stamp(frame,geom),arrival=frame["seconds"])
 
 
 def same_clock(anchor, tail):
@@ -31,6 +31,12 @@ class Trigger(base.Inspection):
         self.abort.set()
         super().close()
 
+    def _evaluate(self,mode,gen,frames,request):
+        if cadence.speed(self.stream.geom)==30:
+            return super()._evaluate(mode,gen,frames,request)
+        from .high_exposure import evaluate
+        return evaluate(self,mode,gen,frames,request)
+
     def available(self):
         need(not self.abort.is_set() and not self.stream.rx.closed and
              not self.stream.fault and not getattr(self.stream.rx,"failure",None),"camera_offline")
@@ -48,7 +54,7 @@ class Trigger(base.Inspection):
             self.available()
             click=time.perf_counter()
             gen,ring,_,_=self.stream.rx.read(click)
-            anchor=stamp(ring[-1]) if ring else None
+            anchor=stamp(ring[-1],self.stream.geom) if ring else None
             if mode=="first":
                 self.first=base.Timed(None,0.)
             if mode in ("reference","first","adjacent"):
@@ -84,7 +90,7 @@ class Trigger(base.Inspection):
                 # Never append to this tuple. The receiver alone owns continuity.
                 burst=tuple(f for f in ring if f["seconds"]>floor)
                 if burst:
-                    tail=stamp(burst[-1])
+                    tail=stamp(burst[-1],self.stream.geom)
                     if prior is not None:
                         same_clock(prior,tail)
                     prior=tail

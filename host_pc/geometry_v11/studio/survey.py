@@ -11,7 +11,7 @@ import zlib
 from .. import measure
 from ..panels import need
 from . import tracking, chart_search, chart_sample, chart_refresh, surface_stage
-from . import cargo_points, cargo_voter, chart_span, chart_crossing
+from . import cargo_points, cargo_voter, chart_span, chart_crossing, cadence
 
 
 def acquire(data, cam, seed):
@@ -22,7 +22,7 @@ def acquire(data, cam, seed):
 
 def stamp(meta):
     f = meta["frame"]
-    return tracking.lineage(meta), int(f["id"]), int(f["tick"])
+    return tracking.lineage(meta), int(f["id"]), int(f["tick"]), meta.get("capture_class",30)
 
 
 def intervals(current, reference):
@@ -30,7 +30,9 @@ def intervals(current, reference):
         return None
     frames = (current[1]-reference[1]) & 0xffffffff
     ticks = (current[2]-reference[2]) & 0xffffffffffffffff
-    if not 0 < frames < 0x80000000 or not .024*frames < ticks/27000000. < .047*frames:
+    kind = current[3] if len(current)>3 else 30
+    prior = reference[3] if len(reference)>3 else 30
+    if kind != prior or not cadence.interval(ticks, frames, kind, .024, .047):
         return None
     return frames
 
@@ -181,7 +183,7 @@ class Locator(surface_stage.Marker):
         if self.enabled:
             try:
                 raw = cargo_points.observe(data[2],data[3],wire,cam)
-                gate = self.guard.witness(raw,data,cam,*args)
+                gate = self.guard.witness(raw,data,cam,*args,kind=meta.get("capture_class",30))
             except measure.NUMERIC as exc:
                 self.reset()
                 return dict(available=False,reason=str(exc)[:72])
@@ -221,7 +223,7 @@ class Locator(surface_stage.Marker):
                 self.patch.reset()
                 return dict(available=False,reason=str(exc)[:72])
             self.rim = current.get("rim",{}).get("edge")
-        point = self.patch.update(current,*args[:2],(args[2],self.rim))
+        point = self.patch.update(current,*args[:2],(args[2],self.rim),kind=meta.get("capture_class",30))
         if point:
             return dict(point,available=True,source="patch",token=frame.copy(),cloud_crc=crc)
         return dict(available=False,reason=reason if not current else "unconfirmed_patch")

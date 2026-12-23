@@ -10,7 +10,7 @@ import numpy as np
 from ..panels import need
 from ..field_lab import panel
 from ..quality import cloud_profile as xyz
-from . import surface_slot
+from . import surface_slot, cadence
 
 
 def stereo(data,cam,patch):
@@ -146,13 +146,14 @@ class Continuity:
         self.recent.clear()
         self.last=None
 
-    def update(self,candidate,frame,tick,identity):
+    def update(self,candidate,frame,tick,identity,*,kind=30):
+        identity=(identity,kind)
         if self.last is not None:
             f,t,key=self.last
             delta=(int(frame)-f)&0xffffffff
             ticks=(int(tick)-t)&0xffffffffffffffff
             if (key!=identity or delta not in (1,2) or not
-                    .024*delta<ticks/27000000.<.045*delta):
+                    cadence.interval(ticks,delta,kind,.024,.045)):
                 self.reset()
         self.last=int(frame),int(tick),identity
         stamp=None

@@ -11,6 +11,9 @@ from ..panels import need
 from . import inspection, tracking
 
 
+from . import cadence
+
+
 def prime(raw, cam, *, accelerated):
     """Discover and attach current-frame witnesses to a static seed."""
     if accelerated:
@@ -52,7 +55,7 @@ def guarded(raw, cam, *, accelerated):
 def initialize(geom, frames):
     start = time.perf_counter()
     try:
-        raw, _ = inspection.frames8(frames, geom)
+        raw, _ = cadence.frames8(frames, geom)
         engine, record = guarded(raw, measure.camera(geom), accelerated=native.connect())
         if engine is None:
             cause = next((entry.get("reason") for entry in (record["floor"], record["unassisted"])
@@ -124,7 +127,7 @@ class Automatic:
             if np.mean(abs(a-np.median(a)) > 18) < .013:
                 return
         try:
-            stationary.order(ring)
+            cadence.order(ring, self.geom)
         except measure.NUMERIC:
             return
         last = ring[-1]

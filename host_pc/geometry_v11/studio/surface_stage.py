@@ -42,7 +42,7 @@ class Marker:
         if self.enabled:
             try:
                 raw=cargo_points.observe(data[2],data[3],wire,cam)
-                gate=self.guard.witness(raw,data,cam,*args)
+                gate=self.guard.witness(raw,data,cam,*args,kind=meta.get("capture_class",30))
             except measure.NUMERIC as exc:
                 self.reset()
                 return dict(available=False,reason=str(exc)[:72])
@@ -58,7 +58,7 @@ class Marker:
                 current=patch_witness.observe(data,cam,wire,meta["hw"])
             except measure.NUMERIC as exc:
                 reason=str(exc)[:72]
-        point=self.patch.update(current,*args)
+        point=self.patch.update(current,*args,kind=meta.get("capture_class",30))
         if point:
             return dict(point,available=True,source="patch",token=frame.copy(),cloud_crc=crc)
         return dict(available=False,reason=reason if not current else "unconfirmed_patch")

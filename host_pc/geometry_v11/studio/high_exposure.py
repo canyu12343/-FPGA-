@@ -1,0 +1,72 @@
+"""Live 42 Hz observation adapter.
+
+The 30 Hz observation file is a signed dependency of the offline 27-burst
+evaluation. Keep those imports unchanged. Geometry, motion thresholds, reference
+expiry and partial-pose handling must be the same for both profiles.
+"""
+import time
+import secrets
+from .. import dashboard as d, field_solve, measure as m, turn
+from ..panels import need
+from . import cadence, ground_link
+from .inspection import Timed, face8, reconstruct
+
+
+def evaluate(self, mode, gen, frames, request):
+    geom = self.stream.geom
+    need(cadence.speed(geom)==42, "wrong_capture_class")
+    raw, motion = cadence.frames8(frames, geom)
+    cam = m.camera(geom)
+    last = frames[-1]
+    meta = d.info(geom, last, 0., 0., {}, time.perf_counter())
+    meta["frame"] = cadence.stamp(last, geom)
+    result = dict(meta, capture_class=42, origin="inspection", live=False, request=request, mode=mode,
+                  frames=[cadence.stamp(f, geom) for f in frames], motion=motion, box=None, rx_generation=gen,
+                  face=None, outcome="rejected")
+    first = ref = None
+    if mode == "reference":
+        blank = field_solve.Background(raw, cam)
+        ref = ground_link.Reference.record(blank, last, gen, geom)
+        result.update(outcome="reference", support=blank.old)
+    elif mode in ("first", "adjacent"):
+        face, points = face8(frames, cam)
+        pose = turn.stable(points, cadence.stamp(last, geom), cam)
+        turn.interval(pose, cam)
+        result["face"] = face
+        if mode == "first":
+            first = dict(pose=pose, gen=gen, token=secrets.token_hex(12))
+            result.update(outcome="first", token=first["token"])
+        else:
+            start = self.first.active()
+            need(start, "expired_front")
+            cadence.disjoint(start["pose"]["frame"], pose["frame"], start["gen"], gen)
+            model = turn.pair(start["pose"], pose, cam, same_upright_adjacent=True)
+            result.update(outcome="two_poses", box=dict(model["box"], method="two_poses"),
+                          pair={k: model[k] for k in ("common_heights_mm", "base_difference_mm",
+                                                      "observations", "corrections_mm")})
+    else:
+        held = self.reference.active()
+        refs, warning = [], None
+        if held:
+            try:
+                refs.append(held.checked(last, gen, cam))
+            except ValueError as exc:
+                warning = ground_link.reason(str(exc))
+                if str(exc) != "reference_overlap":
+                    with self.guard:
+                        self.reference = Timed(None, 0.)
+        box, detail = reconstruct(raw, cam, refs)
+        check = detail.pop("ground", warning)
+        if check is not None:
+            result["ground"] = ground_link.attach(check, last)
+        contact = detail.pop("contact", None)
+        result.update(box=box, evidence=detail, boundary=detail.get("boundary"), contact=contact)
+        if box is not None:
+            result["outcome"] = "solid"
+        else:
+            try:
+                face, _ = face8(frames, cam)
+                result.update(face=face, outcome="surface")
+            except m.NUMERIC as exc:
+                result["evidence"]["face"] = str(exc)[:80]
+    return result, first, ref

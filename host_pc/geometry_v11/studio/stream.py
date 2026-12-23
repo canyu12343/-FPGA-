@@ -6,6 +6,7 @@ import numpy as np
 from udp_contest_v9 import CLOCK
 from .. import dashboard as d, measure as m
 from .tracking import Tracker
+from . import cadence
 from .observability import view as assess_view
 
 
@@ -18,7 +19,8 @@ def quantiles(items):
 
 class Rates:
     """Capture cadence, intact receiver frames and solves are separate quantities."""
-    def __init__(self):
+    def __init__(self, kind=30):
+        self.kind = kind
         self.rx = deque(maxlen=120)
         self.pc = deque(maxlen=120)
         self.first = self.last = None
@@ -37,13 +39,14 @@ class Rates:
     def ingest(self, rows):
         for r in rows:
             c = r["certificate"]
+            cadence.certify(c, self.kind)
             pos = (r["frame_id"], c["tick"], r["seconds"])
             if self.first is None:
                 self.first = pos
             if self.last:
                 n = (pos[0]-self.last[0]) & 0xffffffff
                 ticks = (pos[1]-self.last[1]) & 0xffffffffffffffff
-                if n < 1 or n >= 0x80000000 or not .024*CLOCK*n < ticks < .047*CLOCK*n:
+                if not cadence.interval(ticks, n, self.kind, .024, .047):
                     self.rx.clear()
                     self.valid_span = False
                     self.totals["bad_clock"] += 1
@@ -109,11 +112,12 @@ class Rates:
             dt = (b[1]-a[1]) & 0xffffffffffffffff
             elapsed = b[2]-a[2]
             if elapsed > 0. and dt:
+                window = elapsed + dt/CLOCK/(expected-1)
                 out.update(first=a[0], last=b[0], expected=expected, seconds=elapsed,
                            hardware_hz=(expected-1)*CLOCK/dt, rx_hz=(n-1)/elapsed,
-                           processor_hz=self.totals["analysed"]/(elapsed+1./30.),
-                           face_hz=self.totals["faces"]/(elapsed+1./30.),
-                           solid_hz=self.totals["solids"]/(elapsed+1./30.))
+                           processor_hz=self.totals["analysed"]/window,
+                           face_hz=self.totals["faces"]/window,
+                           solid_hz=self.totals["solids"]/window)
         return out
 
 
@@ -140,7 +144,7 @@ class Stream:
         if diagnostics:
             from .rect_quality import Watch
             self.optical = Watch()
-        self.rates = Rates()
+        self.rates = Rates(cadence.speed(geom))
         self.stop = threading.Event()
         self.worker = threading.Thread(target=self.run, name="panel", daemon=True)
         self.ready = threading.Condition()
@@ -180,7 +184,10 @@ class Stream:
                 prev = gen, key
                 start = time.perf_counter()
                 stats = self.rates.rates()
+                cadence.certify(f["certificate"], self.rates.kind)
                 meta = d.info(self.geom, f, rate, stats["sensor"], counts, start)
+                if self.rates.kind == 42:
+                    meta["capture_class"] = 42
                 if self.geom.wire.epoch == 99:
                     meta["confidence_layout"] = "axes_r4_q6_v11"
                 meta.update(rx_generation=gen, origin="hardware", live=True)

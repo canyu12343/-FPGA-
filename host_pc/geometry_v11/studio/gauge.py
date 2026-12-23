@@ -11,7 +11,7 @@ from udp_contest_v9 import CLOCK
 from .. import measure
 from ..panels import need
 from ..quality import target_grid as grid
-from .inspection import frames8
+from .cadence import frames8, interval, rate_pair, stamp
 
 ACTIONS=frozenset(("read","probe","add","fit","validate","reset"))
 LIFETIME=20*60.
@@ -37,8 +37,10 @@ def clock_matches(old,new):
     """
     a=(int(new["id"])-int(old["id"]))&0xffffffff
     b=(int(new["tick"])-int(old["tick"]))&0xffffffffffffffff
+    rate=rate_pair(old,new)
+    if not rate:return False
     if a==0:return b==0 and new["crc"]==old["crc"]
-    if a>=1<<31 or not .025*CLOCK*a<b<.045*CLOCK*a:return False
+    if not interval(b,a,rate):return False
     dt=new["arrival"]-old["arrival"]
     return 0.<=dt and abs(dt-b/CLOCK)<.45+.001*dt
 
@@ -46,7 +48,7 @@ def clock_matches(old,new):
 def follow(old,new):
     a=(int(new["id"])-int(old["id"]))&0xffffffff
     b=(int(new["tick"])-int(old["tick"]))&0xffffffffffffffff
-    need(8<=a<1<<31 and .025*CLOCK*a<b<.045*CLOCK*a and
+    need(a>=8 and interval(b,a,rate_pair(old,new)) and
          new["crc"]!=old["crc"],"grid_same_burst")
 
 
@@ -111,7 +113,7 @@ class Survey:
         _,ring,_,_=stream.rx.read(now)
         need(not stream.rx.closed and not stream.fault and len(ring)==8 and
              -.002<=now-ring[-1]["seconds"]<.2,"missing_frames")
-        frame=measure.identity(ring[-1])
+        frame=stamp(ring[-1],self.stream.geom)
         frame["arrival"]=ring[-1]["seconds"]
         binding=(frame["epoch"],frame["cal"])
         if self.state and (now>=self.state.expires or binding!=self.state.binding or

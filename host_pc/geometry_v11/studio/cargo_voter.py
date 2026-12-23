@@ -1,7 +1,7 @@
 """Independent same-frame evidence plus short-lived consistency. Never coast."""
 from collections import deque
 import math
-from . import cargo_edges
+from . import cargo_edges, cadence
 
 
 def compare(old,new):
@@ -25,12 +25,13 @@ class Support:
         self.previous.clear()
         self.last=None
 
-    def witness(self,report,data,cam,frame,tick,key):
+    def witness(self,report,data,cam,frame,tick,key,*,kind=30):
+        key=(key,kind)
         if self.last is not None:
             prev,stamp,owner=self.last
             df=(int(frame)-prev)&0xffffffff
             dt=(int(tick)-stamp)&0xffffffffffffffff
-            if owner!=key or not (1<=df<=2 and .024*df<dt/27000000.<.045*df):
+            if owner!=key or not (1<=df<=2 and cadence.interval(dt,df,kind,.024,.045)):
                 self.reset()
         self.last=int(frame),int(tick),key
         old=None

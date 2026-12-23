@@ -21,11 +21,16 @@ def station_id(wired,run,root,w):
 def rebuilt_session(wired,run,root,w,d):
     # Only after the same programming, STA, identity and source checks used
     # for the lab build. Do not depend on a previously installed profile.
-    if run.startswith(("cloud_","screen_")):
-        if run.startswith("screen_"):
-            import screen_build as release
+    if run.startswith(("cloud_","screen_","swift_")):
+        if run.startswith(("screen_","swift_")):
+            if run.startswith("swift_"):
+                import swift_build as release
+                from swift_gate import qualify_frames
+                qualify_frames(w["sim"])
+            else:
+                import screen_build as release
+                require(w["inherited"]["scope"]=="sensor_compute_packet_only","changed screen scope")
             require(len(w["display"]["checks"])==3 and
-                    w["inherited"]["scope"]=="sensor_compute_packet_only" and
                     set(w["video_delays"])=={"FAST","SLOW"} and
                     all(min(row["pre_edge_budget_ns"],row["post_edge_budget_ns"])>0
                         for row in w["video_delays"].values()),"missing video bridge evidence")
@@ -33,6 +38,7 @@ def rebuilt_session(wired,run,root,w,d):
             import portable_e99 as release
         epoch=99
         accepted=[[4,5,6,7,8]]*2+[[4,5,7,8]]*6
+        if run.startswith("swift_"):accepted[4]=[9,10,12,13]
         require(all(len(t["points"])==len(t["accepted"]) and min(t["points"])>0
                     for t in w["sim"]["tests"]),"missing point evidence")
     elif run.startswith("axial_"):
@@ -56,6 +62,11 @@ def rebuilt_session(wired,run,root,w,d):
             geom.wire.epoch==w["epoch"]==epoch and not rec["measurement_verified"] and
             [t["accepted"] for t in w["sim"]["tests"]]==accepted,
             "unqualified rebuilt trial")
+    if run.startswith("swift_"):
+        require(rec["mode"]=="vga42_screen" and rec["rate"]==w["rate"] and
+                rec["rate"]["dvp_hz"]==78_400_000 and rec["rate"]["clock_per_pair"]==3792*492,
+                "camera clock profile mismatch")
+        geom.capture_class=42
     return station_id(wired,run,root,w),geom,grid
 
 
@@ -68,14 +79,15 @@ def decode(wired):
     axial=run.startswith("axial_")
     cloud=run.startswith("cloud_")
     screen=run.startswith("screen_")
-    rebuilt=screen or cloud or axial or run.startswith("rebuild_")
+    swift=run.startswith("swift_")
+    rebuilt=swift or screen or cloud or axial or run.startswith("rebuild_")
     is97=run.startswith("resync_")
     is96=run.startswith("preview_")
     is95=run.startswith("bus_")
     is94=run.startswith("light_")
     is93=run.startswith("scene_")
-    epoch,mode=(99,"screen_trial") if screen else (99,"cloud_trial") if cloud else (98,"axial_trial") if axial else (97,"rebuild_trial") if rebuilt else (97,"resync_trial") if is97 else (96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
-    require(re.fullmatch(r"(?:optical|scene|light|bus|preview|resync|rebuild|axial|cloud|screen)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
+    epoch,mode=(99,"swift_trial") if swift else (99,"screen_trial") if screen else (99,"cloud_trial") if cloud else (98,"axial_trial") if axial else (97,"rebuild_trial") if rebuilt else (97,"resync_trial") if is97 else (96,"preview_trial") if is96 else (95,"bus_trial") if is95 else (94,"light_trial") if is94 else (93,"scene_trial") if is93 else (92,"optical_trial")
+    require(re.fullmatch(r"(?:optical|scene|light|bus|preview|resync|rebuild|axial|cloud|screen|swift)_\d{8}_\d{6}_\d{6}_s[123]",run),"optical run")
     r=get(timing(run))
     require(w==dict({k:v for k,v in r.items() if k!="sta"},receipt=sha(timing(run))) and
             w["pass_internal"] and w["metric"] and not w["measurement_verified"] and

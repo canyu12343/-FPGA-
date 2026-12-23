@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from udp_contest_v9 import CLOCK
 from ..panels import need
 from .. import measure
+from . import cadence
 
 
 @dataclass(frozen=True)
@@ -13,8 +14,9 @@ class Reference:
     seconds: float
 
     @classmethod
-    def record(cls,background,frame,generation):
-        return cls(background,measure.identity(frame),generation,float(frame["seconds"]))
+    def record(cls,background,frame,generation,geom=None):
+        tag=measure.identity(frame) if geom is None else cadence.stamp(frame,geom)
+        return cls(background,tag,generation,float(frame["seconds"]))
 
     def checked(self,frame,gen,cam):
         """Require two nonoverlapping bursts on the same bound receiver.
@@ -30,7 +32,9 @@ class Reference:
         dt=((int(now["tick"])-int(prev["tick"]))&0xffffffffffffffff)/CLOCK
         elapsed=float(frame["seconds"])-self.seconds
         need(8<=df<1<<31 and prev["crc"]!=now["crc"],"reference_overlap")
-        need(.025*df<dt<.045*df and 0.<dt<=600. and
+        kind=prev.get("capture_class",30)
+        cadence.certify(frame["certificate"],kind)
+        need(cadence.interval(dt*CLOCK,df,kind) and 0.<dt<=600. and
              0.<elapsed<=600. and abs(dt-elapsed)<.50,"reference_time_changed")
         return self.background
 
