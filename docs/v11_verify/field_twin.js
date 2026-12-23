@@ -48,7 +48,9 @@ function texture(a,w,h,colors){
   }
   g.putImageData(buf,0,0);return c;
 }
-function build(r,q,b){
+const supportColor=[[6,16,26],[81,97,120],[206,145,68],[94,171,255],[71,224,178]];
+const supportText=['八帧均未显示','仅早期有点，未达静置要求','末帧有点，未达静置要求','末帧无点，有跨帧支持','末帧有点，有跨帧支持'];
+function build(r,q,b,status){
   const [fx,fy,cx,cy,B,dc]=r.cam,fit=r.fit;
   const fixedLut=Array.from({length:6144},(_,i)=>map(i,null));
   const frame=texture(q,W,H,fixedLut),panel=texture(b,W/2,H/2,table);
@@ -79,12 +81,21 @@ function build(r,q,b){
       Math.abs(mid-(depth[Math.floor(depth.length*.02)]||2)));
   const range=[Math.max(0,mid-interval),Math.min(96,mid+interval)];
   const local=texture(q,W,H,Array.from({length:6144},(_,i)=>map(i,range)));
-  return {r,q,b,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut};
+  let good=0;
+  for(let j=0;j<status.length;j++){
+    const code=status[j];
+    if(code>4||Boolean(q[j])!==(code===2||code===4))throw Error('wrong visibility mask');
+    good+=Number(code>=3);
+  }
+  if(good!==r.visibility.whole)throw Error('coverage count');
+  const support=texture(status,W,H,supportColor);
+  return {r,q,b,status,support,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut};
 }
 let S=null,tab='model',lines=true,showPts=true,enhance=false,zoom=1,pan=[0,0],yaw=0,pitch=0;
+let held=false;
 let run=0,rect=null,grab=null,scheduled=false;
 const angle=()=>{yaw=-.36;pitch=.16;zoom=1;pan=[0,0];grab=null;rect=null};
-function reset(){angle();enhance=false;lines=true;showPts=true;$('cut').value=50;redraw()}
+function reset(){angle();held=false;enhance=false;lines=true;showPts=true;$('cut').value=50;redraw()}
 function tableFor(r){
   const {fit}=r;
   put('volume',fit?f(fit.volume_cm3/1000,2):'—');
@@ -132,11 +143,11 @@ async function select(i){
   put('pin','校验开发记录…');put('meter','');
   tableFor({...r,fit:null});put('status','加载中');put('message','正在核对本组视差与模型。');
   try{
-    const [raw,level]=await Promise.all([unpack(r.q,W*H*2),unpack(r.bin,W*H/4)]);
+    const [raw,level,state]=await Promise.all([unpack(r.q,W*H*2),unpack(r.bin,W*H/4),unpack(r.visibility.mask,W*H)]);
     if(run!==key)return;
     const view=new DataView(raw.buffer);
     const q=Uint16Array.from({length:W*H},(_,j)=>view.getUint16(2*j,true));
-    S=build(r,q,level);
+    S=build(r,q,level,state);
     if(!S.fit && tab==='model')tab='native';
     tableFor(r);plot.style.visibility='visible';reset();
   }catch(e){put('pin','记录未通过检查');put('status','无数据');put('message','请用支持解压流的新版浏览器打开完整本机文件。');console.error(e)}
@@ -246,7 +257,7 @@ function draw2(w,h){
   const divider=Math.max(x,0)+(Math.min(w,x+ww)-Math.max(x,0))*($('cut').value/100);
   rect={x,y,scale,divider,split};
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(split||!enhance?frame:local,x,y,ww,hh);
+  ctx.drawImage(held&&!split?S.support:(split||!enhance?frame:local),x,y,ww,hh);
   if(split){
     ctx.save();ctx.beginPath();ctx.rect(0,0,divider,h);ctx.clip();ctx.drawImage(panel,x,y,ww,hh);ctx.restore();
     stroke([[divider,y],[divider,y+hh]],'#ecfbf6',1.25);
@@ -260,6 +271,16 @@ function draw2(w,h){
     }
   }
   plot.dataset.drawn=S.r.points;plot.dataset.model=String(!!fit&&lines);
+  if(held&&!split){
+    const t=r.visibility,pct=n=>f(n*100/t.n,1)+'%';
+    put('pin',no(r.n)+' · 八帧支持 · '+(fit?'箱内统计':'全幅统计'));
+    put('meter','末帧 '+pct(t.last)+' · 跨帧支持 '+pct(t.stable));
+    put('foot','绿和蓝有跨帧支持，黄和灰未达到要求，深底为八帧均无。');
+    put('scale',fit?'按模型内缩 3 像素统计':'全图统计');
+    put('caption',(fit?'模型内部':'画面中')+pct(t.never)+' 的位置从未通过显示检查。另有 '+pct(t.recovered)+
+       ' 在末帧不显示，但有跨帧支持（蓝色）。跨帧检查要求前后两段都有原生观测。这张图只显示证据分布，不填深度。');
+    return;
+  }
   put('meter',split?nf(r.blocks)+' 格 / '+nf(r.points)+' 点':'通过显示检查 '+nf(r.points)+' 点 · '+f(100*r.points/(W*H),1)+'%');
   put('foot',split?'左侧 320 × 240 单元 · 右侧 640 × 480 像素':'640 × 480 像素 · 每档原生视差 1/64 px');
   put('caption',split?'拖动分界线比较同一曝光。左侧按副屏规则每 2 × 2 像素取一个视差色档，右侧直接给通过同一可信检查的 Q6 值着色。两边都不补洞。':
@@ -279,9 +300,9 @@ function draw(){
     b.disabled=b.dataset.tab==='model'&&!has;
     b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
   });
-  $('points').hidden=tab!=='model';$('color').hidden=tab!=='native';
+  $('points').hidden=tab!=='model';$('color').hidden=tab!=='native';$('held').hidden=tab!=='native';$('color').disabled=held;
   $('showLines').hidden=!has||tab==='model';
-  for(const [k,v] of [['points',showPts],['showLines',lines],['color',enhance],['zoom',zoom>1.01]]){
+  for(const [k,v] of [['points',showPts],['showLines',lines],['color',enhance&&!held],['held',held],['zoom',zoom>1.01]]){
     $(k).setAttribute('aria-pressed',String(v));
   }
   put('zoom',zoom>1.01?'还原大小':'放大查看');
@@ -309,12 +330,13 @@ function sample(e){
     put('meter','副屏格 ('+(u>>1)+', '+(v>>1)+') · '+(idx?'色档 '+idx+' / 30':'未着色'));
     return;
   }
+  if(held&&!rect.split){put('meter','('+u+', '+v+') · '+supportText[S.status[v*W+u]]);return}
   const q=S.q[v*W+u];
   put('meter','('+u+', '+v+') · '+(q?f(q/64,4)+' px · Z '+f(S.r.cam[0]*base/(q/64-delta))+' mm':'未通过显示检查'));
 }
 function switchTab(name){
   if(name==='model'&&!S?.fit)return;
-  tab=name;angle();
+  tab=name;held=false;angle();
   if(tab==='compare'||tab==='cloud')lines=false;
   if(tab==='native')lines=true;
   redraw();
@@ -362,6 +384,7 @@ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>switchTab(b
 $('prev').onclick=()=>select(+$('case').value-1);$('next').onclick=()=>select(+$('case').value+1);
 $('case').onchange=()=>select(+$('case').value);$('home').onclick=reset;
 $('zoom').onclick=()=>clampZoom(zoom>1.01?1:2.25);
+$('held').onclick=()=>{held=!held;redraw()};
 $('color').onclick=()=>{enhance=!enhance;redraw()};
 $('showLines').onclick=()=>{lines=!lines;redraw()};
 $('points').onclick=()=>{showPts=!showPts;redraw()};

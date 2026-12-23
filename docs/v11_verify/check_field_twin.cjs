@@ -60,7 +60,13 @@ const url=pathToFileURL(input).href;
     assert(+(await p.getAttribute('#plot','data-drawn'))>10);
     await tab('native');
     const native=await digest();await p.click('#color');await render();
-    assert.notEqual(native,await digest());
+    const enhanced=await digest();assert.notEqual(native,enhanced);
+    await p.click('#held');await render();
+    assert.notEqual(enhanced,await digest());assert(await p.locator('#color').isDisabled());
+    assert.match(await get('#caption'),/从未通过显示检查/);
+    assert.equal(report,await get('#report'));
+    await p.click('#held');await render();
+    assert.equal(enhanced,await digest());assert(await p.locator('#color').isEnabled());
     await p.click('#zoom');await render();assert.equal(await p.getAttribute('#plot','data-zoom'),'2.2500');
     await tab('compare');
     await p.locator('#cut').press('Home');await render();const right=await digest();
@@ -98,7 +104,7 @@ const url=pathToFileURL(input).href;
     await p.click('summary');
     for(const width of [1536,1280,1024,890,831,730,640,390,320]){
       await p.setViewportSize({width,height:860});
-      for(const mode of ['model','compare']){
+      for(const mode of ['model','compare','native']){
         await tab(mode);
         const result=await p.evaluate(()=>({
           scroll:document.documentElement.scrollWidth,
@@ -110,6 +116,6 @@ const url=pathToFileURL(input).href;
       }
     }
     assert.equal(p.url(),url);assert.deepEqual(errors,[]);
-    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 4 views, zoom, orbit, split, 9 widths, no external requests');
+    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 4 views, 8-frame coverage, zoom, orbit, split, 9 widths, no external requests');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

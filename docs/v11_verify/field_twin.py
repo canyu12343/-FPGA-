@@ -16,6 +16,7 @@ import numpy as np
 import review_history
 import udp_contest_v9 as wire
 from panel_wire_scan import reduce_pixels
+from field_depth_support import observations
 from panel_art import HEAT
 from dev_pixels import require
 
@@ -112,6 +113,21 @@ def records():
     summary = index["summary"]["measured"]["review"]
     for p,key in ((50,"median_pct"),(90,"p90_pct")):
         require(np.allclose(np.percentile(errors,p,axis=0),summary[key],atol=.00001),"quantiles")
+    def attach(ident,states,crc,stats):
+        n=stats["index"]-1
+        sample=packets[n][0]
+        require(ident==sample["sample"]["ref"] and crc==sample["sensor_crc"] and
+                stats["full"]["counts"]["last"]==data[n]["points"] and
+                stats["partition"]==data[n]["split"] and stats["tier_mm"]==data[n]["tier"]
+                and ("interior" in stats)==bool(data[n]["fit"]) and "visibility" not in data[n],
+                "other temporal record")
+        key="interior" if data[n]["fit"] else "full"
+        v=stats[key]
+        data[n]["visibility"]=dict(mask=packed(states),area=key,n=v["pixels"],
+            stable=v["counts"]["stable"],never=v["counts"]["never"],last=v["counts"]["last"],
+            recovered=v["counts"]["recovered"],whole=stats["full"]["counts"]["stable"])
+    observations(attach)
+    require(all("visibility" in r for r in data),"missing observations")
     return dict(data=data,heat=HEAT,median=numbers(summary["median_pct"]),
                 p90=numbers(summary["p90_pct"]))
 

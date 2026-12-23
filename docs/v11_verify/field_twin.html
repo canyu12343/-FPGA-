@@ -114,7 +114,7 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
       <div class="modes">
         <button id="showLines" aria-pressed="true">三维边线</button>
         <button id="points" aria-pressed="true">叠加实测点</button>
-        <button id="color" aria-pressed="false">局部色阶</button>
+        <button id="color" aria-pressed="false">局部色阶</button><button id="held" aria-pressed="false">八帧支持</button>
         <button id="zoom" aria-pressed="false">放大查看</button>
         <button id="home">复位</button>
       </div>
@@ -158,7 +158,7 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
   <p>这 21 组包含相同箱子的重复摆位，10 组有中心距尺量记录，11 组只有尺寸参考。0.5、1、2、3 米是摆放档位，各档内部相对误差目标分别为严格小于 1%、1.5%、2%、3%。通过数包含拒测，误差只统计有效结果。尺量值只用于结果评分。标注有争议的白盒仍按原表计分，独立盲测未打开。</p>
   <p>长方体由双眼轮廓、原生视差、支撑面等条件求得。实线和虚线均为模型边线。虚实按拍摄时的可见性区分，没观测到的背面靠正交关系推断。点云只把末帧通过校验的 Q6 像素按相机标定投回三维，在模型附近裁剪取样。选「点云」能单独看实测表面。未在缺口补点，也未把表面点当成完整箱子。</p>
   <p>「清晰度对照」把同一张 E97 视差按新版副屏算法重算，与电脑原分辨率并列。它展示显示端损失，不代表新固件已经上板。副屏每 2 × 2 个像素最多保留一格，要求至少三个相邻可信值互相支持。右半按 Q6 连续映射，固定色尺只便于跨帧比较。局部色阶只在原生视差模式下改变着色范围，不修改数值或测量结果。深底表示无符合条件的点，冷色远、暖色近。</p>
-  <p>可拖动模型，滚轮或放大按钮调整视野，方向键旋转或移动分界线。Esc 复位。离线页面仅在本机显示开发数据派生的视差与几何，不含原始相机图片。请勿外传。</p>
+  <p>在「原生视差」中打开「八帧支持」。绿色为第 8 帧可见、且有跨帧证据的像素，蓝色为第 8 帧未显示但其他帧有稳定证据的位置。黄褐色和灰色没有达到静置要求。深底表示从未通过该显示检查。这张图不填充深度，也不保证重复观测的点符合真值。</p><p>可拖动模型，先点画布再用滚轮或放大按钮调整视野，方向键旋转或移动分界线。Esc 复位。离线页面仅在本机显示开发数据派生的视差与几何，不含原始相机图片。请勿外传。</p>
   </details>
 </section>
 </main>
