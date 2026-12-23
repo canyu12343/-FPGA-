@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN" data-source="E99-local-report">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OmniStereo PG200 · 双目三维测量阶段报告</title>
+<style>
+:root{--navy:#122c41;--muted:#52697a;--rule:#dce5e9;--teal:#006f66;--warm:#a34918;--aqua:#2ae1c2}
+*{box-sizing:border-box}
+body{margin:0;background:#e9edef;color:var(--navy);font:15px/1.54 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,h3{margin:0}button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:0}button:focus-visible,a:focus-visible{outline:3px solid #30b29f;outline-offset:2px}
+article{max-width:1120px;margin:25px auto;background:white;padding:30px 44px 24px;box-shadow:0 12px 42px #112c4110}
+header,footer,nav,.row,.switch,.bar,.actions,.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:38px;border-bottom:1px solid var(--rule);padding-bottom:14px;font-size:13px}
+.logo{display:flex;align-items:center;gap:10px;letter-spacing:-.65px;font-size:22px;font-weight:750}
+.logo svg{width:29px;height:29px}header b{color:var(--teal);font-size:13px;letter-spacing:.45px}
+.serial,.kicker,footer{font:600 12px/1.5 Consolas,"Microsoft YaHei",monospace;letter-spacing:.55px;color:var(--muted)}
+.kicker{color:var(--teal);font-size:13px}h1{font-size:31px;letter-spacing:-.9px;line-height:1.24}h2{font-size:19px;line-height:1.4}h3{font-size:16px}
+.head{margin:22px 0 19px}.head p{margin-top:7px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:1.12fr 1.06fr 1fr .95fr;gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:15px 0}
+.metrics>div{padding-left:24px;border-left:1px solid var(--rule)}
+.metrics>div:first-child{border:none;padding-left:0}
+.metrics strong{display:block;font-size:31px;line-height:1.15;letter-spacing:-.8px}.metrics strong small{font-size:14px;letter-spacing:0}
+.metrics p{margin-top:5px;font-size:13px;color:var(--muted)}
+.good{color:var(--teal)}.warn{color:var(--warm)}
+article .part{margin:22px 0 12px}
+label,select,.switch button,.shortcut{font-size:14px}.switch{gap:6px}.switch button,.shortcut,select{border:1px solid #c8d5dc;padding:6px 11px;border-radius:6px;text-decoration:none;background:#fff}
+.switch button.active{background:var(--navy);border-color:var(--navy);color:#fff}
+select{min-width:195px;color:var(--navy);font-family:inherit}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:26px}
+.drawing{background:#0d293b;position:relative;border-radius:10px;overflow:hidden;min-height:286px;color:white}
+.drawing>svg{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none;user-select:none}
+.drawing>svg:active{cursor:grabbing}
+.drawLabel,.drawHint{position:absolute;left:17px;color:#cce2eb;pointer-events:none;font-size:12px}
+.drawLabel{top:14px}.drawHint{bottom:12px;color:#b5d1db}.drawing .reset{position:absolute;bottom:7px;right:10px;color:#cce2eb;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;white-space:nowrap;line-height:1.38}
+th{font-size:12.5px;color:var(--muted);font-weight:600}td,th{padding:7px 6px;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{text-align:left}
+.mainTable td:last-child{font-weight:650}
+#verdict{font-size:14px;line-height:1.65;margin-top:10px;color:var(--muted)}
+#verdict strong{color:var(--teal)}
+#open{font-size:13px;color:var(--teal);font-weight:bold}
+#what{font-weight:600;color:var(--navy)}
+#plot{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:19px;margin-top:9px}
+#plot div{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+#plot section{position:relative;height:6px;background:#e7edef;margin:7px 0 4px}
+#plot i{display:block;height:100%;background:#008b79}#plot b{color:var(--navy);font-size:14px}
+#plot .dot{position:absolute;top:-3px;height:12px;width:2px;background:#163f56}
+.note{font-size:13px;line-height:1.6;color:var(--muted)}.note b{color:var(--navy)}
+footer{margin-top:18px;border-top:1px solid var(--rule);padding-top:10px;font-size:11px;letter-spacing:.12px}
+footer span:last-child{white-space:nowrap}
+.tools{margin:0 auto 10px;max-width:1120px;color:var(--muted);font-size:13px;padding:0 3px}
+.actions{gap:7px;flex-wrap:wrap}
+.tools a,.tools button{color:var(--teal);font-weight:600;text-decoration:none}
+.tools button.action{color:white;background:var(--teal);padding:7px 16px;border-radius:6px}
+nav{padding-top:16px}
+.matrix td,.matrix th{padding:5px 8px}.matrix td+td,.matrix th+th{border-left:2px solid white}
+.matrix th:first-child{min-width:86px}.matrix td:first-child{font-weight:600}
+.matrix td.low{color:#00695c;background:#eef8f5}.matrix td.fair{color:#7c481d;background:#fff4e6}.matrix td.high{color:#9d301f;background:#ffddd4}
+.matrix td.pick{box-shadow:inset 3px 0 #009986}
+.matrix button{padding:0;font-weight:600;text-align:left;color:#104961}
+.matrix tr[data-n]:hover{outline:1px solid #2cb298;cursor:pointer}
+.split{display:grid;grid-template-columns:1.54fr 1fr;gap:27px}
+.sectionTitle{padding-bottom:9px;border-bottom:2px solid var(--navy);font-size:17px}
+.finding{padding:11px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.finding b{display:block;margin-bottom:5px;color:var(--navy);font-size:15px}
+.finding p{color:var(--muted);line-height:1.57}
+.band{display:grid;grid-template-columns:1fr 1.15fr 1.08fr;gap:24px;background:#f1f5f6;border-top:2px solid #adc3cc;padding:13px 16px;margin-top:18px}
+.band b{font-size:14px}.band p{font-size:13px;color:var(--muted);margin-top:4px}
+#second .head{margin-bottom:20px}
+#second .note{margin-top:9px}
+.printOnly{display:none}
+@media screen and (max-width:960px){article{padding:24px;margin:10px auto}.serial{font-size:11px}.head,.row{flex-wrap:wrap}h1{font-size:27px}.grid,.split{grid-template-columns:1fr}.drawing{height:325px}.metrics>div{padding-left:12px}.metrics strong{font-size:26px}.band{grid-template-columns:1fr 1fr}.tools{padding:0 12px}.matrix{font-size:13px}}
+@media screen and (max-width:650px){article{padding:16px}.tools{flex-wrap:wrap}.serial{display:none}.head h1{font-size:22px}.head p{font-size:13px}.metrics{grid-template-columns:1fr 1fr;row-gap:18px}.metrics>div:nth-child(3){border:0;padding-left:0}.metrics p{font-size:12px}.drawing{height:228px;min-height:0}.drawHint,.drawLabel{font-size:11px}.band{grid-template-columns:1fr}#plot{grid-template-columns:1fr 1fr;gap:13px}.note{font-size:12px}.split section{min-width:0}.matrix td,.matrix th{font-size:11px;padding:6px 2px}.matrix th:first-child{min-width:0}.matrix th:last-child,.matrix td:last-child{display:none}.matrix td:first-child{white-space:normal}.matrix td,.matrix th{min-width:0}footer span:first-child{font-size:10px}header b{font-size:11px}.logo{font-size:18px}nav{font-size:12px}header{gap:7px}.marksm{display:none}}
+@page{size:A4 landscape;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{margin:0;background:white}
+ article{width:1120px;height:791px;margin:0 auto;padding:29px 41px 24px;box-shadow:none;position:relative;break-inside:avoid;page-break-inside:avoid}
+ #first{break-after:page}footer{position:absolute;left:41px;right:41px;bottom:22px;margin:0}
+ .tools,.screenOnly,.reset,.drawHint{display:none!important}
+ .printOnly{display:block}
+ .matrix td,.matrix th{padding:5px 7px}.matrix td.pick{box-shadow:none}
+ .drawing{height:282px;min-height:282px}
+ .head{margin:20px 0 17px}
+ .band{margin-top:13px;padding-top:10px;padding-bottom:10px}
+ .finding{padding:8px 0}
+ #second .head{margin-bottom:14px}
+ article .part{margin:16px 0 10px}
+ .metrics{padding:12px 0}
+ .matrix td,.matrix th{padding:4px 7px}
+}
+</style>
+<body>
+<nav class="tools"><span>仅本机 · 开发实拍与真板记录 · 2026.12.23</span><div class="actions"><a href="http://127.0.0.1:18616/?review=1&n=9" target="_blank" rel="noreferrer">走廊工作站 ↗</a><button id="toTable">全部实测 ↓</button><button class="action" id="pdf">两页 PDF</button></div></nav>
+<article id="first">
+<header><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#008878" d="M1 7L14 3v26L1 25z"/><path fill="#1f576e" d="M17 3l14 4v18l-14 4z"/></svg>OmniStereo</span><b>PG200　双目三维测量</b><span class="serial">阶段验收　 /　2026.12.23　 /　E99</span></header>
+<div class="head"><div><h1>双屏已跑通，箱体测量还差多少？</h1><p>21 组走廊实物中有 19 组建出箱体，6 组空地均未误报。10 组有尺量距离的实物中，2 组三边同时达标。</p></div></div>
+<div class="metrics">
+ <div><strong>30.016 <small>帧/秒</small></strong><p>真板采集 · 640 × 480 双目</p></div>
+ <div><strong>0.146 <small>行</small></strong><p>双目最大同步偏差</p></div>
+ <div><strong>30.90 <small>ms</small></strong><p>深度到片上预警最长计时</p></div>
+ <div><strong class="warn">0 / 10</strong><p>三边、体积、中心距全达标</p></div>
+</div>
+<div class="row part"><h2 id="subject">3 米大箱</h2>
+ <div class="actions screenOnly"><select id="samples" aria-label="选择开发实物"></select>
+ <div class="switch"><button data-method="initial">初始解</button><button data-method="review" class="active">六面复核</button></div></div>
+ <span class="printOnly kicker">走廊实物　/　六面复核</span>
+</div>
+<div class="grid">
+ <div class="drawing"><svg id="model" viewBox="0 0 520 300" role="img" aria-label="按三个实际测得边长绘制的箱体，可拖动旋转"></svg>
+ <div class="drawLabel">拟合尺寸示意　/　mm　<span class="marksm"> ·　隐藏面由刚体推断</span></div>
+ <span class="drawHint">拖动旋转模型</span><button class="reset" id="reset">复位 ↺</button></div>
+ <section>
+ <table class="mainTable"><thead><tr><th>测量项</th><th>尺量参照</th><th>实测解算</th><th>绝对误差</th></tr></thead><tbody id="results"></tbody></table>
+ <p id="verdict"></p>
+ <a id="open" class="screenOnly" target="_blank" rel="noreferrer">查看这组实拍与深度图 ↗</a>
+ </section>
+</div>
+<div class="row part"><h2>哪项改进最明显？</h2><span class="note">10 组尺量开发实物 · 绝对相对误差中位数 · 初始解 → 六面复核</span></div>
+<div id="plot"></div>
+<div class="note" style="margin-top:12px"><b>代价</b>　复核后高度误差从 1.27% 升至 1.48%。早期 3 米样本缺少足够的几何证据，系统拒测。3 米尺量样本只有一组。</div>
+<footer><span>数据来源　双 OV5640　/　PG2L200H　/　走廊开发组　/　未启用盲测</span><span>01　/　02</span></footer>
+</article>
+<article id="second">
+<header><span class="logo">OmniStereo</span><b>现场验证与存在的问题</b><span class="serial">PG200　 /　2026.12.23　 /　E99</span></header>
+<div class="head"><div><h1>10 组尺量记录逐项对照</h1><p>团队内部误差线按距离档设为 1%、1.5%、2%、3%。每项都严格小于该档误差线才算通过，拒测保留在分母中。</p></div></div>
+<div class="split">
+<section>
+<h2 class="sectionTitle">六面复核后的绝对相对误差 <span class="note">（%）</span></h2>
+<table class="matrix"><thead><tr><th>距离 / 实物</th><th>长</th><th>宽</th><th>高</th><th>体积</th><th>中心距</th><th>三边</th></tr></thead><tbody id="records"></tbody></table>
+<p class="note">绿色为低于内部误差线，橙色为未达标，红色为误差至少 5%。多组为同一实物的不同姿态。距离为双目中点到箱心，尺量参照由现场测量值换算。</p>
+<p class="note"><b>需复量</b>　白盒登记高 85 mm，三次结果约为 94 mm。保留全部原始得分，待独立核对带盖外尺寸与量距基准。</p>
+</section>
+<section><h2 class="sectionTitle">真板输出与电脑接收</h2>
+<div class="finding"><b>HDMI 直出，现场确认双画面跟随</b><p>副屏左侧为左目校正灰度，右侧为彩色视差。输出 720p60，每侧从 320 × 240 放大。原生匹配为 VGA，D96，Q6，ZNCC11。</p></div>
+<div class="finding"><b>电脑早间 29.98，下午 24.95 帧/秒</b><p>约 245 秒完整接收 7,350 / 7,358 帧。下午多任务下，480 秒收到 11,976 / 14,410 帧，缺 2,434 帧。两段负载不同。</p></div>
+<div class="finding"><b>定位候选与完整箱体分别计数</b><p>双输出抽查 242 帧全部对上帧号，其中 240 帧有硬件候选，完整箱体 0。片上定位计时最长 33.522 ms，未计入屏幕与主机。</p></div>
+<div class="finding"><b>3 个布局种子的片内时序均通过</b><p>板上版本用 99,245 LUT、95,487 FF、330 / 415 DRM、434 APM。仍有 28 个外部端口的时序约束待核定。</p></div>
+</section>
+</div>
+<div class="band">
+<div><b>01　先解决桌面识别</b><p>114 组短测中，96 组缺少可靠支撑面，18 组运动过大。先核对地面观测再改定位。</p></div>
+<div><b>02　再解决尺寸偏差</b><p>用同一批左右原图重放硬件匹配，比较原校正和跨场次校正。按十组全部结果决定取舍。</p></div>
+<div><b>03　最后复验比赛链路</b><p>固定固件与算法，联合记录双屏、完整帧率、误差和拒测率。另做新物品与不同光照验证。</p></div>
+</div>
+<footer><span>本机核验　尺寸报告 947bf0181b50　 /　双屏 1627093c0e88、0cc5c972d137　 /　桌面 51ecbe8c0caa</span><span>02　/　02</span></footer>
+</article>
+<script>
+'use strict';
+const data=/*INSERT*/;
+const $=id=>document.getElementById(id),names={S:'小箱',M:'中箱',L:'大箱',X:'白盒'};
+const items=data.items, fmt=(x,n=2)=>x.toFixed(n);
+const sampleName=r=>(r.mm/1000)+' 米'+names[r.object];
+let i=9,method='review',yaw=.64,pitch=.42,gesture=null;
+const nopt=$('samples'),model=$('model');
+for(const r of items){
+ const option=new Option((r.measured?'尺量':'早期')+' '+String(r.index+1).padStart(2,'0')+' · '+sampleName(r)+(r.review?'':' · 拒测'),r.index);
+ nopt.add(option);
+}
+function diagram(){
+ const s=items[i][method];
+ const svg=[];
+ for(let n=-2;n<=23;n++){
+   svg.push('<path d="M'+n*26+',0v300 M0,'+n*26+'h520" stroke="#85b3bd" stroke-opacity=".055"/>');
+ }
+ if(!s){model.innerHTML=svg.join('')+'<text x="260" y="142" text-anchor="middle" fill="#ffd89e" font-size="23">未确认完整三边</text><text x="260" y="175" text-anchor="middle" fill="#abced5" font-size="15">证据不足，保留拒测</text>';return}
+ const [L,W,H]=s.estimate,co=Math.cos(yaw),si=Math.sin(yaw),p=Math.sin(pitch),q=Math.cos(pitch);
+ const base=[[-L,-W],[L,-W],[L,W],[-L,W]];
+ const xx=L*co+W*si,yy=H*q+(L*si+W*co)*p,k=Math.min(322/xx,193/yy);
+ const xy=(x,y,h)=>[253+(x*co-y*si)*k/2,147+((x*si+y*co)*p-h*q)*k/2];
+ const v=[...base.map(([x,y])=>xy(x,y,-H)),...base.map(([x,y])=>xy(x,y,H))];
+ function poly(indices,fill){svg.push('<polygon points="'+indices.map(n=>v[n].join(',')).join(' ')+'" fill="'+fill+'" stroke="#8de5d6" stroke-width="1.45" stroke-linejoin="round"/>')}
+ poly([4,5,6,7],'#21776f');poly([2,3,7,6],'#114d54');poly([1,2,6,5],'#163c50');
+ function line(a,b,attr){svg.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" '+attr+'/>')}
+ for(let n of [1,3,4])line(v[0],v[n],'stroke="#98e5dc" stroke-width="1.2" stroke-opacity=".59" stroke-dasharray="5 5"');
+ for(let n of [1,2,3,4,5,6,7])svg.push('<circle cx="'+v[n][0]+'" cy="'+v[n][1]+'" r="2.75" fill="#abffef"/>');
+ function size(a,b,x,y,val,name){
+   let r=v[a],s=v[b],dx=s[0]-r[0],dy=s[1]-r[1],mag=Math.hypot(dx,dy);
+   let u=-dy/mag,w=dx/mag,sign=Math.sign(x*u+y*w);
+   const shift=(c,n)=>[c[0]+sign*u*n,c[1]+sign*w*n];
+   for(let t of [r,s])line(shift(t,4),shift(t,22),'stroke="#598597" stroke-width="1"');
+   let A=shift(r,17),B=shift(s,17);
+   line(A,B,'stroke="#7db9bf" stroke-width="1"');
+   for(let h of [A,B])svg.push('<circle cx="'+h[0]+'" cy="'+h[1]+'" r="1.8" fill="#d8fff5"/>');
+   let cx=(A[0]+B[0])/2,cy=(A[1]+B[1])/2;
+   cx=Math.min(470,Math.max(50,cx+(name==='高'?23:0)));
+   svg.push('<rect width="78" height="23" x="'+(cx-39)+'" y="'+(cy-11.5)+'" rx="5" fill="#0d293b"/>',
+     '<text x="'+cx+'" y="'+(cy+5)+'" font-size="14" font-weight="600" fill="#c5fff2" text-anchor="middle">'+name+' '+fmt(val,1)+'</text>');
+ }
+ size(3,2,-1,1,L,'长');size(2,1,1,1,W,'宽');size(1,5,1,0,H,'高');
+ model.innerHTML=svg.join('');
+}
+function choose(index,kind='review'){
+  i=index;method=kind;nopt.value=String(i);
+  const a=items[i],s=a[method];
+  $('subject').textContent=sampleName(a)+' · '+(a.measured?'尺量开发组':'早期开发组')+' '+String(i+1).padStart(2,'0');
+  $('open').href='http://127.0.0.1:18616/?review=1&n='+i;
+  for(const b of document.querySelectorAll('[data-method]')){
+     const on=b.dataset.method===kind;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))
+  }
+  for(const line of document.querySelectorAll('[data-n]'))line.firstChild.classList.toggle('pick',Number(line.dataset.n)===i);
+  diagram();
+  const labels=['长 · mm','宽 · mm','高 · mm','体积 · L','中心距 · mm'];
+  $('results').innerHTML=labels.map((x,j)=>{
+    let t='—',r='—',e='—',cl='';
+    if(s&&j<s.errors.length){
+      t=j===3?fmt(s.tape[j]/1e3):fmt(s.tape[j],j===4?1:0);
+      r=j===3?fmt(s.estimate[j]/1e3):fmt(s.estimate[j],1);
+      e=fmt(s.errors[j])+'%';cl=s.errors[j]<s.limit?'good':'warn';
+    }
+    return '<tr><td>'+x+'</td><td>'+t+'</td><td>'+r+'</td><td class="'+cl+'">'+e+'</td></tr>'
+  }).join('');
+  $('verdict').innerHTML=!s?'本次无法确认完整箱体。未使用已知边长补全，也没有沿用其他组的读数。':
+     '<b class="'+(s.ok?'good':'warn')+'">三边'+(s.ok?'达标':'未全部达标')+'</b>　最差一边误差 '+fmt(Math.max(...s.errors.slice(0,3)))+'%，本档目标低于 '+s.limit+'%。'+
+       (a.measured?'体积误差 '+fmt(s.errors[3])+'%，'+(s.all5?'五项同时达标。':'五项未同时达标。'):'本组没有尺量中心距，不计五项成绩。');
+}
+function stats(){
+ const median=(key,k)=>{const a=items.slice(0,10).map(r=>r[key].errors[k]).sort((x,y)=>x-y);return (a[4]+a[5])/2};
+ for(const k of [0,1,3,4]){
+   const before=median('initial',k),after=median('review',k);
+   $('plot').innerHTML+='<div><b>'+['长','宽','高','体积','中心距'][k]+'　'+fmt(before)+'% → '+fmt(after)+'%</b><section><i style="width:'+after*20+'%"></i><i class="dot" style="left:'+before*20+'%"></i></section></div>';
+ }
+ for(let j=0;j<10;j++){
+   const r=items[j],s=r.review;const tr=document.createElement('tr');tr.dataset.n=j;
+   tr.innerHTML='<td><button aria-label="查看第 '+(j+1)+' 组">'+(r.mm/1000)+' m '+names[r.object]+([' A',' A',' B',' B',' A',' B','','','',''][j]||'')+'</button></td>'+
+   s.errors.map(a=>'<td class="'+(a<s.limit?'low':a>=5?'high':'fair')+'">'+fmt(a)+'</td>').join('')+
+   '<td class="'+(s.ok?'good':'warn')+'">'+(s.ok?'通过':'未过')+'</td>';
+   tr.onclick=()=>{choose(j);$('subject').scrollIntoView({block:'start'})};$('records').append(tr)
+ }
+}
+for(const b of document.querySelectorAll('[data-method]'))b.onclick=()=>choose(i,b.dataset.method);
+nopt.onchange=()=>choose(Number(nopt.value),method);
+model.onpointerdown=e=>{model.setPointerCapture(e.pointerId);gesture=[e.clientX,e.clientY,yaw,pitch]};
+model.onpointermove=e=>{if(!gesture)return;const [x,y,a,b]=gesture;yaw=Math.max(.23,Math.min(1.29,a+(e.clientX-x)*.009));pitch=Math.max(.17,Math.min(.93,b+(e.clientY-y)*.008));diagram()};
+model.onlostpointercapture=()=>{gesture=null};
+$('reset').onclick=()=>{yaw=.64;pitch=.42;diagram()};
+$('toTable').onclick=()=>$('second').scrollIntoView();
+$('pdf').onclick=()=>location.href=location.protocol==='file:'?'OmniStereo_PG200_20261223.pdf':'/report.pdf';
+stats();choose(9);
+</script></body></html>
