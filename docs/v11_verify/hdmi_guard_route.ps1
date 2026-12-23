@@ -4,7 +4,8 @@ param([Parameter(Mandatory)][ValidateSet('Stage','Route','Verify')][string]$Acti
       [Parameter(Mandatory)][int]$Interface,
       [Parameter(Mandatory)][string]$Run,
       [ValidateRange(1,3)][int]$Seed=1,
-      [switch]$Panel)
+      [switch]$Panel,
+      [ValidateSet('base','auto','instance','instance_prim')][string]$HudLogic='base')
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -42,10 +43,18 @@ if($Action -eq 'Route'){
     if(!(Test-Path -LiteralPath "$exe/pds_shell.exe")){throw 'Set PG200_PDS to the PDS binary directory'}
     if(([IO.DriveInfo]::new([IO.Path]::GetPathRoot($root))).AvailableFreeSpace -lt 10GB){throw 'Check free space'}
     $env:GBE_V9_SEED=$Run.Substring($Run.Length-1)
+    $tcl="$d/src/build.tcl"
+    if($HudLogic -ne 'base'){
+        python -s -B -X utf8 "$PSScriptRoot/panel_route_profile.py" $Run --prepare $HudLogic
+        if($LASTEXITCODE){throw 'Panel ROM or clock profile mismatch'}
+        $tcl="$d/panel_implementation/run.tcl"
+    }elseif(Test-Path -LiteralPath "$d/panel_implementation"){
+        throw 'Unexpected implementation profile'
+    }
     Push-Location -LiteralPath $d
     try{
         "$(Get-Date -Format o) START $Run" | Tee-Object status.log
-        & "$exe/pds_shell.exe" -file "$d/src/build.tcl" *> build.log
+        & "$exe/pds_shell.exe" -file $tcl *> build.log
         if($LASTEXITCODE -or !(Select-String -Pattern '^GBE_V9_COMPLETE' -Quiet -LiteralPath build.log)){
             "$(Get-Date -Format o) FAILED $Run" | Tee-Object status.log -Append
             throw 'PDS failed'

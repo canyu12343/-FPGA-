@@ -1,4 +1,4 @@
 """Strict guard30 alias for the existing SRAM preflight tool."""
-from hdmi_guard_gate import main
+from panel_route_profile import gate
 
-if __name__=="__main__":main("guard30")
+if __name__=="__main__":gate("guard30")

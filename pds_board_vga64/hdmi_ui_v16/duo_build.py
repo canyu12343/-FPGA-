@@ -62,12 +62,18 @@ def sources(parent,d,fps):
     files[TOP]=top.encode()
     eye=(src/EYE).read_text()
     eye=replace(eye,"output reg [7:0] sample","output reg [15:0] sample")
-    eye=replace(eye,"reg [7:0] q0,q1,q2","reg [15:0] q0,q1,q2")
-    for name in ("b0","b1","b2"):
-        eye=replace(eye,f"reg [7:0] {name}[",f"reg [15:0] {name}[")
-    eye=replace(eye,"<=lum[9:2];","<={hi,din};",3)
+    eye=eye[:eye.index("    reg [7:0] b0[")]+eye[eye.index("    reg v1,h1,"):]
     eye=eye[:eye.index("    wire [7:0] r=")]+eye[eye.index("    wire write="):]
-    files[EYE]=eye.encode()
+    before=eye.index("    always @(posedge pclk) begin\n        if(write")
+    after=eye.index("    always @(posedge pclk) begin\n        if(sr[2])")
+    ports="""    wire [15:0] q0,q1,q2;
+    duo_store b0(pclk,write && wr==0,addr,{hi,din},pix,read_addr,q0);
+    duo_store b1(pclk,write && wr==1,addr,{hi,din},pix,read_addr,q1);
+    duo_store b2(pclk,write && wr==2,addr,{hi,din},pix,read_addr,q2);
+"""
+    eye=eye[:before]+ports+eye[after:]
+    eye=eye[:eye.index("    reg [7:0] q0,q1,q2;")]+"    always @(posedge pix) begin\n"+eye[eye.index("        sample<=rd==0"):]
+    files[EYE]=eye.encode()+(HERE/"duo_store.v").read_bytes()
     scan=(HERE/"duo_scan.v.in").read_text(encoding="ascii")
     pal="\n".join(f"                8'd{i}: swatch=24'h{value:06x};"
                   for i,value in enumerate(colors()[:160]))
@@ -85,7 +91,7 @@ def sources(parent,d,fps):
 
 
 def manifest(parent,files,n,fps):
-    return dict(parent=parent,tiles=n,format="RGB565",version=2,sensor_hz=fps,
+    return dict(parent=parent,tiles=n,format="RGB565",version=3,sensor_hz=fps,
                 sha256={k:hashlib.sha256(v).hexdigest() for k,v in sorted(files.items())})
 
 
@@ -112,7 +118,7 @@ def validate(name):
     return d
 
 
-TESTS=["duo_test.py","tb_duo.sv","duo_reference.cpp","duo_preview.py","panel_preview.py",
+TESTS=["duo_store.v","tb_duo_store.sv","duo_test.py","tb_duo.sv","duo_reference.cpp","duo_preview.py","panel_preview.py",
        "duo_art.py","panel_art.py","duo_scan.v.in","duo_build.py"]
 
 
@@ -135,6 +141,19 @@ def audit(name):
     sensor=json.loads((d/"sources.json").read_text())["sensor_hz"]
     rates=base.RATES if sensor==30 else dict(base.RATES,cam1_pclk=78.4,cam2_pclk=78.4)
     result=base.check_route(d,rates)
+    report=(d/"prj_tasks/pnr_1/place_route/hdmi_live_v15.ror").read_text(errors="replace")
+    def total(label,count):
+        rows=[r.split("|") for r in report.splitlines() if r.startswith("|")]
+        data=[int(row[2]) for row in rows if len(row)>3 and row[1].strip()==label]
+        require(len(data)==count,"resource report coverage "+label)
+        return sum(data)
+    usage=dict(lut=total("+ LUT",2),lutm=total("+ LUT as Memory",1),ff=total("+ FF",2),
+               drm_grid=total("DRM(grid)",1),apm=total("+ APM",1))
+    require(usage["lut"]<=119850 and usage["lutm"]==0 and usage["drm_grid"]<=332,"resource gate")
+    result["usage"]=usage
+    require(re.search(r"gopclkbufg.*\|\s*pix\s*\|\s*video/gpll_inst\s*\|\s*CLKOUT0\s*\|\s*GPLL_7_1381\s*\|",
+                      report),"unexpected video PLL placement")
+    result["video_pll"]="GPLL_7_1381"
     result["sensor_hz"]=sensor
     routed=Path(result["file"])
     inputs=[*list((d/"src").iterdir()),d/"simulation.json",d/"sources.json"]

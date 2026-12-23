@@ -61,7 +61,8 @@ def run(name):
                    "@(negedge clk);din=din^8'h5a;\n                end")
         tb=replace(tb,"q!==expected","q!=={expected,(expected^8'h5a)}")
         (tmp/"eye.sv").write_text(tb)
-        for top,files in [("tb_live_eye",[src/EYE,tmp/"eye.sv"]),("tb_duo",[src/SCAN,HERE/"tb_duo.sv"])]:
+        for top,files in [("tb_live_eye",[src/EYE,tmp/"eye.sv"]),("tb_duo",[src/SCAN,HERE/"tb_duo.sv"]),
+                          ("tb_duo_store",[src/EYE,HERE/"tb_duo_store.sv"])]:
             call(top+"_compile",[oss/"bin/iverilog.exe","-g2012","-s",top,"-o","tb.vvp",*files])
             out=call(top,[oss/"bin/vvp.exe","tb.vvp"])
             require("PASS " in out and "ERROR:" not in out,top)
