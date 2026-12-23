@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none';connect-src 'none'">
+<title>OmniStereo · PG200 双目显示验收</title>
+<style>
+:root{--ink:#122839;--d:#4b6473;--light:#637986;--line:#d9e4e5;--a:#08705e;--teal:#12a28c;--orange:#9d5609;--back:#f2f6f6;--blue:#376aa8;font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--back);font-size:15px}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--teal)}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #4abfb4;outline-offset:4px}button:disabled{cursor:default;opacity:.35}button,select,b{font-variant-numeric:tabular-nums}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line)}header>div,main{max-width:1500px;margin:auto;padding:0 clamp(18px,4.3vw,74px)}header>div,.brand,.row,.switch,.cluster,.ctr{display:flex;align-items:center;gap:10px}.row,header>div{justify-content:space-between}header>div{height:65px}.brand{font-size:21px;font-weight:700;letter-spacing:-.6px}.brand span{font:600 12px Consolas,monospace;padding:4px 8px;margin-left:2px;color:#286458;background:#e1f4ee;border-radius:5px;letter-spacing:.7px}header small{color:var(--d);font-size:13px}
+.hero{padding:29px 0 23px;gap:24px}h1{font-size:clamp(24px,2.3vw,36px);font-weight:700;letter-spacing:-.8px;line-height:1.26}.hero p{color:var(--d);margin-top:8px;font-size:15px}.flag{display:inline-flex;align-items:center;background:#e0f4ee;border-radius:6px;padding:5px 9px;color:var(--a);font-size:13px;font-weight:600;white-space:nowrap}.pending{color:var(--orange);background:#fff0d9}.offline{color:var(--blue);background:#e5effa}.layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);align-items:stretch;gap:20px}.card{background:white;border:1px solid #d6e2e4;border-radius:16px;box-shadow:0 4px 9px #12374704;min-width:0}section.image{overflow:hidden;display:flex;flex-direction:column}.top{padding:15px 19px}.switch{gap:4px}.switch button{font-weight:600;font-size:14px;border-color:transparent}.switch button[aria-pressed=false]{color:var(--d)}.switch button[aria-pressed=false]:hover{background:var(--back)}#preview{width:100%;height:auto;flex:none;display:block;aspect-ratio:16/9;background:#08141f}.source{font-size:13px;color:var(--d);display:flex;align-items:center;gap:7px}.source i{width:7px;height:7px;border-radius:50%;background:#4579b1}.controls{padding:16px 20px 0;gap:14px}.controls select{font-size:14px;min-width:152px;padding:6px 9px}.ctr{font-size:14px;gap:7px}.ctr b{font-family:Consolas,monospace;font-size:15px;min-width:56px;text-align:center}.ctr button{font-size:19px;line-height:1em;min-width:32px;padding:5px 9px}input[type=range]{flex:1;min-width:40px;accent-color:var(--a);cursor:pointer}#desc{font-size:14px;color:var(--d);line-height:1.7;margin:auto 20px 0;padding:14px 0 18px}.facts{padding:22px 24px;display:flex;flex-direction:column}.facts h2,.top h2,h2{font-size:18px;font-weight:650;letter-spacing:-.2px}.sub{font-size:13px;color:var(--d);line-height:1.7}.big{display:flex;align-items:baseline;gap:7px;padding:16px 0 11px}.big b{font-size:clamp(42px,4.5vw,68px);letter-spacing:-2.2px;line-height:1.05;font-weight:650}.big span{color:var(--d);font-size:16px;font-weight:500}.dot{border-radius:3px;width:9px;height:9px;background:var(--teal);display:inline-block;margin-right:6px}.r{background:var(--blue)}.plot{position:relative;margin:16px 0 5px}.plot svg{display:block;width:100%;overflow:visible}.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--d);margin-top:6px}.plotkey{font-size:12px;color:var(--light);margin-top:10px}.plotkey b{font-size:14px;color:var(--ink);margin-right:3px}.scale{min-height:1px;background:var(--line);margin:18px 0}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.metrics div{color:var(--d);font-size:13px}.metrics b{display:block;color:var(--ink);font-size:22px;line-height:1.35;letter-spacing:-.35px;font-weight:600}.note{color:#33595b;background:#edf7f4;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.7;margin-top:18px}.facts .end{margin-top:auto}.stack{margin:28px 0 20px}.path{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:14px}.path .card{padding:18px 20px}.path h3{font-size:16px}.path strong{display:block;font-size:25px;font-weight:650;margin:13px 0 6px;letter-spacing:-.45px}.path strong i{font-style:normal;font-size:14px;font-weight:500;color:var(--d)}.path p,details p{color:var(--d);font-size:14px;line-height:1.75}.pill{font-size:12px;border-radius:5px;padding:4px 7px}
+details{margin:10px 0;padding:0 18px}summary{cursor:pointer;padding:15px 0;font-weight:600}details p{padding-bottom:14px}details code{display:block;padding:11px 15px;background:var(--back);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 Consolas,monospace;margin-bottom:14px}.endnote{font-size:13px;line-height:1.6;color:var(--light);padding:14px 0 36px}.mono{font-family:Consolas,monospace}small{line-height:1.7}.save{background:transparent;white-space:nowrap;font-size:14px}
+@media(min-width:1250px){.facts{padding:25px 27px}.big{padding:22px 0 12px}.metrics b{font-size:25px}.metrics{row-gap:18px}.plot{margin:19px 0 9px}.note{font-size:14px}.scale{margin:21px 0}}
+@media(max-width:1090px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);gap:13px}header>div,main{padding:0 20px}.facts{padding:16px}.top{padding:12px}.path{gap:12px}.path .card{padding:15px}.metrics{gap:11px}.scale{margin:12px 0}.note{margin-top:11px}.big{padding:10px 0}.source{font-size:12px}.switch button{font-size:13px;padding:7px}.controls{padding:12px 14px 0}.hero p{font-size:14px}}
+@media(max-width:900px){.layout,.path{grid-template-columns:auto}.facts{display:grid;grid-template-columns:1fr 1fr;column-gap:30px;align-items:center}.facts h2{font-size:16px}.facts>.row{grid-column:1/3;margin-bottom:10px}.facts .scale{display:none}.facts .end{margin:0}.hero .save{display:none}#desc{margin-right:16px;margin-left:16px}.hero{padding:22px 0}.path strong{font-size:23px}.stack{margin-top:20px}}
+@media(max-width:630px){.facts{display:flex;align-items:stretch}.facts .scale{display:block}.hero p{font-size:13px;line-height:1.7}.hero{padding:19px 0 15px}.hero h1{font-size:23px;letter-spacing:-.45px}.top{flex-wrap:wrap;gap:6px}.top .source{margin-left:8px}.controls{display:grid;gap:10px;grid-template-columns:1fr auto}.controls select{min-width:0;width:100%}.controls input{grid-column:1/3;grid-row:2;width:100%;margin:3px 0}.ctr{gap:3px}.ctr b{font-size:14px;min-width:52px}.brand{font-size:18px;gap:5px}.brand span{font-size:11px}.brand svg{width:24px}header small{font-size:12px}.day{display:none}header>div,main{padding:0 12px}header>div{height:55px}.facts .end{margin-top:3px}.stack>.row .sub{display:none}.path .row{gap:6px}}
+@media print{body{background:white}.save,.controls{display:none}header>div,main{padding:0}.card{break-inside:avoid;box-shadow:none}.layout,.path{display:block}.card{margin-bottom:10px}img{max-width:100%}.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scale{display:none}.facts>.row{grid-column:1/3}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><svg width="29" height="31" viewBox="0 0 34 36" aria-hidden="true"><path d="M1 9L17 1 33 9 17 17Z" fill="#17384e"/><path d="M1 11L16 19V35L1 27Z" fill="#14b79f"/><path d="M18 19L33 11V27L18 35Z" fill="#6599c5"/><path d="M26 15V24" stroke="white" stroke-width="2"/></svg>OmniStereo<span>PG200</span></div><small><span class="day">2026 年 12 月 23 日　 /　 </span>离线验收记录</small></div></header>
+<main>
+<div class="hero row"><div><h1>双目彩色取景实测每眼 42 帧/秒</h1><p>FPGA 直连副屏。实拍取景通过现场确认，完整深度版仍需上板核验。</p></div><button class="save" id="print">打印记录</button></div>
+<div class="layout">
+<section class="card image">
+<div class="row top"><div class="switch" role="group" aria-label="查看画面"><button id="depth" aria-pressed="true">深度电路回放</button><button id="duo" aria-pressed="false">彩色取景示意</button></div><span class="source"><i></i><span id="source">RTL 仿真 · 逐像素核对</span></span></div>
+<img id="preview" alt="深度电路仿真输出" width="1280" height="720">
+<div class="row controls" id="ctrl">
+<select id="case" aria-label="输入工况"></select>
+<input id="scrub" type="range" min="0" max="33" value="0" aria-label="查看 34 次有效提交">
+<div class="ctr"><button id="prev" aria-label="上一帧">‹</button><b id="count">01 / 34</b><button id="next" aria-label="下一帧">›</button></div>
+</div>
+<p id="desc" aria-live="polite"></p>
+</section>
+<section class="card facts">
+<div class="row"><h2>副屏实际取景</h2><span class="flag">现场通过</span></div>
+<div><div class="big"><b id="fps">–</b><span>FPS / 眼</span></div><p class="sub">两眼换入的新帧总数除以两倍观测时间</p>
+<div class="plot" id="plot"></div><div class="ticks"><span>开始</span><span>30 秒</span><span>60 秒</span><span>90 秒</span><span>120 秒</span></div>
+<div class="row plotkey"><span><i class="dot"></i>左眼 <b id="l">–</b></span><span><i class="dot r"></i>右眼 <b id="r">–</b></span><span>单位为帧</span></div></div>
+<div class="scale"></div>
+<div class="end"><div class="metrics"><div><b id="scan">–</b>屏幕扫描频率</div><div><b id="duration">–</b>实际观测时间</div><div><b id="sec">–</b>各眼每秒新帧数</div><div><b id="ok">–</b>串口状态包通过</div></div>
+<p class="note">每个色块代表板内计时的一秒。深色为 43 帧，浅色为 42 帧。两眼独立换页，不能据此推算三维建模帧率。</p></div>
+</section>
+</div>
+<section class="stack">
+<div class="row"><h2>完整测量链路</h2><p class="sub">三项分别验收，实测与仿真分开记录</p></div>
+<div class="path">
+<article class="card"><div class="row"><h3>测量画面</h3><span class="flag offline pill">数字仿真</span></div><strong id="commits"></strong><p id="same"></p></article>
+<article class="card"><div class="row"><h3>完整深度工程</h3><span id="routeMark" class="flag pending pill">待布线核验</span></div><strong id="routeText">等待时序报告</strong><p id="routeInfo">保留匹配、测距和千兆网输出，移回实测稳定的时钟位置。实屏需单独核验。</p></article>
+<article class="card"><div class="row"><h3>电脑接收</h3><span class="flag pending pill">待真机复测</span></div><strong id="prior"></strong><p id="pc"></p></article>
+</div></section>
+<details class="card"><summary>板子、电脑和副屏各做什么</summary>
+<p>两只 OV5640 接入 FPGA。取景版把两幅彩色画面、帧率和亮度直接送往 HDMI OUT。完整测量版在片内做校正、匹配、视差、候选点定位和五区预警。电脑通过独立千兆网口接收数据，负责点云和箱体几何拟合。拔掉电脑的 HDMI 不影响这条显示路径。</p>
+<p>先前完整版本在板内有约 42 帧/秒的更新，实屏仍有闪黑、左右抖动。只改发送相位、拔掉网线都没能解决。稳定的取景版还改变了时钟位置和同时工作的电路，暂时无法确定唯一原因。</p></details>
+<details class="card"><summary>怎么判断是否达标</summary><p id="pass"></p>
+<p>下次要同时检查副屏连续跟随、电脑每秒完整帧、串口与网口编号一致性以及实物尺寸误差。屏幕上的 XYZ 是左相机坐标系中的候选点。只有箱体多个面的证据足够时才报告三边和体积。</p></details>
+<details class="card"><summary>核验依据与本机记录</summary><p>页面不访问摄像头和网络。实板数字来自保存的串口回执和旧版网口记录。示意画面使用人工生成的场景。电路回放来自数字输入测试，未使用实物相片或盲测数据。</p><code id="records"></code></details>
+<p class="endnote">OmniStereo　/　PG2L200H-6 FBB676　·　独立 HDMI 显示与千兆网测量</p>
+</main>
+<script id="dataset" type="application/json">@VERIFIED_DATA@</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("dataset").textContent);
+const $=id=>document.getElementById(id);
+const txt=(k,v)=>$(k).textContent=v;
+const fmt=n=>n.toLocaleString('en-US');
+const {board,scan,pc,post}=data;
+const groups=scan.groups;
+const rows=groups.flatMap((group,i)=>group.map(item=>({...item,group:i})));
+const labels=['完整输入 A','完整输入 B','缺一帧 A','中途截断 A','重新同步','中途截断 B','缺一帧 B','缺一帧 C'];
+groups.forEach((g,i)=>$('case').add(new Option('工况 '+(i+1)+' · '+labels[i],String(i))));
+let current=0;
+function show(n){
+  current=Math.max(0,Math.min(rows.length-1,n));
+  const row=rows[current];
+  $('case').value=String(row.group);
+  $('scrub').value=current;
+  $('prev').disabled=current===0;
+  $('next').disabled=current===rows.length-1;
+  $('preview').src=scan.images[row.key];
+  $('preview').alt='仿真工况 '+(row.group+1)+'，第 '+row.seq+' 帧。左侧灰度校正图，右侧彩色视差。';
+  txt('count',String(current+1).padStart(2,'0')+' / '+rows.length);
+  txt('desc','帧号 '+row.seq+'　'+(row.xyz?'候选点 XYZ 为 '+row.xyz.join('、')+' mm。Z 是该点的光轴深度。':'当前帧无有效候选点，坐标已清空。')+'本组只有 '+groups[row.group].length+' 帧，未满一秒，帧率显示为横线。');
+}
+function mode(duo){
+  $('depth').setAttribute('aria-pressed',String(!duo));
+  $('duo').setAttribute('aria-pressed',String(duo));
+  $('ctrl').hidden=duo;
+  if(duo){
+    $('preview').src=board.duo;
+    $('preview').alt='彩色双目取景界面示意，画面为合成纸箱';
+    txt('source','界面示意 · 合成场景');
+    txt('desc','图中箱子与亮度分布使用合成场景。取景版的真实表现由串口计数和现场目视确认，未采集实拍照片。');
+  }else{
+    txt('source','RTL 仿真 · 逐像素核对');
+    show(current);
+  }
+}
+$('depth').onclick=()=>mode(false);
+$('duo').onclick=()=>mode(true);
+$('prev').onclick=()=>show(current-1);
+$('next').onclick=()=>show(current+1);
+$('scrub').oninput=e=>show(Number(e.target.value));
+$('case').onchange=e=>show(rows.findIndex(t=>t.group===Number(e.target.value)));
+$('print').onclick=()=>window.print();
+$('scrub').max=rows.length-1;
+show(0);
+txt('l',fmt(board.left.total));txt('r',fmt(board.right.total));
+txt('fps',((board.left.avg+board.right.avg)/2).toFixed(2));
+txt('scan',(board.raster.total/board.left.samples.length).toFixed(0)+' Hz');
+txt('duration',board.duration.toFixed(2)+' 秒');
+const all=[...board.left.samples,...board.right.samples];
+txt('sec',Math.min(...all)+'–'+Math.max(...all));
+txt('ok',board.packets+' / '+board.packets);
+const bars=[board.left,board.right].map((lane,j)=>lane.samples.map((k,i)=>{
+  const fill=j?(k>42?'#215393':'#91b7df'):(k>42?'#006554':'#69c7b8');
+  return '<rect width="5" height="36" x="'+(6*i)+'" y="'+(j*43)+'" rx="1.6" fill="'+fill+'"><title>'+(j?'右眼':'左眼')+' · 第 '+(i+1)+' 秒 · '+k+' 帧</title></rect>';
+}).join('')).join('');
+$('plot').innerHTML='<svg viewBox="0 0 719 79" role="img" aria-label="上下两行表示左右眼在连续 120 个板上时段的更新次数，每秒 42 到 43 帧">'+bars+'</svg>';
+$('commits').innerHTML=rows.length+' <i>次有效提交</i>';
+txt('same',groups.length+' 组工况，'+Object.keys(scan.images).length+' 种不同画面。'+scan.scans+' 次扫描共核对 '+fmt(scan.pixels)+' 个像素。框、坐标和图像逐帧一致。');
+$('prior').innerHTML=pc.before.toFixed(2)+' <i>帧/秒 · 旧版实测</i>';
+txt('pc','旧版低于 30 帧/秒。新程序在合成对照中把单帧复核中位耗时从 '+pc.times[0].toFixed(1)+' 降至 '+pc.times[1].toFixed(1)+' 毫秒。');
+if(post){
+  txt('routeMark','内部时序通过');
+  $('routeMark').className='flag offline pill';
+  $('routeText').innerHTML='+'+Math.min(...Object.values(post.wns)).toFixed(3)+' <i>ns · 最小建立裕量</i>';
+  txt('routeInfo',Object.keys(post.wns).length+' 路时钟通过内部检查，实际使用 '+fmt(post.lut)+' 个 LUT、'+post.grid+' 个存储块和 '+post.apm+' 个乘加单元。板外信号仍待验证。');
+}
+txt('pass','取景版在 '+board.duration+' 秒内扫描 '+fmt(board.raster.total)+' 次，左右眼分别换入 '+fmt(board.left.total)+'、'+fmt(board.right.total)+' 帧。测量版的网络仿真用 '+fmt(pc.packets)+' 个包做了 '+pc.frames+' 次整帧复核，内存回放处理能力约 '+pc.replay.toFixed(1)+' 帧/秒。该数据不含网卡、真实相机、网页显示和箱体建模。');
+const evidence=['取景计数','旧版实测','显示仿真','接收回放','实测取景工程','完整测量工程'];
+const lines=data.ids.map((id,i)=>evidence[i]+'  '+id);
+lines.push('取景位流 SHA-256  '+data.sha);
+if(post)lines.push('建立裕量（ns）  '+Object.entries(post.wns).map(([name,value])=>name+'  '+value.toFixed(3)).join('   '));
+txt('records',lines.join('\n'));
+</script>
+</body>
+</html>

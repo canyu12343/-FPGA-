@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>OmniStereo · 走廊三维测量复盘</title>
+<style>
+:root{color-scheme:dark;--bg:#09111c;--panel:#101d2a;--line:#293c50;--text:#f0f6ff;--mute:#a4b9ce;--mint:#62e9c4;--blue:#86bfff;--amber:#ffd188;--mono:Consolas,'Cascadia Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 'Segoe UI','Microsoft YaHei UI',sans-serif;font-variant-numeric:tabular-nums}
+main,footer{width:min(1540px,96%);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:21px 0 17px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.5px}
+.mark{background:var(--mint);width:25px;height:26px;clip-path:polygon(0 13%,45% 0,45% 100%,0 87%);position:relative}
+.emblem{display:flex;width:26px;height:26px;overflow:visible}
+.emblem:after{content:'';width:25px;height:26px;margin-left:-25px;background:var(--blue);clip-path:polygon(100% 13%,54% 0,54% 100%,100% 87%)}
+small,.note,.caption,footer{font-size:13px;color:var(--mute)}
+.brand small{font:13px var(--mono);letter-spacing:1px;margin:3px 0 0 4px}
+.flag,.tag{padding:4px 9px;border:1px solid #32576a;border-radius:6px;color:#a9d6ff;background:#142e43;font-size:12px}
+.row,.tabs,.top,.foot,.stack,.modes,.roll{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row,.top,.foot{justify-content:space-between}
+.top{padding:17px 0 20px;border-top:1px solid var(--line)}
+h1,h2,h3,p{margin:0;font-weight:500}
+h1{font-size:clamp(22px,2.3vw,33px);font-weight:680;letter-spacing:1px}
+h2{font-size:18px;font-weight:640}
+h3{font-size:15px;font-weight:630}
+p{line-height:1.75}
+.headline p{color:var(--mute);font-size:13px;margin-top:4px}
+button,select{font:inherit;color:#cee1f3;cursor:pointer;background:#162839;border:1px solid #304759;border-radius:7px;min-height:36px;padding:5px 11px;max-width:100%}
+button:hover,select:hover{background:#21394d}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid #9ad6ff;outline-offset:3px}
+button:disabled{opacity:.36;cursor:default}
+button[aria-pressed=true]{color:#8cffe0;background:#123a3b;border-color:#3c9d89}
+button.on{background:#67e8c4;color:#062a25;border-color:#67e8c4;font-weight:650}
+#prev,#next{padding:4px 13px;font-size:18px}
+#pos{color:var(--blue);font:14px var(--mono)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(362px,31%);gap:16px;align-items:start}
+.card{min-width:0;background:var(--panel);border-radius:13px;border:1px solid var(--line);padding:17px}
+.stage{padding:14px}
+.sidebar{display:grid;gap:14px;min-width:0}
+.tabs,.modes{gap:6px}
+.stage .row+.row{margin:12px 0 10px;min-height:36px}
+#guide{color:#acc9df;font-size:13px}
+#scope{background:#07111b;border-radius:9px;overflow:hidden;position:relative;isolation:isolate;border:1px solid #25394c}
+#plot{display:block;touch-action:none;cursor:grab;margin:auto;width:100%;height:clamp(384px,54vh,655px)}
+#plot:active{cursor:grabbing}
+#pin,#meter{pointer-events:none;position:absolute;max-width:calc(100% - 20px);line-height:1.45;background:rgba(6,17,29,.85);border:1px solid #32475b;border-radius:5px;padding:4px 9px;font-size:12px;left:10px;top:10px;color:#cbe1f7}
+#meter{top:auto;bottom:10px;color:#c6efed;font-family:var(--mono)}
+#split{display:flex;gap:11px;align-items:center;margin:10px 0}
+#cut{flex:1;min-width:60px;accent-color:var(--mint)}
+#split span{white-space:nowrap;font-size:12px;color:#a7bbcc}
+.foot{margin:10px 0 0;gap:6px;font-size:12px;color:var(--mute)}
+.foot i{display:inline-block;vertical-align:middle;background:linear-gradient(90deg,#264a99,#388fed,#16d8c2,#a5e266,#ffe064,#ff9749,#b9214b);width:112px;height:5px;border-radius:4px}
+.foot em{font-style:normal;display:inline-block;margin:0 4px}
+.caption{min-height:42px;margin-top:10px;line-height:1.6}
+#status{font-weight:600;font-size:13px}
+.accent,.good{color:var(--mint)}.warn{color:var(--amber)}
+#label{font:12px var(--mono);color:var(--mute)}
+#volume{font-size:31px;font-weight:620;line-height:1.3}
+#distance{font-size:24px;color:#e1ebff;font-weight:600}
+#readouts{margin:15px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+#readouts>div{background:#0a1723;padding:11px 12px;border-radius:9px;min-width:0}
+#readouts small{display:block}
+.unit{color:var(--mute);font-size:13px;margin-left:5px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:3px 0 12px}
+td,th{text-align:right;font-weight:400;white-space:nowrap;padding:7px 0;border-bottom:1px solid #263848}
+td{font:15px var(--mono)}
+th{color:var(--mute);font-size:12px}
+td:first-child,th:first-child{text-align:left;font:13px 'Microsoft YaHei UI',sans-serif}
+#message{font-size:13px;color:var(--mute);background:#0b1825;border-left:3px solid #537896;border-radius:2px 8px 8px 2px;padding:10px 12px}
+#ratios{padding:15px 17px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 6px}
+.nums strong{display:block;font:600 24px var(--mono)}
+.nums small{font-size:12px}
+#stats{font-size:12px;color:var(--mute);margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.roll{margin-top:15px;display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:center}
+#roster{margin:16px 0 0}
+#roster h2{font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(11,minmax(44px,1fr));gap:7px}
+.tiles button{padding:5px 0;display:grid;justify-items:center;gap:2px;background:#0b1826;line-height:1.35}
+.tiles button span{font:12px var(--mono);color:#a4b9ce}
+.tiles button[aria-current=true]{outline:2px solid var(--mint);outline-offset:1px;background:#163439}
+.tiles button b{font-weight:550;font-size:13px}
+.tiles button i{height:3px;width:28px;background:var(--amber);border-radius:4px}
+.tiles button i.pass{background:var(--mint)}.tiles button i.no{background:#65798a}
+[hidden]{display:none!important}
+details{padding:18px 0 0;border-top:1px solid var(--line);margin-top:18px;color:var(--mute)}
+summary{cursor:pointer;color:#d3e6f6}details p{margin:9px 0 4px}
+footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:wrap;gap:10px}
+@media(max-width:1100px){.card{padding:13px}.layout{grid-template-columns:minmax(0,1fr) minmax(333px,35%);gap:12px}.tabs button,.modes button{font-size:13px;padding:4px 9px}#readouts>div{padding:10px 8px}#volume{font-size:26px}#distance{font-size:21px}.brand{font-size:18px}}
+@media(max-width:870px){.layout{grid-template-columns:1fr}.sidebar{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}#plot{height:clamp(325px,70vw,480px)}}
+@media(max-width:710px){.sidebar{grid-template-columns:1fr}.brand small{display:none}.headline p{margin-bottom:4px}.top{padding:13px 0}.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.roll{display:block}.roll h3{margin-bottom:8px}}
+@media(max-width:485px){header{padding:12px 0}.brand{font-size:16px}.flag{font-size:11px;padding:4px 7px}main,footer{width:95%}.card{padding:11px}#plot{height:310px}.unit{margin-left:3px}#volume{font-size:25px}#distance{font-size:21px}.stage .row+.row{margin-top:8px}.stage .row{gap:8px}.tabs{width:100%;gap:5px}.tabs button{flex:1;white-space:nowrap;font-size:12px;padding:5px 6px}.nums strong{font-size:22px}#label{display:none}.caption{min-height:0}#meter,#pin{font-size:11px;padding:4px 7px}#pos{min-width:56px}#case{max-width:calc(100% - 102px)}td{font-size:14px}.emblem{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><div class="emblem"><i class="mark"></i></div>OmniStereo <small>PG200 / E97</small></div><span class="flag">走廊实拍 · 本机开发回放</span></header>
+<div class="top">
+  <div class="headline"><h1>从视差到箱体</h1><p>原生视差取第 8 帧，几何复核使用连续 8 帧。旋转查看背面，虚线表示推断的遮挡边。</p></div>
+  <div class="stack"><select id="case" aria-label="选择走廊样本"></select><button id="prev" aria-label="上一组">‹</button><button id="next" aria-label="下一组">›</button><span id="pos"></span></div>
+</div>
+<div class="layout">
+  <section class="card stage">
+    <div class="row">
+      <div class="tabs" aria-label="视图">
+        <button data-tab="model">箱体模型</button><button data-tab="cloud">点云</button><button data-tab="native">原生视差</button><button data-tab="compare">清晰度对照</button>
+      </div>
+      <span id="label">640 × 480 · Q6</span>
+    </div>
+    <div class="row">
+      <span id="guide"></span>
+      <div class="modes">
+        <button id="showLines" aria-pressed="true">三维边线</button>
+        <button id="points" aria-pressed="true">叠加实测点</button>
+        <button id="color" aria-pressed="false">局部色阶</button>
+        <button id="zoom" aria-pressed="false">放大查看</button>
+        <button id="home">复位</button>
+      </div>
+    </div>
+    <div id="scope">
+      <canvas id="plot" role="img" aria-label="转动查看实测点和推断边" tabindex="0" width="840" height="500"></canvas>
+      <div id="pin"></div><div id="meter"></div>
+    </div>
+    <label id="split" hidden><span>副屏分档</span><input type="range" id="cut" value="50" min="0" max="100" step="1" aria-label="分界线，左侧副屏，右侧电脑"><span>原生 Q6</span></label>
+    <div class="foot"><span id="foot"></span><span id="scale"></span></div>
+    <p id="caption" class="caption"></p>
+  </section>
+  <aside class="sidebar">
+    <section class="card" aria-live="polite">
+      <div class="row"><h2>八帧测量</h2><span id="status"></span></div>
+      <div id="readouts">
+        <div><small>体积</small><strong id="volume" class="accent">—</strong><span class="unit">L</span></div>
+        <div><small>双目中点到体心</small><strong id="distance">—</strong><span class="unit">mm</span></div>
+      </div>
+      <table aria-label="尺寸及误差"><thead><tr><th>指标</th><th>估计</th><th>尺量参考</th><th>绝对误差</th></tr></thead><tbody id="report"></tbody></table>
+      <p id="message"></p>
+    </section>
+    <section class="card" id="ratios">
+      <div class="row"><h2>这一批的整体表现</h2><span class="tag">开发组</span></div>
+      <div class="nums">
+        <div><strong>19/21</strong><small>实物出模型</small></div>
+        <div><strong>2/10</strong><small>尺量组三边达标</small></div>
+        <div><strong>0/10</strong><small>五项同时达标</small></div>
+      </div>
+      <p class="note">另有 6 组空地，均未生成箱体。</p>
+      <p id="stats"></p>
+    </section>
+  </aside>
+</div>
+<section class="card" id="roster">
+  <div class="row"><h2>全部 27 组记录</h2><span class="note"><span class="good">绿条</span>为三边达标，<span class="warn">黄条</span>为至少一边超限，灰条为无模型</span></div>
+  <div class="roll"><h3>尺量组</h3><div class="tiles" id="measured"></div></div>
+  <div class="roll"><h3>早期实拍</h3><div class="tiles" id="earlier"></div></div>
+  <div class="roll"><h3>空地</h3><div class="tiles" id="empty"></div></div>
+  <details><summary>如何看懂误差、点云和热图？</summary>
+  <p>这 21 组包含相同箱子的重复摆位，10 组有中心距尺量记录，11 组只有尺寸参考。0.5、1、2、3 米是摆放档位，各档内部相对误差目标分别为严格小于 1%、1.5%、2%、3%。通过数包含拒测，误差只统计有效结果。尺量值只用于结果评分。标注有争议的白盒仍按原表计分，独立盲测未打开。</p>
+  <p>长方体由双眼轮廓、原生视差、支撑面等条件求得。实线和虚线均为模型边线。虚实按拍摄时的可见性区分，没观测到的背面靠正交关系推断。点云只把末帧通过校验的 Q6 像素按相机标定投回三维，在模型附近裁剪取样。选「点云」能单独看实测表面。未在缺口补点，也未把表面点当成完整箱子。</p>
+  <p>「清晰度对照」把同一张 E97 视差按新版副屏算法重算，与电脑原分辨率并列。它展示显示端损失，不代表新固件已经上板。副屏每 2 × 2 个像素最多保留一格，要求至少三个相邻可信值互相支持。右半按 Q6 连续映射，固定色尺只便于跨帧比较。局部色阶只在原生视差模式下改变着色范围，不修改数值或测量结果。深底表示无符合条件的点，冷色远、暖色近。</p>
+  <p>可拖动模型，滚轮或放大按钮调整视野，方向键旋转或移动分界线。Esc 复位。离线页面仅在本机显示开发数据派生的视差与几何，不含原始相机图片。请勿外传。</p>
+  </details>
+</section>
+</main>
+<footer><span>OmniStereo · 双 OV5640 / AD-Census + SGM + ZNCC11</span><span>已封存开发记录 · 无网络连接 · 不计为现场帧率</span></footer>
+<script type="application/json" id="datum">@ROLL@</script>
+<script>@SCRIPT@</script>
+</body>
+</html>
