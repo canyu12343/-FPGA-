@@ -21,7 +21,7 @@ port_check()
 print(binding["run"])
 "@
     $run=$lookup | python -s -B -X utf8 -
-    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus|preview|resync|rebuild|axial|cloud)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
+    if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(?:scene|light|bus|preview|resync|rebuild|axial|cloud|screen)_\d{8}_\d{6}_\d{6}_s[123]$'){throw 'Missing or changed station evidence. No fallback image.'}
     $nics=@(Get-NetAdapter -Physical | Where-Object {
        $_.Status -eq 'Up' -and $_.FullDuplex -and $_.LinkSpeed -eq '1 Gbps' -and $_.MediaType -eq '802.3' -and
        !(Get-NetRoute -InterfaceIndex $_.ifIndex -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)
