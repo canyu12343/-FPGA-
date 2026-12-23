@@ -130,7 +130,7 @@ def check(binding,rows,samples,packets,counters,errors,timing):
         status.update(lost_delta=(legacy[-1]["lost32"]-legacy[0]["lost32"])&0xffffffff,
                       stale_delta=(legacy[-1]["stale16"]-legacy[0]["stale16"])&0xffff)
     quality=rates(rows,timing["elapsed"])
-    if binding.get("run","").startswith("swift_"):
+    if binding.get("run","").startswith(("swift_","guard42_")):
         from geometry_v11.studio.cadence import line_ok, interval
         if not certs or not all(line_ok(c) for c in certs):
             issues["swift_line_period"]+=1
