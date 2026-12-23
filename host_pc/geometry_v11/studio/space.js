@@ -5,6 +5,8 @@ const Space = (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('space'), g = canvas.getContext('2d');
   const chipFilter = $('chipFilter'), chipAxes = $('chipAxes');
+  const chipFocus = $('chipFocus');
+  let closeup=null;
   const layer = document.createElement('canvas'), fg = layer.getContext('2d');
   let W=1,H=1,S=1,dots,depth,live=null,yaw=.54,pitch=.31,zoom=1,mode='focus',drag=null;
   const ink='#68f5e0', blue='#91c7ff', neutral='#d2e2f1', gold='#ffd38d';
@@ -26,15 +28,15 @@ const Space = (() => {
   }
   function fit(){
     const target=model(), broad=mode==='full'||mode==='xyz';
-    const center=broad?[0,0,1120]:target.xyz;
+    const center=closeup?closeup.center:broad?[0,0,1120]:target.xyz;
     const sy=Math.sin(yaw),cy=Math.cos(yaw),st=Math.sin(pitch),ct=Math.cos(pitch);
     const u=[cy,0,sy],v=[sy*st,ct,-cy*st],w=[-sy*ct,st,cy*ct];
     const rel=a=>diff(a,center);
-    let extent=broad?1600:Math.max(...target.corners.map(a=>mag(rel(a))))*2;
+    const extent=closeup?2*closeup.radius:broad?1600:Math.max(...target.corners.map(a=>mag(rel(a))))*2;
     const measure=broad?[]:target.corners.map(rel);
     const ex=Math.max(extent*.31,...measure.map(p=>Math.abs(dot(p,u))));
     const ey=Math.max(extent*.22,...measure.map(p=>Math.abs(dot(p,v))));
-    const scale=zoom*(broad?Math.min(W/2080,H/1420):Math.min((W-110)/(2*ex),(H-78)/(2*ey))*.91);
+    const scale=zoom*(closeup?Math.max(1,Math.min(W-56,H-76))/extent:broad?Math.min(W/2080,H/1420):Math.min((W-110)/(2*ex),(H-78)/(2*ey))*.91);
     const x0=W*.5, y0=H*.515;
     const project=a=>{
       const p=rel(a);
@@ -193,6 +195,7 @@ const Space = (() => {
       if(slot===255||(restrict&&!(buf.getUint8(k+1)&1)))continue;
       const i=(k>>6)*192+slot;
       const x=buf.getInt16(k+2)*.25-c[0],y=buf.getInt16(k+4)*.25-c[1],z=buf.getUint16(k+6)*.25-c[2];
+      if(closeup&&x*x+y*y+z*z>closeup.radius**2)continue;
       const a=Math.trunc(x0*S+s*(x*u[0]+z*u[2])),b=Math.trunc(y0*S+s*(x*v[0]+y*v[1]+z*v[2]));
       if(a<rad||a>=fw-rad||b<rad||b>=fh-rad)continue;
       const dist=x*w[0]+y*w[1]+z*w[2];
@@ -275,9 +278,28 @@ const Space = (() => {
       g.fillStyle='#09141ef0';roundPanel(x-39,y-11,78,22,5);glyph(x,y+.5,str,col,W<500?11:13);
     }
   }
+  function chipMark(f){
+    const p=live.xyz.surface?.xyz_mm;
+    if(!p||(closeup&&mag(diff(p,f.center))>closeup.radius))return;
+    const [x,y]=f.project(p);
+    if(x<0||x>=W||y<0||y>=H)return;
+    const path=[[x-9,y],[x,y-9],[x+9,y],[x,y+9]];
+    for(let i=0;i<4;i++)line(path[i],path[(i+1)%4],'#06111c',5);
+    for(let i=0;i<4;i++)line(path[i],path[(i+1)%4],'#e7acff',2.5);
+    canvas.dataset.mark=String(live.xyz.frame);
+  }
   function render(){
     const hide=!(mode==='xyz'&&live?.xyz);
     if(chipFilter.hidden!==hide)chipFilter.hidden=hide;
+    if(chipFocus){
+      chipFocus.disabled=hide||(!closeup&&!live?.xyz?.surface);
+      const state=String(!!closeup);
+      if(chipFocus.getAttribute('aria-pressed')!==state){
+        chipFocus.setAttribute('aria-pressed',state);
+        chipFocus.textContent=closeup?'退出近景':'以点取景';
+      }
+    }
+    delete canvas.dataset.mark;
     g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
     if(!live||(mode==='xyz'?!live.xyz:!model()&&mode!=='full')){
       $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
@@ -289,10 +311,12 @@ const Space = (() => {
     const count=mode==='xyz'?chipLayer(f):mode==='photo'?0:pointLayer(f);
     const painted=mode==='photo'?photo(f):0;
     canvas.dataset.faces=String(painted);
-    if(mode!=='xyz')shapes(f);
+    if(mode!=='xyz')shapes(f);else chipMark(f);
     gridAxes(f,n);
     canvas.dataset.points=String(count);
-    $('cloudLabel').textContent=mode==='xyz'?
+    $('cloudLabel').textContent=closeup?
+      '片上 XYZ · 半径 '+Math.round(closeup.radius)+' mm · 投影 '+count.toLocaleString('en-US')+' 点':
+      mode==='xyz'?
       '片上 XYZ · '+(chipAxes.checked?live.xyz.supported.toLocaleString('en-US')+' / ':'')+
       live.xyz.count.toLocaleString('en-US')+' 点 · 0.25 mm 编码':mode==='photo'?
       (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面'):mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
@@ -308,6 +332,7 @@ const Space = (() => {
     render();
   }
   function reset(){
+    closeup=null;
     const broad=mode==='full'||mode==='xyz';
     yaw=broad?.18:.54;pitch=broad?.12:.31;zoom=1;render();
   }
@@ -327,6 +352,19 @@ const Space = (() => {
   },{passive:false});
   canvas.addEventListener('dblclick', reset);
   $('reset').onclick=reset;
+  if(chipFocus)chipFocus.onclick=()=>{
+    if(mode!=='xyz'||!live?.xyz)return;
+    if(closeup){closeup=null;zoom=1;render();return}
+    const p=live.xyz.surface;
+    if(!p)return;
+    // Lock only the viewport. Its content and mark always come from the new exposure.
+    const center=p.xyz_mm.slice(),target=model(),b=live.m.surface.component?.window;
+    const r=target?1.1*Math.max(...target.corners.map(c=>mag(diff(c,center)))):
+      1.35*Math.hypot(b[2]-b[0],b[3]-b[1])*center[2]/live.m.cam.fx;
+    const {epoch,cal,generation}=live.m.frame;
+    closeup={center,radius:clamp(r,120,1200),epoch,cal,generation};
+    zoom=1;render();
+  };
   chipAxes.onchange=()=>{if(mode==='xyz'&&live?.xyz)render()};
   for(const b of $('spaceButtons').querySelectorAll('button'))b.onclick=()=>{
     mode=b.dataset.scene;
@@ -336,6 +374,9 @@ const Space = (() => {
   new ResizeObserver(resize).observe(canvas);
   resize();
   return {show(frame){
+    if(closeup&&(!frame?.xyz||['epoch','cal','generation'].some(k=>frame.m.frame[k]!==closeup[k]))){
+      closeup=null;zoom=1;
+    }
     live=frame;
     const axis=document.querySelector('[data-scene="axis"]');
     const hasAxis=[98,99].includes(frame?.m?.frame?.epoch)&&frame?.m?.origin!=='development';
@@ -350,7 +391,7 @@ const Space = (() => {
       for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
     }
     render();
-  }, mode(){return mode}, resize, inspect(fraction){
+  }, mode(){return mode}, near(){return !!closeup}, resize, inspect(fraction){
     if(drag||!live||live.m.origin!=='development')return;
     // Camera orbit only, with actual calibrated points or the fitted pose.
     const broad=mode==='full';

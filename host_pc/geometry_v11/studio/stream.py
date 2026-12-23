@@ -118,9 +118,20 @@ class Rates:
 
 
 class Stream:
-    def __init__(self, rx, geom, observer=None, *, automatic=False, diagnostics=False):
+    def __init__(self, rx, geom, observer=None, *, automatic=False, diagnostics=False, chart=False):
         self.rx, self.geom = rx, geom
         self.observer = observer
+        self.marker = None
+        self.chart = chart and geom.wire.epoch == 99
+        if self.chart:
+            from .survey import Proposals, Locator
+            self.tracker = Proposals()
+            self.marker = Locator(self.tracker)
+        else:
+            self.tracker = Tracker()
+            if geom.wire.epoch == 99:
+                from .surface_stage import Marker
+                self.marker = Marker()
         self.auto = None
         if automatic:
             from .automatic import Automatic
@@ -129,7 +140,6 @@ class Stream:
         if diagnostics:
             from .rect_quality import Watch
             self.optical = Watch()
-        self.tracker = Tracker()
         self.rates = Rates()
         self.stop = threading.Event()
         self.worker = threading.Thread(target=self.run, name="panel", daemon=True)
@@ -152,6 +162,8 @@ class Stream:
                 if not ring:
                     if prev is not None:
                         self.tracker.reset()
+                        if self.marker:
+                            self.marker.reset()
                         if self.auto:
                             self.auto.reset()
                         if self.optical:
@@ -181,6 +193,8 @@ class Stream:
                     outcome["volume"] = meta["solid"]["state"] == "live"
                 if outcome.get("stable") and outcome.get("plane") and not outcome.get("volume"):
                     outcome["view"] = assess_view(outcome["plane"], meta["cam"])
+                if self.marker:
+                    meta["surface"] = self.marker.update(f, meta, outcome, planes)
                 now = time.perf_counter()
                 latency = (now-start)*1000.
                 age = (now-f["seconds"])*1000.
@@ -233,6 +247,8 @@ class Stream:
         self.worker.join(8.)
         if self.worker.is_alive():
             raise RuntimeError("panel did not finish")
+        if self.chart:
+            self.tracker.close()
         if self.auto:
             self.auto.close()
         if self.optical:

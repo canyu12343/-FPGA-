@@ -101,9 +101,13 @@
         <div class="modelPane">
           <canvas id="space" aria-label="拖拽旋转，滚轮缩放三维点云"></canvas>
           <div class="tag" id="cloudLabel">暂无三维观测</div>
-          <label id="chipFilter" hidden title="只筛选 FPGA 已上传的坐标，不重算深度。取消勾选可检查全部有效点。">
-            <input id="chipAxes" type="checkbox" checked autocomplete="off">双轴筛点
-          </label>
+          <div id="chipFilter" hidden>
+            <label title="勾选时只看双轴支持的板端坐标。取消勾选可检查全部有效点。">
+              <input id="chipAxes" type="checkbox" checked autocomplete="off">双轴筛点
+            </label>
+            <button type="button" id="chipFocus" aria-pressed="false" disabled
+                    title="以本帧 FPGA 表面点为中心，固定观察范围，点云继续刷新。">以点取景</button>
+          </div>
           <div id="orbitHint">拖动旋转 · 滚轮缩放</div>
         </div>
       </section>

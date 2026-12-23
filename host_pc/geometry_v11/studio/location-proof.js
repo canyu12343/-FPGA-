@@ -120,6 +120,10 @@ window.LocatorProof=(()=>{
      ctx.lineWidth=6;ctx.strokeStyle='#13181a';ctx.stroke();
      ctx.lineWidth=3;ctx.strokeStyle='#ffbe67';ctx.stroke();
    }
+   if(s.xyz?.surface){
+     const [x,y]=eye?s.xyz.surface.right:s.xyz.surface.uv;
+     outline(ctx,[[x-11,y],[x,y-11],[x+11,y],[x,y+11],[x-11,y]],'#e7acff',2.5);
+   }
    section.append(canvas,el('span',label));
    return section;
  }
@@ -144,6 +148,8 @@ window.LocatorProof=(()=>{
    row('○ 片上候选',coords(a.chip,0),coords(a.chip,1),a.hw?vec(a.point,0):'—','seed');
    row('＋ '+(a.obj?unit:'主机测量'),coords(a.center,0),coords(a.center,1),
          a.obj?vec(a.obj.xyz):'—','fitted');
+   const mark=s.xyz?.surface;
+   if(mark)row('◇ FPGA 表面点',vec(mark.uv,0),vec(mark.right,3),vec(mark.xyz_mm,2),'metric');
    const details=el('div','','proofReadings');
    const push=(name,value)=>{const p=el('div');p.append(el('span',name),el('b',value));details.append(p)};
    push('采集至片上定位',Number.isFinite(m.location_ms)?m.location_ms.toFixed(2)+' ms':'—');
@@ -154,8 +160,15 @@ window.LocatorProof=(()=>{
      push('邻域'+(obs.axial?'双轴支持':'原生可信'),obs.n+' 点');
    }
    const lines=[];
+   if(mark){
+     n.dataset.ordinal=String(mark.ordinal);
+     const why=m.surface.source==='standing'?'离地候选经双眼边缘和连续帧确认':
+       m.surface.source==='patch'?'局部平面经过两眼纹理和连续帧确认':'两眼均落在当前可见面内';
+     lines.push('紫色菱形由主机在本帧选取，'+why+'。数据包序号 '+mark.packet+'，包内像素偏移 '+mark.slot+
+       '，原始 Q6 为 '+mark.q6+'，支持点 '+mark.support+'。本帧筛点 '+m.surface.elapsed_ms.toFixed(2)+' ms。右目为投影。');
+   }
    if(!a.hw)lines.push(m.loc_ok&&!m.loc_error?'本帧片上定位记录有效，未返回候选。':'片上定位无效。');
-   else if(!a.obj)lines.push('本帧只有片上候选，主机没有足够证据重建表面。');
+   else if(!a.obj)lines.push('本帧的轮廓证据不足，未拟合出完整表面。');
    else if(a.both){
      lines.push(Math.min(...a.both)>=0?'橙点在两眼的面内。':'至少一眼的橙点落在面外，请检查定位。');
      if(obs?.median!=null)lines.push('13 × 13 邻域与拟合面的视差残差中位数 '+obs.median.toFixed(3)+' px。');

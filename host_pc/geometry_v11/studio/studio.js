@@ -135,6 +135,17 @@
    caption(x+4,y>54?y-14:Math.max(...poly.map(a=>a[1]))+16,
        (closed?'箱心':'面心')+' Z '+fmt(p[2])+' mm',closed?'#65ffe3':'#e5f6ff');
  }
+ function surfaceMark(shot){
+   const p=shot.xyz?.surface;
+   if(!p||!overlay||view==='raw')return;
+   const [u,v]=view==='right'?p.right:p.uv,color='#e7acff';
+   const d=[[u-8,v],[u,v-8],[u+8,v],[u,v+8]];
+   for(let i=0;i<4;i++)line(d[i],d[(i+1)%4],'#07131c',4);
+   for(let i=0;i<4;i++)line(d[i],d[(i+1)%4],color,2);
+   if(!shot.box&&!shot.plane){
+     caption(u+11,v-15,'FPGA 表面点 · Z '+fmt(p.xyz_mm[2])+' mm',color);
+   }
+ }
  function draw(){
    if(!shown||cloud)return;
    const {raw:d,m}=shown,depth=view==='depth'||view==='disp';
@@ -165,7 +176,7 @@
      ['原始左目','原始右目','校正左目','校正右目'].forEach((t,i)=>caption(i%2*320+14,Math.floor(i/2)*240+219,t,'#d0ebf6'));
      line([320,0],[320,480],'#112030');line([0,240],[640,240],'#112030');
    }
-   annotate(shown);
+   annotate(shown);surfaceMark(shown);
    if(pin&&['left','depth','disp'].includes(view)){
      for(const [i,p] of pin.entries()){
        const [x,y]=p.uv;
@@ -257,7 +268,8 @@
  function geometry(m,box,plane){
    const score=m?.compare?.[selected];
    const surface=m?.origin==='inspection'?m.face:null;
-   const xyz=box?.xyz||plane?.xyz;
+   const point=m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
+   const xyz=box?.xyz||plane?.xyz||point?.xyz_mm;
    let range;
    if(box){
      const values=[...box.dims,box.volume_cm3/1000];
@@ -302,6 +314,14 @@
      range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
      set('reason',surface?'静置 '+surface.votes+'/8 帧支持，两边极差 '+surface.span_mm.map(x=>fmt(x,2)).join(' / ')+' mm。'+(blocked(m)?why(blocked(m)):'厚度未观测。'):
        guideText(m));
+   }else if(point){
+     ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
+     badge('定位到表面','info');set('modelTitle',m.surface.source==='standing'?'离地物体候选':'局部表面');
+     set('rangeCaption','点距');set('pointCaption','采样点 XYZ');
+     range=Math.hypot(xyz[0]-m.cam.baseline_mm/2,xyz[1],xyz[2]);
+     set('reason',m.surface.source==='standing'?
+       '两眼边缘和连续观测支持这个离地点。紫色菱形标出板端采样点。三边尚未确认。':
+       '片上候选有连续的双目纹理和视差支持。紫色菱形标出实测点。外轮廓尚未确认。');
    }else{
      ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
      set('modelTitle','测量结果');set('pointCaption','左目 XYZ');set('rangeCaption','中心距');
@@ -312,7 +332,8 @@
      set('reason',!m?'尚无当前帧。旧读数已清空。':empty?'当前没有可信的箱体三边。':
           (k&&k!=='ok'?why(k):'可见证据不足，请让双目同时看见完整箱体。'));
    }
-   if(xyz){
+   if(point&&!box&&!plane)set('uv','u '+point.uv[0]+'  v '+point.uv[1]);
+   else if(xyz){
      const cam=m.cam;
      set('uv','u '+fmt(cam.cx+cam.fx*xyz[0]/xyz[2])+'  v '+fmt(cam.cy+cam.fy*xyz[1]/xyz[2]));
    }else set('uv','—');
@@ -578,7 +599,7 @@
  $('help').onclick=()=>dialog('观测、定位和测量',[
    '#实时测量','左侧为同一曝光的亮度或 Q6 结果。切换“双目”核对校正前后。点选左校正、视差或深度图锁定一帧，连续点两个可信点可测三维间距。视差颜色覆盖 0～96 px，深度按 0.2～3.6 m 对数着色，范围外颜色饱和。点击读数不截断。',
    '#在线标定','实时模式点底部“校正与标定”。取景中横放 10 × 7 格棋盘，量准 18 或 24 mm 的实际格长。可以先核验一次，再采多姿态。候选参数仅在本次工作站进程中复核。',
-   '#片上定位','点击底部“片上定位 ↗”，在同一帧核对芯片候选与电脑的识别结果。橙点是连通区域的坐标，蓝绿十字是可见面中心或估计箱心。右眼图像中的橙点来自左眼三维坐标投影。',
+   '#片上定位','点击底部“片上定位 ↗”，在同一帧核对芯片候选与电脑的识别结果。橙点是连通区域的坐标，蓝绿十字是可见面中心或估计箱心。紫色菱形是主机选中的本帧 FPGA 原始表面点。右眼的点由左眼投影得到。在“片上 XYZ”里可用“以点取景”固定观察位置，点云继续更新。',
    '#三维模型','拖动旋转点云，滚轮缩放。目标模式只画模型邻域内的原生可信点。全场模式每隔一个像素取样。几何模式只画测到的轮廓或正交包围盒。网格是观察标尺，不是测出的地面。',
    '#从正面到三边','以镜头看去的左右为准。橙色标线提示该把哪一端往远处转，角度是几何建议。保持箱子完整，露出底部周围的桌面和相邻的两个面，静置后自动尝试三边。点“静置测量”可单次检查。清空桌面记录空场可辅助两立面拟合。没有地面或只有一个面，可在同一底面上分别让两相邻面正对镜头，点“分两次测”。',
    '#数值含义','左相机为 XYZ 原点，X 向右、Y 向下、Z 向前。面心和箱心距均从双目光心中点计算。面上尺寸为可见投影。箱体背面由正交模型推断。体积单位为升。片上预警按 5 个方向显示，红色为近距离。',
@@ -957,7 +978,9 @@
    threaded,verifyFailures,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
-   chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
+   hasMetric:!!shown?.xyz?.surface,metricSource:shown?.m.surface?.source,
+   metricFrame:shown?.m.surface?.token?.id,metricOrdinal:shown?.xyz?.surface?.ordinal,
+   metricClip:Space.near(),chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,
    repeatCount:repeatState?.total||0,hasExtra:!!shown?.m.contact?.applied,trialView,
    hasGround:!!shown?.m.ground,groundPoint:!!shown?.m.ground?.accepted,registeredFit:!!shown?.m.registered_check?.applied,

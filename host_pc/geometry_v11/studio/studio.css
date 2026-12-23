@@ -69,6 +69,9 @@ h2 svg{color:#83b6df}
 #chipFilter{display:flex;align-items:center;gap:6px;position:absolute;right:12px;bottom:12px;z-index:3;
  cursor:pointer;background:#081119ee;color:var(--cyan);border:1px solid #85d4cd66;border-radius:7px;
  font-size:13px;min-height:35px;padding:6px 10px;user-select:none}
+#chipFilter label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#chipFocus{padding:4px 8px;font-size:12px;border-color:#775a8b;color:#e7acff}
+#chipFocus[aria-pressed=true]{background:#482e5b;color:#fff}
 #chipFilter input{width:16px;height:16px;margin:0;accent-color:var(--cyan);cursor:pointer}
 #chipFilter:focus-within{outline:2px solid var(--cyan);outline-offset:2px}
 #chipFilter:not([hidden])+#orbitHint{display:none}
@@ -206,6 +209,8 @@ body.cloud .coords{display:grid;grid-template-columns:1fr auto}
 .proofRow span+span{font:14px var(--num)}
 .proofRow.headers,.proofRow.headers span+span,.proofReadings span{font:12px "Microsoft YaHei UI",sans-serif;color:var(--muted)}
 .proofRow.seed span:first-child{color:var(--gold)}
+.proofRow.metric span:first-child{color:#e7acff}
+.proofRow.metric span:last-child{overflow-wrap:anywhere}
 .proofRow.fitted span:first-child{color:var(--cyan)}
 .proofReadings{display:grid;grid-template-columns:repeat(4,1fr);margin-block:14px}
 .proofReadings div{border-radius:7px;background:#09131d;padding:8px 12px;display:flex;flex-direction:column;gap:5px}
