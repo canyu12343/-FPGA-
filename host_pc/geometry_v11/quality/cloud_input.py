@@ -86,22 +86,39 @@ class View(old.View):
         if self.binding.pending is not None:raise ValueError("unverified XYZ8 slot")
 
 
-def versions():
-    return dict(old.versions(),xyz=wire.version(),relay=wire.mi.digest(Path(__file__)))
+def versions(reader="direct"):
+    if reader not in ("direct","wide","iocp"):raise ValueError("unknown XYZ8 reader")
+    return dict(old.versions(reader),xyz=wire.version(),relay=wire.mi.digest(Path(__file__)))
 
 
-def collect(link,memory,stop,spec,grid):
+def publisher(spec,grid,key,reader):
+    if reader=="direct":return Publisher(spec,grid,key)
+    if reader not in ("wide","iocp"):raise ValueError("unknown XYZ8 reader")
+    from .. import queued_reader as qr
+    # Only replace how the next batch reaches accept(). The exact same
+    # byte validator, XYZ8 decoder, generation and delivery remain active.
+    class QueuedPublisher(qr.Queued,Publisher):
+        pass
+    source=QueuedPublisher(spec,grid,key,reader)
+    if (not isinstance(source.dec,wire.Decoder) or
+            type(source).accept is not wire.Source.accept or
+            type(source).ingest is not old.Publish.ingest):
+        raise RuntimeError("E99 path changed")
+    return source
+
+
+def collect(link,memory,stop,spec,grid,reader):
     try:
         key=hashlib.sha256(grid).hexdigest()
-        rx=Publisher(spec,grid,key)
+        rx=publisher(spec,grid,key,reader)
         rx.delivery=Delivery(memory,link)
         plan=grid_cache.Plan(grid)
         if plan.digest!=key:raise ValueError("grid changed")
         rx.dec.rows=plan.check
-        rebinds=old.pump(rx,stop,old.bound_socket,lambda:link.send(("bound",key,versions())))
+        rebinds=old.pump(rx,stop,old.bound_socket,lambda:link.send(("bound",key,versions(reader))))
         if rx.dec.validated!=rx.delivery.total:raise ValueError("missing validated input")
         details=dict(rx.details(),relay=rx.delivery.detail(),max_lag_ms=rx.max_delay*1e3)
-        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=versions())
+        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=versions(reader))
         if rx.epochs:details["discarded_kernel"]=None
         link.send(("end",dict(rx.dec.counts),rx.dec.validated,rx.high_water,details,rx.failure,{}))
         while link.poll(1.):
@@ -115,21 +132,22 @@ def collect(link,memory,stop,spec,grid):
 
 @contextmanager
 def live(geom,grid,*,reader="direct"):
-    if reader!="direct" or not isinstance(geom.wire,CloudWire):
-        raise ValueError("E99 needs its bound direct reader")
+    if not isinstance(geom.wire,CloudWire):
+        raise ValueError("E99 needs its bound XYZ8 reader")
+    proof=versions(reader)
     ctx=get_context("spawn")
     memory=ctx.RawArray("B",LENGTH)
     link,writer=ctx.Pipe()
     stop=ctx.Event()
     rx=View(geom,memory)
-    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid),daemon=True)
+    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid,reader),daemon=True)
     bridge=threading.Thread(target=rx.receive,args=(link,),daemon=True)
     proc.start()
     writer.close()
     try:
         if not link.poll(25.):raise TimeoutError("XYZ8 reader init")
         status=link.recv()
-        if status!=("bound",hashlib.sha256(grid).hexdigest(),versions()):
+        if status!=("bound",hashlib.sha256(grid).hexdigest(),proof) or proof!=versions(reader):
             raise RuntimeError("XYZ8 reader init "+str(status[:3]))
         bridge.start()
         yield rx

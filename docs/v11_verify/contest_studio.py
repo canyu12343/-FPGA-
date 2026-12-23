@@ -56,7 +56,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             binding, geom, grid = current()
             if geom.wire.epoch == 99:
                 from geometry_v11.quality import cloud_input as isolated_input
-                isolated_input.versions()
+                isolated_input.versions(reader)
             destination = RESULTS/("contest_"+stamp())
             destination.mkdir()
             extra = [Path(__file__), Path(__file__).with_name("studio_history.py"),
