@@ -26,7 +26,15 @@ def rebuilt_session(wired,run,root,w,d):
     if guard or run.startswith(("cloud_","screen_","swift_")):
         if guard or run.startswith(("screen_","swift_")):
             if guard:
-                import guard_panel as release
+                if w.get("display_version")==17:
+                    import detail_release as release
+                    require(run==release.RUN and w["sha"]==release.BIT_HASH and
+                            w["auditor"]==sha(Path(release.__file__)) and
+                            w["routed_receipt"]==sha(d/release.design.ROUTE) and
+                            w["detail_parent"]==dict(run=release.design.SOURCE,
+                                  receipt=sha(timing(release.design.SOURCE))),"detail parent or bitstream")
+                else:
+                    import guard_panel as release
                 require(w["inherited"]["scope"]=="sensor_compute_packet_only" and
                         w["display_parent"].startswith("swift_" if high_rate else "screen_"),
                         "wrong peripheral parent")

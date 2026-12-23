@@ -1,0 +1,6 @@
+# Display builds and simulation receipts bind the exact byte stream.
+*.v text eol=lf
+*.sv text eol=lf
+*.py text eol=lf
+*.cpp text eol=lf
+*.ps1 text eol=lf
