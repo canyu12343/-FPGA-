@@ -6,6 +6,8 @@ import socket
 import struct
 from urllib.parse import urlsplit, parse_qs
 from ..dashboard import Handler as Base, encode
+from . import gauge
+from .. import measure
 
 
 HERE = Path(__file__).resolve().parent
@@ -13,6 +15,7 @@ ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/cs
           "xyz.js": ("xyz.js", "text/javascript"),
           "frame-packet.js": ("frame-packet.js", "text/javascript"),
           "live-reader.js": ("live-reader.js", "text/javascript"),
+          "gauge.js": ("gauge.js", "text/javascript"),
           "packing.js": ("packing.js", "text/javascript"),
           "location-proof.js": ("location-proof.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
@@ -77,6 +80,18 @@ class Web(Base):
             self.close_connection = True
             return self.reply(403, "text/plain")
         desk = self.server.desk
+        if self.path.startswith("/target/") and self.server.gauge is not None:
+            match = re.fullmatch(r"/target/(?:(read|fit|reset)|(probe|add|validate)/(18|24))",self.path)
+            if not match:return self.reply(404,"text/plain")
+            op = match[1] or match[2]
+            pitch = int(match[3]) if match[3] else None
+            try:
+                report = self.server.gauge.invoke(op,pitch)
+            except measure.NUMERIC as exc:
+                code = str(exc) if isinstance(exc,ValueError) else "grid_solver"
+                if not re.fullmatch(r"[a-z0-9_]{1,52}",code): code="grid_solver"
+                report = dict(phase="rejected",reason=code)
+            return self.send(report)
         if self.path == "/repeat" and desk:
             if h.get_all("X-Upright") != ["confirmed"] or any(
                     len(h.get_all(k) or []) != 1 for k in ("X-Observation", "X-Series")):
@@ -99,6 +114,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, stream, desk, history, port=18615):
         self.stream = stream
+        self.gauge = gauge.Survey(stream) if stream is not None else None
         self.desk = desk
         self.history = history
         self.assets = {"/"+key: (kind+"; charset=utf-8", (HERE/name).read_bytes())
@@ -106,6 +122,10 @@ class Server(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Web)
         self.origin = "http://127.0.0.1:"+str(self.server_port)
         self.timeout = .12
+
+    def handle_request(self):
+        if self.gauge:self.gauge.expire()
+        return super().handle_request()
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
