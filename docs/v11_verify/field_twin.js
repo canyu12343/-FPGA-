@@ -2,7 +2,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), put=(id,s)=>{$(id).textContent=s};
-const {data,heat,median,p90}=JSON.parse($('datum').textContent);
+const {data,heat,candidate,median,p90}=JSON.parse($('datum').textContent);
 $('datum').remove();
 const W=640,H=480,plot=$('plot'),ctx=plot.getContext('2d',{alpha:false,willReadFrequently:true});
 const kind={measured:'尺量组',earlier:'早期实拍',empty:'空地'};
@@ -50,7 +50,7 @@ function texture(a,w,h,colors){
 }
 const supportColor=[[6,16,26],[81,97,120],[206,145,68],[94,171,255],[71,224,178]];
 const supportText=['八帧均未显示','仅早期有点，未达静置要求','末帧有点，未达静置要求','末帧无点，有跨帧支持','末帧有点，有跨帧支持'];
-function build(r,q,b,status){
+function build(r,q,b,status,extra){
   const [fx,fy,cx,cy,B,dc]=r.cam,fit=r.fit;
   const fixedLut=Array.from({length:6144},(_,i)=>map(i,null));
   const frame=texture(q,W,H,fixedLut),panel=texture(b,W/2,H/2,table);
@@ -89,13 +89,40 @@ function build(r,q,b,status){
   }
   if(good!==r.visibility.whole)throw Error('coverage count');
   const support=texture(status,W,H,supportColor);
-  return {r,q,b,status,support,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut};
+  const words=new DataView(extra.buffer);
+  const perPixel=new Uint8Array(W*H);
+  let used=0,spill=0,accurate=0;
+  for(let i=0;i<perPixel.length;i++){
+    const x=i%W,y=Math.floor(i/W),idx=(y>>1)*(W/2)+(x>>1);
+    const word=words.getUint16(idx*2,true),k=word>>4;
+    if(k>120)throw Error('candidate bin');
+    if((word>>(2*(y&1)+(x&1)))&1){
+      if(!q[i]||!k)throw Error('unmeasured colour');
+      perPixel[i]=k;used++;
+    }
+    if(b[idx]){if(q[i])accurate++;else spill++}
+  }
+  if(used!==r.candidate.painted||accurate!==r.candidate.kept||spill!==r.candidate.spill)throw Error('coverage mismatch');
+  const improved=texture(perPixel,W,H,candidate.map(rgb));
+  let above=null,relief=null;
+  if(fit){
+    above=Q6Heat.relief({fx,fy,cx,cy,baseline_mm:B,d_cx:dc},fit.corners);
+    if(!above)throw Error('unusable reference');
+    const mm=new Uint16Array(q.length);
+    for(let i=0;i<q.length;i++)if(q[i]){
+      const value=above(i%W,Math.floor(i/W),q[i]);
+      if(!Number.isFinite(value))throw Error('invalid point');
+      mm[i]=1+Math.round(clamp(value,0,400)*1023/400);
+    }
+    relief=texture(mm,W,H,[table[0],...Array.from({length:1024},(_,i)=>tint(1+29*i/1023))]);
+  }
+  return {r,q,b,status,support,improved,perPixel,fit,frame,panel,local,pts,center,radius,axes,range,fixedLut,above,relief};
 }
 let S=null,tab='model',lines=true,showPts=true,enhance=false,zoom=1,pan=[0,0],yaw=0,pitch=0;
-let held=false;
+let held=false,trial=false;
 let run=0,rect=null,grab=null,scheduled=false;
 const angle=()=>{yaw=-.36;pitch=.16;zoom=1;pan=[0,0];grab=null;rect=null};
-function reset(){angle();held=false;enhance=false;lines=true;showPts=true;$('cut').value=50;redraw()}
+function reset(){angle();held=false;trial=false;enhance=false;lines=true;showPts=true;$('cut').value=50;redraw()}
 function tableFor(r){
   const {fit}=r;
   put('volume',fit?f(fit.volume_cm3/1000,2):'—');
@@ -143,12 +170,12 @@ async function select(i){
   put('pin','校验开发记录…');put('meter','');
   tableFor({...r,fit:null});put('status','加载中');put('message','正在核对本组视差与模型。');
   try{
-    const [raw,level,state]=await Promise.all([unpack(r.q,W*H*2),unpack(r.bin,W*H/4),unpack(r.visibility.mask,W*H)]);
+    const [raw,level,state,extra]=await Promise.all([unpack(r.q,W*H*2),unpack(r.bin,W*H/4),unpack(r.visibility.mask,W*H),unpack(r.candidate.words,W*H/2)]);
     if(run!==key)return;
     const view=new DataView(raw.buffer);
     const q=Uint16Array.from({length:W*H},(_,j)=>view.getUint16(2*j,true));
-    S=build(r,q,level,state);
-    if(!S.fit && tab==='model')tab='native';
+    S=build(r,q,level,state,extra);
+    if(!S.fit && (tab==='model'||tab==='height'))tab='native';
     tableFor(r);plot.style.visibility='visible';reset();
   }catch(e){put('pin','记录未通过检查');put('status','无数据');put('message','请用支持解压流的新版浏览器打开完整本机文件。');console.error(e)}
 }
@@ -257,7 +284,8 @@ function draw2(w,h){
   const divider=Math.max(x,0)+(Math.min(w,x+ww)-Math.max(x,0))*($('cut').value/100);
   rect={x,y,scale,divider,split};
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(held&&!split?S.support:(split||!enhance?frame:local),x,y,ww,hh);
+  const raster=tab==='height'?S.relief:split?(trial?S.improved:frame):held?S.support:enhance?local:frame;
+  ctx.drawImage(raster,x,y,ww,hh);
   if(split){
     ctx.save();ctx.beginPath();ctx.rect(0,0,divider,h);ctx.clip();ctx.drawImage(panel,x,y,ww,hh);ctx.restore();
     stroke([[divider,y],[divider,y+hh]],'#ecfbf6',1.25);
@@ -271,6 +299,21 @@ function draw2(w,h){
     }
   }
   plot.dataset.drawn=S.r.points;plot.dataset.model=String(!!fit&&lines);
+  if(tab==='height'){
+    put('meter','可用点 '+nf(r.points)+' · 指向图像查看高度');
+    put('foot','以拟合箱底为 0 mm，冷色低、暖色高');
+    $('scale').innerHTML='≤ 0<em><i></i></em>≥ 400 mm';
+    put('caption','同一张视差图按垂直于箱底的高度着色。只显示实测点，背景也参与。遮挡和噪声会留下空隙，箱底姿态误差会使颜色偏移。高度图只帮助看形状。');
+    return;
+  }
+  if(split&&trial){
+    const t=r.candidate;
+    put('pin',no(r.n)+' · 显示算法对照 · 离线重算');
+    put('meter','无有效点却被着色 '+nf(t.spill)+' → 0');
+    put('foot','可信位置保留率 '+f(t.kept*100/r.points,2)+'% → '+f(t.painted*100/r.points,2)+'%');
+    put('caption','拖白线对比原副屏和新版候选。右侧把深度码从 30 档增至 120 档，并逐像素检查是否允许着色。深底可能增多。这个对照不会修改箱体尺寸，也不能证明实屏已经稳定。');
+    return;
+  }
   if(held&&!split){
     const t=r.visibility,pct=n=>f(n*100/t.n,1)+'%';
     put('pin',no(r.n)+' · 八帧支持 · '+(fit?'箱内统计':'全幅统计'));
@@ -295,9 +338,11 @@ function draw(){
   plot.width=Math.round(w*dpi);plot.height=Math.round(h*dpi);
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.fillStyle='#08111c';ctx.fillRect(0,0,w,h);
   const geo=tab==='model'||tab==='cloud',split=tab==='compare',has=!!S.fit;
-  $('split').hidden=!split;
+  $('split').hidden=!split;$('candidate').hidden=!split;
+  put('rhs',trial?'新版候选':'原生 Q6');$('candidate').setAttribute('aria-pressed',String(trial));
+  put('candidate',trial?'右侧看原生':'右侧看新版');
   document.querySelectorAll('[data-tab]').forEach(b=>{
-    b.disabled=b.dataset.tab==='model'&&!has;
+    b.disabled=(b.dataset.tab==='model'||b.dataset.tab==='height')&&!has;
     b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
   });
   $('points').hidden=tab!=='model';$('color').hidden=tab!=='native';$('held').hidden=tab!=='native';$('color').disabled=held;
@@ -308,7 +353,7 @@ function draw(){
   put('zoom',zoom>1.01?'还原大小':'放大查看');
   put('guide',geo?'拖动旋转 · 滚轮缩放':split?'拖动白线对照 · 可隐藏边线':'指向像素读数 · 放大后可拖动');
   put('pin',no(S.r.n)+' / '+kind[S.r.split]+(S.r.tier?' · '+label(S.r):'')+' · '+
-      ({model:'六面复核',cloud:'原生点重投影',native:'原生 Q6',compare:'同帧对照'})[tab]);
+      ({model:'六面复核',cloud:'原生点重投影',native:'原生 Q6',height:'相对箱底高度',compare:'同帧对照'})[tab]);
   $('scale').innerHTML=(enhance&&tab==='native'? f(S.range[0],2):'远')+
     '<em><i></i></em>'+(enhance&&tab==='native'? f(S.range[1],2)+' px':'近');
   if(geo)draw3(w,h);else draw2(w,h);
@@ -330,14 +375,23 @@ function sample(e){
     put('meter','副屏格 ('+(u>>1)+', '+(v>>1)+') · '+(idx?'色档 '+idx+' / 30':'未着色'));
     return;
   }
+  if(rect.split&&trial){
+    const k=S.perPixel[v*W+u];
+    put('meter','新版 ('+u+', '+v+') · '+(k?'视差码 '+k+' / 120':'不着色'));
+    return;
+  }
   if(held&&!rect.split){put('meter','('+u+', '+v+') · '+supportText[S.status[v*W+u]]);return}
   const q=S.q[v*W+u];
+  if(tab==='height'){
+    put('meter','('+u+', '+v+') · '+(q?'相对箱底 '+f(S.above(u,v,q))+' mm · 视差 '+f(q/64,4)+' px':'未通过显示检查'));
+    return;
+  }
   put('meter','('+u+', '+v+') · '+(q?f(q/64,4)+' px · Z '+f(S.r.cam[0]*base/(q/64-delta))+' mm':'未通过显示检查'));
 }
 function switchTab(name){
-  if(name==='model'&&!S?.fit)return;
-  tab=name;held=false;angle();
-  if(tab==='compare'||tab==='cloud')lines=false;
+  if((name==='model'||name==='height')&&!S?.fit)return;
+  tab=name;held=false;trial=false;angle();
+  if(tab==='compare'||tab==='cloud'||tab==='height')lines=false;
   if(tab==='native')lines=true;
   redraw();
 }
@@ -384,6 +438,7 @@ for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>switchTab(b
 $('prev').onclick=()=>select(+$('case').value-1);$('next').onclick=()=>select(+$('case').value+1);
 $('case').onchange=()=>select(+$('case').value);$('home').onclick=reset;
 $('zoom').onclick=()=>clampZoom(zoom>1.01?1:2.25);
+$('candidate').onclick=()=>{trial=!trial;redraw()};
 $('held').onclick=()=>{held=!held;redraw()};
 $('color').onclick=()=>{enhance=!enhance;redraw()};
 $('showLines').onclick=()=>{lines=!lines;redraw()};

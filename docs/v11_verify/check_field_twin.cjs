@@ -58,7 +58,12 @@ const url=pathToFileURL(input).href;
     await tab('cloud');
     assert.equal(await p.getAttribute('#plot','data-model'),'false');
     assert(+(await p.getAttribute('#plot','data-drawn'))>10);
+    await tab('height');
+    const raised=await digest();
+    assert.match(await get('#scale'),/400 mm/);
+    assert.equal(await p.getAttribute('#plot','data-model'),'false');
     await tab('native');
+    assert.notEqual(await digest(),raised);
     const native=await digest();await p.click('#color');await render();
     const enhanced=await digest();assert.notEqual(native,enhanced);
     await p.click('#held');await render();
@@ -70,6 +75,10 @@ const url=pathToFileURL(input).href;
     await p.click('#zoom');await render();assert.equal(await p.getAttribute('#plot','data-zoom'),'2.2500');
     await tab('compare');
     await p.locator('#cut').press('Home');await render();const right=await digest();
+    await p.click('#candidate');await render();
+    assert.notEqual(right,await digest());assert.match(await get('#meter'),/→ 0/);
+    assert.equal(await get('#rhs'),'新版候选');assert.equal(report,await get('#report'));
+    await p.click('#candidate');await render();assert.equal(right,await digest());
     await p.locator('#cut').press('End');await render();assert.notEqual(right,await digest());
     assert.equal(report,await get('#report'));
     await p.locator('#cut').press('Home');
@@ -86,11 +95,14 @@ const url=pathToFileURL(input).href;
       if(t==='拒测'||t==='空地未报箱体'){
         if(t==='拒测')rejects++;else empty++;
         assert(await p.locator('[data-tab="model"]').isDisabled());
+        assert(await p.locator('[data-tab="height"]').isDisabled());
         assert.equal(await p.getAttribute('#plot','data-model'),'false');
         assert.equal(await get('#volume'),'—');assert.equal(await get('#distance'),'—');
         assert.equal((await get('#report')).match(/—/g).length,15);
       }else{
         models++;
+        await tab('height');
+        assert.match(await get('#pin'),/相对箱底高度/);
         await tab('model');
         assert.equal(await p.getAttribute('#plot','data-model'),'true');
         assert(+(await p.getAttribute('#plot','data-drawn'))>0,'missing native points '+i);
@@ -116,6 +128,6 @@ const url=pathToFileURL(input).href;
       }
     }
     assert.equal(p.url(),url);assert.deepEqual(errors,[]);
-    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 4 views, 8-frame coverage, zoom, orbit, split, 9 widths, no external requests');
+    console.log('PASS private offline corridor viewer: 27 groups, 19 models, 2 rejects, 6 empty, 4 views, V16/V17 comparison, 8-frame coverage, zoom, orbit, split, 9 widths, no external requests');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

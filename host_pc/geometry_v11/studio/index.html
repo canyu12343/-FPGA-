@@ -85,6 +85,7 @@
       <div id="heatBar" hidden>
         <button id="heatFilter" aria-pressed="true" title="只显示通过原生强可信检查的点。关闭后可检查全部有效码，不影响几何计算。">仅可信</button>
         <button id="heatZoom" aria-pressed="false" title="按选点、当前箱心、面心或画面中央锁定颜色范围。不会逐帧拉伸。">局部色阶</button>
+        <button id="heatHeight" hidden aria-pressed="false" title="按当前模型箱底平面计算每个强可信点的相对高度，仅在有三边的静止画面提供">相对高度</button>
         <div id="heatScale" title="两端颜色包含越界值。深色缺口无填充。">
           <span id="heatFar"></span><canvas id="heatLegend" width="1024" height="1" aria-hidden="true"></canvas><span id="heatNear"></span>
         </div>

@@ -82,13 +82,21 @@
    }));
  }
  const qAt=(d,i)=>d[i+4]|(d[i+5]<<8);
- let heatLock=null, heatMap=null, heatStrict=true, signature='';
+ let heatLock=null, heatMap=null, heatStrict=true, signature='', heightView=false, above=null;
  function shade(raw,m){
    const cam=m.cam,ramp=colors[palette];
-   const sig=[cam.fx,cam.baseline_mm,cam.d_cx,view,palette,heatLock?.px,heatLock?.from].join('_');
+   above=(archive||snapshot||frozen)&&shown.box?Q6Heat.relief(cam,shown.box.corners):null;
+   if(!above)heightView=false;
+   $('heatHeight').hidden=!above;
+   $('heatHeight').setAttribute('aria-pressed',String(heightView));
+   $('heatFilter').hidden=$('heatZoom').hidden=heightView;
+   set('heatHeight',heightView?'相对箱底 · 返回':'相对高度');
+   const sig=[cam.fx,cam.baseline_mm,cam.d_cx,view,palette,heatLock?.px,heatLock?.from,heightView].join('_');
    if(sig!==signature){
      heatMap=Q6Heat.mapper(cam,view,heatLock,ramp);
-     set('heatFar',heatMap.left);set('heatNear',heatMap.right);
+     set('heatFar',heightView?'≤0 mm':heatMap.left);set('heatNear',heightView?'≥400 mm':heatMap.right);
+     $('heatScale').title=heightView?'纵向零点来自箱底拟合，背景也会着色。仅显示强可信原生点。':
+       '两端颜色包含越界值。深色缺口无填充。';
      const bar=$('heatLegend').getContext('2d',{alpha:false});
      const strip=bar.createImageData(1024,1);
      new Uint32Array(strip.data.buffer).set(ramp);
@@ -99,9 +107,15 @@
        '按选点、当前箱心、面心或画面中央锁定色阶，不跟随噪声变化';
      signature=sig;
    }
-   const n=Q6Heat.fill(raw,rgba,heatMap.lut,heatStrict);
+   const n=heightView?Q6Heat.paintRelief(raw,rgba,above,ramp):Q6Heat.fill(raw,rgba,heatMap.lut,heatStrict);
    set('heatSummary','着色 '+fmt(n*100/rgba.length,1)+'%');
  }
+ $('heatHeight').onclick=()=>{
+   if(!shown||!above)return;
+   heightView=!heightView;
+   clearProbe();draw();
+   if(heightView)set('probe','相对箱底平面的有符号高度 · 仅强可信点 · 点击查原值');
+ };
  $('heatFilter').onclick=()=>{
    heatStrict=!heatStrict;
    $('heatFilter').setAttribute('aria-pressed',String(heatStrict));
@@ -235,9 +249,10 @@
    const z=cam.fx*cam.baseline_mm/d;
    const xyz=[(x-cam.cx)*z/cam.fx,(y-cam.cy)*z/cam.fy,z];
    let desc='('+x+', '+y+')  '+fmt(q/64,3)+' px　Z '+fmt(z)+' mm';
-   if((view==='depth'||view==='disp')&&heatStrict&&!Q6Heat.original(q,raw[i+6])){
+   if((view==='depth'||view==='disp')&&(heatStrict||heightView)&&!Q6Heat.original(q,raw[i+6])){
      set('probe','('+x+', '+y+')  未通过原生强可信检查，不参与两点测量');return;
    }
+   if(heightView&&above)desc+='　相对箱底 '+fmt(above(x,y,q))+' mm';
    if((raw[i+6]&18)!==2){set('probe',desc+' · 低可信，不参与两点测量');return}
    if(!pin||pin.length===2)pin=[];
    pin.push({uv:[x,y],xyz});
@@ -249,6 +264,8 @@
  };
  $('clearProbe').onclick=()=>{clearProbe();draw()};
  for(const b of $('viewButtons').children)b.onclick=()=>{
+   if(heightView)clearProbe();
+   heightView=false;above=null;
    view=b.dataset.view;
    for(const el of b.parentNode.children)el.classList.toggle('active',el===b);
    $('palette').hidden=!(view==='disp'||view==='depth');
@@ -419,7 +436,7 @@
    document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
  }
  function clear(msg){
-   heatLock=null;$('heatBar').hidden=true;
+   heightView=false;above=null;heatLock=null;$('heatBar').hidden=true;
    shown=null;pin=null;clearProbe();$('groundProof').hidden=true;
    g.fillStyle='#070d12';g.fillRect(0,0,640,480);
    $('emptyView').hidden=false;set('emptyView',msg);
@@ -483,7 +500,7 @@
    frozen=value;document.body.classList.toggle('paused',value);newContext();
    if(value&&shown){
      set('hold','继续实时');set('exposure','定格  #'+shown.m.frame.id);status('定格中','info');
-     write('当前画面已锁定，两点测距共用同一次曝光。');set('display','—');
+     write('当前画面已锁定，两点测距共用同一次曝光。');set('display','—');draw();
    }else{
      set('hold','定格');clearProbe();
      if(shown){clear('连接实时测量');status('接入中','wait')}
@@ -849,12 +866,13 @@
  $('repeatView').onclick=guideRepeat;
  $('checkContact').onclick=()=>{
    if(busy||!snapshot||!shown?.m.contact?.applied||!shown.m.contact.model)return;
+   if(heightView){heightView=false;above=null;clearProbe()}
    trialView=!trialView;show(shown);
    write(trialView?'仅查看对照解。三次复测使用六面复核。':'当前为主解，可以核对三边。');
  };
  function inspectDisplay(packet){
    trialView=false;
-   newContext();heatLock=null;clearProbe();snapshot=true;frozen=false;
+   newContext();heightView=false;above=null;heatLock=null;clearProbe();snapshot=true;frozen=false;
    document.body.classList.remove('paused');document.body.classList.add('inspection');
    $('return').hidden=false;set('hold','定格');
    const m=packet.m;
@@ -1048,7 +1066,7 @@
    newContext();const my=generation;
    cursor=(i+subset.length)%subset.length;
    $('caseList').value=String(cursor);
-   const chosen=subset[cursor];heatLock=null;clearProbe();
+   const chosen=subset[cursor];heightView=false;above=null;heatLock=null;clearProbe();
    set('truth','核对原帧…');set('caseStatus','');
    lockAlgorithms(true);
    try{
@@ -1068,6 +1086,7 @@
  }
  function choose(value){
    if(!archive||shown?.m.origin!=='development')return;
+   if(heightView){heightView=false;above=null;clearProbe()}
    selected=value;
    for(const el of algorithms)el.classList.toggle('active',el.dataset.fit===selected);
    show(shown);

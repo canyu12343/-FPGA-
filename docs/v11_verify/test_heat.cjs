@@ -93,6 +93,42 @@ async function test(){
      test(locked===e('heatScale').innerText&&readout===e('probe').textContent,'changed geometry');
      view('disp');test(attr('heatZoom')==='true'&&e('heatNear').textContent.includes('px'),'units');
      click('clearProbe');click('heatZoom');verify(true,true);
+     // Stand-alone reference, intentionally reverse the corner order too.
+     const k0={fx:600,fy:600,cx:320,cy:240,baseline_mm:30,d_cx:0};
+     const corners=Array.from({length:8},(_,i)=>[i&2?100:0,i&1?0:100,i&4?1100:1000]);
+     for(const c of [corners,corners.slice().reverse()]){
+       const h=Q6Heat.relief(k0,c);
+       for(const [y,v] of [[240,100],[300,0],[330,-50]])
+         test(Math.abs(h(320,y,18*64)-v)<1e-8,'height unit or sign');
+       test(!Number.isFinite(h(320,240,0))&&!Number.isFinite(h(320,240,6144)),'invalid q');
+     }
+     test(Q6Heat.relief(k0,null)===null&&Q6Heat.relief(k0,corners.map(([x,y,z])=>[y,x,z]))===null,'bad model');
+     const b=data.m.auto||data.m.box;
+     if(!data.m.auto)click('baseFit');
+     test(b&&!e('heatHeight').hidden,'missing archive solid');
+     click('heatHeight');
+     test(attr('heatHeight')==='true'&&e('heatFilter').hidden&&e('heatZoom').hidden&&
+         e('heatNear').textContent==='≥400 mm'&&e('heatFar').textContent==='≤0 mm','height mode');
+     const [a,t]=b.corners[0][1]>b.corners[1][1]?b.corners:b.corners.slice(0,2).reverse();
+     const axis=t.map((v,i)=>v-a[i]),length=Math.hypot(...axis);
+     const rendered=pixels(),color=bar();
+     for(let i=0,k=0;i<rendered.length;i++,k+=7){
+       const q=src[k+4]+256*src[k+5],c=src[k+6],d=q/64-cam.d_cx;
+       let value=0xff18110c;
+       if(q>0&&q<6144&&d>0&&(c&0x52)===0x42){
+         const z=cam.fx*cam.baseline_mm/d;
+         const xyz=[(i%640-cam.cx)*z/cam.fx,((i/640|0)-cam.cy)*z/cam.fy,z];
+         const h=axis.reduce((sum,v,j)=>sum+v*(xyz[j]-a[j]),0)/length;
+         value=color[Math.max(0,Math.min(1023,Math.round(1023*h/400)))];
+       }
+       test(rendered[i]===value,'height color mismatch at '+i);
+     }
+     checks+=rendered.length;
+     touch(strong);test(e('probe').textContent.includes('相对箱底'),'height pin');
+     view('disp');test(!e('probe').textContent.includes('相对箱底')&&!e('heatFilter').hidden,'stale reading');
+     click('heatHeight');touch(strong);click(data.m.auto?'baseFit':'new');
+     test(attr('heatHeight')==='false'&&!e('probe').textContent.includes('相对箱底'),'stale plane');
+     click('new');
      click('heatZoom');test(attr('heatZoom')==='true','no auto focus');
      return {n,full,checks,id};
    });
@@ -103,7 +139,7 @@ async function test(){
    assert(!(await p.isVisible('#heatBar')));
    assert.deepEqual(errors,[]);
    console.log('PASS desktop/native colors',result.checks,'strong/all',result.n,result.full,
-         '10 viewports, strict probes, local scale and archive reset');
+         '10 viewports, strict probes, local scale, metric relief and archive reset');
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

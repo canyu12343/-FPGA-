@@ -75,5 +75,37 @@ window.Q6Heat=(()=>{
    }
    return total;
  }
- return Object.freeze({focus,mapper,scale,original,fill,blank});
+ // Signed millimetres above a fitted bottom plane. Bit zero in the
+ // cuboid corner index is vertical. Never derive a height from the mask,
+ // the ruler or a rendered face. The sign follows image Y pointing down.
+ function relief(cam,corners){
+   if(!Array.isArray(corners)||corners.length!==8||
+      corners.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return null;
+   const {fx,fy,cx,cy,baseline_mm:B,d_cx:dc}=cam;
+   if(![fx,fy,cx,cy,B,dc].every(Number.isFinite)||Math.min(fx,fy,B)<=0)return null;
+   const a=corners[0],b=corners[1],e=b.map((v,i)=>v-a[i]);
+   const L=Math.hypot(...e);
+   if(!(L>0)||Math.abs(e[1])<.5*L)return null;
+   const base=e[1]<0?a:b;
+   const [nx,ny,nz]=e.map(x=>x*(e[1]<0?1:-1)/L);
+   const plane=nx*base[0]+ny*base[1]+nz*base[2];
+   const alongX=nx/fx,alongY=ny/fy,offset=nz-cx*alongX-cy*alongY,fb=fx*B;
+   return (u,v,q)=>{
+     if(!(q>0&&q<6144&&q/64>dc))return NaN;
+     return fb*(alongX*u+alongY*v+offset)/(q/64-dc)-plane;
+   };
+ }
+ function paintRelief(src,pixels,at,ramp){
+   let n=0;
+   const end=ramp.length-1;
+   for(let i=0,k=0;i<pixels.length;i++,k+=7){
+     const q=src[k+4]|(src[k+5]<<8);
+     const mm=original(q,src[k+6])?at(i%640,(i/640)|0,q):NaN;
+     const ok=Number.isFinite(mm);
+     pixels[i]=ok?ramp[Math.max(0,Math.min(end,Math.round(mm*end/400)))]:blank;
+     n+=ok;
+   }
+   return n;
+ }
+ return Object.freeze({focus,mapper,scale,original,fill,blank,relief,paintRelief});
 })();

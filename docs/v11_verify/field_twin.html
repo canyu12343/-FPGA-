@@ -105,7 +105,7 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
   <section class="card stage">
     <div class="row">
       <div class="tabs" aria-label="视图">
-        <button data-tab="model">箱体模型</button><button data-tab="cloud">点云</button><button data-tab="native">原生视差</button><button data-tab="compare">清晰度对照</button>
+        <button data-tab="model">箱体模型</button><button data-tab="cloud">点云</button><button data-tab="native">原生视差</button><button data-tab="height">相对高度</button><button data-tab="compare">清晰度对照</button>
       </div>
       <span id="label">640 × 480 · Q6</span>
     </div>
@@ -115,7 +115,7 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
         <button id="showLines" aria-pressed="true">三维边线</button>
         <button id="points" aria-pressed="true">叠加实测点</button>
         <button id="color" aria-pressed="false">局部色阶</button><button id="held" aria-pressed="false">八帧支持</button>
-        <button id="zoom" aria-pressed="false">放大查看</button>
+        <button id="candidate" aria-pressed="false">右侧看新版</button><button id="zoom" aria-pressed="false">放大查看</button>
         <button id="home">复位</button>
       </div>
     </div>
@@ -123,7 +123,7 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
       <canvas id="plot" role="img" aria-label="转动查看实测点和推断边" tabindex="0" width="840" height="500"></canvas>
       <div id="pin"></div><div id="meter"></div>
     </div>
-    <label id="split" hidden><span>副屏分档</span><input type="range" id="cut" value="50" min="0" max="100" step="1" aria-label="分界线，左侧副屏，右侧电脑"><span>原生 Q6</span></label>
+    <label id="split" hidden><span>原副屏</span><input type="range" id="cut" value="50" min="0" max="100" step="1" aria-label="分界线，左侧副屏，右侧电脑"><span id="rhs">原生 Q6</span></label>
     <div class="foot"><span id="foot"></span><span id="scale"></span></div>
     <p id="caption" class="caption"></p>
   </section>
@@ -157,8 +157,9 @@ footer{display:flex;justify-content:space-between;padding:20px 0 32px;flex-wrap:
   <details><summary>如何看懂误差、点云和热图？</summary>
   <p>这 21 组包含相同箱子的重复摆位，10 组有中心距尺量记录，11 组只有尺寸参考。0.5、1、2、3 米是摆放档位，各档内部相对误差目标分别为严格小于 1%、1.5%、2%、3%。通过数包含拒测，误差只统计有效结果。尺量值只用于结果评分。标注有争议的白盒仍按原表计分，独立盲测未打开。</p>
   <p>长方体由双眼轮廓、原生视差、支撑面等条件求得。实线和虚线均为模型边线。虚实按拍摄时的可见性区分，没观测到的背面靠正交关系推断。点云只把末帧通过校验的 Q6 像素按相机标定投回三维，在模型附近裁剪取样。选「点云」能单独看实测表面。未在缺口补点，也未把表面点当成完整箱子。</p>
-  <p>「清晰度对照」把同一张 E97 视差按新版副屏算法重算，与电脑原分辨率并列。它展示显示端损失，不代表新固件已经上板。副屏每 2 × 2 个像素最多保留一格，要求至少三个相邻可信值互相支持。右半按 Q6 连续映射，固定色尺只便于跨帧比较。局部色阶只在原生视差模式下改变着色范围，不修改数值或测量结果。深底表示无符合条件的点，冷色远、暖色近。</p>
-  <p>在「原生视差」中打开「八帧支持」。绿色为第 8 帧可见、且有跨帧证据的像素，蓝色为第 8 帧未显示但其他帧有稳定证据的位置。黄褐色和灰色没有达到静置要求。深底表示从未通过该显示检查。这张图不填充深度，也不保证重复观测的点符合真值。</p><p>可拖动模型，先点画布再用滚轮或放大按钮调整视野，方向键旋转或移动分界线。Esc 复位。离线页面仅在本机显示开发数据派生的视差与几何，不含原始相机图片。请勿外传。</p>
+  <p>「相对高度」用拟合箱底所在的平面做零点。只把原生视差投回的三维点按到该平面的有符号距离着色。地面和箱底可接近零，箱顶应偏暖，背景或桌上其他物体也会着色。色阶固定 0 至 400 mm，超出颜色截断，指向像素仍读真实计算值。该视图依赖拟合的底部姿态，不是额外的测高精度证明。拒测及空地没有参考箱底。</p>
+  <p>「清晰度对照」把同一张 E97 视差按 V16 副屏算法重算，与电脑原分辨率并列。它展示显示端损失，不代表新固件已经上板。V16 每 2 × 2 个像素最多保留一格，要求至少三个相邻可信值互相支持。右半按 Q6 连续映射，固定色尺只便于跨帧比较。局部色阶只在原生视差模式下改变着色范围，不修改数值或测量结果。深底表示无符合条件的点，冷色远、暖色近。</p>
+  <p>点「右侧看新版」可看 V17 显示候选。它仍然让一个小格共享一个视差码，另存 4 个独立的显示许可。每个点至少有一个上下或左右相邻的支持点，两者各自距同一代表值不超过 0.5 像素。两组相互冲突的深度会清空本格。120 个有效码映射为 118 种不同 RGB 色值。这里是按实拍输入计算的参考结果，未从物理副屏采回画面。</p><p>在「原生视差」中打开「八帧支持」。绿色为第 8 帧可见、且有跨帧证据的像素，蓝色为第 8 帧未显示但其他帧有稳定证据的位置。黄褐色和灰色没有达到静置要求。深底表示从未通过该显示检查。这张图不填充深度，也不保证重复观测的点符合真值。</p><p>可拖动模型，先点画布再用滚轮或放大按钮调整视野，方向键旋转或移动分界线。Esc 复位。离线页面仅在本机显示开发数据派生的视差与几何，不含原始相机图片。请勿外传。</p>
   </details>
 </section>
 </main>

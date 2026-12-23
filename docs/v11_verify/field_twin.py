@@ -14,6 +14,7 @@ import zlib
 import numpy as np
 
 import review_history
+import detail_cells as candidate
 import udp_contest_v9 as wire
 from panel_wire_scan import reduce_pixels
 from field_depth_support import observations
@@ -56,6 +57,9 @@ def box(meta):
     require(corners.shape == (8,3) and np.allclose(corners.mean(0),fit["xyz"]) and
             np.allclose(np.sort(np.linalg.norm(corners[[1,2,4]]-corners[0],axis=1)),np.sort(sides)),
             "inconsistent wireframe")
+    axis=corners[1]-corners[0]
+    require(np.isclose(np.linalg.norm(axis),sides[2]) and abs(axis[1])>.5*sides[2],
+            "no reliable height axis")
     # The same frozen measurements have already been scored in a separate step.
     # Only the readout uses that table. Geometry, colour and framing never do.
     score = meta["compare"]["review"]
@@ -89,11 +93,20 @@ def view(i, meta, raw):
     # Only the upper colour index is kept. No raw or rectified camera bytes.
     level = (reduce_pixels(image)>>4).astype(np.uint8)
     require(level.shape==(240,320) and level.max()<len(HEAT),"unexpected bin")
+    # Compare two *display-only* implementations. This computation cannot
+    # change the frozen solver records or reveal any luma or colour bytes.
+    word = candidate.cells(image)
+    active,_ = candidate.layers(word)
+    require(not np.any(active & ~use) and np.array_equal(word & 15,reduce_pixels(image)&15),
+            "coloured missing position or changed luma")
+    old = np.repeat(np.repeat(level != 0,2,0),2,1)
+    detail = dict(words=packed((word >> 4).astype("<u2")),painted=int(active.sum()),
+                  kept=int((old & use).sum()),spill=int((old & ~use).sum()))
     cam = meta["cam"]
     require(abs(cam["d_cx"])<.000001 and cam["fx"]==cam["fy"],"non-rectified frame")
     intrinsics = [float(cam[k]) for k in ("fx","fy","cx","cy","baseline_mm","d_cx")]
     return dict(n=i+1,split=entry["partition"],tier=entry["tier"],cam=intrinsics,
-                fit=box(meta),q=packed(native),bin=packed(level),
+                fit=box(meta),q=packed(native),bin=packed(level),candidate=detail,
                 points=int(use.sum()),blocks=int(np.count_nonzero(level)))
 
 
@@ -128,7 +141,8 @@ def records():
             recovered=v["counts"]["recovered"],whole=stats["full"]["counts"]["stable"])
     observations(attach)
     require(all("visibility" in r for r in data),"missing observations")
-    return dict(data=data,heat=HEAT,median=numbers(summary["median_pct"]),
+    return dict(data=data,heat=HEAT,candidate=candidate.palette().tolist(),
+                median=numbers(summary["median_pct"]),
                 p90=numbers(summary["p90_pct"]))
 
 
@@ -136,7 +150,8 @@ def build():
     require(UI.resolve()==UI and DEST.resolve()==DEST,"redirected output")
     UI.mkdir(exist_ok=True,parents=True)
     page = (HERE/"field_twin.html").read_text("utf-8")
-    script = (HERE/"field_twin.js").read_text("utf-8")
+    kernel = (ROOT/"host_pc/geometry_v11/studio/q6-heat.js").read_text("utf-8")
+    script = kernel+"\n"+(HERE/"field_twin.js").read_text("utf-8")
     require(page.count("@ROLL@")==1 and page.count("@SCRIPT@")==1 and
             "</script" not in script.lower(), "template")
     roll = records()
