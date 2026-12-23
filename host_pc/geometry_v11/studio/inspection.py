@@ -13,7 +13,7 @@ from udp_contest_v9 import DTYPE
 from .. import burst, capture_scope, dashboard as d, field_solve, measure as m, stationary, turn
 from ..field_lab import solve
 from ..panels import need
-from . import tracking, observability
+from . import tracking, observability, ground_link
 
 
 def frames8(frames, geom):
@@ -97,6 +97,10 @@ def reconstruct(raw, cam, ref=(), *, fast=True):
     status.update(accelerated=accelerated, used_reference=bool(ref and box.get("method") == "walls"),
                   route="joint" if ref else "review", combined=box.get("reason","ok"),
                   elapsed_ms=result["ms"], adjusted=box.get("adjusted", False))
+    if ref:
+        from ..quality import floor_mark
+        status["ground"] = floor_mark.observe(raw, cam, ref, result["floor"])
+        status["elapsed_ms"] = (time.perf_counter()-start)*1000.
     if "dims" not in box:
         return None, status
     try:
@@ -280,8 +284,9 @@ class Inspection:
                       face=None, outcome="rejected")
         first = ref = None
         if mode == "reference":
-            ref = field_solve.Background(raw, cam)
-            result.update(outcome="reference", support=ref.old)
+            blank = field_solve.Background(raw, cam)
+            ref = ground_link.Reference.record(blank, last, gen)
+            result.update(outcome="reference", support=blank.old)
         elif mode in ("first", "adjacent"):
             face, points = face8(frames, cam)
             pose = turn.stable(points, m.identity(last), cam)
@@ -299,8 +304,20 @@ class Inspection:
                               pair={k: model[k] for k in ("common_heights_mm", "base_difference_mm",
                                                           "observations", "corrections_mm")})
         else:
-            previous = self.reference.active()
-            box, detail = reconstruct(raw, cam, [previous] if previous else [])
+            held = self.reference.active()
+            refs, warning = [], None
+            if held:
+                try:
+                    refs.append(held.checked(last, gen, cam))
+                except ValueError as exc:
+                    warning = ground_link.reason(str(exc))
+                    if str(exc) != "reference_overlap":
+                        with self.guard:
+                            self.reference = Timed(None, 0.)
+            box, detail = reconstruct(raw, cam, refs)
+            check = detail.pop("ground", warning)
+            if check is not None:
+                result["ground"] = ground_link.attach(check, last)
             contact = detail.pop("contact", None)
             result.update(box=box, evidence=detail, boundary=detail.get("boundary"), contact=contact)
             if box is not None:

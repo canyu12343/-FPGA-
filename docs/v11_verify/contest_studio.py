@@ -46,7 +46,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         raise RuntimeError("Station already running")
     ledger = None
     if history or review:
-        from contact_history import Catalog
+        from ground_history import Catalog
         ledger = Catalog()
     pipe = desk = destination = receiver = None
     with ExitStack() as stack:
@@ -62,7 +62,9 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             extra = [Path(__file__), Path(__file__).with_name("studio_history.py"),
                      Path(__file__).with_name("studio_archive.py"),
                      Path(__file__).with_name("review_history.py"),
-                     Path(__file__).with_name("contact_history.py")]
+                     Path(__file__).with_name("contact_history.py"),
+                     Path(__file__).with_name("ground_history.py"),
+                     server.HERE/"ground_link.py"]
             extra.extend((ROOT/"host_pc/geometry_v11/joint").glob("*.py"))
             extra.extend((ROOT/"host_pc/geometry_v11/quality").glob("*.py"))
             if geom.wire.epoch == 99:

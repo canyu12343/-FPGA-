@@ -171,5 +171,86 @@ window.LocatorProof=(()=>{
    n.append(top,sides,table,details,el('p',lines.join('')));
    return n;
  }
- return Object.freeze({inspect,panel,checksum});
+ const groundReasons={
+   no_checked_plane:'两眼的地面纹理或分布不足，未通过空场对齐。',
+   invalid_precision:'本帧的支撑面精度不足。',reference_time_changed:'两次记录时间不连续，请重新记录空场。',
+   reference_overlap:'两次拍摄有重叠或重复，请放回物体再测。',
+   reference_profile_changed:'输入或标定已变化，请重新记录空场。',
+   unavailable_floor:'没有当前支撑面的可靠观测。',no_support_polygon:'地面的实测覆盖不足。',
+   illumination_shift:'光照变化过大。',too_many_changes:'可比的背景区域不足。',
+   no_floor_contrast:'地面纹理过弱，无法校准亮度。',too_little_floor:'可比地面太少。',
+   competing_changes:'发现几块相互分开的变化区域，无法唯一定位。',
+   no_supported_ray:'末帧测点未通过邻域平面与前后四帧交叉核对。',
+   too_few_stable_rays:'没有足够的双目变化和稳定视差同时成立。',
+   disjoint_surfaces:'候选区存在多层深度。',too_few_joint_rays:'缺少连续的双眼变化证据。',
+   no_spatial_group:'有效观测过于分散。',unresolved_patch:'观测区域太窄。'
+ };
+ function groundCheck({m,raw}){
+   const a=m.ground;
+   if(m.live!==false||!['development','inspection'].includes(m.origin)||m.accuracy_verified!==false||
+      !a||typeof a.registered!=='boolean'||typeof a.accepted!=='boolean'||
+      raw.length!==640*480*7||!!a.point!==a.accepted)throw Error('source');
+   const crc=m.origin==='inspection'?m.frame.crc:m.sensor_crc;
+   if(crc!==a.terminal_crc||checksum(raw)!==crc)throw Error('observation');
+   if(m.origin==='inspection'&&(m.mode!=='measure'||m.frames?.length!==8||
+      m.frames[7].id!==m.frame.id||m.frames[7].crc!==crc))throw Error('sequence');
+   if(a.registered&&(a.depth_remapped!==false||a.holdout_px.length!==2||
+     !a.holdout_px.every(x=>Number.isFinite(x)&&x>=0&&x<.85)||a.inliers.length!==2||
+     !a.inliers.every(x=>Number.isSafeInteger(x)&&x>=12)))throw Error('registration');
+   if(!a.accepted)return a;
+   const p=a.point;
+   if(!a.registered||p.frame_index!==7||p.measured_center!==false||p.kind!=='observed_patch'||
+       p.accuracy_verified!==false||p.uv.length!==2||p.right.length!==2||
+       p.xyz_mm.length!==3||!p.xyz_mm.every(Number.isFinite)||p.xyz_mm[2]<=0||
+       !p.right.every(Number.isFinite)||!p.uv.every(Number.isInteger)||
+       !p.half_counts.every(n=>Number.isInteger(n)&&n>=2&&n<=4)||p.half_counts.length!==2||
+       p.half_counts[0]+p.half_counts[1]<6||!(p.above_floor_mm>0))throw Error('burst');
+   const [x,y]=p.uv;
+   if(x<0||x>=640||y<0||y>=480||p.right[0]<0||p.right[0]>=640)throw Error('bounds');
+   const o=(640*y+x)*7,q=raw[o+4]|raw[o+5]<<8;
+   if(q<=0||q>=6144||p.q6!==q||(raw[o+6]&210)!==194)throw Error('code');
+   const cam=m.cam,d=q/64;
+   const z=cam.fx*cam.baseline_mm/(d-cam.d_cx);
+   const xyz=[z*(x-cam.cx)/cam.fx,z*(y-cam.cy)/cam.fy,z];
+   if(!xyz.every((v,i)=>Math.abs(p.xyz_mm[i]-v)<1e-5)||
+      Math.abs(p.right[0]-(x-d))>1e-7||p.right[1]!==y)throw Error('projection');
+   return a;
+ }
+ function groundPanel(s){
+   const a=groundCheck(s),p=a.point;
+   const n=el('section','','locationProof groundPanel');
+   const top=el('div','','proofHead');
+   top.append(el('span','静置 8 帧 · 第 8 帧校正图'),
+              el('b','CRC32 一致  '+a.terminal_crc.toString(16).toUpperCase().padStart(8,'0'),'checksum'));
+   const sides=el('div','','proofImages'),obj=s.box||s.plane;
+   const center=obj?[0,1].map(i=>proj(s.m.cam,obj.xyz,i)):null;
+   const model={obj,center,chip:p?[p.uv,p.right]:null};
+   for(const i of [0,1]){
+     const v=render(s,model,i);
+     const label=['左目校正','右目校正'][i]+(!p?'':i?' · 右图投影':' · 实测点');
+     v.querySelector('span').textContent=label;
+     v.querySelector('canvas').setAttribute('aria-label',label);
+     sides.append(v);
+   }
+   const cards=el('div','','proofReadings');
+   function add(k,v){const d=el('div');d.append(el('span',k),el('b',v));cards.append(d)}
+   add('空场对齐',a.registered?'已通过':'未通过');
+   add('左右眼留出中位差',a.registered?vec(a.holdout_px,2)+' px':'—');
+   add('前四帧与后四帧支持',p?p.half_counts.join(' + ')+' 帧':'—');
+   add('实测点离支撑面',p?p.above_floor_mm.toFixed(1)+' mm':'—');
+   n.append(top,sides,cards);
+   if(!p)n.append(el('p',groundReasons[a.reason]||'没有满足条件的表面点。保留当前尺寸检查结果。'));
+   else{
+     const table=el('div','','proofData');
+     for(const [row,cls] of [[['原生 Q6','左目 u / v','右目 u / v','左相机 X / Y / Z · mm'],'headers'],
+       [[p.q6+' · '+(p.q6/64).toFixed(3)+' px',vec(p.uv,0),vec(p.right),vec(p.xyz_mm)],'seed']]){
+       const tr=el('div','','proofRow '+cls);row.forEach(v=>tr.append(el('span',v)));table.append(tr);
+     }
+     n.append(table,el('p','橙圈标出有实测视差的表面点。右眼位置由原码投影，核对该处相对空场的亮度变化。'+
+       (obj?'青色线框和中心来自本次选中的几何模型。':'还没有可确认的完整尺寸。')+
+       '测点只用于定位，不参与三边、体积或预警的计算。'));
+   }
+   return n;
+ }
+ return Object.freeze({inspect,panel,checksum,groundCheck,groundPanel});
 })();

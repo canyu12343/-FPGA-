@@ -190,6 +190,9 @@ body.cloud .coords{display:grid;grid-template-columns:1fr auto}
 }
 #chipCompare{padding:4px 7px;font-size:12px;gap:5px;color:var(--muted);background:transparent}
 #chipCompare b{color:var(--cyan)}
+#groundProof{font-size:12px;padding:5px 10px;border:1px solid #365066;background:#102436;color:#bce0f9}
+#groundProof[data-found="yes"]{color:#72f3d7;background:#0b2e2e;border-color:#1d5850}
+.groundPanel .proofData .proofRow span{overflow-wrap:anywhere}
 #sheet:has(.locationProof){width:min(1030px,95vw)}
 #sheet:has(.locationProof) #sheetText{color:var(--ink);line-height:1.5}
 .proofHead,.proofImages,.proofReadings{display:flex;gap:12px}
