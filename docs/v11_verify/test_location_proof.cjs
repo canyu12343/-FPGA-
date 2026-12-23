@@ -112,12 +112,54 @@ async function repeatButtons(page){
  await page.setViewportSize({width:1440,height:900});
  console.log('PASS view transitions, confirmation, three distinct static reports and summary');
 }
+// Exercise the new controls in the isolated browser. No real endpoint exists.
+const trial=process.argv.includes('--motion');
+let round=0,cue=0,cancelled=0;
+const program=['before','slide','still','remove','empty'];
+function traceFixture(r,a){
+ if(r.request().method()!=='POST')return r.fulfill({status:403});
+ if(a==='/motion/start'){round++;cue=0}
+ if(a==='/motion/stop/'+round){cancelled++;return r.fulfill({json:{state:'stopped'}})}
+ if(a==='/motion/pulse/'+round&&round!==2)cue++;
+ if(cue>=program.length*2){
+    const steps=program.map((name,i)=>({name,analysed:100,faces:20,boxes:i===4?0:2,
+      longest:2,id_skips:1,first_ms:500,fresh_seed_ms:740,reasons:{floor:5}}));
+    return r.fulfill({json:{state:'done',valid:true,steps,flags:[]}});
+ }
+ return r.fulfill({json:{state:'active',sequence:round,elapsed_ms:cue*2000,
+     remaining_ms:3000,phase:program[Math.floor(cue/2)],analysed:30,boxes:15}});
+}
+async function movement(page){
+ const start=page.locator('#startMotion');
+ const before=await page.evaluate(()=>studioStatus().id);
+ await start.click();await page.locator('#dialogActions button').first().click();
+ await page.waitForSelector('#motionCue:not([hidden])',{timeout:4500});
+ for(const text of ['静置','横移','再静置','取走','空场']){
+   await page.waitForFunction(t=>document.getElementById('cueName').textContent===t,text,{timeout:3800});
+ }
+ await page.waitForSelector('#motionTable',{timeout:3500});
+ const output=await page.locator('#sheetText').innerText();
+ assert(output.includes('0.50 秒')&&output.includes('0.74 秒')&&output.includes('0 / 100')&&output.includes('地面'));
+ assert((await page.evaluate(()=>studioStatus().id))>before);
+ assert.equal(await page.locator('#motionTable tr').count(),6);
+ await page.locator('#dialogActions button').first().click();
+ await page.waitForSelector('#stopMotion',{timeout:3500});
+ await page.click('#stopMotion');
+ await page.waitForFunction(()=>document.getElementById('motionCue').hidden&&!document.getElementById('hold').inert);
+ await page.waitForTimeout(260);
+ assert.equal(cancelled,1);
+ assert.equal(round,2);
+ assert.equal(await page.isVisible('#motionCue'),false);
+ console.log('PASS five synthetic movement cues, results, continuing frames and cancellation');
+}
 await ctx.route('**/*',async r=>{
  const url=new URL(r.request().url()),a=url.pathname;
  if(url.host!=='127.0.0.1:18900')return r.abort();
- if(['/','/studio.css','/space.js','/studio.js','/location-proof.js','/xyz.js','/packing.js'].includes(a))
+ if(['/','/studio.css','/space.js','/studio.js','/location-proof.js','/xyz.js','/packing.js','/gauge.js',
+     '/frame-packet.js','/ruler.css','/ruler.js','/q6-heat.js'].includes(a))
    return r.fulfill({body:fs.readFileSync(path.join(h,a==='/'?'index.html':a.slice(1))),contentType:a.endsWith('js')?'text/javascript':a==='/'?'text/html':'text/css'});
- if(a==='/about')return r.fulfill({json:{name:'OmniStereo-Studio',physical:true,catalog:false}});
+ if(a==='/about')return r.fulfill({json:{name:'OmniStereo-Studio',physical:true,catalog:false,motion:trial}});
+ if(trial&&a.startsWith('/motion/'))return traceFixture(r,a);
  if(a==='/live'){
    await new Promise(x=>setTimeout(x,40));
    if(suspended)return r.fulfill({status:204});
@@ -142,6 +184,7 @@ page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://127.0.0.1:18900/');
 await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:16500});
 if(bench)await repeatButtons(page);
+if(trial)await movement(page);
 if(useXYZ){
  await page.click('[data-scene="xyz"]');
  const s=await page.evaluate(()=>studioStatus());

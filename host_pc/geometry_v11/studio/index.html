@@ -13,6 +13,7 @@
 <script src="/packing.js" defer></script>
 <script src="/gauge.js" defer></script>
 <script src="/ruler.js" defer></script>
+<script src="/q6-heat.js" defer></script>
 <script src="/studio.js" defer></script>
 </head>
 <body>
@@ -81,6 +82,14 @@
           <button id="hold" class="liveOnly">定格</button>
         </div>
       </div>
+      <div id="heatBar" hidden>
+        <button id="heatFilter" aria-pressed="true" title="只显示通过原生强可信检查的点。关闭后可检查全部有效码，不影响几何计算。">仅可信</button>
+        <button id="heatZoom" aria-pressed="false" title="按选点、当前箱心、面心或画面中央锁定颜色范围。不会逐帧拉伸。">局部色阶</button>
+        <div id="heatScale" title="两端颜色包含越界值。深色缺口无填充。">
+          <span id="heatFar"></span><canvas id="heatLegend" width="1024" height="1" aria-hidden="true"></canvas><span id="heatNear"></span>
+        </div>
+        <span id="heatSummary" title="本帧着色像素占比，不是测量精度">—</span>
+      </div>
       <div class="scopeFoot">
         <button id="assisted" title="新取连续 8 帧，手动指定箱角或矩形位置做独立测量">四点测量</button>
         <svg><use href="#aim"/></svg><span id="probe">点击校正图或深度图，读取该帧的原生视差和坐标</span>
@@ -137,6 +146,13 @@
     <button id="pose">分两次测</button>
     <button id="background">空场参照</button>
     <button id="repeatView" title="同箱换角度，各做一次静置测量。仅保留三次测量值。">三次复测</button>
+    <button id="startMotion" hidden title="检查移箱后重新测量和移走后撤回三边">移箱检查</button>
+    <div id="motionCue" hidden>
+      <b id="cueTime">—</b><strong id="cueName"></strong>
+      <span id="cueNote"></span><span id="cueReadout"></span>
+      <button id="stopMotion">结束检查</button>
+      <progress id="cueProgress" max="20" value="0" aria-label="本轮已用秒数"></progress>
+    </div>
     <button id="checkContact" hidden>对照解</button>
     <button id="return" hidden>返回实时</button>
     <div class="notice" id="notice" role="status">保持箱体静止，尽量露出两个相邻面</div>

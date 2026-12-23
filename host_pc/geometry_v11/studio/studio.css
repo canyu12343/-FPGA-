@@ -58,6 +58,24 @@ h2 svg{color:#83b6df}
 .modelPane{background:radial-gradient(ellipse at 48% 48%,#142432,#0a121b 83%)}
 #sensorImage,#space{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 #sensorImage{object-fit:contain;cursor:crosshair}
+#sensorImage.nativeQ{image-rendering:pixelated}
+.vision{container:observation / inline-size}
+#heatBar:not([hidden]){display:flex;align-items:center;gap:10px;min-height:39px;padding:6px 12px;background:#0d151f;border-top:1px solid #253441;flex-wrap:wrap}
+#heatScale{display:flex;align-items:center;gap:8px;flex:1 1 140px;min-width:0;color:#deebfa}
+#heatLegend{width:1px;min-width:26px;flex:1;height:7px;border-radius:6px}
+#heatScale,#heatSummary{font:12px/1.2 var(--num);white-space:nowrap}
+#heatSummary{color:#abbed1;min-width:6ch;text-align:right}
+#heatBar button{font-size:12px;padding:4px 8px;line-height:1.3}
+#heatBar button[aria-pressed="true"]{color:var(--cyan);background:#113338;border-color:#327a74}
+@container observation (max-width:505px){
+ #heatBar:not([hidden]){gap:6px;padding-inline:8px}
+ #heatSummary{display:none}
+ #heatScale{font-size:11px;gap:5px}
+}
+@container observation (max-width:380px){
+ #heatScale{flex-basis:100%}
+ #heatSummary{display:block;order:-1}
+}
 #space{touch-action:none;cursor:grab}
 #space.drag{cursor:grabbing}
 .blank{color:var(--muted);z-index:1;font-size:15px;background:#0a121a;padding:8px 12px;border-radius:8px}
@@ -100,6 +118,17 @@ h2 svg{color:#83b6df}
 #reason{margin:2px 16px 12px;color:var(--muted);font-size:12px;min-height:18px}
 .action{margin-top:14px;min-height:64px;padding:10px 14px;gap:12px;flex-wrap:wrap}
 #algorithms{flex-wrap:wrap}
+.motionRun .action.liveOnly>:not(#motionCue),.paused #startMotion,.inspection #startMotion{display:none!important}
+#motionCue:not([hidden]){width:100%;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;color:#d7e9f6}
+#cueTime{font:600 22px var(--num);color:var(--gold);min-width:3ch}
+#cueName{color:var(--cyan);font-size:18px}
+#cueReadout{margin-left:auto;color:#b6ccdc;font:14px var(--num)}
+#cueProgress{width:100%;height:4px;accent-color:var(--cyan)}
+#motionTable{font-size:13px;width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+#motionTable td{padding:7px 5px;border-bottom:1px solid var(--edge)}
+#motionTable td:first-child{text-align:left;color:var(--blue)}
+#motionTable tr:first-child td{color:var(--muted)}
+#motionTable tr:nth-child(4){background:#1c3437;color:#9bf5df}
 #repeatView.recorded{color:var(--gold)}
 #checkContact.active{color:var(--gold);border-color:var(--gold)}
 .notice,#truth{color:#a8c2d4;margin-left:auto;font-size:13px}

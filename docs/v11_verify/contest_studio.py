@@ -30,7 +30,7 @@ def existing(port):
 
 def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False):
     from dev_pixels import ROOT, RESULTS, cv2, sha, stamp, store, require
-    from geometry_v11.studio import exposure_trigger, server, stream
+    from geometry_v11.studio import exposure_trigger, server, stream, motion_trial
     from studio_live import sources
     cv2.setNumThreads(1)
     if not 1024 <= port <= 65535 or seconds < 0:
@@ -48,7 +48,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
     if history or review:
         from guide_history import Catalog
         ledger = Catalog()
-    pipe = desk = destination = receiver = None
+    pipe = desk = destination = receiver = trial = None
     with ExitStack() as stack:
         if not review:
             from live_binding import current
@@ -86,10 +86,12 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 from reader_budget import preferred
                 opened=preferred(opened)
             receiver = stack.enter_context(opened)
-            pipe = stack.enter_context(stream.Stream(receiver, geom, automatic=True, diagnostics=True, chart=chart))
+            trial = motion_trial.MotionTrial()
+            pipe = stack.enter_context(stream.Stream(receiver, geom, observer=trial.observe,
+                                                     automatic=True, diagnostics=True, chart=chart))
             desk = exposure_trigger.Trigger(pipe)
             stack.callback(desk.close)
-        srv = stack.enter_context(server.Server(pipe, desk, ledger, port))
+        srv = stack.enter_context(server.Server(pipe, desk, ledger, port, trial=trial))
         print(srv.origin+"/"+suffix, flush=True)
         if show:
             webbrowser.open(srv.origin+"/"+suffix)
@@ -113,7 +115,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         data = pipe.rates.report()
         store(destination/"summary.json", dict(data, wire=dict(receiver.dec.counts),
             receiver=receiver.details(), complete=receiver.dec.validated, replies=pipe.sent,
-            solids=pipe.auto.report(), optical=dict(pipe.optical.stats),
+            solids=pipe.auto.report(), optical=dict(pipe.optical.stats), motion=trial.reports(),
             surface=pipe.marker.report() if pipe.marker else None,
             failure=receiver.failure or pipe.fault, observations=dict(desk.counts),
             stored_images=False, accuracy_verified=False, chart=pipe.chart, prefer_reader=prefer_reader))

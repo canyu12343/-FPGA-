@@ -12,6 +12,7 @@ from .. import measure
 
 HERE = Path(__file__).resolve().parent
 ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
+          "q6-heat.js": ("q6-heat.js", "text/javascript"),
           "xyz.js": ("xyz.js", "text/javascript"),
           "frame-packet.js": ("frame-packet.js", "text/javascript"),
           "live-reader.js": ("live-reader.js", "text/javascript"),
@@ -56,7 +57,7 @@ class Web(Base):
         stream, desk, history = self.server.stream, self.server.desk, self.server.history
         if path.path == "/about":
             return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
-                                  catalog=history is not None))
+                                  catalog=history is not None, motion=self.server.trial is not None))
         if path.path == "/live" and stream:
             meta, raw = stream.head(params.get("after", [""])[0], with_points=True)
             self.send(meta, raw)
@@ -82,6 +83,13 @@ class Web(Base):
             self.close_connection = True
             return self.reply(403, "text/plain")
         desk = self.server.desk
+        if self.path.startswith("/motion/") and self.server.trial is not None:
+            if self.path == "/motion/start":
+                return self.send(self.server.trial.start())
+            match = re.fullmatch(r"/motion/(pulse|stop)/([1-9][0-9]{0,8})",self.path)
+            if not match:
+                return self.reply(404, "text/plain")
+            return self.send(self.server.trial.dispatch(match[1],int(match[2])))
         if self.path.startswith("/ruler/"):
             match=re.fullmatch(r"/ruler/(?:(open)/(camera|[0-9]{1,2})|(hint-face|hint-corner|corner|face|release))",
                                self.path)
@@ -133,7 +141,8 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = False
     daemon_threads = True
 
-    def __init__(self, stream, desk, history, port=18615):
+    def __init__(self, stream, desk, history, port=18615, *, trial=None):
+        self.trial = trial if stream is not None else None
         self.stream = stream
         self.ruler = guide_session.Session(stream,history)
         self.gauge = gauge.Survey(stream) if stream is not None else None

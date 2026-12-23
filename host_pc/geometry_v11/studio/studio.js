@@ -82,17 +82,41 @@
    }));
  }
  const qAt=(d,i)=>d[i+4]|(d[i+5]<<8);
- const lut=new Uint16Array(6144);
- let signature='';
- function colorMap(m){
-   const cam=m.cam,sig=[cam.fx,cam.baseline_mm,cam.d_cx,view].join('_');
-   if(sig===signature)return;
-   signature=sig;
-   for(let q=1;q<6144;q++){
-     const t=view==='disp'?q/6144:Math.log(3600*(q/64-cam.d_cx)/(cam.fx*cam.baseline_mm))/Math.log(3600/200);
-     lut[q]=Math.max(0,Math.min(1023,Math.round(t*1023)));
+ let heatLock=null, heatMap=null, heatStrict=true, signature='';
+ function shade(raw,m){
+   const cam=m.cam,ramp=colors[palette];
+   const sig=[cam.fx,cam.baseline_mm,cam.d_cx,view,palette,heatLock?.px,heatLock?.from].join('_');
+   if(sig!==signature){
+     heatMap=Q6Heat.mapper(cam,view,heatLock,ramp);
+     set('heatFar',heatMap.left);set('heatNear',heatMap.right);
+     const bar=$('heatLegend').getContext('2d',{alpha:false});
+     const strip=bar.createImageData(1024,1);
+     new Uint32Array(strip.data.buffer).set(ramp);
+     bar.putImageData(strip,0,0);
+     set('heatZoom',heatLock?'还原全程':'局部色阶');
+     $('heatZoom').setAttribute('aria-pressed',String(!!heatLock));
+     $('heatZoom').title=heatLock?'色阶已按'+heatLock.from+'锁定。点击恢复全程。':
+       '按选点、当前箱心、面心或画面中央锁定色阶，不跟随噪声变化';
+     signature=sig;
    }
+   const n=Q6Heat.fill(raw,rgba,heatMap.lut,heatStrict);
+   set('heatSummary','着色 '+fmt(n*100/rgba.length,1)+'%');
  }
+ $('heatFilter').onclick=()=>{
+   heatStrict=!heatStrict;
+   $('heatFilter').setAttribute('aria-pressed',String(heatStrict));
+   set('heatFilter',heatStrict?'仅可信':'全有效');
+   draw();
+ };
+ $('heatZoom').onclick=()=>{
+   if(!shown)return;
+   const releasing=!!heatLock;
+   heatLock=releasing?null:Q6Heat.focus(shown,pin);
+   if(!heatLock&&!releasing){
+     set('probe','缺少可靠中心。在箱面上选取可信点后再点局部色阶。');return;
+   }
+   draw();
+ };
  function line(a,b,c,l=2,pattern=[]){
    g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.setLineDash(pattern);g.strokeStyle=c;g.lineWidth=l;g.stroke();g.setLineDash([]);
  }
@@ -164,13 +188,10 @@
  function draw(){
    if(!shown||cloud)return;
    const {raw:d,m}=shown,depth=view==='depth'||view==='disp';
+   canvas.classList.toggle('nativeQ',depth);
+   $('heatBar').hidden=!depth;
    if(depth){
-     colorMap(m);const ramp=colors[palette];
-     for(let i=0,k=0;i<rgba.length;i++,k+=7){
-       const q=qAt(d,k);
-       rgba[i]=q>0&&q<6144?ramp[lut[q]]:0xff18110c;
-     }
-     for(let j=56;j<424;j++)for(let x=620;x<=628;x++)rgba[j*640+x]=ramp[Math.round((423-j)*1023/367)];
+     shade(d,m);
    }else if(view==='raw'){
      for(let y=0;y<240;y++){
        for(let x=0;x<320;x++){
@@ -183,10 +204,6 @@
      for(let i=0,k=offset[view];i<rgba.length;i++,k+=7)rgba[i]=gray[d[k]];
    }
    g.putImageData(image,0,0);
-   if(depth){
-     caption(551,63,view==='depth'?'0.2 m':'96 px','#ffcb99');
-     caption(551,418,view==='depth'?'3.6 m':'0 px','#bfdaff');
-   }
    if(view==='raw'){
      ['原始左目','原始右目','校正左目','校正右目'].forEach((t,i)=>caption(i%2*320+14,Math.floor(i/2)*240+219,t,'#d0ebf6'));
      line([320,0],[320,480],'#112030');line([0,240],[640,240],'#112030');
@@ -218,6 +235,9 @@
    const z=cam.fx*cam.baseline_mm/d;
    const xyz=[(x-cam.cx)*z/cam.fx,(y-cam.cy)*z/cam.fy,z];
    let desc='('+x+', '+y+')  '+fmt(q/64,3)+' px　Z '+fmt(z)+' mm';
+   if((view==='depth'||view==='disp')&&heatStrict&&!Q6Heat.original(q,raw[i+6])){
+     set('probe','('+x+', '+y+')  未通过原生强可信检查，不参与两点测量');return;
+   }
    if((raw[i+6]&18)!==2){set('probe',desc+' · 低可信，不参与两点测量');return}
    if(!pin||pin.length===2)pin=[];
    pin.push({uv:[x,y],xyz});
@@ -399,6 +419,7 @@
    document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
  }
  function clear(msg){
+   heatLock=null;$('heatBar').hidden=true;
    shown=null;pin=null;clearProbe();$('groundProof').hidden=true;
    g.fillStyle='#070d12';g.fillRect(0,0,640,480);
    $('emptyView').hidden=false;set('emptyView',msg);
@@ -559,6 +580,106 @@
    }
    $('sheet').showModal();
  }
+ // The server counts all analysed frames. The page supplies cues, never measurements.
+ const steps={before:['静置','让长面和相邻面同时入镜，保持静止'],
+   slide:['横移','缓慢横移一小段，两眼都要看全箱子'],
+   still:['再静置','松手离开画面，箱子保持不动'],
+   remove:['取走','请把箱子完全移出双目画面'],
+   empty:['空场','保持无人、无箱，检查残留读数']};
+ const flags={guide:'提示中断',gap:'输入中断',lineage:'帧不匹配或切换设备',source:'来源变化',
+   age:'过期帧',malformed:'元数据不全',interval:'帧时钟异常',cancel:'手动结束',shutdown:'工作站关闭'};
+ const blockers={floor:'地面依据不足',motion:'表面变化',views:'缺少第二面或完整边界',
+   stream:'帧状态异常',light:'光线不足',checking:'正在建立初值',rejected:'几何校验未通过',
+   waiting:'等待连续观测',lineage:'帧身份不一致'};
+ let trial=null,lastTrial=null;
+ function trialTable(r){
+   const table=document.createElement('table');table.id='motionTable';
+   for(const cells of [['提示阶段','已分析','稳定面','本帧三边','三边连帧峰值','分析跳号'],
+       ...r.steps.map(s=>[steps[s.name][0],s.analysed,s.faces,s.boxes,s.longest,s.id_skips])]){
+     const row=table.insertRow();
+     for(const c of cells)row.insertCell().textContent=String(c);
+   }
+   return table;
+ }
+ function trialReport(r){
+   const again=[['重测 20 秒',beginTrial]];
+   if(!r?.steps)return;
+   const still=r.steps.find(s=>s.name==='still'),empty=r.steps.find(s=>s.name==='empty');
+   const notes=[trialTable(r)];
+   if(!r.valid)notes.push('这轮数据不完整。'+r.flags.map(k=>flags[k]||k).join('、')+'。');
+   const ms=x=>Number.isFinite(x)?(x/1000).toFixed(2)+' 秒':'未获得';
+   if(r.valid){
+     notes.push('按再次静置提示起算，首次三边 '+ms(still.first_ms)+'，完全使用提示后八帧建立新初值并输出三边 '+ms(still.fresh_seed_ms)+'。');
+     notes.push('空场提示期间，仍有三边的帧为 '+empty.boxes+' / '+empty.analysed+'。请确认当时箱子已拿走。');
+   }
+   const top=Object.entries(still.reasons).sort((a,b)=>b[1]-a[1]).slice(0,3);
+   if(top.length)notes.push('再次静置时未更新三边的主要原因包括'+top.map(([k,n])=>(blockers[k]||k)+' '+n+' 帧').join('、')+'。');
+   notes.push('按电脑收到分析结果的时间分段。提示不证明物体在那一刻移动，分析跳号也可能来自主机跳帧。没有保存图像或核对尺量精度。');
+   dialog(r.valid?'移箱检查 · 20 秒':'移箱检查 · 不完整',notes,again);
+ }
+ function guide(active){
+   document.body.classList.toggle('motionRun',active);
+   $('motionCue').hidden=!active;
+   for(const el of ['archive','hold','assisted','alignment','help','pack','chipCompare','sensorImage']){
+     $(el).inert=active;
+   }
+ }
+ async function stopTrial(t,why){
+   if(trial!==t||!t)return;
+   trial=null;guide(false);
+   if(why)write(why);
+   if(t.id){
+     try{await request('/motion/stop/'+t.id,{method:'POST'},850)}catch{}
+   }
+ }
+ async function beginTrial(){
+   if(trial||!currentLive()||!shown?.m.live||busy||when()-lastOK>maxAge||!client?.motion){
+     write('等待稳定的真板实时数据后再试');return;
+   }
+   const t={owner:generation,id:0};
+   trial=t;guide(true);set('cueTime','—');set('cueName','准备');set('cueNote',steps.before[1]);
+   set('cueReadout','等待帧');$('cueProgress').value=0;
+   try{
+     let r=(await request('/motion/start',{method:'POST'},850)).m;
+     if(r.state!=='active'){
+       await stopTrial(t,r.state==='busy'?'另一个窗口正在测试':'请检查真板实时输入');return;
+     }
+     t.id=r.sequence;
+     if(trial!==t){
+       await request('/motion/stop/'+t.id,{method:'POST'},850);return;
+     }
+     while(r.state==='active'&&trial===t){
+       if(!currentLive()||generation!==t.owner||!lastOK||when()-lastOK>maxAge){
+         await stopTrial(t,'实时提示中断，本轮终止');return;
+       }
+       set('cueName',steps[r.phase][0]);set('cueNote',steps[r.phase][1]);
+       set('cueTime',Math.ceil(r.remaining_ms/1000)+' s');
+       set('cueReadout','三边 '+r.boxes+' / '+r.analysed+' 帧');
+       $('cueProgress').value=r.elapsed_ms/1000;
+       await wait(155);
+       if(trial!==t)return;
+       r=(await request('/motion/pulse/'+t.id,{method:'POST'},850)).m;
+     }
+     if(trial!==t)return;
+     trial=null;guide(false);
+     if(!r.steps){write('本轮已退出');return}
+     lastTrial=r;
+     if(currentLive()&&t.owner===generation&&!$('sheet').open)trialReport(r);
+   }catch{
+     await stopTrial(t,'未获得完整引导回执，请重试');
+   }
+ }
+ $('startMotion').onclick=()=>{
+   if(trial||busy)return;
+   if(lastTrial){trialReport(lastTrial);return}
+   dialog('移箱检查 · 20 秒',[
+     '双目固定，先让两眼都看全箱子和周围地面。按开始后跟随下方倒计时。',
+     '静置 5 秒 → 横移 3 秒 → 再静置 7 秒 → 取走 2 秒 → 空场 3 秒。',
+     '只统计真板分析结果。保留本机数值摘要，不录像，不上传。'
+   ],[['开始 20 秒',beginTrial]]);
+ };
+ $('stopMotion').onclick=()=>stopTrial(trial,'已结束移箱检查');
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&trial)stopTrial(trial,'引导暂停，本轮结束')});
  $('dismiss').onclick=()=>$('sheet').close();
  $('pack').onclick=()=>{
    if(tour)exitTour();
@@ -733,7 +854,7 @@
  };
  function inspectDisplay(packet){
    trialView=false;
-   newContext();clearProbe();snapshot=true;frozen=false;
+   newContext();heatLock=null;clearProbe();snapshot=true;frozen=false;
    document.body.classList.remove('paused');document.body.classList.add('inspection');
    $('return').hidden=false;set('hold','定格');
    const m=packet.m;
@@ -852,6 +973,7 @@
  function beginTour(all=false){
    if(!archive||!index||!shown)return;
    exitTour();
+   heatStrict=true;set('heatFilter','仅可信');$('heatFilter').setAttribute('aria-pressed','true');
    const first=tier=>index.items.find(s=>s.tier===tier&&s.partition==='measured');
    const custom=[500,1000,2000,3000].map(first);
    custom.push(index.items.find(s=>s.partition==='earlier'&&s.worst===null));
@@ -926,7 +1048,7 @@
    newContext();const my=generation;
    cursor=(i+subset.length)%subset.length;
    $('caseList').value=String(cursor);
-   const chosen=subset[cursor];clearProbe();
+   const chosen=subset[cursor];heatLock=null;clearProbe();
    set('truth','核对原帧…');set('caseStatus','');
    lockAlgorithms(true);
    try{
@@ -1024,6 +1146,7 @@
    try{
      client=(await request('/about')).m;
      if(client.name!=='OmniStereo-Studio')throw Error('绑定错误');
+     $('startMotion').hidden=!client.physical||!client.motion||cloud;
      archive=archive&&client.catalog||!client.physical;
      archiveControls();
      if(archive)openArchive(Number(config.get('n')||0));
