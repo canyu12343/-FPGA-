@@ -51,7 +51,7 @@ L/F 表示 LUT/FF，R 是 36 Kb DRM 等效块，A 是 APM。除明确标实测�
 
 `frame_admit = pair_committed && calib_ready && pipe_empty && ccl_ready && dst_credit`，拉高一次后锁定描述符，读完 WH 并收到最后一次有效输出和统计提交才释放。FIFO 水位保证单帧内能完成，查询和数据流按坐标号对齐。禁止把 ready 直接与传感器 valid 相与。主机慢时丢最旧未读整帧，显示重复上一帧并显示年龄。先用简单顺序调度，后续以独立 bank 所有权取消不必要的等待。
 
-**已验证的最小调度**。在 [frame_gate.py](v4_audit/frame_gate.py) 中让下一帧在 DDR 侧等待，接收端累计上一帧有效输出达到 WH 后才放行，帧内无行间隔。候选 3072/3072，raw、med、SOF、EOL、luma、两帧末计数全部零错，见 [日志](v4_audit/gate.txt)。这是 AD→fused 的源端调度仿真，还未实现全链路硬件准入。接入 fill/CCL 后还要等各自 done。
+**已验证的最小调度**。在 [frame_gate.py](../../v4_audit/frame_gate.py) 中让下一帧在 DDR 侧等待，接收端累计上一帧有效输出达到 WH 后才放行，帧内无行间隔。候选 3072/3072，raw、med、SOF、EOL、luma、两帧末计数全部零错，见 [日志](../../v4_audit/gate.txt)。这是 AD→fused 的源端调度仿真，还未实现全链路硬件准入。接入 fill/CCL 后还要等各自 done。
 
 AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。`8W+2048` 是 II=1 正常流尾部**预算**，不含 remap 预装、异常阻塞及新 CCL 的可变队列。用各级 pending=0、写回 ACK、未决行计数判空，不能用计时器推断完成。超时作废该帧并计数。复测 gap∈{0,1,W−1,W,2W+2,3W+2,3W+3,随机}，覆盖帧内末行气泡、断流和中途复位。II=2 区分 issued beat 和 accepted pixel，所有像素计数仅在完整像素被接收时前进。
 
@@ -241,7 +241,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 |2 m|98.71 / 0.1145 / 0.0805|338.146 / 21.303 / 23.265 / 166.011|0.435 / 3.189 / 0.021 / 1.947|
 |3 m|99.24 / 0.1554 / 0.1722|1420.559 / 213.545 / 254.935 / 16194.993|0.909 / 1.265 / 0.015 / 2.369|
 
-**计量后端要提前到 P0，和 RTL 并行做。** 右列 [诊断日志](v4_audit/oracle.txt) 只为定位故障，真值不进入正式推理。理想视差在 0.5、1、2 m 仍有单边不合格。2 m 把理想视差量化为 Q4、Q6 时宽误差分别 21.402%、2.667%，浮点为 3.189%，说明阈值和格点选择存在非线性跳变。3 m 端到端得出米级假箱，应直接拒测。`workstation_3d.py:366–379,591–613` 假设 σd=0.12 px，3 m 即 σZ≈61.4 mm，平面阈值上限 35 mm、前景下限自适应上限 45 mm，全部超阈点一起送单簇。桌面漏点、边缘离群与物体合并是高优先级排查假设，尚未逐像素归因。下一步导出 inlier、signed_h、每簇 bbox/面积、拟合面及投影轮廓，分开计目标区域与背景误差。若实测噪声要求的分离高度已超过可观测目标高度，返回不可分辨，不能硬截阈值后强报尺寸。
+**计量后端要提前到 P0，和 RTL 并行做。** 右列 [诊断日志](../../v4_audit/oracle.txt) 只为定位故障，真值不进入正式推理。理想视差在 0.5、1、2 m 仍有单边不合格。2 m 把理想视差量化为 Q4、Q6 时宽误差分别 21.402%、2.667%，浮点为 3.189%，说明阈值和格点选择存在非线性跳变。3 m 端到端得出米级假箱，应直接拒测。`workstation_3d.py:366–379,591–613` 假设 σd=0.12 px，3 m 即 σZ≈61.4 mm，平面阈值上限 35 mm、前景下限自适应上限 45 mm，全部超阈点一起送单簇。桌面漏点、边缘离群与物体合并是高优先级排查假设，尚未逐像素归因。下一步导出 inlier、signed_h、每簇 bbox/面积、拟合面及投影轮廓，分开计目标区域与背景误差。若实测噪声要求的分离高度已超过可观测目标高度，返回不可分辨，不能硬截阈值后强报尺寸。
 
 |目标距离|团队逐项目标|若只考 Z 的一阶视差预算 px|100 mm 边允许误差 mm|VGA 每像素 mm|若误差沿视线造成该边误差，等效差分预算 px|
 |---|---:|---:|---:|---:|---:|
@@ -296,4 +296,4 @@ Push-Location .sim_out/v4_audit
 Pop-Location
 ```
 
-证据索引见 [RTL 日志](v4_audit/rtl.txt)、[综合摘录](v4_audit/synth_summary.txt)、[定点/物理预算](v4_audit/budget.txt)、[盲测输出](v4_audit/blind.txt)。候选 [完整 SNR](../.sim_out/v4_audit/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr) 与 [v3 原始 RTR](../.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr) 的工程阶段不同。
+证据索引见 [RTL 日志](../../v4_audit/rtl.txt)、[综合摘录](../../v4_audit/synth_summary.txt)、[定点/物理预算](../../v4_audit/budget.txt)、[盲测输出](../../v4_audit/blind.txt)。候选 完整 SNR（本机 `.sim_out/v4_audit/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 与 v3 原始 RTR（本机 `.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr`） 的工程阶段不同。

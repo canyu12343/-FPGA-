@@ -3,7 +3,7 @@
 - **Conversation ID**: `91a453fb-dc8d-49cb-b3fa-6eb848c7bd3c`
 - **Workspace Root**: `D:\FPGA`
 - **Target Device**: Pango Logos-2 `PG2L200H-6 FBB676`, `B = 30 mm`, retaining `D96 / Q6 / 5-path SGM / 3-candidate 11x11 log2-ZNCC`
-- **Architecture Review Spec**: [OMNISTEREO_V6_ARCH_REVIEW.md](file:///d:/FPGA/docs/OMNISTEREO_V6_ARCH_REVIEW.md)
+- **Architecture Review Spec**: [OMNISTEREO_V6_ARCH_REVIEW.md](OMNISTEREO_V6_ARCH_REVIEW.md)
 - **Strict Sprint Red-Line Compliance**:
   - `01_code\` & v5 baseline integrity: **615 / 615 SHA-256 MATCH (`0` modified, `0` missing)** (`.sim_out/v6/sha256_check.log`)
   - Protected directories untouched: `01_code\`, `docs\v4_audit\`, `docs\arch_review\`, `docs\v5_audit\`, `docs\PDS_V5_PERFORMANCE_REPORT.md`, `.sim_out\pds_v5\`
@@ -116,20 +116,20 @@ PASS: tb_p1_ii_equiv_v6 ALL P1 TIMING-CUT & II1/II2 EQUIVALENCE CHECKS PASSED!
   - `sgm_feedback_v6` + `P2` precompute + `grid_lut` 3A/3B + `remap` Q0 + `obstacle` 3-stage: `~+1,500–2,500 LUT / FF`, `0` APM
   - **Projected Total**: `~89,500 LUT` (`<= 119,850`), `~316 DRM grid` (`<= 332`), `431 APM` (`<= 518`) — **ESTIMATE ONLY; 3-seed >105 MHz & 720p60 II=1 PnR are `NOT TESTED` (PDS forbidden during sprint)**.
 - **Prepared PDS Build Files** (Verilog-2001 lint verified `PASS`, PDS execution deferred):
-  - [championship_v6_wrap.v](file:///d:/FPGA/pds_championship/championship_v6_wrap.v)
-  - [build_v6.tcl](file:///d:/FPGA/pds_championship/build_v6.tcl)
+  - [championship_v6_wrap.v](../pds_championship/championship_v6_wrap.v)
+  - [build_v6.tcl](../pds_championship/build_v6.tcl)
 
 ---
 
 ## 4. P2 Metrology Refactor & 16-Scene 6-Column Ablation
 
 ### 4.1 Implemented Modules
-- **[host_pc/metrology_v6.py](file:///d:/FPGA/host_pc/metrology_v6.py)**:
+- **[host_pc/metrology_v6.py](../host_pc/metrology_v6.py)**:
   - `canonicalize_pair`: Unified `d_eff = q/(2^frac) - d_cx` applied before plane fitting, height estimation, and reprojection + hardware `conf_u8` weighting.
   - `fit_parallel_planes`: Confidence-weighted normalized Gaussian height field (`G*(w*h)/max(G*w, eps)`, invalid pixels vote 0 instead of 0 mm) + disparity-domain Huber-IRLS desk plane + disparity-domain weighted-median parallel-plane top height `H` + 4×4 spatial block `sigma_H`.
   - `edge_hypotheses_v6` + `solve_box_joint_v6` + `quality_gate_v6`: True 2D image unit-normal bilinear step filter, fixed per-image photometric scale, per-coordinate stereo consistency `0.5*(vL+vR) + min(vL,vR)` on shared physical edges, top-3 NMS + 1/8 px parabolic peak, strict quality gate (reject/NaN/exception always scored as FAIL).
-- **[host_pc/workstation_3d.py](file:///d:/FPGA/host_pc/workstation_3d.py)**: Added `measure_object_v6` distinguishing `frac` (`Q4/Q6`) and `stream_kind` (`raw/refined/filled`, rejecting `filled` for metrology).
-- **[sim_python/contest_v6.py](file:///d:/FPGA/sim_python/contest_v6.py)**: Layered generator/evaluator/scorer, Wilson 95% CI, 6-column ablation, and SHA-locked frozen unseen entry (`--suite unseen_frozen`, NOT RUN during sprint).
+- **[host_pc/workstation_3d.py](../host_pc/workstation_3d.py)**: Added `measure_object_v6` distinguishing `frac` (`Q4/Q6`) and `stream_kind` (`raw/refined/filled`, rejecting `filled` for metrology).
+- **[sim_python/contest_v6.py](../sim_python/contest_v6.py)**: Layered generator/evaluator/scorer, Wilson 95% CI, 6-column ablation, and SHA-locked frozen unseen entry (`--suite unseen_frozen`, NOT RUN during sprint).
 
 ### 4.2 Real Short Validation Logs (`.sim_out/v6/p2_analytic.log` & `.sim_out/v6/p2_metrology_mini.log`)
 
@@ -167,14 +167,14 @@ PASS: contest_v6 analytic_check PASSED!
 ### 5.2 Files Implemented & Short Test Evidence
 - **`host_pc/command_center_server.py:947`**: Fixed to pass `flip_hw=bool(pkt.get("flip_hw", False))` into `self.dual_proc.process(...)` (prevents double 180° flip!).
 - **Stage A COM9**:
-  - [fpga_sys/pair_timestamp_v6.v](file:///d:/FPGA/fpga_sys/pair_timestamp_v6.v)
-  - [fpga_sys/uart_depth_replay_v6.v](file:///d:/FPGA/fpga_sys/uart_depth_replay_v6.v)
-  - [pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v](file:///d:/FPGA/pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v) (Verilog-2001 lint `PASS`)
-  - [host_pc/com9_verify_v6.py](file:///d:/FPGA/host_pc/com9_verify_v6.py) (`--self-test` `PASS`, `160x120 D32 Q6 valid=93.1% ref_crc=0x2949`)
+  - [fpga_sys/pair_timestamp_v6.v](../fpga_sys/pair_timestamp_v6.v)
+  - [fpga_sys/uart_depth_replay_v6.v](../fpga_sys/uart_depth_replay_v6.v)
+  - [pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v](../pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v) (Verilog-2001 lint `PASS`)
+  - [host_pc/com9_verify_v6.py](../host_pc/com9_verify_v6.py) (`--self-test` `PASS`, `160x120 D32 Q6 valid=93.1% ref_crc=0x2949`)
 - **Stage B Board Interfaces & Hardened Host UDP**:
-  - [pds_board_vga64/rtl/dvp_async_v6.v](file:///d:/FPGA/pds_board_vga64/rtl/dvp_async_v6.v), [sccb_arb_v6.v](file:///d:/FPGA/pds_board_vga64/rtl/sccb_arb_v6.v), [fpga_sys/frame_store_v6.v](file:///d:/FPGA/fpga_sys/frame_store_v6.v), [stereo_board_v6.v](file:///d:/FPGA/pds_board_vga64/rtl/stereo_board_v6.v) (Verilog-2001 lint `PASS`)
-  - [host_pc/udp_v5.py](file:///d:/FPGA/host_pc/udp_v5.py): Added strict per-row bounds (`row < h`, `offset + len <= row_bytes`), cross-slice metadata/dimension/frac consistency, partial/full duplicate conflict detection, and current-key timeout purge.
-  - [host_pc/accept_v5.py](file:///d:/FPGA/host_pc/accept_v5.py): Hardened acceptance gate requiring `0` CRC / bounds / meta / conflict / timeout / dup / seq-gap errors and reporting `frames_delivered` vs `frames_complete_stereo`.
+  - [pds_board_vga64/rtl/dvp_async_v6.v](../pds_board_vga64/rtl/dvp_async_v6.v), [sccb_arb_v6.v](../pds_board_vga64/rtl/sccb_arb_v6.v), [fpga_sys/frame_store_v6.v](../fpga_sys/frame_store_v6.v), [stereo_board_v6.v](../pds_board_vga64/rtl/stereo_board_v6.v) (Verilog-2001 lint `PASS`)
+  - [host_pc/udp_v5.py](../host_pc/udp_v5.py): Added strict per-row bounds (`row < h`, `offset + len <= row_bytes`), cross-slice metadata/dimension/frac consistency, partial/full duplicate conflict detection, and current-key timeout purge.
+  - [host_pc/accept_v5.py](../host_pc/accept_v5.py): Hardened acceptance gate requiring `0` CRC / bounds / meta / conflict / timeout / dup / seq-gap errors and reporting `frames_delivered` vs `frames_complete_stereo`.
 
 **Short RTL Log** (`.sim_out/v6/p2_com9_board.log`):
 ```text

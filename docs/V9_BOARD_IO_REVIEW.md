@@ -21,7 +21,7 @@
 
 ### 本轮布线警告复查
 
-[默认管脚属性表](../.sim_out/v9/gbe_pds_20261220_201058_828/prj_tasks/pnr_1/place_route/ports_defalut_attribute.txt)列出 80 个端口。新网口逻辑的三次布局与旧版参考布局均得到同一个文件摘要 `ca40ad0e4007d8bd5fc8fa5c88785dee8fe27f3342a1c9f66f6fe7bc963f8cf7`。每次日志各有 42 条 ConstraintEditor-4040 提示，按管脚去重为 21 个复用位置，均为 HDMI 相关信号与共用复位 G25。三次布局的管脚集合与旧版一致。
+默认管脚属性表（本机 `.sim_out/v9/gbe_pds_20261220_201058_828/prj_tasks/pnr_1/place_route/ports_defalut_attribute.txt`）列出 80 个端口。新网口逻辑的三次布局与旧版参考布局均得到同一个文件摘要 `ca40ad0e4007d8bd5fc8fa5c88785dee8fe27f3342a1c9f66f6fe7bc963f8cf7`。每次日志各有 42 条 ConstraintEditor-4040 提示，按管脚去重为 21 个复用位置，均为 HDMI 相关信号与共用复位 G25。三次布局的管脚集合与旧版一致。
 
 相机和 MS7210 控制线在表中均显示 OPEN_DRAIN 为 OFF。[相机主机](../pds_board_vga64/live_uart_dual/rtl/i2c_master.v)和 [MS7210 初始化](../pds_board_vga64/io_v8/ms7210_v8.v)使用三态输出，只在需要时驱动低电平。应实测上拉电压、释放后的上升沿与应答。MDIO 用独立的读写换向逻辑，核对时要看 MDC 及第二个换向位。不能把控制线统一套用相同驱动配置。
 

@@ -2,7 +2,7 @@
 
 **2026-12-16 · 面向第十一届集创赛紫光同创杯方向一 · 评审基线为当前工作区**
 
-> **P0 阻断，已实跑 PDS。默认 640×480、D64 评估壳综合通过，布局失败。** [布局日志](../../.sim_out/arch_review_1216/prj_tasks/pnr_1/place_route/run_place.log) 中 Place-2019 / DRC-0018 报 LUTM **40,883 / 39,500，超出 1,383，利用率 103.501%**。没有进入布线，没有可用的实现后 Fmax、功耗或新位流。第一轮先把 SGM fwd_buf 改同步读、拆 WTA→独特性链、修 ROM 和失真的评估激励。换 seed、降低时钟都无法解决当前物理资源超额。详见 [PDS 证据](pds_evidence.txt)。
+> **P0 阻断，已实跑 PDS。默认 640×480、D64 评估壳综合通过，布局失败。** 布局日志（本机 `.sim_out/arch_review_1216/prj_tasks/pnr_1/place_route/run_place.log`） 中 Place-2019 / DRC-0018 报 LUTM **40,883 / 39,500，超出 1,383，利用率 103.501%**。没有进入布线，没有可用的实现后 Fmax、功耗或新位流。第一轮先把 SGM fwd_buf 改同步读、拆 WTA→独特性链、修 ROM 和失真的评估激励。换 seed、降低时钟都无法解决当前物理资源超额。详见 [PDS 证据](pds_evidence.txt)。
 
 **结论**　现阶段能证明的是旧工程通了相机、若干算法模块通过了小图对拍。新工程还不能证明最基本的「同一对真机帧，经过硬件校正和至少 64 级匹配，连续生成 VGA30 深度并可在 PC 准确点读」。下一版先把这句话变成可以现场复核的事实。**第一笔优化投入给块 RAM 推断、同步和帧完整性。保留精确 SGM，先做 D64，实测光学后决定 D96/D128。** 暂停新增 UI 动效、整帧多尺度与跨帧 DDR 融合。
 
@@ -66,9 +66,9 @@
 
 ### 2.1 本次 PDS 证据与容量账
 
-在 `.sim_out/arch_review_1216` 复制原评估 wrapper 与 FDC，用原 Tcl 调整相对路径，去掉功耗、网表与位流生成，PDS 2025.2、PG2L200H-6 FBB676、默认 VGA D64、10 ns。见 [PDS 摘录](pds_evidence.txt) 和 [完整流程日志](../../.sim_out/arch_review_1216/flow.log)。**已有具体综合警告，不要再按代码属性统计 BRAM。**
+在 `.sim_out/arch_review_1216` 复制原评估 wrapper 与 FDC，用原 Tcl 调整相对路径，去掉功耗、网表与位流生成，PDS 2025.2、PG2L200H-6 FBB676、默认 VGA D64、10 ns。见 [PDS 摘录](pds_evidence.txt) 和 完整流程日志（本机 `.sim_out/arch_review_1216/flow.log`）。**已有具体综合警告，不要再按代码属性统计 BRAM。**
 
-**本机真实综合结果。** [原始综合报告](../../.sim_out/arch_review_1216/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr) 第 38–50、99–121、142–157、242–243 行。Mapping Summary 总 LUT **99,925/159,800（62.53%）**，内含逻辑 67,514 和用作分布式 RAM 的 32,411。分布式 RAM 专用额度已用 **32,411/39,500（82.05%）**。寄存器 24,149（7.56%），DRM36K 等效 89（21.45%），APM 42（5.68%）。层次表中 SGM 占 64,954 LUT，其中 29,532 用作分布式 RAM，后处理 13,027 LUT，AD 9,977，CCL 7,207。层次统计和映射总数口径略异，总量采用 Mapping Summary。
+**本机真实综合结果。** 原始综合报告（本机 `.sim_out/arch_review_1216/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 第 38–50、99–121、142–157、242–243 行。Mapping Summary 总 LUT **99,925/159,800（62.53%）**，内含逻辑 67,514 和用作分布式 RAM 的 32,411。分布式 RAM 专用额度已用 **32,411/39,500（82.05%）**。寄存器 24,149（7.56%），DRM36K 等效 89（21.45%），APM 42（5.68%）。层次表中 SGM 占 64,954 LUT，其中 29,532 用作分布式 RAM，后处理 13,027 LUT，AD 9,977，CCL 7,207。层次统计和映射总数口径略异，总量采用 Mapping Summary。
 
 **综合阶段单角估计**为 52.4797 MHz，周期 19.055 ns，100 MHz 目标下 setup WNS −9.055 ns，TNS −43,163.597 ns，15,177 个失败端点。所列前三条 setup 路径都从 u_sgm/out_buf_30 到 u_post/l_uniq_buf，优先切开 WTA 与非相邻次小值树，独立流水延迟原向量，并同步重写异步读。先做两个单变量版本和合并版本，重看关键路径是否迁移到水平递推。不要直接把 52.48 MHz 当作上板频率，也不能按 D64 等比外推 D128。此壳无相机、DDR、PHY 等实际板级逻辑，且有下列优化与初始化问题。
 
@@ -275,6 +275,6 @@ python -B .\docs\arch_review\check_reverse.py
 - [定向仿真源](tb_review.v) · [仿真结果](rtl_results.txt) · [运行入口](run_rtl.ps1)
 - [光学、容量、重组和耗时探针](probe.py) · [记录](python_results.txt) · [小基线压力测试](short_baseline.py) · [记录](short_results.txt)
 - [反扫右 WTA 和前四候选独特性验证](check_reverse.py) · [记录](reverse_results.txt)。75 行、32,040 像素含平局，和直接索引法一致。仅为 Python 数学检查，未覆盖 RTL 流控。
-- [本次 PDS Tcl](../../.sim_out/arch_review_1216/audit.tcl) · [综合与布局摘录](pds_evidence.txt) · [器件映射报告](../../.sim_out/arch_review_1216/prj_tasks/pnr_1/device_map/championship_synth_wrap.dmr) · [原交接文档](../TECHNICAL_HANDOVER_FOR_CLAUDE.md)
+- 本次 PDS Tcl（本机 `.sim_out/arch_review_1216/audit.tcl`） · [综合与布局摘录](pds_evidence.txt) · 器件映射报告（本机 `.sim_out/arch_review_1216/prj_tasks/pnr_1/device_map/championship_synth_wrap.dmr`） · [原交接文档](../reports/design/TECHNICAL_HANDOVER_FOR_CLAUDE.md)
 
 

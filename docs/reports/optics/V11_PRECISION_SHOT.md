@@ -30,4 +30,4 @@ python -s -B -X utf8 docs/v11_verify/test_precision_shot.py --browser
 python -s -B -X utf8 docs/v11_verify/precision_replay.py summary all A2
 ```
 
-前两项使用本机开发数据、已编译的数值内核与独立测试端口。最后一项读取本机已经封存的 A2 预测和评分，校验内容摘要。另做开发试验时用新标记，按 predict、score、summary 的顺序运行，保持已有记录不变。现场操作见 [走廊拍摄手卡](V11_HALLWAY_CAPTURE.md)。
+前两项使用本机开发数据、已编译的数值内核与独立测试端口。最后一项读取本机已经封存的 A2 预测和评分，校验内容摘要。另做开发试验时用新标记，按 predict、score、summary 的顺序运行，保持已有记录不变。现场操作见 [走廊拍摄手卡](../../V11_HALLWAY_CAPTURE.md)。

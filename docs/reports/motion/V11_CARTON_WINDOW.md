@@ -28,7 +28,7 @@
 
 ## 复核
 
-运行 [原生构建与环境说明](V11_CARTON_STATIC.md) 后，在仓库根目录运行下列脚本。浏览器测试需要本机 Playwright 模块和 Edge。测试只在独立端口运行。
+运行 [原生构建与环境说明](../optics/V11_CARTON_STATIC.md) 后，在仓库根目录运行下列脚本。浏览器测试需要本机 Playwright 模块和 Edge。测试只在独立端口运行。
 
 ```powershell
 python -B docs/v11_verify/test_carton_ledger.py

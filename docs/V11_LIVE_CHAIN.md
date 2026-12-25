@@ -1,6 +1,6 @@
 # PG200 现场工作站与整机验证
 
-方向一以双 OV5640 实物输入为准。验收项目见[组委会题目](https://univ.ciciec.com/ziguang-tongchuang.html)。前一阶段的开发集差异、分母和统计约定见[算法选型记录](V11_CONTEST_ACCURACY.md)。此处将运行证据分为综合与布局布线、传输与协议、几何输出、实物误差四项。任一项通过都不能替代其他项。
+方向一以双 OV5640 实物输入为准。验收项目见[组委会题目](https://univ.ciciec.com/ziguang-tongchuang.html)。前一阶段的开发集差异、分母和统计约定见[算法选型记录](reports/measurement/V11_CONTEST_ACCURACY.md)。此处将运行证据分为综合与布局布线、传输与协议、几何输出、实物误差四项。任一项通过都不能替代其他项。
 
 ## 使用工作站
 

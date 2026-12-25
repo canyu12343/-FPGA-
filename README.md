@@ -9,11 +9,11 @@
 
 ### 已有工具与资料
 
-本机实物演示用 [Open_Metric_Station.cmd](Open_Metric_Station.cmd)。先看[现场操作与已验证范围](docs/V11_BOARD_AND_MEASUREMENT.md)、[整机启动与标定](docs/V11_LIVE_CHAIN.md)及[赛题与精度选型](docs/V11_CONTEST_ACCURACY.md)。演示需本机已校验的 SRAM 程序及接收配置。
+本机实物演示用 [Open_Metric_Station.cmd](Open_Metric_Station.cmd)。先看[现场操作与已验证范围](docs/reports/studio/V11_BOARD_AND_MEASUREMENT.md)、[整机启动与标定](docs/V11_LIVE_CHAIN.md)及[赛题与精度选型](docs/reports/measurement/V11_CONTEST_ACCURACY.md)。演示需本机已校验的 SRAM 程序及接收配置。
 
-固定工作台可按[自动换箱与尺寸测量](docs/V11_AUTOMATIC_DESK.md)操作。更换电脑或网卡见[同机 E97 源码重建](docs/V11_SAME_CAMERA_BUILD.md)。现场实物与开发回放分开统计。
+固定工作台可按[自动换箱与尺寸测量](docs/reports/motion/V11_AUTOMATIC_DESK.md)操作。更换电脑或网卡见[同机 E97 源码重建](docs/V11_SAME_CAMERA_BUILD.md)。现场实物与开发回放分开统计。
 
-历史进展见 [V10 纸箱定位与建模](docs/V10_BOX_RECONSTRUCTION.md)、[内核和算法对照](docs/V10_CORE_AND_GEOMETRY.md)、[真机传输记录](docs/V10_WIRED_BRINGUP.md)、[V9 交接单](docs/OMNISTEREO_V9_HANDOFF.md)与[千兆网整机时序](docs/V9_BOARD_GBE.md)。合成结果和实物精度分开记录。原始数据、盲测与本机 PDS 目录留在队内。
+历史进展见 [V10 纸箱定位与建模](docs/reports/geometry/V10_BOX_RECONSTRUCTION.md)、[内核和算法对照](docs/reports/geometry/V10_CORE_AND_GEOMETRY.md)、[真机传输记录](docs/reports/board/V10_WIRED_BRINGUP.md)、[V9 交接单](docs/reports/design/OMNISTEREO_V9_HANDOFF.md)与[千兆网整机时序](docs/V9_BOARD_GBE.md)。合成结果和实物精度分开记录。原始数据、盲测与本机 PDS 目录留在队内。
 
 第十一届全国大学生集成电路创新创业大赛（集创赛）· 紫光同创杯 · 方向一  
 目标平台：**紫光同创盘古 200（PG2L200H-6 FBB676）+ 双目 OV5640 + PC 三维计量工作站**
@@ -46,4 +46,4 @@
   - Slow/Fast Hold、MPW 全部零违例；`Adm-4096 = 0`；`LUT = 49.99%`、`DRM(grid) = 75.18%`、`APM = 58.38%`、`LUTM = 0`
 - **真实 D96 非旁路生产链（`II=1`, `USE_REMAP_SCHED=1`, `cfg_bypass_remap=0`）**：`3456/3456` 像素逐点 0 误差通过
 - **离线板级 `dual_uart_v6` + `dvp_down4_fb_v61`**：双目采集 + 原子冻结 + D32 Q6 重放 + 24B CRC16 全链路 `ALL_PASS`
-- **下阶段恢复入口**：详见 [docs/V61_PROGRESS.md](docs/V61_PROGRESS.md)；上板实测请直接进入 [board_test_kit/README_上板实测指南.md](board_test_kit/README_上板实测指南.md)
+- **下阶段恢复入口**：详见 [docs/V61_PROGRESS.md](docs/reports/design/V61_PROGRESS.md)；上板实测请直接进入 [board_test_kit/README_上板实测指南.md](board_test_kit/README_上板实测指南.md)

@@ -8,20 +8,20 @@
 
 ## 1　证据能支持哪些结论
 
-核对 [v5 总报告](PDS_V5_PERFORMANCE_REPORT.md) 和 `.sim_out/pds_v5/720p96_{full,board}_v52_sN_10p000ns/prj_tasks/` 下的 `syn_1/synthesize/v5_top_inst.snr`、`pnr_1/place_route/v5_top_inst.ror`、`pnr_1/report_timing/v5_top_inst.rtr`。表中频率为报告给出的核心时钟上限，实际约束均为 10 ns。每行直接链接到原始 RTR。
+核对 [v5 总报告](reports/design/PDS_V5_PERFORMANCE_REPORT.md) 和 `.sim_out/pds_v5/720p96_{full,board}_v52_sN_10p000ns/prj_tasks/` 下的 `syn_1/synthesize/v5_top_inst.snr`、`pnr_1/place_route/v5_top_inst.ror`、`pnr_1/report_timing/v5_top_inst.rtr`。表中频率为报告给出的核心时钟上限，实际约束均为 10 ns。每行直接链接到原始 RTR。
 
 |构建|Slow MHz|Slow WNS/TNS ns|失败端点|最差路径|到 105 MHz 还需缩短|
 |---|---:|---:|---:|---|---:|
-|[full s1](../.sim_out/pds_v5/720p96_full_v52_s1_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr)|98.8924|−.112 / −.122|2|u_lut_r/N239 → u_remap_r/N1200.X[3:2]|.588 ns|
-|[full s2](../.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr)|102.6483|+.258 / 0|0/263590|u_swap.out_data[3] → 反扫 h0_pairs|.218 ns|
-|[full s3](../.sim_out/pds_v5/720p96_full_v52_s3_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr)|99.2162|−.079 / −.119|4|u_swap.out_data[0] → 反扫 h0_pairs|.555 ns|
-|[board s2](../.sim_out/pds_v5/720p96_board_v52_s2_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr)|103.0609|+.297 / 0|0/262871 核心|plane_gate.out_disp_q6[12] → u_obs.arm_d_r|.179 ns|
+|full s1（本机 `.sim_out/pds_v5/720p96_full_v52_s1_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr`）|98.8924|−.112 / −.122|2|u_lut_r/N239 → u_remap_r/N1200.X[3:2]|.588 ns|
+|full s2（本机 `.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr`）|102.6483|+.258 / 0|0/263590|u_swap.out_data[3] → 反扫 h0_pairs|.218 ns|
+|full s3（本机 `.sim_out/pds_v5/720p96_full_v52_s3_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr`）|99.2162|−.079 / −.119|4|u_swap.out_data[0] → 反扫 h0_pairs|.555 ns|
+|board s2（本机 `.sim_out/pds_v5/720p96_board_v52_s2_10p000ns/prj_tasks/pnr_1/report_timing/v5_top_inst.rtr`）|103.0609|+.297 / 0|0/262871 核心|plane_gate.out_disp_q6[12] → u_obs.arm_d_r|.179 ns|
 
 - full s2 与 board s2 的 All Constraints Met、Fast Setup、Hold、MPW 通过属实。两者核心 Fast Hold 仅 +43/+46 ps。100 MHz 的 full 仅 1/3 种子通过。95 MHz 可由周期估算，目录内未见独立 95 MHz 三种子布线。不能对 Fmax 取均值签收。
-- [full ROR](../.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror) 实占 66477+20616=87093 LUT、302 grid、431 APM。[board ROR](../.sim_out/pds_v5/720p96_board_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror) 为 66321+20679=87000、304、431。两者 LUT as Memory 为 0，flow.log 各有 0 条 Adm-4096 和 38 条 Adm-4097。后者需逐 RAM 证明冲突被禁止、旁路或读值无效。不能因前者为零推定全无冲突。
-- [full SNR](../.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/syn_1/synthesize/v5_top_inst.snr) 摘要 79601 LUT，层次 79656，299.5 等效 DRM。swap 80.5，ZNCC 389 APM、16.5 DRM。q4→swap 综合 361→280.5。363 指点积数量，整模块实际多 26 APM。board 平面模块约 71 LUT，full 251，常量折叠使动态板级开销仍待验证。
-- [CCL](../.sim_out/v5_verify/reg/tb_ccl_v5.log) 9 项通过，255 标签 1305 拍，256 禁发，条纹 3840，594 桥接、溢出、全帧 5603328000 均有记录。9 位 pick_k、u34 sumD、前推和错误置位保留。[Remap](../.sim_out/v5_verify/reg/tb_remap_v5.log) 短行、缺行、碰撞等通过。该 TB 没有实例化 AD，不能证明严格候选贯通。[相机](../.sim_out/v5_verify/reg/tb_sync_fault_v5.log) 正常和四种总线故障通过。
-- [集成向量](../.sim_out/v5_verify/reg/tb_stereo_v5.log) D32 1536 点零差，真正精化 387 点，平面前景 407。`fpga_sys/tb_stereo_v5.sv:73–93` 直接按 b_idx 读 mem_l/r 绕过顶层配准，零斜率，未接 CCL。[帧测试](../.sim_out/v5_verify/reg/tb_contract_v5.log) 每帧仅 72 点，D8、等 ready 后发、in_rdy 常高，随机空拍由源产生，未覆盖 II=2 生产组合或下游背压。短帧后只查 ready 和计数，缺下一正常帧逐点复核。
+- full ROR（本机 `.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror`） 实占 66477+20616=87093 LUT、302 grid、431 APM。board ROR（本机 `.sim_out/pds_v5/720p96_board_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror`） 为 66321+20679=87000、304、431。两者 LUT as Memory 为 0，flow.log 各有 0 条 Adm-4096 和 38 条 Adm-4097。后者需逐 RAM 证明冲突被禁止、旁路或读值无效。不能因前者为零推定全无冲突。
+- full SNR（本机 `.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/syn_1/synthesize/v5_top_inst.snr`） 摘要 79601 LUT，层次 79656，299.5 等效 DRM。swap 80.5，ZNCC 389 APM、16.5 DRM。q4→swap 综合 361→280.5。363 指点积数量，整模块实际多 26 APM。board 平面模块约 71 LUT，full 251，常量折叠使动态板级开销仍待验证。
+- CCL（本机 `.sim_out/v5_verify/reg/tb_ccl_v5.log`） 9 项通过，255 标签 1305 拍，256 禁发，条纹 3840，594 桥接、溢出、全帧 5603328000 均有记录。9 位 pick_k、u34 sumD、前推和错误置位保留。Remap（本机 `.sim_out/v5_verify/reg/tb_remap_v5.log`） 短行、缺行、碰撞等通过。该 TB 没有实例化 AD，不能证明严格候选贯通。相机（本机 `.sim_out/v5_verify/reg/tb_sync_fault_v5.log`） 正常和四种总线故障通过。
+- 集成向量（本机 `.sim_out/v5_verify/reg/tb_stereo_v5.log`） D32 1536 点零差，真正精化 387 点，平面前景 407。`fpga_sys/tb_stereo_v5.sv:73–93` 直接按 b_idx 读 mem_l/r 绕过顶层配准，零斜率，未接 CCL。帧测试（本机 `.sim_out/v5_verify/reg/tb_contract_v5.log`） 每帧仅 72 点，D8、等 ready 后发、in_rdy 常高，随机空拍由源产生，未覆盖 II=2 生产组合或下游背压。短帧后只查 ready 和计数，缺下一正常帧逐点复核。
 - reg 目录可见八个 RTL 日志，第九项由 run.ps1 调用 UDP 自测。总报告的 9/9、旧套件 5/5、A 4/4、B–E 16/16 和 615/615 按报告引用。现有 [SHA 清单](v5_audit/baseline_snapshot.sha256) 有 615 行，未找到本轮逐文件复核结果、开发/留出完整独立日志，未重新算哈希。已用于改法选择的 B–E 只作回归。
 
 ## 2　P0 必须先修的数据错误
@@ -97,7 +97,7 @@
 
 ## 4　P2 计量达到 95% 需要同时修边和高度
 
-[未见集原日志](../.sim_out/v5_verify/unseen_400.log) 记录每档前 5 例和所有失败例。下表按原行 pass=0 分项统计，列可重叠，未生成图像或执行估计。四档共 77 例失败，均为 ERR_LIMIT。没有逐样本的光照、姿态、尺寸、dy 或有符号误差，不能由这份日志证明主因全部是背景误吸附。
+未见集原日志（本机 `.sim_out/v5_verify/unseen_400.log`） 记录每档前 5 例和所有失败例。下表按原行 pass=0 分项统计，列可重叠，未生成图像或执行估计。四档共 77 例失败，均为 ERR_LIMIT。没有逐样本的光照、姿态、尺寸、dy 或有符号误差，不能由这份日志证明主因全部是背景误吸附。
 
 |距离|通过/100|中位 MAE px|最大误差 P95|L/W/H/V 各自越线例数|仅体积越线|L、W 都合格仍失败|达到95至少再救回|
 |---|---:|---:|---:|---|---:|---:|---:|

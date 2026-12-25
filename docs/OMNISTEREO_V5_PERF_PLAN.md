@@ -26,7 +26,7 @@
 
 ### 1.1 原始报告，统一分母
 
-[原始时序 RTR](../.sim_out/pds_v4_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr) 第 23、37–55、84–100、129、136–201 行，[资源 ROR](../.sim_out/pds_v4_verify/prj_tasks/pnr_1/place_route/championship_synth_wrap.ror) 第 29–57、94–109 行，[综合 SNR](../.sim_out/pds_v4_verify/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr) 第 97–112、139、149 行。[行号摘录与哈希](v5_audit/evidence.txt)。
+原始时序 RTR（本机 `.sim_out/pds_v4_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr`） 第 23、37–55、84–100、129、136–201 行，资源 ROR（本机 `.sim_out/pds_v4_verify/prj_tasks/pnr_1/place_route/championship_synth_wrap.ror`） 第 29–57、94–109 行，综合 SNR（本机 `.sim_out/pds_v4_verify/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 第 97–112、139、149 行。[行号摘录与哈希](v5_audit/evidence.txt)。
 
 |同阶段指标|v3|v4|判断|
 |---|---:|---:|---|
@@ -116,7 +116,7 @@
 
 ## 3　新增 PDS 证据和算力投放表
 
-**本次额外跑了 720p D96 综合，直接放大已触碰硬约束。** 用 [scale.ps1](v5_audit/scale.ps1) 只在临时目录改 wrapper 的尺寸、D、焦距、主点、阈值，保留 BUF_ROWS=64、原 Q4、同文件列表和 100 MHz 约束。PDS 综合用时 8m10s，[独立 SNR](../.sim_out/v5_audit/scale720/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr) 的层次表为 **65248 L、30509 F、359 R、47 A**，映射摘要 65175 L，LUT as RAM=0。估频 77.7001 MHz，WNS −2.870 ns，TNS −737.468 ns，1927 端点失败。比 VGA v4 **同口径综合** 多 16648 L、6528 F、218.5 R、0 A，估频下降 2.1593 MHz。未在这次综合里加入 v5 精化，也未运行扩大版 PnR。不能从它外推 60 FPS 实板。
+**本次额外跑了 720p D96 综合，直接放大已触碰硬约束。** 用 [scale.ps1](v5_audit/scale.ps1) 只在临时目录改 wrapper 的尺寸、D、焦距、主点、阈值，保留 BUF_ROWS=64、原 Q4、同文件列表和 100 MHz 约束。PDS 综合用时 8m10s，独立 SNR（本机 `.sim_out/v5_audit/scale720/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 的层次表为 **65248 L、30509 F、359 R、47 A**，映射摘要 65175 L，LUT as RAM=0。估频 77.7001 MHz，WNS −2.870 ns，TNS −737.468 ns，1927 端点失败。比 VGA v4 **同口径综合** 多 16648 L、6528 F、218.5 R、0 A，估频下降 2.1593 MHz。未在这次综合里加入 v5 精化，也未运行扩大版 PnR。不能从它外推 60 FPS 实板。
 
 [网表 RAM 分解](v5_audit/ram_map.txt) 显示 fused 43847 L、13664 F、266.5 R，其中 fwd_buf 实占 **161×36K**，三个垂直状态各 32 R，其余 9.5 R。左右 remap 各 32 R。全壳 359 eq 已超过 332 grid 至少 27 块。直接拿 VGA 的闲置容量作预算会使精化链无法落地。
 

@@ -55,4 +55,4 @@ python -s -B -X utf8 docs/v11_verify/screen_gate.py $env:PG200_LOCAL_IP $run --p
 python -s -B -X utf8 docs/v11_verify/direct_pins.py verify $run
 ```
 
-新的独立构建使用 [screen_route.ps1](v11_verify/screen_route.ps1) 的 Stage、Verify、Route 操作。只在全流程 DONE 后用 [screen_gate.py](v11_verify/screen_gate.py) 保存该次报告。使用 [build_direct.ps1](v11_verify/build_direct.ps1) 复现断网仿真。测试保留所有原始板内计算，固定输入 link=0，检查输出 TX_EN 始终为零、每帧有效区和时序、完整帧 CRC、首末像素相对时间。上板前另核对匹配的芯片标识、引脚、网卡和镜像 SHA-256，并释放 52010 端口。只写易失 SRAM。核实用户看到的实际画面后再做现场结论。
+新的独立构建使用 [screen_route.ps1](../../v11_verify/screen_route.ps1) 的 Stage、Verify、Route 操作。只在全流程 DONE 后用 [screen_gate.py](../../v11_verify/screen_gate.py) 保存该次报告。使用 [build_direct.ps1](../../v11_verify/build_direct.ps1) 复现断网仿真。测试保留所有原始板内计算，固定输入 link=0，检查输出 TX_EN 始终为零、每帧有效区和时序、完整帧 CRC、首末像素相对时间。上板前另核对匹配的芯片标识、引脚、网卡和镜像 SHA-256，并释放 52010 端口。只写易失 SRAM。核实用户看到的实际画面后再做现场结论。

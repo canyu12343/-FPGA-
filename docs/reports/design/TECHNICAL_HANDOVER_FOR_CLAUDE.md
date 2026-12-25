@@ -10,7 +10,7 @@
 
 ## 1. 竞赛目标、100 分评分对标与不可逾越的红线
 
-### 1.1 赛题 100 分对标与双档指标（摘自 [PROJECT_GOALS.md](file:///d:/FPGA/docs/PROJECT_GOALS.md)）
+### 1.1 赛题 100 分对标与双档指标（摘自 [PROJECT_GOALS.md](../../PROJECT_GOALS.md)）
 
 | 赛题模块（100 分） | 分值 | 赛题最低要求 | 阶段一：保底通车目标 | 阶段二：冲冠满血目标（本项目主攻） | 当前状态 |
 |---|---:|---|---|---|---|
@@ -95,7 +95,7 @@
 
 ## 4. 核心算法与硅片级 RTL 架构深潜（`OmniStereo-PG200`）
 
-### 4.1 端到端硬件数据流（[stereo_vision_top.v](file:///d:/FPGA/fpga_sys/stereo_vision_top.v)）
+### 4.1 端到端硬件数据流（[stereo_vision_top.v](../../../fpga_sys/stereo_vision_top.v)）
 
 ```text
 cam1/2_vsync,href ──► [1] stereo_sync_align ──► VTS_ADJ (0x380E/0x380F) + sync_err/fps
@@ -127,28 +127,28 @@ cam_left/right_raw ─► [2] grid_lut_interp x2 (4-Bank BRAM, Q12.4) ─► [3]
 
 ### 4.2 `OmniStereo-PG200` 逐级数学与微架构精确定义
 
-1. **Stage 1 · [ad_census7_omni.v](file:///d:/FPGA/fpga_core/ad_census7_omni.v)（严格对齐 `stereo_golden.py::ad_census7_omni_cost6`）：**
+1. **Stage 1 · [ad_census7_omni.v](../../../fpga_core/ad_census7_omni.v)（严格对齐 `stereo_golden.py::ad_census7_omni_cost6`）：**
    - 7×7 窗口使用 12 条独立 1D BRAM 行存（左 6 条 + 右 6 条，消除 2D 数组 `Sdm-2010`）。
    - **5-Tap 十字均值参考 Census：** `ref = (4*I(0,0) + I(-1,0) + I(+1,0) + I(0,-1) + I(0,+1) + 4) >> 3`，其余 48 邻域与 `ref` 比较生成 48-bit 串；2 级平衡 Popcount48 树求 Hamming 距离 `ham ∈ [0..48]`。
    - **零 BRAM 水平 Sobel 梯度：** 直接取 7×7 窗口中央行左右邻差 `gx = I(0,+1) - I(0,-1)`，求梯度绝对差 `gd = |gx_L - gx_R|`。
    - **6-bit 融合代价：** `cost6 = min(62, (ham >> 1) + (ad >> 3) + (gd >> 3))`（动态范围 `0..62`）。
-2. **Stage 2 · [sgm_5path_omni.v](file:///d:/FPGA/fpga_core/sgm_5path_omni.v)（严格对齐 `stereo_golden.py::sgm_5path_omni_7bit_fixed`）：**
+2. **Stage 2 · [sgm_5path_omni.v](../../../fpga_core/sgm_5path_omni.v)（严格对齐 `stereo_golden.py::sgm_5path_omni_7bit_fixed`）：**
    - 参数：`PW = 7`（单路径饱和上限 `127`），`P1 = 8`，`P2_BASE = 44`，`P2_MIN = 12`；边缘自适应 `P2_eff = max(P2_MIN, P2_BASE - |I_cur - I_prev|)`。
    - **预存行最小边车 BRAM：** 跨行写回 `UL (45°)`、`U (90°)`、`UR (135°)` 7-bit 代价向量时，顺手把 7-bit 行最小值写入独立边车 BRAM (`ul_min_row/u_min_row/ur_min_row`)，彻底消除读出口的 3 棵 128 路比较树！
    - **双向 5 路径对称回扫：** 4 条正向路径（`0°/45°/90°/135°`）求和 `S4 ∈ [0..408]` 写入 1 行乒乓 1D BRAM（同时缓存该行 6-bit `cost` 与 8-bit `luma`）；下一行到达时一边写 Bank A，一边从右向左逆序读 Bank B 计算第 5 路径 `180°`（`L_r ∈ [0..127]`），叠加成 **10-bit `S_total = S4 + L_r ∈ [0..535]`**，再经输出反转乒乓 1D BRAM 按正序 `x=0..W-1` 吐出。延迟仅 **2 行**（`~12.8 us @ VGA 100MHz`），稳态吞吐 **`1 pixel/clock`**。
-3. **Stage 3 · [subpixel_lrc_med_omni.v](file:///d:/FPGA/fpga_core/subpixel_lrc_med_omni.v)（严格对齐 `stereo_golden.py::subpixel_equiangular_lrc_trim_fixed`）：**
+3. **Stage 3 · [subpixel_lrc_med_omni.v](../../../fpga_core/subpixel_lrc_med_omni.v)（严格对齐 `stereo_golden.py::subpixel_equiangular_lrc_trim_fixed`）：**
    - **10-bit 平衡树 WTA + 非相邻独特性：** 求全局最小 `c0 = S[d0]` 及非相邻次小 `c2 = min_{|d-d0|>=2} S[d]`，要求 `c2 - c0 >= UNIQ_MARGIN (4)`。
    - **无除法等角（Equiangular）1/16 亚像素插值：** 针对 `cm = S[d0-1], c0 = S[d0], cp = S[d0+1]`，采用等角分母 `den = 2 * (max(cm, cp) - c0)`，通过 8 路并行移位比较器（`num*16` 对比 `k*den`）实现零除法 1/16 亚像素偏移 `delta ∈ [-8..+8]`，彻底消除抛物线拟合的像素锁死偏差。
    - **零开销反向 LRC：** 复用左目 `S_total` 矩阵在对角线 `(x_L, d)` 处向右侧维护 `DMAX` 深度最小代价槽，零额外 SGM 计算开销实现 `|d_L - d_R| <= 1` 左右一致性校验。
    - **5 级流水 `5×5 1-2-1` 修剪中值滤波：** 对窗口内有效点排序，取中位三点 `(m[-1] + 2*m[0] + m[+1] + 2) >> 2`，既去椒盐又保斜坡亚像素连续性。
-4. **Stage 4 · [hole_fill_guided.v](file:///d:/FPGA/fpga_core/hole_fill_guided.v)：**
+4. **Stage 4 · [hole_fill_guided.v](../../../fpga_core/hole_fill_guided.v)：**
    - 单行双乒乓 1D BRAM 正反扫记录左右最近有效视差及对应亮度 `(dL, lL)`、`(dR, lR)`；优先选择与当前空洞像素亮度更接近一侧（`LUMA_MARGIN=8`），亮度相近时强制取**背景更远（较小视差）**一侧，防止前景物体向背景产生 Halo 拖尾；全图有效率 100%。
 
 ### 4.3 已实现的系统外设与上位机能力
-- **硬件 3D 定位（[ccl_3d_locator.v](file:///d:/FPGA/fpga_core/ccl_3d_locator.v)）：** 单遍连通域 + TOP-4 多目标排序 + 32 周期时分移位减法除法器（无 `/`）+ 0.75/0.25 IIR 帧间防抖；仿真端到端延时 `488 cycles = 4.88 us @ 100 MHz`（远优于 5 ms 指标）。
-- **硬件 5 扇区避障（[obstacle_5sector.v](file:///d:/FPGA/fpga_sys/obstacle_5sector.v)）：** 5 扇区最小命中数抗噪直方图 + 红黄绿 LED + 倒车雷达变频蜂鸣 PWM + UART2 机械臂 `$PICK,A=...,D=...` ASCII 帧；末行后数拍输出（`< 1 us`）。
-- **零除法器 HDMI HUD（[hdmi_hud_quad.v](file:///d:/FPGA/fpga_sys/hdmi_hud_quad.v)）：** 四分屏（Q0 左图+战术四角框 `[ ]` / Q1 右图+5 扇区透视 / Q2 256 色 Turbo+零额外 ROM 右侧色标尺 / Q3 Double-Dabble BCD 点阵遥测仪表），全模块零 `/`、`%` 除法器，720P 自动 2× 高清字库缩放。
-- **PC 端 3D 测量与 WebGL2 指挥舱（[workstation_3d.py](file:///d:/FPGA/host_pc/workstation_3d.py) + [command_center_server.py](file:///d:/FPGA/host_pc/command_center_server.py)）：**
+- **硬件 3D 定位（[ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v)）：** 单遍连通域 + TOP-4 多目标排序 + 32 周期时分移位减法除法器（无 `/`）+ 0.75/0.25 IIR 帧间防抖；仿真端到端延时 `488 cycles = 4.88 us @ 100 MHz`（远优于 5 ms 指标）。
+- **硬件 5 扇区避障（[obstacle_5sector.v](../../../fpga_sys/obstacle_5sector.v)）：** 5 扇区最小命中数抗噪直方图 + 红黄绿 LED + 倒车雷达变频蜂鸣 PWM + UART2 机械臂 `$PICK,A=...,D=...` ASCII 帧；末行后数拍输出（`< 1 us`）。
+- **零除法器 HDMI HUD（[hdmi_hud_quad.v](../../../fpga_sys/hdmi_hud_quad.v)）：** 四分屏（Q0 左图+战术四角框 `[ ]` / Q1 右图+5 扇区透视 / Q2 256 色 Turbo+零额外 ROM 右侧色标尺 / Q3 Double-Dabble BCD 点阵遥测仪表），全模块零 `/`、`%` 除法器，720P 自动 2× 高清字库缩放。
+- **PC 端 3D 测量与 WebGL2 指挥舱（[workstation_3d.py](../../../host_pc/workstation_3d.py) + [command_center_server.py](../../../host_pc/command_center_server.py)）：**
   - MSAC RANSAC 桌面拟合 + 轻度双边深度平滑 + `h >= 0.74*H` 顶面 `2×2` 开运算核心 2D 惯量矩 PCA（`sqrt(12*λ) - 0.38*gs` 修正边缘缩水）+ 异形件栅格高度积分体积。
   - 100% 离线 `aiohttp` + 原生 WebGL2 GLSL 指挥舱：18,000 点 `60~144 FPS`、GPU 高度剖面切片、2-Link IK 3D 具身机械臂 + 随 `yaw_deg` 旋转双指夹爪、2D/3D 联动两点激光毫米卡尺、`/api/omni_solve` 现场真算法解算模式、一键 `0x10` 在线重标定台。
 
@@ -156,7 +156,7 @@ cam_left/right_raw ─► [2] grid_lut_interp x2 (4-Bank BRAM, Q12.4) ─► [3]
 
 ## 5. 量化成果与严格验证状态矩阵（实事求是区分“已验证”与“未验证”）
 
-### 5.1 12 组全工况压测明细（[BENCHMARK_REPORT.md](file:///d:/FPGA/docs/BENCHMARK_REPORT.md)，等效光学 `fx=800px, b=80mm, DMAX=128`）
+### 5.1 12 组全工况压测明细（[BENCHMARK_REPORT.md](../../BENCHMARK_REPORT.md)，等效光学 `fx=800px, b=80mm, DMAX=128`）
 
 | 距离 | 光照 | 视差 MAE | L 误差 | W 误差 | H 误差 | 三维均值 | 冲冠红线 | 体积误差 | 结论 |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -205,7 +205,7 @@ cam_left/right_raw ─► [2] grid_lut_interp x2 (4-Bank BRAM, Q12.4) ─► [3]
 ### 瓶颈 3：弱纹理 / 高反光包裹 + 硬件 CCL 倾斜桌面粘连问题
 - **现状问题：**
   1. 快递现场常出现纯白泡沫箱、牛皮纸无纹理面、反光透明胶带；纯局部 7×7 AD-Census + 5 路径 SGM 在大面积纯色弱纹理区域仍会出现视差空洞或平面起伏。
-  2. 当前硬件 [ccl_3d_locator.v](file:///d:/FPGA/fpga_core/ccl_3d_locator.v) 仅基于静态固定视差带 `[cfg_ccl_d_min, cfg_ccl_d_max]` 做前景二值化，当摄像头俯拍倾斜桌面时，桌面近端与前景物体具有相同视差，**硬件 CCL 会把桌面和包裹粘连成一个大框！**
+  2. 当前硬件 [ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v) 仅基于静态固定视差带 `[cfg_ccl_d_min, cfg_ccl_d_max]` 做前景二值化，当摄像头俯拍倾斜桌面时，桌面近端与前景物体具有相同视差，**硬件 CCL 会把桌面和包裹粘连成一个大框！**
 - **请 Claude 评估创新方案：**
   - **硬件 V-Disparity / 线性行相关背景减除：** 倾斜平面在校正图像中满足精确线性关系 $d_{\text{table}}(y) = \lfloor (a \cdot y + b) \gg s \rfloor$！只需在 `ccl_3d_locator.v` 入口增加 1 个乘加器（或每行加步长 `a`，**零乘法器**），判断 `disp_q4 > d_table(y) + margin`，即可在 **FPGA 纯硬件内实现实时自动扣桌面 + 精准前景分离**！
   - 在弱纹理与反光抗性方面，能否在 FPGA 侧增加**置信度输出通道（Confidence Map）**、**跨帧 DDR3 时域 IIR 置信度融合**或**多尺度聚合 / 硬件引导滤波**？

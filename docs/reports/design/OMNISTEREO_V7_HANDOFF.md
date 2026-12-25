@@ -1,6 +1,6 @@
 # OmniStereo PG200 · V7 / V7.1 技术交接
 
-2026-12-19。工程根目录 D:\FPGA。当前状态为离线验证中的开发版本。已通过 JTAG 易失加载并完成 COM9 诊断，未写 Flash。见 [真板记录](../board_test_kit/results_v7/board_20261219_1649/RESULT.md)。01_code 保持只读。本轮没有改写原始 results 或历史评测探针。
+2026-12-19。工程根目录 D:\FPGA。当前状态为离线验证中的开发版本。已通过 JTAG 易失加载并完成 COM9 诊断，未写 Flash。见 真板记录（本机 `board_test_kit/results_v7/board_20261219_1649/RESULT.md`）。01_code 保持只读。本轮没有改写原始 results 或历史评测探针。
 
 ## 先看结论
 
@@ -12,10 +12,10 @@
 
 ## 取证入口
 
-- [V7.1 离线进度表](../board_test_kit/results_v7/V71_STATUS.md) 汇总最新独立批次，监控脚本每 120 秒更新，直至对应进程退出。若电脑关机或运行被中止，检查最后时间戳和各批 status.log。
+- V7.1 离线进度表（本机 `board_test_kit/results_v7/V71_STATUS.md`） 汇总最新独立批次，监控脚本每 120 秒更新，直至对应进程退出。若电脑关机或运行被中止，检查最后时间戳和各批 status.log。
 
-- [实时汇总 JSON](../board_test_kit/results_v7/evidence_v7.json) 由 [evidence.py](v7_verify/evidence.py) 只读汇总命名批次。当前窗口之外的后续运行可用 `python -s -B docs/v7_verify/evidence.py` 重新读取。任务没有报告、未满帧数或未完成两种模式时不可判通过。
-- [原始交付包](../board_test_kit/results_v7/verified_20261219/) 含已完结批次的 12 套核心/板级 .snr、.ror、.rtr，另有 UART 一套、A1、A3、逐场 CSV/JSONL、两组未见集摘要和诊断日志。以 [PDS 矩阵](../board_test_kit/results_v7/verified_20261219/pds_matrix.csv) 定位各次运行。目录名中日期统一为 20261219，以下用时间后缀区分源码快照。
+- 实时汇总 JSON（本机 `board_test_kit/results_v7/evidence_v7.json`） 由 [evidence.py](../../v7_verify/evidence.py) 只读汇总命名批次。当前窗口之外的后续运行可用 `python -s -B docs/v7_verify/evidence.py` 重新读取。任务没有报告、未满帧数或未完成两种模式时不可判通过。
+- 原始交付包（本机 `board_test_kit/results_v7/verified_20261219`） 含已完结批次的 12 套核心/板级 .snr、.ror、.rtr，另有 UART 一套、A1、A3、逐场 CSV/JSONL、两组未见集摘要和诊断日志。以 PDS 矩阵（本机 `board_test_kit/results_v7/verified_20261219/pds_matrix.csv`） 定位各次运行。目录名中日期统一为 20261219，以下用时间后缀区分源码快照。
 - 每批 PDS 有独立 `.sim_out/pds_v7/<批次>/src` 和 sources.csv。严禁用旧快照替当前工作树背书。
 - A3 初次 103944_243 的 SWAP=1 测试驱动把期望 epoch 固定为 1，第二帧误报。保留原始失败日志。修正驱动后 104337_984 为 30 帧生产证据。只使用首批 SWAP=0 的 3 帧对照。兼容回归首轮 16/17 也保留在 .sim_out/v7/legacy.out。
 
@@ -46,7 +46,7 @@
 
 - plane_model_v7 分块抽样，剥离多个视差平面，Huber 重估，噪底只取支撑面局部残差。empty_desk_v7 以独立空桌 8 帧获得先验，左右分别验证支撑，移动则拒测。解析倾角测试验证公式，不代表 B4 实测精度。
 - silhouette_v71 在浅俯角以顶面高度峰、可见侧面的点分布和稳健矩形初始化，用八顶点投影的可见凸包拟合两眼整段轮廓，结合近侧面三维残差。四个压力样本的长、高绝对误差均低于 0.5%，宽误差仍为 1.18%–2.40%。开发集 M4@3m 的宽度从 +0.56% 变成 −2.60%，体积从 −0.60% 变成 −3.97%。此失败保持在分母中。
-- [8 组实拍桌面诊断](../board_test_kit/results_v7/verified_20261219/diagnostics/b4desk.jsonl) 使用已校正的 L/R mean8 和缓存的 D32 Q6。232744、233052、234313 的法向俯角分别为 18.11°、23.69°、25.17°，对应用户拍摄记录约 16.7°、23.5°、23.8°。这些是姿态参考而非精密角度真值。候选高度 P85 分别为 81.38、77.76、59.76 mm。230150 和 231725 仍会选错支撑面，后一组候选 P85 达 284.83 mm。不能把 P85 当最终盒高。可运行 sim_python/desk_diagnostics_v7.py 用原图重新生成。
+- 8 组实拍桌面诊断（本机 `board_test_kit/results_v7/verified_20261219/diagnostics/b4desk.jsonl`） 使用已校正的 L/R mean8 和缓存的 D32 Q6。232744、233052、234313 的法向俯角分别为 18.11°、23.69°、25.17°，对应用户拍摄记录约 16.7°、23.5°、23.8°。这些是姿态参考而非精密角度真值。候选高度 P85 分别为 81.38、77.76、59.76 mm。230150 和 231725 仍会选错支撑面，后一组候选 P85 达 284.83 mm。不能把 P85 当最终盒高。可运行 sim_python/desk_diagnostics_v7.py 用原图重新生成。
 - 真实 8 组缩略图对照在 diagnostics/temporal.out。2 组触发运动拒绝。234313 上匹配前、后融合测高分别为 +2.27%、+1.66%，长宽误差超过 148%。V7.1 拒绝把低于 480 行的缩略图用于正式计量，8 组均拒，诊断原值另存。不要用拒测换通过率。
 - V7.1 盲测 blind71_20261219_162715_398 使用新种子 20261231、20270103，分别上报原始通过数、fit_ok、fit_changed 和 gated_pass。后者要求拟合被接受，仍未包含实时空桌和轮廓分歧保护，不能直接充当实机通过率。
 - `host_pc/workstation_v7.py` 为只接收指定 IP、尺寸、epoch、Q6、双眼与曝光标志的实时双窗口入口。没有合成兜底，断流 650 ms 清屏。E 采空桌，M 测当前快照，A/D 旋转点云。高俯角下新旧尺寸分歧大于 1.5% 额外拒测。V5 包没有校准摘要，calib_id 只在本机配置，禁止标定或方向变化后重用 epoch。必须提供真实 JSON，含 width、height、cfg_epoch、calib_id、rectified=true、fx、fy、cx、cy、baseline_mm、d_cx。现场尚未有对应的全分辨率新标定。
