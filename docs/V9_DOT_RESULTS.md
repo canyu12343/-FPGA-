@@ -6,15 +6,15 @@
 
 |版本与返回原件|编译秒|仿真秒|合计秒|核验|
 |---|---:|---:|---:|---|
-|[八路缓存](../board_test_kit/results_v9/dot/return/5e7e0d1978c3.json)|16.788|905.888|922.676|30 / 30|
-|[四路缓存与分组亚像素，配对测速](../board_test_kit/results_v9/dot/return/04c021fed906.json)|17.536|889.551|907.087|30 / 30|
-|[八路缓存、分组亚像素、竖向两拍](../board_test_kit/results_v9/dot/return/c84aa1aae7e0.json)|19.433|938.000|957.433|30 / 30|
+|[八路缓存](../verification/board_test_kit/results_v9/dot/return/5e7e0d1978c3.json)|16.788|905.888|922.676|30 / 30|
+|[四路缓存与分组亚像素，配对测速](../verification/board_test_kit/results_v9/dot/return/04c021fed906.json)|17.536|889.551|907.087|30 / 30|
+|[八路缓存、分组亚像素、竖向两拍](../verification/board_test_kit/results_v9/dot/return/c84aa1aae7e0.json)|19.433|938.000|957.433|30 / 30|
 
-返回日志逐帧比对 [V8 本机参考](../board_test_kit/results_v8/A3_20261219_200801_791/swap1_II1_run.log)。每帧 921,600 个像素、942,167 拍，核对全部计数器与输出 CRC32。不向云端提供参考输出。帧 CRC 相同不能证明所有输入逐像素等价。
+返回日志逐帧比对 V8 本机参考（本机 `board_test_kit/results_v8/A3_20261219_200801_791/swap1_II1_run.log`）。每帧 921,600 个像素、942,167 拍，核对全部计数器与输出 CRC32。不向云端提供参考输出。帧 CRC 相同不能证明所有输入逐像素等价。
 
 ## 同一组 30 帧的耗时
 
-[本地快照](../board_test_kit/results_v9/A3_20261220_120744_378/hashes.csv) 与[云端输入快照](../board_test_kit/results_v9/A3_20261220_135528_534/hashes.csv) 的 27 项指纹和编译参数一致。辅助模块在两边都拼入同一编译单元。本地编译、运行耗时分别按参数文件写完至 EXE 链接完成、EXE 链接完成至作业写出状态估算。不能用首条仿真输出代替起始时刻。云端使用单调时钟，两边均不含传包和等待时间。
+[本地快照](../verification/board_test_kit/results_v9/A3_20261220_120744_378/hashes.csv) 与[云端输入快照](../verification/board_test_kit/results_v9/A3_20261220_135528_534/hashes.csv) 的 27 项指纹和编译参数一致。辅助模块在两边都拼入同一编译单元。本地编译、运行耗时分别按参数文件写完至 EXE 链接完成、EXE 链接完成至作业写出状态估算。不能用首条仿真输出代替起始时刻。云端使用单调时钟，两边均不含传包和等待时间。
 
 |执行位置|构建秒|仿真秒|合计秒|
 |---|---:|---:|---:|
@@ -27,8 +27,8 @@
 
 第一次 VGA 回归的 42 个 RTL 加两个测试文件逐个比过哈希。本机构建约 60.41 秒，Dot 阶段消息回报 16.228 秒，约 3.72 倍。云端更换了眼序、合成场景和帧数，这个对比只用于了解构建开销。
 
-- [第一轮未通过的原始日志](../board_test_kit/results_v9/dot/return/swap27.json) 包含四个失败，保留原样。三个工况在 44.51970 ms 取消，短行在此之前已被正常拦截。
-- [观测版和显式驱动版](../board_test_kit/results_v9/dot/return/io_compare.json) 在同一 Verilator 上隔离控制信号。原测试台强制给定无初始化错误，第 1,202,002 拍实际读到 init_err=1、allow=0，摄像头 1 NACK 位不符合测试台合同。没有通过屏蔽生产错误标志来放行。
+- [第一轮未通过的原始日志](../verification/board_test_kit/results_v9/dot/return/swap27.json) 包含四个失败，保留原样。三个工况在 44.51970 ms 取消，短行在此之前已被正常拦截。
+- [观测版和显式驱动版](../verification/board_test_kit/results_v9/dot/return/io_compare.json) 在同一 Verilator 上隔离控制信号。原测试台强制给定无初始化错误，第 1,202,002 拍实际读到 init_err=1、allow=0，摄像头 1 NACK 位不符合测试台合同。没有通过屏蔽生产错误标志来放行。
 - 显式驱动只在仿真中代替 OV5640 初始化器、VTS 同步控制器和 PHY 管理模块。板级顶层、读图与传输通路、输入生成器、全部 C++ 检查和 Python 门槛不变。不能据此验收物理 SCCB、PHY、网络或 HDMI。
 
 |工况|输入|内部提交|线路完整帧|FCS 包数|左、右、网口峰值|
@@ -41,5 +41,5 @@
 云端共检查 14,968 包，17 对输入中内部提交 15 对、网络完整输出 12 对。三种合成位移 7、29、66 px 的内部区域各 39,900 点均在 ±1 px 内，未把这项结果外推为实物计量精度。返回的是日志、校验值和统计，原始网络二进制留在云端，未在本机重复执行同组仿真。
 
 ~~~powershell
-python -s -B -X utf8 docs/v9_verify/report_cloud.py --check
+python -s -B -X utf8 verification/v9_verify/report_cloud.py --check
 ~~~

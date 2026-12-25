@@ -11,11 +11,11 @@
 
 ## 开发测试
 
-[解析相机](../../v11_verify/test_island.py)的 168 个普通视角中，原生通过 118 次，结果保持一致。另做 56 组各 3 种明暗干扰，短条和贯穿条原生各为 0 次，增加 Q6 搜索后各为 45 次。渐变光从 50 到 52。新增 92 次的三边绝对误差 P95 分别为 0.619、1.216、0.589 mm，体积相对误差 P95 为 2.006%，最大 3.534%。第一版仅新增 74 次，没有放宽原 75 次门槛。42 个空桌、纸面图案及裁切对照均无完整输出。此处的视差由解析相机离散化，不能当作真机性能。
+[解析相机](../../../verification/v11_verify/test_island.py)的 168 个普通视角中，原生通过 118 次，结果保持一致。另做 56 组各 3 种明暗干扰，短条和贯穿条原生各为 0 次，增加 Q6 搜索后各为 45 次。渐变光从 50 到 52。新增 92 次的三边绝对误差 P95 分别为 0.619、1.216、0.589 mm，体积相对误差 P95 为 2.006%，最大 3.534%。第一版仅新增 74 次，没有放宽原 75 次门槛。42 个空桌、纸面图案及裁切对照均无完整输出。此处的视差由解析相机离散化，不能当作真机性能。
 
-[遮挡反例](../../v11_verify/test_visibility.py)在已知几何的 157 mm 长边前放置不同深度的遮挡面。72 个场景中原生给出 25 个截短结果，最短为 100.215 mm。新检查否决这 25 个结果。8 个留有间隙的相邻物体未触发，另测了失效置信位、内部遮挡和稀疏散斑。
+[遮挡反例](../../../verification/v11_verify/test_visibility.py)在已知几何的 157 mm 长边前放置不同深度的遮挡面。72 个场景中原生给出 25 个截短结果，最短为 100.215 mm。新检查否决这 25 个结果。8 个留有间隙的相邻物体未触发，另测了失效置信位、内部遮挡和稀疏散斑。
 
-[开发回放](../../v11_verify/island_replay.py)为内部合成同帧双目输入，视差经 RTL。原比较为完整光度算法和 Python 搜索，新增分支在二者之间。按 0.5、1、2、3 m 档的三边、中心距和体积分别按 1%、1.5%、2%、3% 的工程线计。增加找箱入口无法单独解决远距精度。
+[开发回放](../../../verification/v11_verify/island_replay.py)为内部合成同帧双目输入，视差经 RTL。原比较为完整光度算法和 Python 搜索，新增分支在二者之间。按 0.5、1、2、3 m 档的三边、中心距和体积分别按 1%、1.5%、2%、3% 的工程线计。增加找箱入口无法单独解决远距精度。
 
 | 开发流 | 有箱 / 对照 | 完整输出，前 → 后 | 含体积达标，前 → 后 | 任一边误差超过 10%，前 → 后 |
 |---|---:|---:|---:|---:|
@@ -35,14 +35,14 @@
 ## 复查
 
 ```powershell
-python -s -B docs/v11_verify/prepare_station.py --kernels-only
-python -s -B docs/v11_verify/test_island.py
-python -s -B docs/v11_verify/test_visibility.py
-python -s -B docs/v11_verify/test_island_window.py
+python -s -B verification/v11_verify/prepare_station.py --kernels-only
+python -s -B verification/v11_verify/test_island.py
+python -s -B verification/v11_verify/test_visibility.py
+python -s -B verification/v11_verify/test_island_window.py
 foreach ($s in @('Range1','Burst1','Move1','Handle1')) {
-    python -s -B docs/v11_verify/island_replay.py predict $s NewRun --parent C
-    python -s -B docs/v11_verify/island_replay.py score $s NewRun --parent C
+    python -s -B verification/v11_verify/island_replay.py predict $s NewRun --parent C
+    python -s -B verification/v11_verify/island_replay.py score $s NewRun --parent C
 }
 ```
 
-回放需要已有的本地开发流与同版 crease_C 预测，新实验使用独立名称。切换对照的启动参数是在工作站原 --fast-cartons 后追加 --q6-islands。使用正在运行的服务时可执行 `python -s -B docs/v11_verify/compare_island_live.py --count 180`。该程序交替执行顺序，核查传感器摘要与帧身份，只在本机写数值，不计作持续帧率。
+回放需要已有的本地开发流与同版 crease_C 预测，新实验使用独立名称。切换对照的启动参数是在工作站原 --fast-cartons 后追加 --q6-islands。使用正在运行的服务时可执行 `python -s -B verification/v11_verify/compare_island_live.py --count 180`。该程序交替执行顺序，核查传感器摘要与帧身份，只在本机写数值，不计作持续帧率。

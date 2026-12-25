@@ -53,18 +53,18 @@
 在已准备工作站的 Windows 项目根目录运行。离线重放要求本机先有开发源凭据和 `parcel_F`。为新一轮使用新标签，各组必须全部预测并封存后再计分。网页测试依赖本机 Node 与 Playwright，使用独立的合成回环服务器。
 
 ```powershell
-python -B docs/v11_verify/prepare_station.py --kernels-only
-python -B docs/v11_verify/test_side_profile.py
-python -B docs/v11_verify/test_crease_live.py
-python -B docs/v11_verify/test_exposure_cache.py
-python -B docs/v11_verify/test_carton_window.py
-python -B docs/v11_verify/test_parcel_shot.py --browser
-python -B docs/v11_verify/test_station.py --browser
-python -B docs/v11_verify/test_auto_bench.py --browser
-python -B docs/v11_verify/crease_replay.py predict Move1 demo1
-python -B docs/v11_verify/crease_replay.py score Move1 demo1
-python -B docs/v11_verify/cold_stereo_predict.py Move1 demo1 --groups 0 1 2 3 4 5 6 7
-python -B docs/v11_verify/cold_stereo_score.py Move1 demo1
+python -B verification/v11_verify/prepare_station.py --kernels-only
+python -B verification/v11_verify/test_side_profile.py
+python -B verification/v11_verify/test_crease_live.py
+python -B verification/v11_verify/test_exposure_cache.py
+python -B verification/v11_verify/test_carton_window.py
+python -B verification/v11_verify/test_parcel_shot.py --browser
+python -B verification/v11_verify/test_station.py --browser
+python -B verification/v11_verify/test_auto_bench.py --browser
+python -B verification/v11_verify/crease_replay.py predict Move1 demo1
+python -B verification/v11_verify/crease_replay.py score Move1 demo1
+python -B verification/v11_verify/cold_stereo_predict.py Move1 demo1 --groups 0 1 2 3 4 5 6 7
+python -B verification/v11_verify/cold_stereo_score.py Move1 demo1
 ```
 
 真机启动后的独立检查使用 `station_window.py`、`check_parcel_rates.cjs`、网页「实测记录」与 `carton_static_stats.py`。本地原始数值凭据与二进制均不入库。

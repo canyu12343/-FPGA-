@@ -3,13 +3,13 @@
 更新于 2026-12-20T03:37:29+08:00。仅从已落盘预测生成。
 
 **保留几何候选，暂不作为默认比赛计量版本。** 桌面法向和前景识别有改善。Parcel3D 的尺寸覆盖和高度可靠性不足，160×120 实拍不能验收高分辨率三维测量。
-当前默认工作站仍使用 V7.1。离线研究版本通过 `host_pc/workstation_v7.py --geometry-v7` 选择，指定与帧绑定的标定和 UDP 来源。该入口接收 UDP V5 已校正图及 Q6，不能直接接收 V8 的 OSV8 原图包。
+当前默认工作站仍使用 V7.1。离线研究版本通过 `software/host_pc/workstation_v7.py --geometry-v7` 选择，指定与帧绑定的标定和 UDP 来源。该入口接收 UDP V5 已校正图及 Q6，不能直接接收 V8 的 OSV8 原图包。
 
 ## 数据与冻结
 
-冻结时间 2026-12-19 22:17:20 +0800。清单 SHA-256 为 `06e51be86a03c4c67d04cf91ac1257f7f1dbaa1cb0846b466ffdfcf794f513d5`。固定了 56 个 Python 文件和 181 个输入及基线证据。代码、参数和图像分开归档。详见 [冻结清单](../board_test_kit/results_v7/external_geo_01/freeze.json)。
+冻结时间 2026-12-19 22:17:20 +0800。清单 SHA-256 为 `06e51be86a03c4c67d04cf91ac1257f7f1dbaa1cb0846b466ffdfcf794f513d5`。固定了 56 个 Python 文件和 181 个输入及基线证据。代码、参数和图像分开归档。详见 冻结清单（本机 `board_test_kit/results_v7/external_geo_01/freeze.json`）。
 开发只用 mOSD learn0–16 与 Parcel3D train 的 10 组。未用历史 OV5640、外部留出或合成盲测调参数。没有神经网络、真值框或尺寸先验。实拍的视差通过 AD-Census、SGM、ZNCC11 定点参考模型离线重建，未将 CPU 回放计入板端吞吐。
-评测中原 V7 在空点集上取百分位中断。已保存 [原始日志](../board_test_kit/results_v7/external_geo_01/held.err)，将中断项计失败，随后只处理此前没有评测的场景与算法组合。重构版同例也抛出异常，同样计失败。共 114 条无重复记录，见 [前段](../board_test_kit/results_v7/external_geo_01/held.jsonl)、[续段](../board_test_kit/results_v7/external_geo_01/held_resume.jsonl) 与 [校验](../board_test_kit/results_v7/external_geo_01/held.ok)。
+评测中原 V7 在空点集上取百分位中断。已保存 原始日志（本机 `board_test_kit/results_v7/external_geo_01/held.err`），将中断项计失败，随后只处理此前没有评测的场景与算法组合。重构版同例也抛出异常，同样计失败。共 114 条无重复记录，见 前段（本机 `board_test_kit/results_v7/external_geo_01/held.jsonl`）、续段（本机 `board_test_kit/results_v7/external_geo_01/held_resume.jsonl`） 与 校验（本机 `board_test_kit/results_v7/external_geo_01/held.ok`）。
 原始数值、拒测与发布门槛分别统计。所有误差采用原标注，L/W 统一为水平长边与短边，H 保持竖向，V=LWH。
 
 ## mOSD 桌面与前景
@@ -64,7 +64,7 @@ joint_H 使用 V6 的 joint_H 路径和 120–4500 mm 范围。原 V7 深度上�
 |validation|0|9|9.63|21.39|
 |validation|1|8|57.21|74.90|
 
-[逐模型审计](../board_test_kit/results_v7/external_geo_01/mesh_extent_audit.csv) 另列关键点高度与模型跨度。求解器未使用这些字段。即使双眼支持外轮廓，也不能保证形变前的名义高度可辨识。
+逐模型审计（本机 `board_test_kit/results_v7/external_geo_01/mesh_extent_audit.csv`） 另列关键点高度与模型跨度。求解器未使用这些字段。即使双眼支持外轮廓，也不能保证形变前的名义高度可辨识。
 
 - joint_H 留出失败项包括 insufficient_top_face_pts × 2、insufficient_3d_points × 1。
 - 原 V7 留出失败项包括 unconfirmed_silhouette × 9、exception:IndexError_empty_percentile × 1、sparse_depth × 1。
@@ -94,7 +94,7 @@ joint_H 使用 V6 的 joint_H 路径和 120–4500 mm 范围。原 V7 深度上�
 |233701|原 V7|裁剪|—|—|no_isolated_box|—|
 |233701|重构 V7|裁剪|—|—|diagnostic_resolution|sparse_surface|
 
-冻结时 teammate_field_kit/captures 为空，[采集验收记录](../teammate_field_kit/CAPTURE_AUDIT_REPORT.md) 未给出通过的实拍标定包。四个距离档的空桌、开发与盲测均缺测，没有替换成合成数据。未观察到高分辨率真机电线干扰证据，因此未启用框选。
+冻结时 verification/teammate_field_kit/captures 为空，采集验收记录（本机 `verification/teammate_field_kit/CAPTURE_AUDIT_REPORT.md`） 未给出通过的实拍标定包。四个距离档的空桌、开发与盲测均缺测，没有替换成合成数据。未观察到高分辨率真机电线干扰证据，因此未启用框选。
 
 
 |实测距离|empty_ref|dev_tune|blind_eval|
@@ -126,13 +126,13 @@ joint_H 使用 V6 的 joint_H 路径和 120–4500 mm 范围。原 V7 深度上�
 
 ## 复现与逐场明细
 
-工作路径 D:\FPGA。解释器使用 python -s -B -X utf8。冻结模型位于 [独立目录](../board_test_kit/results_v7/external_geo_01/frozen/host_pc/)，原版保存在 [初始快照](../board_test_kit/results_v7/external_geo_01/original/metrology_initial.py)。[开发基线](../board_test_kit/results_v7/external_geo_01/base.jsonl)、[开发新版](../board_test_kit/results_v7/external_geo_01/dev4.jsonl)、[远墙扰动](../board_test_kit/results_v7/external_geo_01/wall_dev.jsonl) 与 [合成回归](../board_test_kit/results_v7/external_geo_01/synthetic/) 保留完整字段。
+工作路径 D:\FPGA。解释器使用 python -s -B -X utf8。冻结模型位于 独立目录（本机 `board_test_kit/results_v7/external_geo_01/frozen/host_pc`），原版保存在 初始快照（本机 `board_test_kit/results_v7/external_geo_01/original/metrology_initial.py`）。开发基线（本机 `board_test_kit/results_v7/external_geo_01/base.jsonl`）、开发新版（本机 `board_test_kit/results_v7/external_geo_01/dev4.jsonl`）、远墙扰动（本机 `board_test_kit/results_v7/external_geo_01/wall_dev.jsonl`） 与 合成回归（本机 `board_test_kit/results_v7/external_geo_01/synthetic`） 保留完整字段。
 
 以下两条命令只读核验与刷新报告，不重新推理。
 
 ~~~powershell
-python -s -B -X utf8 docs/v7_verify/geometry/freeze.py verify
-python -s -B -X utf8 docs/v7_verify/geometry/report.py
+python -s -B -X utf8 verification/v7_verify/geometry/freeze.py verify
+python -s -B -X utf8 verification/v7_verify/geometry/report.py
 ~~~
 
 ### mOSD 全场明细

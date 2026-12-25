@@ -24,7 +24,7 @@
 在独立的千兆直连接口上为进程配置匹配的 `PG200_LOCAL_IP` 与 `PG200_LOCAL_MAC`，不把地址写入仓库。下列命令从项目根目录执行，`$run` 每次取新建目录名。只读已封存结果时，直接运行最后三条。
 
 ```powershell
-$verify = 'docs/v11_verify'
+$verify = 'verification/v11_verify'
 & "$verify/swift_route.ps1" -Action Stage -Interface $nic -Run $screen -Seed 1
 & "$verify/build_swift.ps1" -Run $run
 # 第 4 号保留原始拒绝。其余七个样例都应成功。

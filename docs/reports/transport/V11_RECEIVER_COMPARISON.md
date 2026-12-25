@@ -19,17 +19,17 @@
 
 ## 验证入口
 
-[本机回环](../../v11_verify/test_udp_queue.py)三种方式各检查 32842 个数据包，以及 8 次空队列关闭。包括小包、跨环、错误端口和过大报文，截断包不得成为合法包。另一个[强制过载测试](../../v11_verify/test_queued_restart.py)在两种新队列上都观测到 16384 槽满和一次恢复。恢复前后帧号与 CRC 正确，故障帧未提交。原环的 8192 槽测试也通过。生产入口没有合成数据注入选项。
+[本机回环](../../../verification/v11_verify/test_udp_queue.py)三种方式各检查 32842 个数据包，以及 8 次空队列关闭。包括小包、跨环、错误端口和过大报文，截断包不得成为合法包。另一个[强制过载测试](../../../verification/v11_verify/test_queued_restart.py)在两种新队列上都观测到 16384 槽满和一次恢复。恢复前后帧号与 CRC 正确，故障帧未提交。原环的 8192 槽测试也通过。生产入口没有合成数据注入选项。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/build_receiver.py
-python -s -B -X utf8 docs/v11_verify/test_udp_queue.py
-python -s -B -X utf8 docs/v11_verify/test_queued_restart.py iocp
-python -s -B -X utf8 docs/v11_verify/test_queued_restart.py wide
+python -s -B -X utf8 verification/v11_verify/build_receiver.py
+python -s -B -X utf8 verification/v11_verify/test_udp_queue.py
+python -s -B -X utf8 verification/v11_verify/test_queued_restart.py iocp
+python -s -B -X utf8 verification/v11_verify/test_queued_restart.py wide
 # 已接入同一工作站时，按次指定 direct、wide 或 iocp。一次只运行一个接收端。
-python -s -B -X utf8 docs/v11_verify/test_live_pipeline.py --interface $DedicatedIfIndex --seconds 360 --isolate-input --reader iocp
+python -s -B -X utf8 verification/v11_verify/test_live_pipeline.py --interface $DedicatedIfIndex --seconds 360 --isolate-input --reader iocp
 # 工作站开始后可从另一终端用本地 Playwright + Edge 核对两个页面。
-node docs/v11_verify/check_live_windows.cjs 300
+node verification/v11_verify/check_live_windows.cjs 300
 ~~~
 
 本机数值记录依次为 `station_20261222_091619_347719`、`station_20261222_092233_506887` 和 `station_20261222_092850_858374`。网口报告中的 `station` 与 `source` 分别校验同目录汇总和计数器文件。没有保存真板图像或点云。

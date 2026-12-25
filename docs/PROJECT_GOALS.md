@@ -171,10 +171,10 @@ $$\Delta Z = \frac{Z^2}{f \cdot b}\,\Delta d$$
 
 | 项目 | 当前工作区核查结论 | 引用路径 / 备注 |
 |---|---|---|
-| **FPGA 主控与资源** | 已核实：`PG2L200H-6IFBB676`（159,800 LUT6，415 块 36K BRAM，740 APM） | [MES2L676-200HP硬件使用手册_v1.2.pdf](../04_硬件资料/MES2L676-200HP硬件使用手册_v1.2.pdf) |
+| **FPGA 主控与资源** | 已核实：`PG2L200H-6IFBB676`（159,800 LUT6，415 块 36K BRAM，740 APM） | [MES2L676-200HP硬件使用手册_v1.2.pdf](datasheets/MES2L676-200HP硬件使用手册_v1.2.pdf) |
 | **系统时钟 / 按键 / LED / UART** | 已核实：`clk=D18`(27MHz)，`KEY0..4=C22,C23,B22,A22,B20`，`LED0..7=A20,C18,C19,E18,A17,A18,C17,B17`，`UART TX/RX=C24/B24` | [sCPU.fdc](../01_code/pds/sCPU.fdc)、同上硬件手册 |
-| **双目 OV5640 与子卡引脚** | 已核实：接 FMC `J2`、`J20=2V5`（`LVCMOS25`）；板载共用 `24MHz XCLK`（`U27`）；独立双路 I2C（`W21/U14` 与 `W19/V16`） | [DOUBLE-DVP-OV5640-1113.pdf](../04_硬件资料/DOUBLE-DVP-OV5640-1113.pdf)、[MES-FMC-LPC-IO硬件使用手册_v1.1(0408).pdf](../04_硬件资料/MES-FMC-LPC-IO硬件使用手册_v1.1%280408%29.pdf) |
+| **双目 OV5640 与子卡引脚** | 已核实：接 FMC `J2`、`J20=2V5`（`LVCMOS25`）；板载共用 `24MHz XCLK`（`U27`）；独立双路 I2C（`W21/U14` 与 `W19/V16`） | [DOUBLE-DVP-OV5640-1113.pdf](datasheets/DOUBLE-DVP-OV5640-1113.pdf)、[MES-FMC-LPC-IO硬件使用手册_v1.1(0408).pdf](datasheets/MES-FMC-LPC-IO硬件使用手册_v1.1(0408).pdf) |
 | **DDR3 IP 与引脚** | 已核实：74 个官方 IP 文件完整存在，32-bit 位宽，`125MHz ref_clk=N3/N2`，已上板校准通过 | [01_代码/vsrc/ddr3_ip](../01_code/vsrc/ddr3_ip) |
-| **HDMI TX（MS7210）与网口（RTL8211F）引脚** | 已核实引脚定义；注：MS7200/MS7210 与 RTL8211F 均标示共用 `RSTN_OUT=G25` | 硬件手册 §3.2.1、§3.3.2 及 [hdmi_ddr_top.pcf](../05_厂家参考/hdmi_out/hdmi_ddr_top.pcf) |
+| **HDMI TX（MS7210）与网口（RTL8211F）引脚** | 已核实引脚定义；注：MS7200/MS7210 与 RTL8211F 均标示共用 `RSTN_OUT=G25` | 硬件手册 §3.2.1、§3.3.2 及 [hdmi_ddr_top.pcf](../hardware/vendor/hdmi_out/hdmi_ddr_top.pcf) |
 | **官方完整参考工程缺失项** | **缺失**：独立 LED/按键例程、OV5640 顶层/I2C/帧存缺失文件、独立 `2_9_ddr3_test` 顶层、千兆网 RGMII/UDP 传图例程 | `[待实测/核查填写]`（待补充官方工程包） |
 | **避障外接蜂鸣器引脚** | 硬件手册未见板载蜂鸣器，需选定扩展口空闲引脚外接 | `[待实测/核查填写]` |

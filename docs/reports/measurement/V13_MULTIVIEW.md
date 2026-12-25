@@ -30,15 +30,15 @@
 
 ## 怎样消除每个姿态的六个自由度
 
-[直接投影加权](../../../host_pc/geometry_v11/quality/projection_series.py)根据每一条真实边在图像内的投影长度估计灵敏度。[联合解](../../v11_verify/shape_profile.py)在单次模型附近线性化两眼轮廓、视差和平面接触。对每次测量，以 P 表示平移加旋转的六列雅可比，以 S 表示三边，以 r 表示残差。求最小二乘 P X ≈ [S, r] 后，用 [S, r] − P X 构造三边约束。
+[直接投影加权](../../../software/host_pc/geometry_v11/quality/projection_series.py)根据每一条真实边在图像内的投影长度估计灵敏度。[联合解](../../../verification/v11_verify/shape_profile.py)在单次模型附近线性化两眼轮廓、视差和平面接触。对每次测量，以 P 表示平移加旋转的六列雅可比，以 S 表示三边，以 r 表示残差。求最小二乘 P X ≈ [S, r] 后，用 [S, r] − P X 构造三边约束。
 
-19 次成功的独立箱体复原中，15 次能约束全部三维，4 次只有两个独立方向。对后者仅在可见子空间估计权重，把缺失方向留到另两次观测去补。合并前允许整次测量共享一个视差偏移和轮廓误差，用稳健权重降低整组偏差的影响。权重属于工程假设，不解释为置信区间。[数值校验](../../v11_verify/test_shape_profile.py)检查 72 列导数，最大缩放误差 9.06 × 10⁻⁹。还比较了 8 次消元与直接求解、6 个排列、互补的二维约束与共同缺失方向。重复姿态和缺失观测分别处理。
+19 次成功的独立箱体复原中，15 次能约束全部三维，4 次只有两个独立方向。对后者仅在可见子空间估计权重，把缺失方向留到另两次观测去补。合并前允许整次测量共享一个视差偏移和轮廓误差，用稳健权重降低整组偏差的影响。权重属于工程假设，不解释为置信区间。[数值校验](../../../verification/v11_verify/test_shape_profile.py)检查 72 列导数，最大缩放误差 9.06 × 10⁻⁹。还比较了 8 次消元与直接求解、6 个排列、互补的二维约束与共同缺失方向。重复姿态和缺失观测分别处理。
 
 ## 同一几何实物的三个姿态
 
-工程生成器中有 40 个完整箱体，按四档各 10 个。每个由一组原始正例和[两次新转角](../../v11_verify/cross_rig.py)组成，每次独立八帧。材质、相机和箱体尺寸保持一致。新增 80 组 640 帧，共 196,608,000 像素，均通过 RTL 匹配核心的输入输出计数和定位控制检查。24 个对照各自沿用第一组，全部未报三边。这些是工程模拟，不计真机实测或未见集。
+工程生成器中有 40 个完整箱体，按四档各 10 个。每个由一组原始正例和[两次新转角](../../../verification/v11_verify/cross_rig.py)组成，每次独立八帧。材质、相机和箱体尺寸保持一致。新增 80 组 640 帧，共 196,608,000 像素，均通过 RTL 匹配核心的输入输出计数和定位控制检查。24 个对照各自沿用第一组，全部未报三边。这些是工程模拟，不计真机实测或未见集。
 
-[成组对比](../../v11_verify/cross_matrix.py)按每个目标的距离档固定判断标准，单项相对误差须严格低于 1%、1.5%、2%、3%。表中第二列使用 40 个箱子为分母。三次都解出几何且同时通过原有一致性检查的只有 8 个，半米 6 个、1 米 2 个。右侧几列只针对这共同的 8 个，误差单位 %。
+[成组对比](../../../verification/v11_verify/cross_matrix.py)按每个目标的距离档固定判断标准，单项相对误差须严格低于 1%、1.5%、2%、3%。表中第二列使用 40 个箱子为分母。三次都解出几何且同时通过原有一致性检查的只有 8 个，半米 6 个、1 米 2 个。右侧几列只针对这共同的 8 个，误差单位 %。
 
 | 方案 | 总输出 / 三边通过 / 四项通过 | 共同 8 个的三边通过 | 共同 L/W/H 中位 | 体积中位 | 体积 P90 |
 |---|---|---:|---|---:|---:|
@@ -69,11 +69,11 @@ $env:OMP_NUM_THREADS='1'
 $build='metric_20261223_025546_003880'
 $original='handling_20261223_044818_074139'
 $poses='turns_20261223_075939_128730'
-python -s -B -X utf8 docs/v11_verify/test_shape_profile.py
-python -s -B -X utf8 docs/v11_verify/cross_score.py --score projections_fit_20261223_080035_226337.json
-python -s -B -X utf8 docs/v11_verify/shape_trial.py --score shape_summary_20261223_102757_845951.json
-python -s -B -X utf8 docs/v11_verify/cross_matrix.py $build $original $poses --score turns_prediction_20261223_113718_415103.json
-python -s -B -X utf8 docs/v11_verify/cross_rig.py $build $original --jobs 2
+python -s -B -X utf8 verification/v11_verify/test_shape_profile.py
+python -s -B -X utf8 verification/v11_verify/cross_score.py --score projections_fit_20261223_080035_226337.json
+python -s -B -X utf8 verification/v11_verify/shape_trial.py --score shape_summary_20261223_102757_845951.json
+python -s -B -X utf8 verification/v11_verify/cross_matrix.py $build $original $poses --score turns_prediction_20261223_113718_415103.json
+python -s -B -X utf8 verification/v11_verify/cross_rig.py $build $original --jobs 2
 ~~~
 
 | 结果 | SHA-256 |

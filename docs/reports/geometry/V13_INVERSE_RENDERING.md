@@ -4,9 +4,9 @@
 
 ## 三种几何约束
 
-1. [按面渲染](../../v11_verify/pixel_prism.py)将同一长方体同时投到两眼。每个像素到四条边的有符号距离经过平滑阶跃后相乘，近似估计一个面的覆盖率。内部棱两侧共享位置。背景用 12 个方向的亮度基表示。消去亮度参数之后，用原生 Q6 与两幅图一起约束位姿与尺寸。
-2. [按段拟合](../../v11_verify/facet_cells.py)沿边缘每约 19 像素建立独立的前景与背景亮度，允许阴影和材质变化。分别约束旋转固定、仅绕第一个局部轴旋转、自由旋转。以同一个已有模型初始化，更新超出许可范围时明确记录沿用原解。两个步骤都不填补缺失视差。
-3. [箱底两条接触线](../../v11_verify/contact_triangle.py)在重力坐标中寻找一对受正交约束的折线。极限情况下一个平面的下沿只有一条直线。用实测支撑面到相机的距离和箱底公共角的纵坐标独立估计视差，再分别测试是否融入两壁上每个 7×7 区域的有效原码。即使选择支撑面定标，也需要两壁深度和双眼轮廓做反证。
+1. [按面渲染](../../../verification/v11_verify/pixel_prism.py)将同一长方体同时投到两眼。每个像素到四条边的有符号距离经过平滑阶跃后相乘，近似估计一个面的覆盖率。内部棱两侧共享位置。背景用 12 个方向的亮度基表示。消去亮度参数之后，用原生 Q6 与两幅图一起约束位姿与尺寸。
+2. [按段拟合](../../../verification/v11_verify/facet_cells.py)沿边缘每约 19 像素建立独立的前景与背景亮度，允许阴影和材质变化。分别约束旋转固定、仅绕第一个局部轴旋转、自由旋转。以同一个已有模型初始化，更新超出许可范围时明确记录沿用原解。两个步骤都不填补缺失视差。
+3. [箱底两条接触线](../../../verification/v11_verify/contact_triangle.py)在重力坐标中寻找一对受正交约束的折线。极限情况下一个平面的下沿只有一条直线。用实测支撑面到相机的距离和箱底公共角的纵坐标独立估计视差，再分别测试是否融入两壁上每个 7×7 区域的有效原码。即使选择支撑面定标，也需要两壁深度和双眼轮廓做反证。
 
 按面渲染的解析导数与数值差分最大相对差 1.64×10⁻⁹ 以内，8 次已知初值扰动的像素 RMS 中位由 1.017 降至 0.268。按段导数误差在 2.03×10⁻⁹ 以内，另 4 次扰动的 RMS 中位由 1.017 降至 0.251。接触线在 4 组理想几何下恢复的拐点纵坐标误差均小于 0.004 px，独立注入的 0.7 px 视差冲突被保留，平面反例被正确区分。这些试验核对推导与实现，没有使用实际相机。
 
@@ -41,7 +41,7 @@
 
 第 47 号程序场景是一张平面海报。竖线渲染得到长约 2.86 米的错误立体。光度目标函数从 486 降至 418，但角点移动了 18.17 px，原生深度残差从 0.214 升至 0.269 px，左侧两条轮廓延到假定端点外侧仍有信号。几何拟合成功不能证明物体是立体。
 
-[复核脚本](../../v11_verify/prism_guard.py)对失败试验的预测做事后对照。两个限制与原有细化版相同，角点最大位移小于 6 px，实测残差恶化不超过 0.045 px。原试验保留失败退出。没有按编号打补丁，未在独立数据集上证实泛化。
+[复核脚本](../../../verification/v11_verify/prism_guard.py)对失败试验的预测做事后对照。两个限制与原有细化版相同，角点最大位移小于 6 px，实测残差恶化不超过 0.045 px。原试验保留失败退出。没有按编号打补丁，未在独立数据集上证实泛化。
 
 | 放行策略 | 正例出数 | 三边通过 | 五项通过 | 大错 | 误报 |
 |---|---:|---:|---:|---:|---:|
@@ -59,16 +59,16 @@
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 foreach ($step in 'test_pixel_prism','test_facet_cells','test_contact_triangle') {
-    python -s -B -X utf8 "docs/v11_verify/$step.py"
+    python -s -B -X utf8 "verification/v11_verify/$step.py"
 }
 $rig = 'metric_20261223_025546_003880'
 $batch = 'handling_20261223_044818_074139'
 foreach ($stage in 'prism_trial','cells_trial','triangle_trial') {
-    python -s -B -X utf8 "docs/v11_verify/$stage.py"
-    python -s -B -X utf8 "docs/v11_verify/$stage.py" --rtl $rig $batch
+    python -s -B -X utf8 "verification/v11_verify/$stage.py"
+    python -s -B -X utf8 "verification/v11_verify/$stage.py" --rtl $rig $batch
 }
 # prism_trial --rtl 在封存评分之后因误报返回非零。下面复核本轮原始预测。
-python -s -B -X utf8 docs/v11_verify/prism_guard.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139 stress_pixel_prism_20261223_125402_242542.json cfb909e54157835a144e89410ed3323fc2ee5cca383e61661cd8b8f40ef2a3d8
+python -s -B -X utf8 verification/v11_verify/prism_guard.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139 stress_pixel_prism_20261223_125402_242542.json cfb909e54157835a144e89410ed3323fc2ee5cca383e61661cd8b8f40ef2a3d8
 ```
 
 | 本机记录 | SHA-256 |

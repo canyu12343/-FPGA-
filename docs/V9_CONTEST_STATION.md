@@ -6,9 +6,9 @@
 
 |用途|固件、接口|可验证内容|不能据此认定|
 |---|---|---|---|
-|同步诊断|[D603 固件包](../board_test_kit/results_v9/firmware/D603_ea7b4708a3d1.zip) · COM9 921600|双眼锁定、行差、独立冻结重放|实时视频或实物测量|
-|队友原图采集|[OSV8 工作包](../teammate_field_kit/teammate_field_kit.zip) · UDP 52008|原始左右 VGA、棋盘格和箱体采集|片内 D96 深度|
-|整链诊断|[OSC9 千兆诊断包](../board_test_kit/results_v9/firmware/OSC9_identity_7dced430879e.zip) · UDP 52010 与 HDMI|左右原图、经过恒等映射的双图、硬件 Q6、无效率、伪彩色|物理校正、毫米值、避障距离和点云|
+|同步诊断|[D603 固件包](../verification/board_test_kit/results_v9/firmware/D603_ea7b4708a3d1.zip) · COM9 921600|双眼锁定、行差、独立冻结重放|实时视频或实物测量|
+|队友原图采集|[OSV8 工作包](../verification/teammate_field_kit/teammate_field_kit.zip) · UDP 52008|原始左右 VGA、棋盘格和箱体采集|片内 D96 深度|
+|整链诊断|[OSC9 千兆诊断包](../verification/board_test_kit/results_v9/firmware/OSC9_identity_7dced430879e.zip) · UDP 52010 与 HDMI|左右原图、经过恒等映射的双图、硬件 Q6、无效率、伪彩色|物理校正、毫米值、避障距离和点云|
 |正式整机|OSC9 physical · UDP 52010 与 HDMI，COM 可选|审核通过的同机位 VGA 标定绑定后，启用深度读数、测量、定位、点云、预警与延迟回执|单凭标定或仿真证明测量精度|
 
 一次只能在 SRAM 中运行一个镜像。D603 与 OSC9 的串口格式不同。旧 OSV9 使用 52009，不能接 OSC9 工作站。新整机采用 gbe_pds 工程，含帧交接修复和千兆全双工判定。早期 contest_pds 和 live_pds 只保留为回归对照。严禁将仿真配置 FADE0001 用于实物。
@@ -19,10 +19,10 @@
 
 ~~~powershell
 Set-Location D:\FPGA
-python -s -B -X utf8 host_pc/contest_native_v9.py --build
-pwsh -NoProfile -File docs/v9_verify/station.ps1 -Mode Check -Project sync_pds_20261220_142930_610
-pwsh -NoProfile -File docs/v9_verify/bench.ps1 -Mode Check
-pwsh -NoProfile -File docs/v9_verify/station.ps1 -Mode Check -Project gbe_pds_20261220_201058_828 -Functional live_sim_20261220_175212_115
+python -s -B -X utf8 software/host_pc/contest_native_v9.py --build
+pwsh -NoProfile -File verification/v9_verify/station.ps1 -Mode Check -Project sync_pds_20261220_142930_610
+pwsh -NoProfile -File verification/v9_verify/bench.ps1 -Mode Check
+pwsh -NoProfile -File verification/v9_verify/station.ps1 -Mode Check -Project gbe_pds_20261220_201058_828 -Functional live_sim_20261220_175212_115
 ~~~
 
 接收器只在 Windows x64 下使用随项目构建的 DLL，文件名含源码摘要，加载时核对二进制摘要。未通过检查时给出错误。正式入口不读取离线帧，也不在网络中断后生成模拟输出。
@@ -37,8 +37,8 @@ pwsh -NoProfile -File docs/v9_verify/station.ps1 -Mode Check -Project gbe_pds_20
 
 ~~~powershell
 $sync = "sync_pds_20261220_142930_610"
-pwsh -NoProfile -File docs/v9_verify/station.ps1 -Mode Load -Project $sync -IsolatedCable
-pwsh -NoProfile -File docs/v9_verify/station.ps1 -Mode Sync -Project $sync -Port COM9 -Seconds 60
+pwsh -NoProfile -File verification/v9_verify/station.ps1 -Mode Load -Project $sync -IsolatedCable
+pwsh -NoProfile -File verification/v9_verify/station.ps1 -Mode Sync -Project $sync -Port COM9 -Seconds 60
 ~~~
 
 D603 检查 300 对连续锁定帧，原始行偏不超过 7/16 行，15 次相同冻结图硬件重放均输出 19,200 点且校验值一致。任一溢出、坏包或丢锁按失败记录。OSC9 传输门槛另计，要求每帧左右偏差不超过一行。D603 仿真跑了部分重放，不具备实拍 300 对的证据。
@@ -54,12 +54,12 @@ $run = @{
     Project = $project
     Functional = $functional
 }
-& ./docs/v9_verify/station.ps1 -Mode Check @run
-& ./docs/v9_verify/station.ps1 -Mode Load -IsolatedCable @run
+& ./verification/v9_verify/station.ps1 -Mode Check @run
+& ./verification/v9_verify/station.ps1 -Mode Load -IsolatedCable @run
 # 可选。只收状态，不发串口指令，不要求已插网线。
-& ./docs/v9_verify/station.ps1 -Mode Status -Port COM9 -Seconds 15 @run
-& ./docs/v9_verify/station.ps1 -Mode Record -Seconds 30 @run
-& ./docs/v9_verify/station.ps1 -Mode Live @run
+& ./verification/v9_verify/station.ps1 -Mode Status -Port COM9 -Seconds 15 @run
+& ./verification/v9_verify/station.ps1 -Mode Record -Seconds 30 @run
+& ./verification/v9_verify/station.ps1 -Mode Live @run
 ~~~
 
 ### 黑屏或收不到 UDP 时
@@ -76,13 +76,13 @@ $run = @{
 |`preview` 为假|检查近帧更新、相机行缓存溢出及预览跳帧。任一历史跳帧都能使这个标志持续为假。|
 |`link_gate` 为假|只看 HDMI 可以继续。需要 UDP 时检查直连网口协商、线缆和 PHY 配置。放行也要用 Record 检查主机是否收齐有效帧。|
 
-输出保存在 `board_test_kit/results_v9/status_时间戳`，包含原始字节、摘要及预期固件。状态包无 CRC，也不带位流编号。最近连续三条、末包距读取结束不超过 0.30 秒时才显示当前值。退出码 0 只表示收到上述报告，即使报告中含错误也保留原值。退出码 2 可能是报告不足、过期或参数不合法。过期前的最后值单列为 `last_observed`。本地诊断不能证明实物尺寸、真实网口帧率或屏幕已点亮。详见[信号来源与模拟输入](V9_BOARD_INTEGRATION.md)。
+输出保存在 `verification/board_test_kit/results_v9/status_时间戳`，包含原始字节、摘要及预期固件。状态包无 CRC，也不带位流编号。最近连续三条、末包距读取结束不超过 0.30 秒时才显示当前值。退出码 0 只表示收到上述报告，即使报告中含错误也保留原值。退出码 2 可能是报告不足、过期或参数不合法。过期前的最后值单列为 `last_observed`。本地诊断不能证明实物尺寸、真实网口帧率或屏幕已点亮。详见[信号来源与模拟输入](V9_BOARD_INTEGRATION.md)。
 
 ### 切换到同机位实测标定
 
-必须使用通过审核的 `teammate_field_kit/captures/calib_…/calib_640x480.json` 原件及对应的 `teammate_field_kit/CAPTURE_AUDIT_REPORT.md`。用 [gbe_v9/build.ps1](../pds_board_vga64/gbe_v9/build.ps1) 的 `-Calibration` 和 `-Audit` 指定这两个文件。为该版本指定新的非零 `-Epoch`，按校正跨度选择 `-Rows` 的 16、32 或 64，分别用 `-Seed` 构建并核验。左右眼顺序来自标定。诊断版中没有这些 ROM 数据，单独给它加 `-CaptureAudit` 会被拒绝。
+必须使用通过审核的 `verification/teammate_field_kit/captures/calib_…/calib_640x480.json` 原件及对应的 `verification/teammate_field_kit/CAPTURE_AUDIT_REPORT.md`。用 [gbe_v9/build.ps1](../hardware/pds_board_vga64/gbe_v9/build.ps1) 的 `-Calibration` 和 `-Audit` 指定这两个文件。为该版本指定新的非零 `-Epoch`，按校正跨度选择 `-Rows` 的 16、32 或 64，分别用 `-Seed` 构建并核验。左右眼顺序来自标定。诊断版中没有这些 ROM 数据，单独给它加 `-CaptureAudit` 会被拒绝。
 
-每个物理工程都要重新运行 `report_station_pds.py` 和 `check_pin_times.py` 并核对校正表及资源。选定工程后用其目录名替换上例的 `$run.Project`，另设 `$run.CaptureAudit = 'teammate_field_kit/CAPTURE_AUDIT_REPORT.md'`。核实 Check 结果为 `OSC9_physical`、校准号与机位一致后，再按 Load、Record、Live 顺序操作。独立点云窗口与延迟回执使用 `& ./docs/v9_verify/station.ps1 -Mode Live -Cloud -Continuous -Witness -Port COM9 @run`。标定后仍须实物验收。
+每个物理工程都要重新运行 `report_station_pds.py` 和 `check_pin_times.py` 并核对校正表及资源。选定工程后用其目录名替换上例的 `$run.Project`，另设 `$run.CaptureAudit = 'verification/teammate_field_kit/CAPTURE_AUDIT_REPORT.md'`。核实 Check 结果为 `OSC9_physical`、校准号与机位一致后，再按 Load、Record、Live 顺序操作。独立点云窗口与延迟回执使用 `& ./verification/v9_verify/station.ps1 -Mode Live -Cloud -Continuous -Witness -Port COM9 @run`。标定后仍须实物验收。
 
 ## 现场怎么读数
 
@@ -130,12 +130,12 @@ $run = @{
 
 - 完整会话从首个可重组的帧开始，到退出为止。保留启动半帧计数。至少 301 帧且板端跨度不小于 10 秒，采集均值至少 30 fps，主机接收至少 29.5 fps。拒绝帧号断档、CRC 和元数据错误、超行偏、超时及 CCL 分支错误。按整段给出无效率和计量剔除率。最后一次有效画面超过 0.3 秒就清空。
 - FPGA 用可信 Q6 计算最近 Z 和五个方向的支持数。两档门限为 600 和 1200 mm，每扇区至少 24 票。全帧可信点不足 4,096、若干状态异常或结果过期时不能显示安全。LED 低三位依次为 100 危险、010 注意、001 清晰、110 未知、000 未标定。深度到 LED 提交门限为 50 ms，必须另看实灯响应。
-- 接收报告保存在 board_test_kit/results_v9/station/OSC9_时间戳。profile.json、frames.jsonl、actions.jsonl 和 summary.json 分别保存配置、帧证书、操作结果和总计。firmware_expected.json 只表明选定镜像，不是板卡读回。连接断开不得补帧或退回软件视差。没有实物真值时，field_accuracy_verified 保持 false。
+- 接收报告保存在 verification/board_test_kit/results_v9/station/OSC9_时间戳。profile.json、frames.jsonl、actions.jsonl 和 summary.json 分别保存配置、帧证书、操作结果和总计。firmware_expected.json 只表明选定镜像，不是板卡读回。连接断开不得补帧或退回软件视差。没有实物真值时，field_accuracy_verified 保持 false。
 - V 保存的 fit_* 子目录有 model.json、1 或 8 对原始 .osc9 及 .json、observed.ply、surface.ply、fit.obj、inferred.obj 和 view.html。坐标原点在左相机，X 向右、Y 向下、Z 朝前，单位毫米。前两个 PLY 分别包含末帧场景点和有原始 Q6 支持的物体可见表面。两个 OBJ 分别展示拟合线框和推断实体，背面不算深度观测。双击 view.html 可离线查看表面并点选顶点。详见[模型文件与证据](reports/geometry/V9_LOCATOR_METROLOGY.md)。
 - 可用下列命令复核一个目录。复核项包括日志文件摘要、时间戳、帧率、点选所属帧、每次测量的全部原始帧标识、八角点之间的 28 个距离、体积单位、回执 CRC16 和保存帧的负载 CRC32。对 V 导出的模型，复核还会逐点重算 PLY、核对 OBJ 与校正图八角投影。未按 S 或 V 保存的像素不能从证书恢复。文件摘要只能发现内容不一致，不能单独认证拍摄来源。
 
 ~~~powershell
-python -s -B -X utf8 host_pc/contest_audit_v9.py <整段会话目录>
+python -s -B -X utf8 software/host_pc/contest_audit_v9.py <整段会话目录>
 ~~~
 
 
@@ -145,13 +145,13 @@ python -s -B -X utf8 host_pc/contest_audit_v9.py <整段会话目录>
 
 ### 点云分层后的联调记录
 
-- [66 项离线回归](../board_test_kit/results_v9/host_20261220_231453_831445/result.json)覆盖协议、接收、几何、帧和测量绑定、定位、点云显示、复核、固件候选算术及现有采集工具入口。运行时的[文件散列](../board_test_kit/results_v9/host_20261220_231453_831445/sources.json)单独保存。
-- [Windows UDP 软件回环](../board_test_kit/results_v9/osc9_software_only_20261220_232415_297643.json)收到 481,600 个包，301 个帧号连续，提交离屏绘制 301 次。复用单张 RTL 光栅，时标及帧号在回放中生成。没有真实网口、摄像头、显示器、物理时延或测量成绩。独立核对会话的指令为 `python -s -B -X utf8 host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261220_232415_297643`。
+- [66 项离线回归](../verification/board_test_kit/results_v9/host_20261220_231453_831445/result.json)覆盖协议、接收、几何、帧和测量绑定、定位、点云显示、复核、固件候选算术及现有采集工具入口。运行时的[文件散列](../verification/board_test_kit/results_v9/host_20261220_231453_831445/sources.json)单独保存。
+- [Windows UDP 软件回环](../verification/board_test_kit/results_v9/osc9_software_only_20261220_232415_297643.json)收到 481,600 个包，301 个帧号连续，提交离屏绘制 301 次。复用单张 RTL 光栅，时标及帧号在回放中生成。没有真实网口、摄像头、显示器、物理时延或测量成绩。独立核对会话的指令为 `python -s -B -X utf8 software/host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261220_232415_297643`。
 
 
 ### 冻结点云上的两点量距
 
-[离线样例](../board_test_kit/results_v9/TRAIN_011_span.png)使用开发输入经过整机 RTL 的原始 Q6 栅格，仅在内存中分配测试标定。图中的 119.91 mm 是两个手选支撑点的欧氏距离，不能作为箱子的真实边长或者硬件精度成绩。已通过[端点与会话检查](v9_verify/test_visible_span.py)。
+[离线样例](../verification/board_test_kit/results_v9/TRAIN_011_span.png)使用开发输入经过整机 RTL 的原始 Q6 栅格，仅在内存中分配测试标定。图中的 119.91 mm 是两个手选支撑点的欧氏距离，不能作为箱子的真实边长或者硬件精度成绩。已通过[端点与会话检查](../verification/v9_verify/test_visible_span.py)。
 
 1. 主界面显示本帧的目标框后按 **U**，在冻结的原前景点层按 **Y**。H、N、O 辅助层需切回原始点层。未标定、无当前帧、未确认前景或解算器切层期间不接受测量。
 2. 用右键在点云上依次点击 A、B。左键拖动仍可旋转，滚轮可缩放。只选屏幕上最近、实际可见、相距光标最多 4 个显示像素的点。点的位置以显示的左图坐标为准。可见点由原始 Q6 与置信标志复原。空白区和信息面板无法生成端点。
@@ -162,20 +162,20 @@ python -s -B -X utf8 host_pc/contest_audit_v9.py <整段会话目录>
 
 ### 两点量距集成后的整机复核
 
-2026-12-21 完成[78 项离线回归](../board_test_kit/results_v9/host_20261221_004124_615529/result.json)，[执行时文件摘要](../board_test_kit/results_v9/host_20261221_004124_615529/sources.json)随结果归档。新增检查覆盖共视层、面积定位、保存与二次重算、两点量距、八帧融合、取景密度及整面视差复核。每项都要求程序退出正常，包含通过标记且无异常堆栈。未连接相机或读取留出样本。
+2026-12-21 完成[78 项离线回归](../verification/board_test_kit/results_v9/host_20261221_004124_615529/result.json)，[执行时文件摘要](../verification/board_test_kit/results_v9/host_20261221_004124_615529/sources.json)随结果归档。新增检查覆盖共视层、面积定位、保存与二次重算、两点量距、八帧融合、取景密度及整面视差复核。每项都要求程序退出正常，包含通过标记且无异常堆栈。未连接相机或读取留出样本。
 
-[两点量距版本的软件回环](../board_test_kit/results_v9/osc9_software_only_20261221_005252_167629.json)收到 481,600 个报文，提交 301 帧，帧号连续且 CRC 相符。独立会话复核返回 transport=true、issues=[]。这次从同一幅 RTL 光栅构造了帧号和时间戳，无标定号，无实体目标或屏幕刷新率结论。
+[两点量距版本的软件回环](../verification/board_test_kit/results_v9/osc9_software_only_20261221_005252_167629.json)收到 481,600 个报文，提交 301 帧，帧号连续且 CRC 相符。独立会话复核返回 transport=true、issues=[]。这次从同一幅 RTL 光栅构造了帧号和时间戳，无标定号，无实体目标或屏幕刷新率结论。
 
 ~~~powershell
-python -s -B -X utf8 host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261221_005252_167629
-python -s -B -X utf8 docs/v9_verify/test_visible_span.py
+python -s -B -X utf8 software/host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261221_005252_167629
+python -s -B -X utf8 verification/v9_verify/test_visible_span.py
 ~~~
 
 ### 串口入口与排障回归
 
-[80 项回归](../board_test_kit/results_v9/host_20261221_021312_737361/result.json)全部通过，[444 项源文件及固定输入摘要](../board_test_kit/results_v9/host_20261221_021312_737361/sources.json)与 80 个独立日志逐一复核一致。新增检查覆盖 [A5 39 报告和无图像库启动](../board_test_kit/results_v9/host_20261221_021312_737361/status_osc9.log)及[控制与串口原始记录复核](../board_test_kit/results_v9/host_20261221_021312_737361/board_integration.log)。测试期间没有打开 COM9。
+[80 项回归](../verification/board_test_kit/results_v9/host_20261221_021312_737361/result.json)全部通过，[444 项源文件及固定输入摘要](../verification/board_test_kit/results_v9/host_20261221_021312_737361/sources.json)与 80 个独立日志逐一复核一致。新增检查覆盖 [A5 39 报告和无图像库启动](../verification/board_test_kit/results_v9/host_20261221_021312_737361/status_osc9.log)及[控制与串口原始记录复核](../verification/board_test_kit/results_v9/host_20261221_021312_737361/board_integration.log)。测试期间没有打开 COM9。
 
-串口传输封装现在位于 `host_pc/serial_win32.py`。同步固件的命令行可在禁用用户包的 Python 环境启动。旧图像接收程序与延迟回执复用该封装，部署时应一并保留。VTS 控制器测试使用 `test_vts_precision.py`，几何尺寸精度预算使用 `test_precision.py`，避免同名覆盖。
+串口传输封装现在位于 `software/host_pc/serial_win32.py`。同步固件的命令行可在禁用用户包的 Python 环境启动。旧图像接收程序与延迟回执复用该封装，部署时应一并保留。VTS 控制器测试使用 `test_vts_precision.py`，几何尺寸精度预算使用 `test_precision.py`，避免同名覆盖。
 
-[串口修订后的接收回归](../board_test_kit/results_v9/osc9_software_only_20261221_024109_523286.json)复核了 20 份输入及结果摘要。Windows 本机在约 10.03 秒发完 481,600 个报文。301 帧全部重组并提交离屏绘制。帧号和时间戳由程序生成，图像来自同一幅 RTL 光栅。独立复核命令为 `python -s -B -X utf8 host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261221_024109_523286`。此测试没有产生真实尺寸、网卡吞吐或屏幕刷新率成绩。
+[串口修订后的接收回归](../verification/board_test_kit/results_v9/osc9_software_only_20261221_024109_523286.json)复核了 20 份输入及结果摘要。Windows 本机在约 10.03 秒发完 481,600 个报文。301 帧全部重组并提交离屏绘制。帧号和时间戳由程序生成，图像来自同一幅 RTL 光栅。独立复核命令为 `python -s -B -X utf8 software/host_pc/contest_audit_v9.py .sim_out/v9/osc9_software_only_20261221_024109_523286`。此测试没有产生真实尺寸、网卡吞吐或屏幕刷新率成绩。
 

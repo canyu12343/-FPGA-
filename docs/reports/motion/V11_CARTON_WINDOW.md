@@ -31,12 +31,12 @@
 运行 [原生构建与环境说明](../optics/V11_CARTON_STATIC.md) 后，在仓库根目录运行下列脚本。浏览器测试需要本机 Playwright 模块和 Edge。测试只在独立端口运行。
 
 ```powershell
-python -B docs/v11_verify/test_carton_ledger.py
-python -B docs/v11_verify/test_field_window.py
-python -B docs/v11_verify/test_exposure_cache.py
-python -B docs/v11_verify/test_parcel_kernel.py
-python -B docs/v11_verify/test_carton_window.py
-python -B docs/v11_verify/test_station.py --browser
+python -B verification/v11_verify/test_carton_ledger.py
+python -B verification/v11_verify/test_field_window.py
+python -B verification/v11_verify/test_exposure_cache.py
+python -B verification/v11_verify/test_parcel_kernel.py
+python -B verification/v11_verify/test_carton_window.py
+python -B verification/v11_verify/test_station.py --browser
 ```
 
 合成 30 Hz 页面窗口中途切换 4 秒平面印刷图，450 个曝光全部入账，120 帧平面没有输出三边。第二个读者不能重复计数。无标尺数据时不填写真值表，不把开发样本或现场诊断当封存盲测。

@@ -12,7 +12,7 @@
 
 4. 计量器只接收左右图、视差、置信位和相机标定。理想视差只作另列的受控替换，真实边长、掩码与位姿只用于造数据和评分。长宽按水平长短边排序，高度垂直桌面，体积三边相乘。L/W/H/V 的绝对相对误差须同时严格低于 1% / 1.5% / 2% / 3%。拒测留在分母，误差分位数仅含有数值的样本。
 
-[生成条件](../.sim_out/v9/pose_train/pack01/design.json)　[逐例预测及拒测](../board_test_kit/results_v9/transfer01/predictions.csv)　[支持面实测点云](V9_SUPPORT_TRANSFER.md)　[前一轮原始 OBJ 与单帧开发对照](V9_DEVELOPMENT_BENCHMARK.md)
+生成条件（本机 `.sim_out/v9/pose_train/pack01/design.json`）　[逐例预测及拒测](../verification/board_test_kit/results_v9/transfer01/predictions.csv)　[支持面实测点云](V9_SUPPORT_TRANSFER.md)　[前一轮原始 OBJ 与单帧开发对照](V9_DEVELOPMENT_BENCHMARK.md)
 
 ## 先隔离深度误差
 
@@ -20,11 +20,11 @@ S 用三维长方体的进入面、离开面在逆深度域形成半空间约束
 
 |输入和方法|总数|有数值|四项达标|放行 / 正确 / 错误|L / W / H / V 中位绝对误差 %|最大项 P90 %|
 |---|---:|---:|---:|---:|---:|---:|
-|[S1 理想 Q6 连续解](../board_test_kit/results_v9/solid_s01_ideal/scenes.jsonl)|80|80|79|—|0.01 / 0.02 / 0.02 / 0.03|0.38|
-|[S2 理想 Q6 全程区间](../board_test_kit/results_v9/solid_s02_ideal/scenes.jsonl)|80|69|68|—|0.01 / 0.02 / 0.01 / 0.03|0.28|
-|[S3 理想 Q6 末级区间](../board_test_kit/results_v9/solid_s03_ideal/scenes.jsonl)|80|80|79|—|0.01 / 0.02 / 0.02 / 0.03|0.31|
-|[S3 纸箱匹配 Q6](../board_test_kit/results_v9/solid_s03_carton/scenes.jsonl)|80|38|0|—|5.45 / 9.72 / 9.59 / 15.54|58.79|
-|[S3 白盒匹配 Q6](../board_test_kit/results_v9/solid_s03_white/scenes.jsonl)|80|6|0|—|56.13 / 90.94 / 45.23 / 79.68|1644.47|
+|[S1 理想 Q6 连续解](../verification/board_test_kit/results_v9/solid_s01_ideal/scenes.jsonl)|80|80|79|—|0.01 / 0.02 / 0.02 / 0.03|0.38|
+|[S2 理想 Q6 全程区间](../verification/board_test_kit/results_v9/solid_s02_ideal/scenes.jsonl)|80|69|68|—|0.01 / 0.02 / 0.01 / 0.03|0.28|
+|[S3 理想 Q6 末级区间](../verification/board_test_kit/results_v9/solid_s03_ideal/scenes.jsonl)|80|80|79|—|0.01 / 0.02 / 0.02 / 0.03|0.31|
+|[S3 纸箱匹配 Q6](../verification/board_test_kit/results_v9/solid_s03_carton/scenes.jsonl)|80|38|0|—|5.45 / 9.72 / 9.59 / 15.54|58.79|
+|[S3 白盒匹配 Q6](../verification/board_test_kit/results_v9/solid_s03_white/scenes.jsonl)|80|6|0|—|56.13 / 90.94 / 45.23 / 79.68|1644.47|
 
 - 理想对照仍有遗漏。场景 39，3000 mm，真高 10.03 mm。四项有符号误差为 +0.172% / +0.072% / +2.913% / +3.163%。
 
@@ -65,31 +65,31 @@ S 用三维长方体的进入面、离开面在逆深度域形成半空间约束
 
 |输入和方法|总数|有数值|四项达标|放行 / 正确 / 错误|L / W / H / V 中位绝对误差 %|最大项 P90 %|
 |---|---:|---:|---:|---:|---:|---:|
-|[joint_H](../board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|75|0|—|16.98 / 17.78 / 12.74 / 28.41|537.70|
-|[V7 几何](../board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|14|0|14 / 0 / 14|5.21 / 18.72 / 4.33 / 61.92|189.18|
-|[M 单帧](../board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|74|28|32 / 22 / 10|0.49 / 0.77 / 1.06 / 1.89|16.27|
-|[M 八帧均值](../board_test_kit/results_v9/burst_a01_carton/scenes.jsonl)|80|76|29|33 / 22 / 11|0.37 / 0.93 / 0.81 / 1.71|23.22|
-|[N 分面](../board_test_kit/results_v9/faces_n01_m_carton/scenes.jsonl)|80|63|11|41 / 9 / 32|0.64 / 1.85 / 1.95 / 2.37|11.07|
-|[O 分面条带](../board_test_kit/results_v9/facet_o01_carton/scenes.jsonl)|80|64|27|32 / 21 / 11|0.33 / 0.90 / 0.97 / 1.41|9.94|
-|[P 透视初始化](../board_test_kit/results_v9/projection_p02_carton/scenes.jsonl)|80|37|13|6 / 4 / 2|0.51 / 1.06 / 1.39 / 1.57|6.36|
-|[P 八帧均值](../board_test_kit/results_v9/burst_a01_carton/scenes.jsonl)|80|39|17|7 / 3 / 4|0.48 / 1.08 / 0.95 / 1.38|9.77|
-|[M 理想 Q6](../board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|73|38|27 / 24 / 3|0.36 / 0.45 / 0.51 / 0.66|32.52|
-|[N 理想 Q6](../board_test_kit/results_v9/faces_n01_ideal_carton/scenes.jsonl)|80|61|43|38 / 30 / 8|0.32 / 0.59 / 0.03 / 0.69|4.87|
+|[joint_H](../verification/board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|75|0|—|16.98 / 17.78 / 12.74 / 28.41|537.70|
+|[V7 几何](../verification/board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|14|0|14 / 0 / 14|5.21 / 18.72 / 4.33 / 61.92|189.18|
+|[M 单帧](../verification/board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|74|28|32 / 22 / 10|0.49 / 0.77 / 1.06 / 1.89|16.27|
+|[M 八帧均值](../verification/board_test_kit/results_v9/burst_a01_carton/scenes.jsonl)|80|76|29|33 / 22 / 11|0.37 / 0.93 / 0.81 / 1.71|23.22|
+|[N 分面](../verification/board_test_kit/results_v9/faces_n01_m_carton/scenes.jsonl)|80|63|11|41 / 9 / 32|0.64 / 1.85 / 1.95 / 2.37|11.07|
+|[O 分面条带](../verification/board_test_kit/results_v9/facet_o01_carton/scenes.jsonl)|80|64|27|32 / 21 / 11|0.33 / 0.90 / 0.97 / 1.41|9.94|
+|[P 透视初始化](../verification/board_test_kit/results_v9/projection_p02_carton/scenes.jsonl)|80|37|13|6 / 4 / 2|0.51 / 1.06 / 1.39 / 1.57|6.36|
+|[P 八帧均值](../verification/board_test_kit/results_v9/burst_a01_carton/scenes.jsonl)|80|39|17|7 / 3 / 4|0.48 / 1.08 / 0.95 / 1.38|9.77|
+|[M 理想 Q6](../verification/board_test_kit/results_v9/paired_m01_carton/scenes.jsonl)|80|73|38|27 / 24 / 3|0.36 / 0.45 / 0.51 / 0.66|32.52|
+|[N 理想 Q6](../verification/board_test_kit/results_v9/faces_n01_ideal_carton/scenes.jsonl)|80|61|43|38 / 30 / 8|0.32 / 0.59 / 0.03 / 0.69|4.87|
 
 ### 低纹理白盒
 
 |输入和方法|总数|有数值|四项达标|放行 / 正确 / 错误|L / W / H / V 中位绝对误差 %|最大项 P90 %|
 |---|---:|---:|---:|---:|---:|---:|
-|[joint_H](../board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|75|1|—|45.13 / 34.51 / 22.86 / 71.99|825.27|
-|[V7 几何](../board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|4|0|4 / 0 / 4|65.59 / 32.52 / 9.04 / 130.02|852.19|
-|[M 单帧](../board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|68|32|0 / 0 / 0|0.40 / 0.76 / 0.87 / 0.98|86.95|
-|[M 八帧均值](../board_test_kit/results_v9/burst_a01_white/scenes.jsonl)|80|78|39|2 / 2 / 0|0.27 / 0.45 / 0.71 / 1.08|12.41|
-|[N 分面](../board_test_kit/results_v9/faces_n01_m_white/scenes.jsonl)|80|51|36|0 / 0 / 0|0.19 / 0.35 / 0.37 / 0.68|2.87|
-|[O 分面条带](../board_test_kit/results_v9/facet_o01_white/scenes.jsonl)|80|52|35|0 / 0 / 0|0.18 / 0.40 / 0.45 / 0.62|4.05|
-|[P 透视初始化](../board_test_kit/results_v9/projection_p02_white/scenes.jsonl)|80|68|45|0 / 0 / 0|0.18 / 0.44 / 0.51 / 0.62|3.33|
-|[P 八帧均值](../board_test_kit/results_v9/burst_a01_white/scenes.jsonl)|80|68|43|3 / 2 / 1|0.20 / 0.38 / 0.52 / 0.78|3.35|
-|[M 理想 Q6](../board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|80|59|50 / 44 / 6|0.18 / 0.23 / 0.42 / 0.50|5.44|
-|[N 理想 Q6](../board_test_kit/results_v9/faces_n01_ideal_white/scenes.jsonl)|80|79|69|71 / 64 / 7|0.12 / 0.17 / 0.05 / 0.29|2.93|
+|[joint_H](../verification/board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|75|1|—|45.13 / 34.51 / 22.86 / 71.99|825.27|
+|[V7 几何](../verification/board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|4|0|4 / 0 / 4|65.59 / 32.52 / 9.04 / 130.02|852.19|
+|[M 单帧](../verification/board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|68|32|0 / 0 / 0|0.40 / 0.76 / 0.87 / 0.98|86.95|
+|[M 八帧均值](../verification/board_test_kit/results_v9/burst_a01_white/scenes.jsonl)|80|78|39|2 / 2 / 0|0.27 / 0.45 / 0.71 / 1.08|12.41|
+|[N 分面](../verification/board_test_kit/results_v9/faces_n01_m_white/scenes.jsonl)|80|51|36|0 / 0 / 0|0.19 / 0.35 / 0.37 / 0.68|2.87|
+|[O 分面条带](../verification/board_test_kit/results_v9/facet_o01_white/scenes.jsonl)|80|52|35|0 / 0 / 0|0.18 / 0.40 / 0.45 / 0.62|4.05|
+|[P 透视初始化](../verification/board_test_kit/results_v9/projection_p02_white/scenes.jsonl)|80|68|45|0 / 0 / 0|0.18 / 0.44 / 0.51 / 0.62|3.33|
+|[P 八帧均值](../verification/board_test_kit/results_v9/burst_a01_white/scenes.jsonl)|80|68|43|3 / 2 / 1|0.20 / 0.38 / 0.52 / 0.78|3.35|
+|[M 理想 Q6](../verification/board_test_kit/results_v9/paired_m01_white/scenes.jsonl)|80|80|59|50 / 44 / 6|0.18 / 0.23 / 0.42 / 0.50|5.44|
+|[N 理想 Q6](../verification/board_test_kit/results_v9/faces_n01_ideal_white/scenes.jsonl)|80|79|69|71 / 64 / 7|0.12 / 0.17 / 0.05 / 0.29|2.93|
 
 ### 分距离检查
 
@@ -118,18 +118,18 @@ S 用三维长方体的进入面、离开面在逆深度域形成半空间约束
 
 |输入和方法|总数|有数值|四项达标|放行 / 正确 / 错误|L / W / H / V 中位绝对误差 %|最大项 P90 %|
 |---|---:|---:|---:|---:|---:|---:|
-|[M 周期纹理 720p](../board_test_kit/results_v9/paired_m01_texture/scenes.jsonl)|40|40|37|36 / 36 / 0|0.25 / 0.49 / 0.14 / 0.63|2.32|
-|[N 周期纹理 720p](../board_test_kit/results_v9/faces_n01_m_texture/scenes.jsonl)|40|40|28|26 / 21 / 5|0.50 / 0.98 / 0.21 / 1.13|5.83|
-|[O 周期纹理 720p](../board_test_kit/results_v9/facet_o01_texture/scenes.jsonl)|40|40|37|36 / 36 / 0|0.23 / 0.42 / 0.14 / 0.56|2.27|
-|[P 周期纹理 720p](../board_test_kit/results_v9/projection_p02_texture/scenes.jsonl)|40|31|27|8 / 8 / 0|0.28 / 0.27 / 0.16 / 0.61|3.04|
-|[M 非周期纸面 720p](../board_test_kit/results_v9/paired_m01_photo/scenes.jsonl)|40|40|32|23 / 22 / 1|0.21 / 0.44 / 0.90 / 0.73|4.75|
-|[N 非周期纸面 720p](../board_test_kit/results_v9/faces_n01_m_photo/scenes.jsonl)|40|40|21|29 / 20 / 9|0.35 / 0.60 / 1.04 / 1.27|11.00|
-|[O 非周期纸面 720p](../board_test_kit/results_v9/facet_o01_photo/scenes.jsonl)|40|40|30|22 / 21 / 1|0.21 / 0.48 / 0.71 / 0.75|5.11|
-|[P 非周期纸面 720p](../board_test_kit/results_v9/projection_p02_photo/scenes.jsonl)|40|37|24|20 / 17 / 3|0.21 / 0.40 / 1.00 / 1.09|8.19|
-|[M 周期纹理 VGA](../board_test_kit/results_v9/paired_m01_near_vga/scenes.jsonl)|40|40|34|27 / 27 / 0|0.13 / 0.28 / 0.08 / 0.47|1.80|
-|[N 周期纹理 VGA](../board_test_kit/results_v9/faces_n01_m_near_vga/scenes.jsonl)|40|40|29|16 / 10 / 6|0.28 / 0.42 / 0.11 / 0.58|3.41|
-|[O 周期纹理 VGA](../board_test_kit/results_v9/facet_o01_near_vga/scenes.jsonl)|40|39|35|27 / 27 / 0|0.14 / 0.27 / 0.09 / 0.47|1.15|
-|[P 周期纹理 VGA](../board_test_kit/results_v9/projection_p02_near_vga/scenes.jsonl)|40|14|11|0 / 0 / 0|0.13 / 0.17 / 0.16 / 0.78|1.70|
+|[M 周期纹理 720p](../verification/board_test_kit/results_v9/paired_m01_texture/scenes.jsonl)|40|40|37|36 / 36 / 0|0.25 / 0.49 / 0.14 / 0.63|2.32|
+|[N 周期纹理 720p](../verification/board_test_kit/results_v9/faces_n01_m_texture/scenes.jsonl)|40|40|28|26 / 21 / 5|0.50 / 0.98 / 0.21 / 1.13|5.83|
+|[O 周期纹理 720p](../verification/board_test_kit/results_v9/facet_o01_texture/scenes.jsonl)|40|40|37|36 / 36 / 0|0.23 / 0.42 / 0.14 / 0.56|2.27|
+|[P 周期纹理 720p](../verification/board_test_kit/results_v9/projection_p02_texture/scenes.jsonl)|40|31|27|8 / 8 / 0|0.28 / 0.27 / 0.16 / 0.61|3.04|
+|[M 非周期纸面 720p](../verification/board_test_kit/results_v9/paired_m01_photo/scenes.jsonl)|40|40|32|23 / 22 / 1|0.21 / 0.44 / 0.90 / 0.73|4.75|
+|[N 非周期纸面 720p](../verification/board_test_kit/results_v9/faces_n01_m_photo/scenes.jsonl)|40|40|21|29 / 20 / 9|0.35 / 0.60 / 1.04 / 1.27|11.00|
+|[O 非周期纸面 720p](../verification/board_test_kit/results_v9/facet_o01_photo/scenes.jsonl)|40|40|30|22 / 21 / 1|0.21 / 0.48 / 0.71 / 0.75|5.11|
+|[P 非周期纸面 720p](../verification/board_test_kit/results_v9/projection_p02_photo/scenes.jsonl)|40|37|24|20 / 17 / 3|0.21 / 0.40 / 1.00 / 1.09|8.19|
+|[M 周期纹理 VGA](../verification/board_test_kit/results_v9/paired_m01_near_vga/scenes.jsonl)|40|40|34|27 / 27 / 0|0.13 / 0.28 / 0.08 / 0.47|1.80|
+|[N 周期纹理 VGA](../verification/board_test_kit/results_v9/faces_n01_m_near_vga/scenes.jsonl)|40|40|29|16 / 10 / 6|0.28 / 0.42 / 0.11 / 0.58|3.41|
+|[O 周期纹理 VGA](../verification/board_test_kit/results_v9/facet_o01_near_vga/scenes.jsonl)|40|39|35|27 / 27 / 0|0.14 / 0.27 / 0.09 / 0.47|1.15|
+|[P 周期纹理 VGA](../verification/board_test_kit/results_v9/projection_p02_near_vga/scenes.jsonl)|40|14|11|0 / 0 / 0|0.13 / 0.17 / 0.16 / 0.78|1.70|
 
 ## 后续取舍
 
@@ -138,5 +138,5 @@ S 用三维长方体的进入面、离开面在逆深度域形成半空间约束
 已复核 2,480 条逐例预测及 3,200 项单帧区域统计。预先固定的两个旧合成种子结果仍以 [V7 原报告](V7_EXTERNAL_AND_REAL_BENCHMARK.md) 为准，未重新跑盲测。
 
 ~~~powershell
-python -s -B -X utf8 docs/v9_verify/report_pose.py --check
+python -s -B -X utf8 verification/v9_verify/report_pose.py --check
 ~~~

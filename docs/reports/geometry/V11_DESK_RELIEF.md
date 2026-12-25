@@ -27,8 +27,8 @@
 竖面检查包含多数支持和局部支持两种。局部支持分布必须跨越两行两列及四块区域，两个方向的样本跨度都至少有 11 像素，且凸起比例要超过外围背景。这样可拦截只在一个 ZNCC 窗里出现、恰好跨格的伪证据。该规则是开发集上的保守判断，相关像素不能视为独立统计样本。
 
 - 176 个实体中 168 个由全局证据确认，6 个由竖面多数确认，2 个由局部竖面证据确认。检查结果随原始帧号写入测量记录，独立量尺程序会复查条件。
-- [解析对照](../../v11_verify/test_desk_gate.py)保持双眼图像相同，仅改变几何证据，覆盖 6 个姿态及平面海报、无置信度、单个错块、窄条和小偏移。
-- [页面测试](../../v11_verify/test_auto_bench.py)使用单独本地端口和 30 Hz 合成序列，15 秒收到 450 个曝光。依次放箱、取走、再放，完整结果分别为 14、0、17。不得把历史三边留给空桌。
+- [解析对照](../../../verification/v11_verify/test_desk_gate.py)保持双眼图像相同，仅改变几何证据，覆盖 6 个姿态及平面海报、无置信度、单个错块、窄条和小偏移。
+- [页面测试](../../../verification/v11_verify/test_auto_bench.py)使用单独本地端口和 30 Hz 合成序列，15 秒收到 450 个曝光。依次放箱、取走、再放，完整结果分别为 14、0、17。不得把历史三边留给空桌。
 
 ## 复现
 
@@ -38,13 +38,13 @@
 $series = @{Handle1=28; Range1=8; Burst1=16; Move1=8}
 foreach ($name in $series.Keys) {
     $groups = 0..($series[$name]-1)
-    python -B docs/v11_verify/desk_gate_predict.py $name B --groups @groups
+    python -B verification/v11_verify/desk_gate_predict.py $name B --groups @groups
     if ($LASTEXITCODE) { throw $name }
 }
 foreach ($name in $series.Keys) {
-    python -B docs/v11_verify/desk_gate_score.py $name B
+    python -B verification/v11_verify/desk_gate_score.py $name B
     if ($LASTEXITCODE) { throw $name }
 }
-python -B docs/v11_verify/test_desk_gate.py
-python -B docs/v11_verify/test_auto_bench.py --browser
+python -B verification/v11_verify/test_desk_gate.py
+python -B verification/v11_verify/test_auto_bench.py --browser
 ```

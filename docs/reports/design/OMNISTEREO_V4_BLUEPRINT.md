@@ -8,7 +8,7 @@
 
 ## 先挑刺，按可能导致现场失败的顺序
 
-1. **距离单位已经分裂。** `fpga_sys/stereo_vision_top.v:25–29,337–346` 仍给 fx=620、FB_MM_Q4=595200，相当于 fB=37200。当前设计点应为 281280，原 Z 放大 **2.116 倍**。`championship_synth_wrap.v:93–94` 的 d_min=160 排除 1.758 m 以外，警告 320/危险 640 实际只到 879/439.5 mm。平面扣除编译和运行两处均为 0。`contest_benchmark.py:41–42` 用 800×80，`honest_blind_benchmark.py:121` 用 480×60。四套结果不能并榜。
+1. **距离单位已经分裂。** `hardware/fpga_sys/stereo_vision_top.v:25–29,337–346` 仍给 fx=620、FB_MM_Q4=595200，相当于 fB=37200。当前设计点应为 281280，原 Z 放大 **2.116 倍**。`championship_synth_wrap.v:93–94` 的 d_min=160 排除 1.758 m 以外，警告 320/危险 640 实际只到 879/439.5 mm。平面扣除编译和运行两处均为 0。`contest_benchmark.py:41–42` 用 800×80，`honest_blind_benchmark.py:121` 用 480×60。四套结果不能并榜。
 2. **真板串口证明取图，没证明 FPGA 输出该深度。** `dual_ov5640_serial.py:314–426,461–465` 旋转、对齐、双 SGBM 和 guided 均在 PC。160 宽重采样到 320 不增信息。d320=22、Z=400 约束的是 fB≈8800，单靠它无法分离 B 和 fx。391.8 相对 400 误差 2.05%，需区分球心、前表面及尺子基准。中心 dy=0 无法代表四角。用标定板单位、尺量光心间距与留出距离交叉核验。
 3. **两帧测试已打破单帧 PASS 的外推。** 复用 `tb_sgm_5path_wta_fused.v` 64×24 D32，去掉行空拍、连续两帧。v3 和本文候选都输出 **2942/3072**，按顺序比较 raw/med 错位 1105/634，缺 130 正等于 2W+2。帧间 256 空拍两者均 3072/3072 零错。`sgm_5path_wta_fused.v:724–745` 新 SOF 优先清 med_drain。`ad_census7_omni.v:46–109` 部分排空再来 SOF 还会混用 pend、rd_x 与 drain。CCL 在 MERGE/PICK/DIV/EMIT 不收像素。DDR 突发回放会吃掉原来的消隐。256 只对该小测试有证据。
 4. **当前 100 MHz 明确失败。** 读取 `.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr:37–54,87–100,136–250`，Slow WNS −7.218 ns、TNS −45483.723 ns、18160 端点，Fast −0.117 ns、87 端点，Hold +0.108/+0.094 ns。17.218 ns 对应 58.08 MHz，21.363 ns 是包含发射时钟的到达时刻。54 MHz 同一路径算术余量约 1.30 ns，报告仅覆盖单时钟合成外壳。`championship_synth_wrap.v:19,90,108` 用 LFSR，D18 注释 50 MHz 与实板 27 MHz 冲突。无 DDR PHY、RGMII MAC、真实视频 CDC 的整机签核。
@@ -40,18 +40,18 @@ L/F 表示 LUT/FF，R 是 36 Kb DRM 等效块，A 是 APM。除明确标实测�
 
 ### 2.1 已交付的等价候选
 
-`fpga_core/sgm_5path_wta_fused.v:787–806,814–905` 每次 odd_even_5passes 含 5×(12 偶+12 奇)，调用五次，50 层共 600 对。25 相奇偶网络就足够排序，仍要 300 对。选 32 路 Batcher odd-even merge，7 个正无穷固定在高端，删恒等交换，再从输出秩 2…13 反向标记依赖。191→140→**128 对**，15 层每层分别 12/12/12/9/7/9/8/6/10/7/8/7/7/7/7。这里只统计 RTL 比较交换，PDS 会自行裁剪冗余。
+`hardware/fpga_core/sgm_5path_wta_fused.v:787–806,814–905` 每次 odd_even_5passes 含 5×(12 偶+12 奇)，调用五次，50 层共 600 对。25 相奇偶网络就足够排序，仍要 300 对。选 32 路 Batcher odd-even merge，7 个正无穷固定在高端，删恒等交换，再从输出秩 2…13 反向标记依赖。191→140→**128 对**，15 层每层分别 12/12/12/9/7/9/8/6/10/7/8/7/7/7/7。这里只统计 RTL 比较交换，PDS 会自行裁剪冗余。
 
 - M0 先寄存已屏蔽的 25 个样本、25 位 mask 和 x/y/raw/luma。M1 五行各 3 位计数，M2 两个 u4 和一个 u3，M3 合成 u5。M1…15 每拍一层，其余活线旁路寄存，共 316 个字。M16 用 n>>1 选 m−1、m、m+1。M17 当 n<5 输出 FFFF，5/6 选上中位，其余 `(a[m−1]+2a[m]+a[m+1]+2)>>2`。累加扩两位。保留 x/y、raw、亮度、两路 invalid 计数，气泡随 valid 移动。原 M5 出，新 M17 出，100 MHz 只多 120 ns，II=1。若坐标比较仍慢，把上下左右各两列的边界条件在 m1 前预译码成 5+5 位，行列相与。
 - 内部宽度 `ceil(log2 D)+F`，D64 Q4 为 10、D64 Q6 为 12、D96/128 Q6 为 13，保留全 1 为无效，外部恢复 FFFF。必须保证真实值 ≤(D−1)·2^F，尤其不能将坏值截成小数。当前候选仅 Q4，未改变上游。
-- 本次 `docs/v4_audit/median_probe.py` 生成 `.sim_out/v4_audit/candidate.v`，与原模块同名，只能替换文件列表中一项。2 万组含重复、二值和 n=0…25 的窗口目标秩通过，原 AD→fused 黄金向量 1536/1536、raw/med 0 错、invalid 324/210。原黄金测试未覆盖全部输入和旁带，帧准入实验补测了主要旁带。下一关用独立 testbench 跑 D64/96/128 随机前后边、坐标 LFSR、valid 间断，断言每帧 SOF=1、EOL=H、输出 WH、last 计数、luma 对齐；无效周期不比较数据。
+- 本次 `verification/v4_audit/median_probe.py` 生成 `.sim_out/v4_audit/candidate.v`，与原模块同名，只能替换文件列表中一项。2 万组含重复、二值和 n=0…25 的窗口目标秩通过，原 AD→fused 黄金向量 1536/1536、raw/med 0 错、invalid 324/210。原黄金测试未覆盖全部输入和旁带，帧准入实验补测了主要旁带。下一关用独立 testbench 跑 D64/96/128 随机前后边、坐标 LFSR、valid 间断，断言每帧 SOF=1、EOL=H、输出 WH、last 计数、luma 对齐；无效周期不比较数据。
 - **本次 PDS 2025.2 同配置综合实测**。层次表 u_sgm_fused 41987→31360 L（−10627，−25.31%），7876→10400 F（+2524），91 R、0 A 不变。全外壳 66938→56305 L、25016→27526 F、136→135.5 R、44 A。映射摘要 66882→56253 L，LUT RAM 仍为 0。综合估频同口径 52.7844→68.6201 MHz，18.945→14.573 ns，100 MHz WNS −4.573 ns、TNS −7992.367 ns，仍有 11347 端点违例。首路径从 mlb_pack→p1_vec 变为 fwd_buf_0/CLKB→r_min_reg[0]/D。先在 BRAM 返回数据与 R 更新之间加 B0b 寄存，地址、bank、x/y、valid 一起延迟 1 拍，禁止仅延迟 cost。再测纯 R 反馈与 L 反馈。候选综合 4m56s，flow.log 有 29 条 Adm-4097，需逐个核查，不声称已完成 PnR 或达到 90 MHz。
 
 ### 2.2 帧准入的接口契约
 
 `frame_admit = pair_committed && calib_ready && pipe_empty && ccl_ready && dst_credit`，拉高一次后锁定描述符，读完 WH 并收到最后一次有效输出和统计提交才释放。FIFO 水位保证单帧内能完成，查询和数据流按坐标号对齐。禁止把 ready 直接与传感器 valid 相与。主机慢时丢最旧未读整帧，显示重复上一帧并显示年龄。先用简单顺序调度，后续以独立 bank 所有权取消不必要的等待。
 
-**已验证的最小调度**。在 [frame_gate.py](../../v4_audit/frame_gate.py) 中让下一帧在 DDR 侧等待，接收端累计上一帧有效输出达到 WH 后才放行，帧内无行间隔。候选 3072/3072，raw、med、SOF、EOL、luma、两帧末计数全部零错，见 [日志](../../v4_audit/gate.txt)。这是 AD→fused 的源端调度仿真，还未实现全链路硬件准入。接入 fill/CCL 后还要等各自 done。
+**已验证的最小调度**。在 [frame_gate.py](../../../verification/v4_audit/frame_gate.py) 中让下一帧在 DDR 侧等待，接收端累计上一帧有效输出达到 WH 后才放行，帧内无行间隔。候选 3072/3072，raw、med、SOF、EOL、luma、两帧末计数全部零错，见 [日志](../../../verification/v4_audit/gate.txt)。这是 AD→fused 的源端调度仿真，还未实现全链路硬件准入。接入 fill/CCL 后还要等各自 done。
 
 AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。`8W+2048` 是 II=1 正常流尾部**预算**，不含 remap 预装、异常阻塞及新 CCL 的可变队列。用各级 pending=0、写回 ACK、未决行计数判空，不能用计时器推断完成。超时作废该帧并计数。复测 gap∈{0,1,W−1,W,2W+2,3W+2,3W+3,随机}，覆盖帧内末行气泡、断流和中途复位。II=2 区分 issued beat 和 accepted pixel，所有像素计数仅在完整像素被接收时前进。
 
@@ -89,7 +89,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 
 ### 3.1 先改传感器，后改代价
 
-以 `pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom.v:222–241,267` 和 `ov5640_dual_init.v:78,210` 为起点。核对本地 OV5640 数据手册 PDF 第 26、39、42、44、108、110 页及 [Linux 驱动曝光与增益读写](https://raw.githubusercontent.com/torvalds/linux/master/drivers/media/i2c/ov5640.c)。加运行期 SCCB 仲裁器，初始化读 ID 结束后继续服务命令，记录 NACK、读回、应用帧号，不能在多个状态机直接驱动 SDA。
+以 `hardware/pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom.v:222–241,267` 和 `ov5640_dual_init.v:78,210` 为起点。核对本地 OV5640 数据手册 PDF 第 26、39、42、44、108、110 页及 [Linux 驱动曝光与增益读写](https://raw.githubusercontent.com/torvalds/linux/master/drivers/media/i2c/ov5640.c)。加运行期 SCCB 仲裁器，初始化读 ID 结束后继续服务命令，记录 NACK、读回、应用帧号，不能在多个状态机直接驱动 SDA。
 
 1. 当前 ROM 3820=41、3821=07（均十六进制）。从该确定初态分别切换 bit[2:1]，预期 47、01，保留其余位。固化目标值并读回，禁止每次启动在未知旧值上重复 XOR。验收用非对称文字、红蓝条、左遮挡、近物正视差，核验 RGB565 字节序与镜像、有效视场。关 PC rotate180 和自动换眼，重采标定。切换模式必须重做。
 2. 两眼同 HTS/VTS、ISP 曲线、相同防闪设置。先让左目 AE/AGC 收敛，连续数帧亮度稳定后用两次一致快照读 `E20={3500[3:0],3501,3502}` 单位 1/16 行、`G10={350A[1:0],350B}`。读改写 3503 低两位置 1，保留高位。建议计量档两眼都锁住，先同曝光、同增益，若灰卡残差稳定再给右目固定增益校正。只复制这五个数据字节的有效位，禁整段覆盖保留位。E≤16×(最短 VTS−实测保护行)，防止自动延帧。RGB 模式同时核查白平衡、黑电平和饱和，自动白平衡漂移会破坏亮度一致性。
@@ -155,7 +155,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 
 ## 6　镜头校正与在线标定
 
-**已修与仍缺**。`sim_python/calib_and_lut.py:23–58` 已向外线性延伸节点。本次运行 VGA、960×540、720p 的恒等映射都为零坐标误差。旧错误在 S=16 将 x=W 节点压到 W−1，最后一个像素权重 15/16，故偏 0.9375 px。现有 `:67` 断言 S=16，`grid_lut_interp.v:37–40,85–98,180–191` 和 top 节点计数也写死 16。恒等坐标正确与最后一列能否读完整 2×2 窗口是两个问题。
+**已修与仍缺**。`verification/sim_python/calib_and_lut.py:23–58` 已向外线性延伸节点。本次运行 VGA、960×540、720p 的恒等映射都为零坐标误差。旧错误在 S=16 将 x=W 节点压到 W−1，最后一个像素权重 15/16，故偏 0.9375 px。现有 `:67` 断言 S=16，`grid_lut_interp.v:37–40,85–98,180–191` 和 top 节点计数也写死 16。恒等坐标正确与最后一列能否读完整 2×2 窗口是两个问题。
 
 - 新增 `build_nodes_from_calibration(K,D,R,P,W,H,S,F)`。对每个 (iS,jS) 包括 W/H 以外的末节点，算 `r=Rᵀ·inv(P[:3,:3])·[iS,jS,1]ᵀ`，除 r_z 后按本次标定的畸变模型回投 K。右目使用右眼自身的 P 前三列，不能再加一次平移。只有稠密 map 时才用边缘斜率外推，双轴外推加 dx·dy 混合差分。坐标有符号，负坐标 floor 与 RTL 算术右移一致。
 - GW=ceil(W/S)+1，GH 同理。局部 a=x mod S，b=y mod S。四权重 (S−a)(S−b)、a(S−b)、(S−a)b、ab，`(ΣwG+S²/2) >>> (2log2S)` 一次舍入。S=16 权重最大 256 需 u9，乘前零扩为正有符号。Q4 绝对坐标 s16，Q6 绝对坐标需 s18 才覆盖 1280，累加 s30。优先存相对整点的 dx/dy s16 Q6（范围约 ±512 px），加回基坐标时扩至 s18，超界拒绝整包。同步改 `pack_dual_lut_bytes`、top、节点地址、remap 小数权重与帧描述符。S=8 的移位改为 6，加 32。像素插值的分母是 2^(2F)，与网格步长独立。
@@ -186,7 +186,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 
 候选率是 WHfpsD，路径更新还要乘五。仅算引擎，100 MHz、II=2 的主动帧计算时间依次 6.144/6.144/10.368/18.432 ms，再加等待、行预装、尾部和 DMA。D64 可跑 960 的 0.5 m，D96 才能在同档覆盖 40 cm。D128 对已在搜索范围内的 3 m 无采样增益。高分辨率有利于远距，但只有镜头 MTF、实采分辨率及畸变校正支持时才兑现。VGA60 必须证明真实双摄 60 个不同帧，当前 56 MHz、HTS=1896、VTS=984 约 30 fps，不能把重复帧当 60。
 
-按 `sim_python/udp_loopback_sim.py:48–49,74–122` 每个图面逐行独立切包，1280 B 上限。应用头 22+CRC16 2，线上另计前导/SFD 8、MAC 14、IPv4 20、UDP 8、FCS 4、IFG 12，共 90 B/片。无 VLAN、无额外 IPG、无控制流。`R=8Hfps·Σ(Wb+90·ceil(Wb/1280))`。单位 Mbps。
+按 `verification/sim_python/udp_loopback_sim.py:48–49,74–122` 每个图面逐行独立切包，1280 B 上限。应用头 22+CRC16 2，线上另计前导/SFD 8、MAC 14、IPv4 20、UDP 8、FCS 4、IFG 12，共 90 B/片。无 VLAN、无额外 IPG、无控制流。`R=8Hfps·Σ(Wb+90·ceil(Wb/1280))`。单位 Mbps。
 
 |模式|左灰+16 位视差|左 RGB565+视差|左 RGB888+视差|四灰图+视差|
 |---|---:|---:|---:|---:|
@@ -199,7 +199,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 
 ### 7.2 时钟、引脚与相位
 
-按本机 `04_硬件资料/MES2L676-200HP硬件使用手册_v1.2.pdf` PDF 页 10、28–30、37，结合 `live_uart_dual.fdc`、`01_code/pds/sCPU.fdc` 和厂家 PCF 交叉核对。上板前按实物板版本、跳帽和 bank 电压再做单一 pin 清单。
+按本机 `docs/datasheets/MES2L676-200HP硬件使用手册_v1.2.pdf` PDF 页 10、28–30、37，结合 `live_uart_dual.fdc`、`01_code/pds/sCPU.fdc` 和厂家 PCF 交叉核对。上板前按实物板版本、跳帽和 bank 电压再做单一 pin 清单。
 
 |域|关键点与关闭条件|
 |---|---|
@@ -241,7 +241,7 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 |2 m|98.71 / 0.1145 / 0.0805|338.146 / 21.303 / 23.265 / 166.011|0.435 / 3.189 / 0.021 / 1.947|
 |3 m|99.24 / 0.1554 / 0.1722|1420.559 / 213.545 / 254.935 / 16194.993|0.909 / 1.265 / 0.015 / 2.369|
 
-**计量后端要提前到 P0，和 RTL 并行做。** 右列 [诊断日志](../../v4_audit/oracle.txt) 只为定位故障，真值不进入正式推理。理想视差在 0.5、1、2 m 仍有单边不合格。2 m 把理想视差量化为 Q4、Q6 时宽误差分别 21.402%、2.667%，浮点为 3.189%，说明阈值和格点选择存在非线性跳变。3 m 端到端得出米级假箱，应直接拒测。`workstation_3d.py:366–379,591–613` 假设 σd=0.12 px，3 m 即 σZ≈61.4 mm，平面阈值上限 35 mm、前景下限自适应上限 45 mm，全部超阈点一起送单簇。桌面漏点、边缘离群与物体合并是高优先级排查假设，尚未逐像素归因。下一步导出 inlier、signed_h、每簇 bbox/面积、拟合面及投影轮廓，分开计目标区域与背景误差。若实测噪声要求的分离高度已超过可观测目标高度，返回不可分辨，不能硬截阈值后强报尺寸。
+**计量后端要提前到 P0，和 RTL 并行做。** 右列 [诊断日志](../../../verification/v4_audit/oracle.txt) 只为定位故障，真值不进入正式推理。理想视差在 0.5、1、2 m 仍有单边不合格。2 m 把理想视差量化为 Q4、Q6 时宽误差分别 21.402%、2.667%，浮点为 3.189%，说明阈值和格点选择存在非线性跳变。3 m 端到端得出米级假箱，应直接拒测。`workstation_3d.py:366–379,591–613` 假设 σd=0.12 px，3 m 即 σZ≈61.4 mm，平面阈值上限 35 mm、前景下限自适应上限 45 mm，全部超阈点一起送单簇。桌面漏点、边缘离群与物体合并是高优先级排查假设，尚未逐像素归因。下一步导出 inlier、signed_h、每簇 bbox/面积、拟合面及投影轮廓，分开计目标区域与背景误差。若实测噪声要求的分离高度已超过可观测目标高度，返回不可分辨，不能硬截阈值后强报尺寸。
 
 |目标距离|团队逐项目标|若只考 Z 的一阶视差预算 px|100 mm 边允许误差 mm|VGA 每像素 mm|若误差沿视线造成该边误差，等效差分预算 px|
 |---|---:|---:|---:|---:|---:|
@@ -286,14 +286,14 @@ AD drain=3W+3，反扫和 LRC 各预留一行，median=2W+2，3×3 再加 W+1。
 从 D:\FPGA 运行。脚本只生成独立候选及验证文件，没有替换项目 RTL。PDS 脚本为本机路径，只做综合；在独立输出目录内执行，会重建该目录的 audit.pds。`rtl.txt` 中两组 gap=0 的 FAIL 是保留的反例。
 
 ```powershell
-python -B -X utf8 docs/v4_audit/median_probe.py
-python -B -X utf8 docs/v4_audit/frame_gate.py
-python -B -X utf8 docs/v4_audit/budget.py
-python -B -X utf8 docs/v4_audit/blind_probe.py
-python -B -X utf8 docs/v4_audit/oracle_probe.py
+python -B -X utf8 verification/v4_audit/median_probe.py
+python -B -X utf8 verification/v4_audit/frame_gate.py
+python -B -X utf8 verification/v4_audit/budget.py
+python -B -X utf8 verification/v4_audit/blind_probe.py
+python -B -X utf8 verification/v4_audit/oracle_probe.py
 Push-Location .sim_out/v4_audit
-& 'D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe' -file ../../docs/v4_audit/synth.tcl
+& 'D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe' -file ../../verification/v4_audit/synth.tcl
 Pop-Location
 ```
 
-证据索引见 [RTL 日志](../../v4_audit/rtl.txt)、[综合摘录](../../v4_audit/synth_summary.txt)、[定点/物理预算](../../v4_audit/budget.txt)、[盲测输出](../../v4_audit/blind.txt)。候选 完整 SNR（本机 `.sim_out/v4_audit/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 与 v3 原始 RTR（本机 `.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr`） 的工程阶段不同。
+证据索引见 [RTL 日志](../../../verification/v4_audit/rtl.txt)、[综合摘录](../../../verification/v4_audit/synth_summary.txt)、[定点/物理预算](../../../verification/v4_audit/budget.txt)、[盲测输出](../../../verification/v4_audit/blind.txt)。候选 完整 SNR（本机 `.sim_out/v4_audit/prj_tasks/syn_1/synthesize/championship_synth_wrap.snr`） 与 v3 原始 RTR（本机 `.sim_out/pds_v3_verify/prj_tasks/pnr_1/report_timing/championship_synth_wrap.rtr`） 的工程阶段不同。

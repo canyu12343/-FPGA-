@@ -1,6 +1,6 @@
 # 双目侧棱复核与单面计量 K2
 
-2026-12-22，VGA E97 上位机工作站。运行入口 `Open_Metric_Station.cmd` 已选 `--fast-cartons --verified-desk --voted-cartons --independent-sides`。去掉最后一个开关即可复核 [R5](V11_RETURN_FACE.md)。独立实测仍依赖这套相机当前有效的光学标定和 SRAM 会话。没有更新下载文件或网络设置。
+2026-12-22，VGA E97 上位机工作站。运行入口 `OmniStereo.cmd metric` 已选 `--fast-cartons --verified-desk --voted-cartons --independent-sides`。去掉最后一个开关即可复核 [R5](V11_RETURN_FACE.md)。独立实测仍依赖这套相机当前有效的光学标定和 SRAM 会话。没有更新下载文件或网络设置。
 
 ## 界面读数
 
@@ -50,16 +50,16 @@
 工作目录为仓库根目录。回放依赖前述 R5 的本机开发产物，使用新标签以免覆盖既有结果。浏览器测试需要本机 Playwright 与 Edge。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/prepare_station.py --kernels-only
-python -s -B -X utf8 docs/v11_verify/test_side_measure.py
-python -s -B -X utf8 docs/v11_verify/test_side_window.py
-python -s -B -X utf8 docs/v11_verify/test_side_page.py
-python -s -B -X utf8 docs/v11_verify/side_replay.py predict all K2copy
-python -s -B -X utf8 docs/v11_verify/side_replay.py score all K2copy
+python -s -B -X utf8 verification/v11_verify/prepare_station.py --kernels-only
+python -s -B -X utf8 verification/v11_verify/test_side_measure.py
+python -s -B -X utf8 verification/v11_verify/test_side_window.py
+python -s -B -X utf8 verification/v11_verify/test_side_page.py
+python -s -B -X utf8 verification/v11_verify/side_replay.py predict all K2copy
+python -s -B -X utf8 verification/v11_verify/side_replay.py score all K2copy
 ```
 
 另通过旧版静置八帧、平面印刷切换、记录失效、跨帧、删改与侧面转整箱测试。实板窗口只使用本机接口。已有工作站时不要再次启动接收器。
 
 ```powershell
-node docs/v11_verify/check_parcel_rates.cjs 65 --live
+node verification/v11_verify/check_parcel_rates.cjs 65 --live
 ```

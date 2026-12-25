@@ -6,9 +6,9 @@
 
 在估得支撑面的重力坐标系中投影双目。对每个候选立边三元组，固定左、中、右三个横坐标，扫描偏航角。每一面沿横坐标的逆深度是一条直线，前后各两面交于共同竖边，同一条边的两个端点共用深度。用支撑面把两个底部接触边写成一个共同的垂直位置，再用独立的顶面高度区分可见前后边。
 
-- [几何模型](../../../host_pc/geometry_v11/quality/horizon_fit.py)同时检验两面逆深度、顶部和脚线。[边缘细化](../../../host_pc/geometry_v11/quality/edge_steps.py)使用图像观测。
-- [候选选择](../../../host_pc/geometry_v11/quality/upright_search.py)检查直线、轮廓延伸、原生视差、相对于单平面的收益、裁切和遮挡。首个候选失败后仍可测试后续候选。因此即使每个候选有独立物理检查，整个搜索仍可能在残缺场景上拼出一个局部小盒。
-- [解析测试](../../v11_verify/test_horizon.py)通过 480 个倾斜双目构型及 59,520 个沿边投影点。它检验无噪声公式，不覆盖真实图像选择错误。
+- [几何模型](../../../software/host_pc/geometry_v11/quality/horizon_fit.py)同时检验两面逆深度、顶部和脚线。[边缘细化](../../../software/host_pc/geometry_v11/quality/edge_steps.py)使用图像观测。
+- [候选选择](../../../software/host_pc/geometry_v11/quality/upright_search.py)检查直线、轮廓延伸、原生视差、相对于单平面的收益、裁切和遮挡。首个候选失败后仍可测试后续候选。因此即使每个候选有独立物理检查，整个搜索仍可能在残缺场景上拼出一个局部小盒。
+- [解析测试](../../../verification/v11_verify/test_horizon.py)通过 480 个倾斜双目构型及 59,520 个沿边投影点。它检验无噪声公式，不覆盖真实图像选择错误。
 
 ## 开发对比
 
@@ -28,9 +28,9 @@
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
-python -s -B -X utf8 docs/v11_verify/test_horizon.py
-python -s -B -X utf8 docs/v11_verify/angle_trial.py
-python -s -B -X utf8 docs/v11_verify/angle_trial.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139
+python -s -B -X utf8 verification/v11_verify/test_horizon.py
+python -s -B -X utf8 verification/v11_verify/angle_trial.py
+python -s -B -X utf8 verification/v11_verify/angle_trial.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139
 ~~~
 
 | 开发记录 | 预测 SHA-256 | 评分 SHA-256 |

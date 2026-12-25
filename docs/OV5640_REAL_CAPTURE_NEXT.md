@@ -27,30 +27,30 @@
 在 D:\FPGA 或独立采集包的解压根目录使用 PowerShell 7。各命令分步执行。第一个脚本会询问实测格长。请解压到空目录，保留 .sim_out 内的校验证据。独立包包含采集、审计与台架检查，后文的电脑参考点云和开发评测使用主工程。
 
 ~~~powershell
-pwsh -NoProfile -File .\teammate_field_kit\run_1_calib_capture.ps1 -Mode osv8
-pwsh -NoProfile -File .\teammate_field_kit\run_2_box_capture.ps1 -Mode osv8
-pwsh -NoProfile -File .\teammate_field_kit\run_3_check_captured_data.ps1
+pwsh -NoProfile -File .\verification\teammate_field_kit\run_1_calib_capture.ps1 -Mode osv8
+pwsh -NoProfile -File .\verification\teammate_field_kit\run_2_box_capture.ps1 -Mode osv8
+pwsh -NoProfile -File .\verification\teammate_field_kit\run_3_check_captured_data.ps1
 ~~~
 
 第三个脚本只审计标定、开发和空桌包，并在独立目录写报告。有效标定对至少 15 组，基线方向要正确，审核结果须为 PASS。程序能抓到图不代表曝光已锁定或左右眼行差合格。OSV8 图像包本身不含这些诊断字段，现场应另存串口遥测。
 
 ### 采集前的双目预览与电脑参考点云
 
-用 [V9 接收器](../host_pc/workstation_osv8_v9.py) 单独检查网口。以下两条命令二选一，打开前先关掉其他 UDP 52008 接收器。第二条的文件名换成该次实测标定文件。工具会检查 OSV8 来源、VGA 分辨率、左右眼顺序、棋盘格原图及标定结果。
+用 [V9 接收器](../software/host_pc/workstation_osv8_v9.py) 单独检查网口。以下两条命令二选一，打开前先关掉其他 UDP 52008 接收器。第二条的文件名换成该次实测标定文件。工具会检查 OSV8 来源、VGA 分辨率、左右眼顺序、棋盘格原图及标定结果。
 
 ~~~powershell
-python -B -s -X utf8 host_pc/workstation_osv8_v9.py
-python -B -s -X utf8 host_pc/workstation_osv8_v9.py --calibration D:\FPGA\teammate_field_kit\captures\calib_640x480_日期_时间\calib_640x480.json
+python -B -s -X utf8 software/host_pc/workstation_osv8_v9.py
+python -B -s -X utf8 software/host_pc/workstation_osv8_v9.py --calibration D:\FPGA\verification\teammate_field_kit\captures\calib_640x480_日期_时间\calib_640x480.json
 ~~~
 
 主窗只显示实际接收到的双目图。无标定时只标 CAM 1 和 CAM 2。已绑定标定时，按 M 用一对图查看参考点云，按 F 用最近 8 对连续图做静态诊断，A 和 D 旋转冻结点云，Q 退出。副窗始终标为电脑参考计算，使用 D96 Q6 定点黄金模型，不计入 FPGA 的实时深度或精度。出现缺行、测试模式、断流或相机移动时不要继续沿用旧结果。正式拍照前退出接收器。
 
 ### 开发包和盲测的先后顺序
 
-收齐开发包后，可在工作区运行开发评测。所有计算结果写入新的 `board_test_kit/results_v9/field` 子目录，保留原始捕获。名称已用过就换新名称。
+收齐开发包后，可在工作区运行开发评测。所有计算结果写入新的 `verification/board_test_kit/results_v9/field` 子目录，保留原始捕获。名称已用过就换新名称。
 
 ~~~powershell
-python -B -s -X utf8 docs/v9_verify/field_batch.py dev first_dev
+python -B -s -X utf8 verification/v9_verify/field_batch.py dev first_dev
 ~~~
 
 同组灰度、Q6 和标定分别送入 joint_H、V7 几何与 V9 研究候选。记录未过门槛的场景、拒测、错误放行和覆盖率。空桌只检查桌面。开发结束且算法、环境和输入已确定后，才运行 `freeze` 并指定对应的 `--dev-run`。另行执行一次 `score` 后保留原始结论。不能靠改目录名、重编码图像或追加参数重跑已评过的盲测照片。
@@ -60,7 +60,7 @@ python -B -s -X utf8 docs/v9_verify/field_batch.py dev first_dev
 ## 交付时的最小目录
 
 ~~~text
-teammate_field_kit/captures/
+verification/teammate_field_kit/captures/
   calib_640x480_日期_时间/
     pair_00_L.png    pair_00_R.png    pair_00.json    ...
     calib_640x480.json

@@ -36,10 +36,10 @@ E97 走廊开发数据，共 21 组实物、6 组空地。每次用相同的只�
 $env:OPENBLAS_NUM_THREADS='1'
 $env:MKL_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
-python -s -B -X utf8 docs/v11_verify/build_optics.py
-python -s -B -X utf8 docs/v11_verify/test_optics.py
-python -s -B -X utf8 docs/v11_verify/test_automatic.py
-python -s -B -X utf8 docs/v11_verify/cold_compare.py
+python -s -B -X utf8 verification/v11_verify/build_optics.py
+python -s -B -X utf8 verification/v11_verify/test_optics.py
+python -s -B -X utf8 verification/v11_verify/test_automatic.py
+python -s -B -X utf8 verification/v11_verify/cold_compare.py
 ```
 
 编译器使用现有 `parcel_native.COMPILER`。排序回归覆盖 8! 顺序、256 种有效子集、保留码、异步缺失和图像边界。三线拟合与两面拟合的导数对称差分最大偏差分别为 1.06×10⁻⁸ 与 3.27×10⁻⁹。另跑了单面跟踪、两次转面、启动失效与转向建议回归。
@@ -52,4 +52,4 @@ python -s -B -X utf8 docs/v11_verify/cold_compare.py
 
 所有稳定面都未证明有两眼同时看见的相邻面。无空场解算初始化尝试 55 次，其中 50 次支撑面或跨度不足、2 次运动检查失败、3 次结果过期，完整三边输出为 0。当前实物摆法不能验收持续三边率。也不能将早退拒测耗时当作三边求解耗时。未改动曝光、网卡或时钟设置。
 
-本机数值 `board_test_kit/results_v11/endurance_20261223_022614_607474/summary.json`，SHA-256 为 `443071f5c9adadbdcc78133af677c6b88f84b7e478c87d54f42939d375250903`。测试命令为 `python -s -B -X utf8 docs/v11_verify/studio_endurance.py --seconds 180 --interface 16`。16 只适用于当次工位。
+本机数值 `board_test_kit/results_v11/endurance_20261223_022614_607474/summary.json`，SHA-256 为 `443071f5c9adadbdcc78133af677c6b88f84b7e478c87d54f42939d375250903`。测试命令为 `python -s -B -X utf8 verification/v11_verify/studio_endurance.py --seconds 180 --interface 16`。16 只适用于当次工位。

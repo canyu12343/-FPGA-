@@ -1,21 +1,21 @@
 # 取走、换箱与弱纹理下的自动工位测量
 
-2026-12-22。工作站[启动脚本](../../../Open_Metric_Station.cmd)启用 `--verified-desk`。这个选项只改变“确认空桌，开始自动测箱”后的固定机位流程。正常纸盒识别、像素点读、片上预警仍可以直接使用。未修改固件或标定。取消此参数可复现原有的逐次独立工位算法。
+2026-12-22。工作站[OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)启用 `--verified-desk`。这个选项只改变“确认空桌，开始自动测箱”后的固定机位流程。正常纸盒识别、像素点读、片上预警仍可以直接使用。未修改固件或标定。取消此参数可复现原有的逐次独立工位算法。
 
 ## 启动条件及失效行为
 
 1. 用户明确确认桌上没有目标，双目连续八帧通过设备、配置、时间、原始 Q6 和空桌检查。清空桌面并保持整副支架固定。参照有效期最多 180 秒。接收代次、标定、配置改变或超时后停止输出。没有自动把“暂时检测不到盒子”当成空桌。
-2. [读数器](../../../host_pc/geometry_v11/verified_bench.py)初次在双目上拟合完整轮廓，以后只预测搜索姿态。三边在每次拟合中都是自由变量。对比图像、桌面和当前 Q6。特征描述子缺失时仍可用速度预测。视面集合改变或精化失败，回到本帧双目轮廓独立拟合。没有保留上一帧的长宽高作输出。
-3. [目标确认](../../../host_pc/geometry_v11/bench_continuity.py)只存上次曝光身份与投影顶点。新目标需两次独立、空间相容的测量。两眼无序角点集双向最大最近距离均不超过 12 px。仅允许相同接收代次下因求解较慢而跳过部分曝光。最多跨 30 帧且不超过 1 秒，跨帧时禁用速度外推和描述子跨跳匹配。出现拒绝或重复输入就重新确认。相近位置、同样外观的两个不同实物仍可能无法区分，不能把此检查当作身份识别。
-4. [数值凭据](../../../host_pc/geometry_v11/bench_record.py)保留测量帧、前一次确认帧、姿态起点、空桌、算法路线、原始计数和立体支持。录入 15 秒窗口与离线读回都复核。成功的结果仍标记绝对精度未经实物验证。
+2. [读数器](../../../software/host_pc/geometry_v11/verified_bench.py)初次在双目上拟合完整轮廓，以后只预测搜索姿态。三边在每次拟合中都是自由变量。对比图像、桌面和当前 Q6。特征描述子缺失时仍可用速度预测。视面集合改变或精化失败，回到本帧双目轮廓独立拟合。没有保留上一帧的长宽高作输出。
+3. [目标确认](../../../software/host_pc/geometry_v11/bench_continuity.py)只存上次曝光身份与投影顶点。新目标需两次独立、空间相容的测量。两眼无序角点集双向最大最近距离均不超过 12 px。仅允许相同接收代次下因求解较慢而跳过部分曝光。最多跨 30 帧且不超过 1 秒，跨帧时禁用速度外推和描述子跨跳匹配。出现拒绝或重复输入就重新确认。相近位置、同样外观的两个不同实物仍可能无法区分，不能把此检查当作身份识别。
+4. [数值凭据](../../../software/host_pc/geometry_v11/bench_record.py)保留测量帧、前一次确认帧、姿态起点、空桌、算法路线、原始计数和立体支持。录入 15 秒窗口与离线读回都复核。成功的结果仍标记绝对精度未经实物验证。
 
 ## 为什么有三种 Q6 证据
 
 真实算术由 V6 ZNCC 模块产生，置信位 6 表示纹理，位 7 表示完成曲率检查。所有路线都排除填充、非法及无原始视差的点。先独立拟合双目几何，再检验其投影，证据不修改形状或像素。
 
 - 标准路线要求腐蚀后的内部原生点过半在 1 px 误差内，至少 24 点、4 格，并能排除平面图案。
-- [纹理路线](../../../host_pc/geometry_v11/desk_confidence.py)只在原生整体检验得到深度冲突时触发。按照硬件标志分别检验有效纹理与 ZNCC 曲率子集。两组都须具备分布、票数、残差和原始立面证据。未按估算尺寸或残差挑点。
-- [分区路线](../../../host_pc/geometry_v11/desk_contrast.py)处理距离近、投影充分、弱纹理占主要面积的竖面。在箱体与桌面理论视差差值超过 2 px 的区域上，原始 Q6 同时比较已固定箱体、桌面、箱体视差前后各偏 2 px 四个假设。每个不重叠 11 × 11 像素区先求平均，每区一票。对每个对手都须过半区胜出且优势超过两倍离散度惩罚。还要求一致区跨两个方向分散、整体有符号偏差受限、原始竖面及外侧对照均通过。此路线明确记录整体多数检验失败，不能把它算成多数点验证。相邻 SGM 区域仍有相关性，离散度不是置信概率。
+- [纹理路线](../../../software/host_pc/geometry_v11/desk_confidence.py)只在原生整体检验得到深度冲突时触发。按照硬件标志分别检验有效纹理与 ZNCC 曲率子集。两组都须具备分布、票数、残差和原始立面证据。未按估算尺寸或残差挑点。
+- [分区路线](../../../software/host_pc/geometry_v11/desk_contrast.py)处理距离近、投影充分、弱纹理占主要面积的竖面。在箱体与桌面理论视差差值超过 2 px 的区域上，原始 Q6 同时比较已固定箱体、桌面、箱体视差前后各偏 2 px 四个假设。每个不重叠 11 × 11 像素区先求平均，每区一票。对每个对手都须过半区胜出且优势超过两倍离散度惩罚。还要求一致区跨两个方向分散、整体有符号偏差受限、原始竖面及外侧对照均通过。此路线明确记录整体多数检验失败，不能把它算成多数点验证。相邻 SGM 区域仍有相关性，离散度不是置信概率。
 
 ## 对照结果
 
@@ -42,7 +42,7 @@
 
 同一开发流新工位共计 515 次标准证明、17 次纹理证明、25 次分区证明。移动单次处理耗时中位 41.3 ms，P95 100.9 ms，尚不具备逐帧 30 Hz 计量能力。另一个 Move1 短流，47 / 48 同时通过三边、距离和体积，16 个对照无输出。短流只有一个模拟空桌曝光，不能代替实机的空桌检查。
 
-[独立浏览器测试](../../v11_verify/test_auto_bench.py)用本机临时服务播放开发回放。每轮 15 秒伴随 450 个虚拟曝光，依次放箱、撤走、再放，每段 5 秒。新工位完整输出数 36、0、39，原工位 16、0、22。锁定读数的帧号、原始数据和线框一致。该对照有调度负载差异，不是实体箱体的持续帧率。[解析挑战](../../v11_verify/test_desk_contrast.py)6 个姿态共 84 个反例无误放行。缺置信、平面印刷、局部错块、全局错误视差和伪造凭据均应拒绝。
+[独立浏览器测试](../../../verification/v11_verify/test_auto_bench.py)用本机临时服务播放开发回放。每轮 15 秒伴随 450 个虚拟曝光，依次放箱、撤走、再放，每段 5 秒。新工位完整输出数 36、0、39，原工位 16、0、22。锁定读数的帧号、原始数据和线框一致。该对照有调度负载差异，不是实体箱体的持续帧率。[解析挑战](../../../verification/v11_verify/test_desk_contrast.py)6 个姿态共 84 个反例无误放行。缺置信、平面印刷、局部错块、全局错误视差和伪造凭据均应拒绝。
 
 ## 复查入口
 
@@ -52,12 +52,12 @@
 foreach ($name in @('Handle1','Move1')) {
     $groups = if ($name -eq 'Handle1') { 0..27 } else { 0..7 }
     foreach ($kind in @('warm','confidence','verified')) {
-        python -B "docs/v11_verify/${kind}_predict.py" $name A --groups $groups
-        python -B "docs/v11_verify/${kind}_score.py" $name A
+        python -B "verification/v11_verify/${kind}_predict.py" $name A --groups $groups
+        python -B "verification/v11_verify/${kind}_score.py" $name A
     }
 }
-python -B docs/v11_verify/test_bench_record.py
-python -B docs/v11_verify/test_desk_contrast.py
-python -B docs/v11_verify/test_auto_bench.py --browser --verified
-python -B docs/v11_verify/test_auto_bench.py --browser
+python -B verification/v11_verify/test_bench_record.py
+python -B verification/v11_verify/test_desk_contrast.py
+python -B verification/v11_verify/test_auto_bench.py --browser --verified
+python -B verification/v11_verify/test_auto_bench.py --browser
 ```

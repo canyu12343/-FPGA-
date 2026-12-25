@@ -4,11 +4,11 @@
 
 ## 独立连续回放
 
-[构建脚本](../../v11_verify/build_long.ps1)用已经验证的 E95 s1 图像通路，只将 C++ 驱动的最大测试帧数从 10 加至 42。逐文件比对，没有更改 Verilog 或 PDS 工程。新输入完全由解析模型产生，使用本机对应的镜头、内外参和畸变。每个序列连续通过双路像素、匹配、Q6、五区预警、片上候选、队列、MAC 和两个独立的接收状态。没有真实传感器的电气时序或板外网卡。
+[构建脚本](../../../verification/v11_verify/build_long.ps1)用已经验证的 E95 s1 图像通路，只将 C++ 驱动的最大测试帧数从 10 加至 42。逐文件比对，没有更改 Verilog 或 PDS 工程。新输入完全由解析模型产生，使用本机对应的镜头、内外参和畸变。每个序列连续通过双路像素、匹配、Q6、五区预警、片上候选、队列、MAC 和两个独立的接收状态。没有真实传感器的电气时序或板外网卡。
 
 - 20 个独立启动，每个 42 帧。总计 840 张 VGA 双目对、1,344,000 个以太网帧，按前导码至 FCS 计 2,007,936,000 字节。每组从序号 4,294,967,291 开始，组内跨过序号和 64 位时间戳回绕。每对间隔 899,517 个 27 MHz 时钟，等效 30.0161 Hz。队列记录峰值 22 / 32。预警延时 31.2565 ms，片上定位提交延时 32.9487 到 32.9652 ms。
-- [输入](../../v11_verify/adjacent_stream.py)有 4 档距离，每档 4 种形状和纹理，包含薄盒、光滑白盒。对应两段互不重叠的静置，分别取零基序号 1 到 8 与 34 到 41，过渡期包含四个中间角度。另有同面重复、第二次移走、第二次裁切和正方形底面四个控制。正方形底面用作“相同跨度能否证明已转面”的歧义测试，不意味着正方体在其他观察方式下一定不可测。
-- 每组按[无标签预测](../../v11_verify/adjacent_predict.py)封存，全部 20 份完成后[独立评分](../../v11_verify/adjacent_score.py)。按 0.5、1、2、3 m 使用团队内部 1%、1.5%、2%、3% 上限。每次必须在两次曝光都完成三边及各自箱心到双目中点的距离。体积列在这四项外还要求体积误差过线。两次单帧独立估计也按同样两次均需通过的条件统计。
+- [输入](../../../verification/v11_verify/adjacent_stream.py)有 4 档距离，每档 4 种形状和纹理，包含薄盒、光滑白盒。对应两段互不重叠的静置，分别取零基序号 1 到 8 与 34 到 41，过渡期包含四个中间角度。另有同面重复、第二次移走、第二次裁切和正方形底面四个控制。正方形底面用作“相同跨度能否证明已转面”的歧义测试，不意味着正方体在其他观察方式下一定不可测。
+- 每组按[无标签预测](../../../verification/v11_verify/adjacent_predict.py)封存，全部 20 份完成后[独立评分](../../../verification/v11_verify/adjacent_score.py)。按 0.5、1、2、3 m 使用团队内部 1%、1.5%、2%、3% 上限。每次必须在两次曝光都完成三边及各自箱心到双目中点的距离。体积列在这四项外还要求体积误差过线。两次单帧独立估计也按同样两次均需通过的条件统计。
 - 每个序列单进程墙钟耗时约 692 到 1,013 秒，分组并行运行。不能用时间戳吞吐代替主机实际处理速率。
 
 | 路线 | 双次有模型 | 四项达标 | 含体积达标 | 分档四项达标数，每档 4 组 | 4 项对照产生双模型 | 算子中位总时长 |
@@ -17,7 +17,7 @@
 | 现有面检测，再确认相邻面 | 1/16 | 1/16 | 1/16 | 1 / 0 / 0 / 0 | 0 | 2330 ms |
 | 新正面双目边界联合求解 | 3/16 | 3/16 | 3/16 | 2 / 1 / 0 / 0 | 0 | 1020 ms |
 
-[新算子](../../../host_pc/geometry_v11/front_fit.py)从独立的矩形候选出发，以本帧可信视差定尺度，用两眼轮廓修正四边位置。在轮廓外寻找独立的远景支撑，排除同一大平面上的印花。新方法的首次观察有 6 次被判不稳定、4 次分到多个面、2 次缺少外部支撑、1 次边缘不足。三类方法对控制场景都未组成双模型，其中有在第一步就失败的样本，不能当作每一项专用校验都准确工作。另有[直接反例](../../v11_verify/test_front_fit.py)验证大面印花、去掉点置信、去掉右图与曝光序列断开。控制例没有覆盖所有相似物品的身份混淆。
+[新算子](../../../software/host_pc/geometry_v11/front_fit.py)从独立的矩形候选出发，以本帧可信视差定尺度，用两眼轮廓修正四边位置。在轮廓外寻找独立的远景支撑，排除同一大平面上的印花。新方法的首次观察有 6 次被判不稳定、4 次分到多个面、2 次缺少外部支撑、1 次边缘不足。三类方法对控制场景都未组成双模型，其中有在第一步就失败的样本，不能当作每一项专用校验都准确工作。另有[直接反例](../../../verification/v11_verify/test_front_fit.py)验证大面印花、去掉点置信、去掉右图与曝光序列断开。控制例没有覆盖所有相似物品的身份混淆。
 
 ## 真板对照
 
@@ -31,11 +31,11 @@ E95 在当前桌面取 24 个互不重叠的 8 帧窗口，只有一个摆位。
 - 下列命令需已核对的本机 E95 仿真环境、物理标定和 C++ 原生算子。首次构建得到的测试目录名填入第二步。重做时使用新的试验名。一次仿真只能写自己的组，全部预测完成后再评分。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v11_verify/build_long.ps1 -Run $GuardName
-python -s -B -X utf8 docs/v11_verify/adjacent_stream.py $BuiltName FrontExample
-python -s -B -X utf8 docs/v11_verify/adjacent_predict.py FrontExample A
-python -s -B -X utf8 docs/v11_verify/adjacent_score.py FrontExample A
-python -s -B -X utf8 docs/v11_verify/test_front_fit.py
+pwsh -NoProfile -File verification/v11_verify/build_long.ps1 -Run $GuardName
+python -s -B -X utf8 verification/v11_verify/adjacent_stream.py $BuiltName FrontExample
+python -s -B -X utf8 verification/v11_verify/adjacent_predict.py FrontExample A
+python -s -B -X utf8 verification/v11_verify/adjacent_score.py FrontExample A
+python -s -B -X utf8 verification/v11_verify/test_front_fit.py
 # 独占真实 UDP，和工作站分开用，仅记录数字
-python -s -B -X utf8 docs/v11_verify/front_live.py --count 24
+python -s -B -X utf8 verification/v11_verify/front_live.py --count 24
 ~~~

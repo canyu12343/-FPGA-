@@ -1,6 +1,6 @@
 # 12 组全工况 (4 距离 × 3 光照) 定点黄金仿真与 3D 测量压测报告
 
-- **生成工具：** `sim_python/contest_benchmark.py`（端到端串行调用 **`OmniStereo-PG200`** 5-Tap 十字均值梯度AD-Census + 双向 5 路径 7b SGM + 等角无锁死1/16亚像素 + 1-2-1修剪中值 + `workstation_3d.py` MSAC RANSAC/PCA 惯量矩/体积积分引擎）
+- **生成工具：** `verification/sim_python/contest_benchmark.py`（端到端串行调用 **`OmniStereo-PG200`** 5-Tap 十字均值梯度AD-Census + 双向 5 路径 7b SGM + 等角无锁死1/16亚像素 + 1-2-1修剪中值 + `workstation_3d.py` MSAC RANSAC/PCA 惯量矩/体积积分引擎）
 - **等效光学配置：** 720P 广角 OV5640 等效焦距 `fx = 800 px`，工业双目基线 `b = 80.0 mm`，`DMAX = 128`（`f·b = 64,000`，`Z_min = 0.500 m`，严丝合缝覆盖 `0.5 m ~ 3.0+ m`，`1/16` 亚像素 `U7.4`）
 - **综合达标率：** **`12 / 12` 组工况平均三维尺寸误差严格满足冲冠红线**（0.5m `<1%` / 1.0m `<1.5%` / 2.0m `<2%` / 3.0m `<3%`）
 

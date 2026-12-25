@@ -5,13 +5,13 @@
 已通过整机验证并绑定同一副双摄和网口时，启动一次工作站。若工作站已经在运行，直接打开[纸盒视图](http://127.0.0.1:18613/?carton=1)或[原有深度视图](http://127.0.0.1:18613/?carton=0)。两个页面使用同一个接收器。按钮可切换功能。仅看到旧版时刷新页面。不要同时开多个接收器。网卡、电脑或板上易失镜像更换后按[同机位构建](../../V11_SAME_CAMERA_BUILD.md)重新绑定。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/workstation.py --workers 2 --isolate-input --cartons --open
+python -s -B -X utf8 verification/v11_verify/workstation.py --workers 2 --isolate-input --cartons --open
 ~~~
 
 ## 绿色线框、黄色正面和空白读数
 
 - 旧版第一候选可落在桌沿、线缆或背景。网页将这个候选当作区域显示，无法说明是箱子。在纸盒模式，前端单独请求本帧的光学和视差验证。原始片上候选仍在“目标定位”里，片上告警没有被覆盖。
-- [识别器](../../../host_pc/geometry_v11/carton_now.py)使用左右校正图和**同一曝光**的 FPGA 视差。先验证有广泛支持的桌面，再从矩形光度分量或 Q6 平面找竖直面。顶面后沿依赖两眼的边缘和 Q6 支持。一个较窄的印刷块不能因为更容易找到后沿就替代已经找到的完整面。平面与实心模型分开检验，实时页面不根据上次姿态补出缺边。
+- [识别器](../../../software/host_pc/geometry_v11/carton_now.py)使用左右校正图和**同一曝光**的 FPGA 视差。先验证有广泛支持的桌面，再从矩形光度分量或 Q6 平面找竖直面。顶面后沿依赖两眼的边缘和 Q6 支持。一个较窄的印刷块不能因为更容易找到后沿就替代已经找到的完整面。平面与实心模型分开检验，实时页面不根据上次姿态补出缺边。
 - 绿色表示本帧有三边估计，背面依赖长方体假设。黄色仅表示看到了正面，当前的厚度或其他证据仍有缺口，三边、中心距离与体积均空缺。单击左校正图、深度图或“查看建模原帧”可定格。禁止将这个实验读数计为盲测或已检定精度。单面投影也不等于完整尺寸。
 - 网络空窗与未检测到目标有不同表现。未检测到目标继续绘制新曝光。遇到明确掉线或浏览器超过 430 ms 没见新曝光，清掉数值、预警、标注和点选状态，画面标记为暂停。约 4 秒持续失联后撤去画面。检测结果不能跨帧、跨代次、跨标定借用。灰度、深度、伪彩和点云均从当次有效载荷绘制。
 - 固定工位和跟踪流程由原服务控制，启动后具有优先级。对照实验时关闭其余纸盒标签页，避免多个求解请求相互等待。网页的三边刷新和板上 30 Hz 的图像流分开计数。
@@ -29,9 +29,9 @@ python -s -B -X utf8 docs/v11_verify/workstation.py --workers 2 --isolate-input 
 前两项使用临时端口的合成数据，要求 Node、Playwright、Edge。第三项仅连真机且只写数字。实机样本不可用来反调参数。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_carton_page.py
-python -s -B -X utf8 docs/v11_verify/test_station.py --browser
-python -s -B -X utf8 docs/v11_verify/carton_stats.py --seconds 10
+python -s -B -X utf8 verification/v11_verify/test_carton_page.py
+python -s -B -X utf8 verification/v11_verify/test_station.py --browser
+python -s -B -X utf8 verification/v11_verify/carton_stats.py --seconds 10
 ~~~
 
 测试揭示了两个不同问题。固定图像夹具只给一个唯一帧号，低优先级后台同时解包十组测试元数据时会超出网页的新鲜期，现显式定格该合成曝光做核验，再恢复实时并验证切换。断流时若清空上一个帧键，轮询可能又读到同一曝光，延长保持。现在除用户主动切换或恢复外保持该键。新增浏览器反例覆盖六个身份字段、四个画面、重复断流、读数撤销、超时清屏与恢复。

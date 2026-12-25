@@ -11,17 +11,17 @@
 
 ## 解决方案
 
-[独立输入](../../../host_pc/geometry_v11/isolated_input.py)在单独的本机进程中打开唯一接收端。原有原生收包器、发送方、报头、完整性校验、终包、点数与最近点检查仍有效。验证通过的整帧按顺序交给 8 个槽位，接收方对字节和 CRC 复核，再用原始时间戳发布。每帧领取时复制为不可变字节并清零共享槽。慢消费者不会覆盖尚未确认的帧。网络缺失、输入溢出、应用层转发漏帧与过期分开计数。
+[独立输入](../../../software/host_pc/geometry_v11/isolated_input.py)在单独的本机进程中打开唯一接收端。原有原生收包器、发送方、报头、完整性校验、终包、点数与最近点检查仍有效。验证通过的整帧按顺序交给 8 个槽位，接收方对字节和 CRC 复核，再用原始时间戳发布。每帧领取时复制为不可变字节并清零共享槽。慢消费者不会覆盖尚未确认的帧。网络缺失、输入溢出、应用层转发漏帧与过期分开计数。
 
 接收队列溢出或过期时，先作废未完成的曝光和时间关联，关闭原生句柄及旧套接字，使用同一独占端口重新接收。不再靠 Python 逐个读出旧报文。关闭套接字时无法精确知道内核中剩余的包数，此时将其记作未知。帧与时间戳的空洞仍能从前后完整记录发现。传输失败不触发旧图回填或 PC 重算视差。
 
-[校正核对](../../../host_pc/geometry_v11/calibrated_grid.cpp)将网格插值和源像素地址变成只和标定相关的固定表。每次曝光都读取本帧两幅原图，在所有整数坐标执行与硬件同样的两级有符号定位和双线性灰度比较。无效边界仍要求输出 0。计划表共 2 × 640 × 480 × 4 B，约 2.34 MiB，存在电脑内存。每次启动均从同一次绑定的 41 × 31 校正网格重建，不使用目标形状、标签、外推深度或历史画面。
+[校正核对](../../../software/host_pc/geometry_v11/calibrated_grid.cpp)将网格插值和源像素地址变成只和标定相关的固定表。每次曝光都读取本帧两幅原图，在所有整数坐标执行与硬件同样的两级有符号定位和双线性灰度比较。无效边界仍要求输出 0。计划表共 2 × 640 × 480 × 4 B，约 2.34 MiB，存在电脑内存。每次启动均从同一次绑定的 41 × 31 校正网格重建，不使用目标形状、标签、外推深度或历史画面。
 
 ## 可重复验证
 
-1. [网格验证](../../v11_verify/test_grid_cache.py)用独立 64 位整数参考检查 16 份网格，包括本机标定、恒等、带负数、越界和极值。80 对合成图的像素失配数与原实现完全相同，包括故意改动的图。140 轮交错计时，中位耗时从 7.108 降到 2.788 ms，P95 从 7.716 降到 3.105 ms。只计校正核对，不计采集或立体匹配。摘要为 `4f4151be13970aae58fea2e2b9b047239a7ff10626c02842608f769ce3bbf193`。
-2. [共享内存测试](../../v11_verify/test_input_slots.py)占满 8 个槽并主动漏过一次曝光，检查所有原始字节、失效、明确的代次转换、隐式缺号、过期、不匹配的确认和 CRC 错误。程序只接受原始载荷。
-3. [回环压力测试](../../v11_verify/test_spool_restart.py)使用单独的系统回环地址和临时端口，保留原生收包器，让消费线程停 1 s 触发真实的 8,192 槽溢出。原端口成功重新打开一次。前后收到的两帧与合成输入的帧号和 CRC 各自完全一致，中间的故障帧没有发布。测试通过不保证外部网卡不会丢包。
+1. [网格验证](../../../verification/v11_verify/test_grid_cache.py)用独立 64 位整数参考检查 16 份网格，包括本机标定、恒等、带负数、越界和极值。80 对合成图的像素失配数与原实现完全相同，包括故意改动的图。140 轮交错计时，中位耗时从 7.108 降到 2.788 ms，P95 从 7.716 降到 3.105 ms。只计校正核对，不计采集或立体匹配。摘要为 `4f4151be13970aae58fea2e2b9b047239a7ff10626c02842608f769ce3bbf193`。
+2. [共享内存测试](../../../verification/v11_verify/test_input_slots.py)占满 8 个槽并主动漏过一次曝光，检查所有原始字节、失效、明确的代次转换、隐式缺号、过期、不匹配的确认和 CRC 错误。程序只接受原始载荷。
+3. [回环压力测试](../../../verification/v11_verify/test_spool_restart.py)使用单独的系统回环地址和临时端口，保留原生收包器，让消费线程停 1 s 触发真实的 8,192 槽溢出。原端口成功重新打开一次。前后收到的两帧与合成输入的帧号和 CRC 各自完全一致，中间的故障帧没有发布。测试通过不保证外部网卡不会丢包。
 
 ## E95 整链路压力对照
 
@@ -49,19 +49,19 @@
 
 ## 使用
 
-[工作站](../../v11_verify/workstation.py)可单独选择两个本地定位进程与独立接收端，灰度核对与定位均使用同张曝光。退出时请在启动终端按 Ctrl+C，单独关闭浏览器不会终止接收端。控制命令只从本机程序启动，不通过网页修改网络。首次使用需在本机已建立 V11 物理标定和 SRAM 绑定。编译工具沿用本机 MinGW-w64。换机时先保留新的网卡绑定与固件检查。完整校验包括[原生定位](../../../host_pc/geometry_v11/face_native.py)、[实时测量](../motion/V11_REMEASURE.md)和旧版输入验证器。本机测试可能依赖原始构建目录。
+[工作站](../../../verification/v11_verify/workstation.py)可单独选择两个本地定位进程与独立接收端，灰度核对与定位均使用同张曝光。退出时请在启动终端按 Ctrl+C，单独关闭浏览器不会终止接收端。控制命令只从本机程序启动，不通过网页修改网络。首次使用需在本机已建立 V11 物理标定和 SRAM 绑定。编译工具沿用本机 MinGW-w64。换机时先保留新的网卡绑定与固件检查。完整校验包括[原生定位](../../../software/host_pc/geometry_v11/face_native.py)、[实时测量](../motion/V11_REMEASURE.md)和旧版输入验证器。本机测试可能依赖原始构建目录。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/prepare_station.py
-python -s -B -X utf8 docs/v11_verify/test_grid_cache.py
-python -s -B -X utf8 docs/v11_verify/test_input_slots.py A
-python -s -B -X utf8 docs/v11_verify/test_spool_restart.py A
+python -s -B -X utf8 verification/v11_verify/prepare_station.py
+python -s -B -X utf8 verification/v11_verify/test_grid_cache.py
+python -s -B -X utf8 verification/v11_verify/test_input_slots.py A
+python -s -B -X utf8 verification/v11_verify/test_spool_restart.py A
 
 # 下面两个入口均独占硬件数据流，逐个使用
-python -s -B -X utf8 docs/v11_verify/workstation.py --open --workers 2 --isolate-input
-python -s -B -X utf8 docs/v11_verify/test_live_pipeline.py --seconds 670 --workers 2 --isolate-input --interface $DedicatedIfIndex
+python -s -B -X utf8 verification/v11_verify/workstation.py --open --workers 2 --isolate-input
+python -s -B -X utf8 verification/v11_verify/test_live_pipeline.py --seconds 670 --workers 2 --isolate-input --interface $DedicatedIfIndex
 ~~~
 
-[接收测量脚本](../../v11_verify/test_live_pipeline.py)按首末有效硬件帧号与时间戳统计，并读取指定直连 Windows 网卡计数的差值。网卡指标的采样边界与数据包到达不严格对齐。仅保留数值、代码摘要与试验标识，像素和标定文件都不会随试验上传。
+[接收测量脚本](../../../verification/v11_verify/test_live_pipeline.py)按首末有效硬件帧号与时间戳统计，并读取指定直连 Windows 网卡计数的差值。网卡指标的采样边界与数据包到达不严格对齐。仅保留数值、代码摘要与试验标识，像素和标定文件都不会随试验上传。
 
-[双击入口](../../../Open_Metric_Station.cmd)先核对已有的本地硬件绑定，再调用 [prepare_station.py](../../v11_verify/prepare_station.py) 检查构建依赖。仅在本机编译缺少的模块，已存在但校验失败的二进制会报错。默认开启独立接收与两个本地定位进程。
+[OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)先核对已有的本地硬件绑定，再调用 [prepare_station.py](../../../verification/v11_verify/prepare_station.py) 检查构建依赖。仅在本机编译缺少的模块，已存在但校验失败的二进制会报错。默认开启独立接收与两个本地定位进程。

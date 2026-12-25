@@ -4,7 +4,7 @@
 
 ## 工作站变更
 
-[自动建模](../../../host_pc/geometry_v11/studio/automatic.py)和[静置复核](../../../host_pc/geometry_v11/studio/inspection.py)在初次发布长方体前增加[双目可见性检查](../../../host_pc/geometry_v11/quality/visibility.py)。两次转面的人工确认流程独立。保留原始单面量测，缺少厚度时体积留空。开发回放仍展示各封存算法当时的结果。
+[自动建模](../../../software/host_pc/geometry_v11/studio/automatic.py)和[静置复核](../../../software/host_pc/geometry_v11/studio/inspection.py)在初次发布长方体前增加[双目可见性检查](../../../software/host_pc/geometry_v11/quality/visibility.py)。两次转面的人工确认流程独立。保留原始单面量测，缺少厚度时体积留空。开发回放仍展示各封存算法当时的结果。
 
 1. 候选边旁的面若沿符合该面的原生视差持续延伸到画幅边界，拒测并提示留出四周空隙。
 2. 在可见面内部查找成片的更近层。要求首尾两次曝光都具备双目光度证据，且按前层的实际视差能更好解释亮度。只有跨越足够面积和跨度的遮挡才触发。弱纹理区域仍可能漏检。
@@ -24,7 +24,7 @@
 
 ## 新的独立对照
 
-每组输入只有固定 8 帧、标定参数和同一批像素上产生的初始估计。[预测与评分隔离](../../v11_verify/development_bench.py)要求输入散列和版本匹配。预测落盘封存后才计算相对误差。以下内部目标要求长、宽、高全部严格低于各自档位的 1%、1.5%、2%、3%。拒测计入分母，误差中位数只统计成功出数的项。两批通过数不合并。
+每组输入只有固定 8 帧、标定参数和同一批像素上产生的初始估计。[预测与评分隔离](../../../verification/v11_verify/development_bench.py)要求输入散列和版本匹配。预测落盘封存后才计算相对误差。以下内部目标要求长、宽、高全部严格低于各自档位的 1%、1.5%、2%、3%。拒测计入分母，误差中位数只统计成功出数的项。两批通过数不合并。
 
 | 10 组尺量开发 | 建模 | 达标 | 长 % | 宽 % | 高 % | 体积 % | 箱心距 % |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -46,15 +46,15 @@
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
-python -s -B -X utf8 docs/v11_verify/test_photo_bundle.py
-python -s -B -X utf8 docs/v11_verify/check_visibility.py measured
-python -s -B -X utf8 docs/v11_verify/check_visibility.py combined
-python -s -B -X utf8 docs/v11_verify/check_visibility.py rig --build metric_20261223_025546_003880 --series room_20261223_030946_061323
-python -s -B -X utf8 docs/v11_verify/check_visibility.py independent --build metric_20261223_025546_003880 --series full_20261223_025757_448249
-python -s -B -X utf8 docs/v11_verify/cold_compare.py --guarded
-python -s -B -X utf8 docs/v11_verify/profile_check.py
-python -s -B -X utf8 docs/v11_verify/photo_score.py
-python -s -B -X utf8 docs/v11_verify/paired_score.py
+python -s -B -X utf8 verification/v11_verify/test_photo_bundle.py
+python -s -B -X utf8 verification/v11_verify/check_visibility.py measured
+python -s -B -X utf8 verification/v11_verify/check_visibility.py combined
+python -s -B -X utf8 verification/v11_verify/check_visibility.py rig --build metric_20261223_025546_003880 --series room_20261223_030946_061323
+python -s -B -X utf8 verification/v11_verify/check_visibility.py independent --build metric_20261223_025546_003880 --series full_20261223_025757_448249
+python -s -B -X utf8 verification/v11_verify/cold_compare.py --guarded
+python -s -B -X utf8 verification/v11_verify/profile_check.py
+python -s -B -X utf8 verification/v11_verify/photo_score.py
+python -s -B -X utf8 verification/v11_verify/paired_score.py
 ~~~
 
 ### 这轮记录的 SHA-256

@@ -1,6 +1,6 @@
 # 双目工作站第三轮实测与复核
 
-2026-12-23。打开根目录的 [实时测量台](../../../Open_Contest_Studio.cmd) 或 [走廊实拍回放](../../../Open_Corridor_Review.cmd)。后者需要这台电脑上原有的 E97 采集包和数值凭据。当前板上镜像可以不同，两份来源各自校验。所有帧只在本机环回界面显示。
+2026-12-23。打开根目录的 [OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd) 或 [OmniStereo.cmd review](../../../software/launchers/Open_Corridor_Review.cmd)。后者需要这台电脑上原有的 E97 采集包和数值凭据。当前板上镜像可以不同，两份来源各自校验。所有帧只在本机环回界面显示。
 
 ## 怎么看
 
@@ -36,9 +36,9 @@
 在工程根目录运行。新跑的预测使用新的时间戳，评分与挑战命令可换为新文件名。只在原始本地数据存在时运行后两项。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_automatic.py
-python -s -B -X utf8 docs/v11_verify/joint_score.py joint_fit_20261223_013606_717015.json
-python -s -B -X utf8 docs/v11_verify/joint_challenge.py joint_fit_20261223_013606_717015.json
+python -s -B -X utf8 verification/v11_verify/test_automatic.py
+python -s -B -X utf8 verification/v11_verify/joint_score.py joint_fit_20261223_013606_717015.json
+python -s -B -X utf8 verification/v11_verify/joint_challenge.py joint_fit_20261223_013606_717015.json
 ```
 
 - 预测由 `joint_predict.py` 完成并记录源文件、输入和结果摘要。开发评分文件为 `joint_compare_20261223_013610_131342.json`，SHA-256 为 `bd10600beb070d9d4cc912452515dc640cba48adabd75457c6b923d277761ce8`。

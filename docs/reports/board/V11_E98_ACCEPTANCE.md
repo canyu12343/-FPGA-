@@ -4,16 +4,16 @@
 
 ## 放到台上怎样试
 
-1. 保持原相机相对位置和焦距，网线直连，COM9、板卡和下载器接好。关掉其它 UDP 52010 接收器。已有当前 SRAM 版本时双击 [实时测量台](../../../Open_Contest_Studio.cmd)，无需重复下载。
+1. 保持原相机相对位置和焦距，网线直连，COM9、板卡和下载器接好。关掉其它 UDP 52010 接收器。已有当前 SRAM 版本时双击 [OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd)，无需重复下载。
 2. 硬件在线后切换双目、深度、视差。点击深度图两个可信点，核对同帧 Q6 和空间间距。拖动右边点云旋转，滚轮缩放。切换“双轴”只显示受支持的点。切换原视图查看未筛选数据。
 3. 挡住侧面的箱子只报面心。让相邻两面同时被左右镜头看见，桌面要留出一圈。不能看到足够的面的场景，可在两次测量之间转动同一个物体，保持底面不变。两次转面属于辅助操作。自动与转面结果分列。
-4. [走廊实拍回放](../../../Open_Corridor_Review.cmd) 独立使用原 E97 标定与凭据。它只在这台电脑上显示开发组，不能用来证明板卡在线、E98 精度或帧率。
+4. [OmniStereo.cmd review](../../../software/launchers/Open_Corridor_Review.cmd) 独立使用原 E97 标定与凭据。它只在这台电脑上显示开发组，不能用来证明板卡在线、E98 精度或帧率。
 
 若重新上电丢失易失配置，先在工程根目录运行第一条命令。它只检查现有本机证据、目标网卡与镜像。只有同一板、独占下载器、镜头和网卡均已核对，且需要恢复 SRAM 时，再执行第二条。全程不写 Flash。
 
 ```powershell
-pwsh.exe -NoProfile -NonInteractive -File docs/v11_verify/restore_station.ps1
-pwsh.exe -NoProfile -NonInteractive -File docs/v11_verify/restore_station.ps1 -Program -IsolatedCable -Uart COM9
+pwsh.exe -NoProfile -NonInteractive -File verification/v11_verify/restore_station.ps1
+pwsh.exe -NoProfile -NonInteractive -File verification/v11_verify/restore_station.ps1 -Program -IsolatedCable -Uart COM9
 ```
 
 重新构建参考 [E98 组装与回放](V11_E98_INTEGRATION.md)。切勿将本机目标网卡、工位指纹和标定视为可跨机直接使用。没有相机证明不得从旧记录借用实时身份。
@@ -80,7 +80,7 @@ PG2L200H-6 FBB676。根据组装顶层，板载 D18 晶振 27 MHz 驱动配对�
 | s2 | 右 HREF 2.399 | 左 D3 2.521 |
 | s3 | 左 VSYNC 3.361 | 左 D2 3.042 |
 
-20 个 DVP 输入跨种子取保守包络，需在采样前至少 3.361 ns、采样后至少 3.055 ns 保持数据稳定，另留板级偏差和测量余量。余下 8 个输入为 hd_scl、hd_sda、两路 SCCB SDA、key、mdio、rstn、uart_rx。手册 `04_硬件资料/OV5640_DataSheet.pdf` 的 6-6、6-7、8-5 表可查极性、行帧结构和 PCLK 频率，不能由此推出两条排线在当前配置上的最坏到达时间。8-6 表针对 SCCB。不能用它约束 DVP。
+20 个 DVP 输入跨种子取保守包络，需在采样前至少 3.361 ns、采样后至少 3.055 ns 保持数据稳定，另留板级偏差和测量余量。余下 8 个输入为 hd_scl、hd_sda、两路 SCCB SDA、key、mdio、rstn、uart_rx。手册 `docs/datasheets/OV5640_DataSheet.pdf` 的 6-6、6-7、8-5 表可查极性、行帧结构和 PCLK 频率，不能由此推出两条排线在当前配置上的最坏到达时间。8-6 表针对 SCCB。不能用它约束 DVP。
 
 MDIO 等异步端口需逐项核对同步或握手。RGMII 另需 PHY 内部延迟、PCB 走线和上升/下降沿检查。报告 Clock-to-out 极值之差不能当作同一跳变的实际偏斜。没有编造板外输入输出延迟、豁免采样数据或把内部通过当作整板签核。
 
@@ -97,8 +97,8 @@ MDIO 等异步端口需逐项核对同步或握手。RGMII 另需 PHY 内部延�
 - 功耗 `power_20261223_015115_010.json`，外部窗 `windows_20261223_015840_617002.json`。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/io_budget.py axial_20261222_113228_017996_s1 axial_20261222_120039_925154_s2 axial_20261222_120045_522758_s3
-python -s -B -X utf8 docs/v11_verify/power_optics.py power_20261223_015115_010 --check
+python -s -B -X utf8 verification/v11_verify/io_budget.py axial_20261222_113228_017996_s1 axial_20261222_120039_925154_s2 axial_20261222_120045_522758_s3
+python -s -B -X utf8 verification/v11_verify/power_optics.py power_20261223_015115_010 --check
 # 下项会独占当前板卡的 UDP 接收端，先关闭其它接收器
-python -s -B -X utf8 docs/v11_verify/axis_live.py --seconds 60 --every 3
+python -s -B -X utf8 verification/v11_verify/axis_live.py --seconds 60 --every 3
 ```

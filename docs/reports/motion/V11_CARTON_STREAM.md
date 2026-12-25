@@ -28,14 +28,14 @@
 ## 验证
 
 ```powershell
-python -B docs/v11_verify/test_carton_stream.py
-python -B docs/v11_verify/test_parcel_kernel.py
-python -B docs/v11_verify/test_carton_window.py
-python -B docs/v11_verify/test_carton_window.py --poll
-python -B docs/v11_verify/test_carton_ledger.py
-python -B docs/v11_verify/test_field_window.py
-python -B docs/v11_verify/test_station.py --browser
-python -B docs/v11_verify/test_auto_bench.py --browser
+python -B verification/v11_verify/test_carton_stream.py
+python -B verification/v11_verify/test_parcel_kernel.py
+python -B verification/v11_verify/test_carton_window.py
+python -B verification/v11_verify/test_carton_window.py --poll
+python -B verification/v11_verify/test_carton_ledger.py
+python -B verification/v11_verify/test_field_window.py
+python -B verification/v11_verify/test_station.py --browser
+python -B verification/v11_verify/test_auto_bench.py --browser
 ```
 
 五个同时读取者只触发一次计算。测试分别改变 CRC、原始对象、标定、帧号、接收代和工位代次，旧模型全部失效。模拟 450 个曝光中 120 个为平面图案，图案期间零次三边输出。独立线程本次在其余 330 个立体样本中完成 329 次。场景中的平面拒测仍需要更慢的全图搜索，所以无法保证所有场景都接近 30 次求解/秒。

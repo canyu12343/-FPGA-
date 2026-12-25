@@ -11,8 +11,8 @@ PG200 直出时，网线一侧有两个相同的 HDMI 插座。接离网口更�
 在仓库根目录分别运行。第一条只查询 Windows 的全部显示路径，不切换桌面。第二条需要板上 CP210x 的端口未被其他接收器占用，只读取已发送的串口诊断，不会下载固件或保存图像。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/hdmi_link_status.py --pc
-python -s -B -X utf8 docs/v11_verify/hdmi_link_status.py --uart COM9 --seconds 3
+python -s -B -X utf8 verification/v11_verify/hdmi_link_status.py --pc
+python -s -B -X utf8 verification/v11_verify/hdmi_link_status.py --uart COM9 --seconds 3
 ~~~
 
 - `hdmi_detected` 是 Windows 报告为可用的 HDMI 目标数。`hdmi_active` 是当前活动目标数。路由记录数与物理插座数可能不同，部分扩展坞对系统报告其他接口类型。
@@ -32,14 +32,14 @@ E97 以 74.25 MHz 扫描，每行 1650 拍、每帧 750 行，活动区为 1280 
 
 ## 独立彩条工程
 
-每个镜像只用于定位 HDMI 输出故障。工程目录为 [hdmi_probe_v11](../../../pds_board_vga64/hdmi_probe_v11)。它不启动摄像头、DDR3 或以太网。保留原工程与 E97 的文件，独立编译只写入本机 .sim_out/v11 下的时间戳目录。原图、屏幕照片、用户设备号和位流均不随代码上传。
+每个镜像只用于定位 HDMI 输出故障。工程目录为 [hdmi_probe_v11](../../../hardware/pds_board_vga64/hdmi_probe_v11)。它不启动摄像头、DDR3 或以太网。保留原工程与 E97 的文件，独立编译只写入本机 .sim_out/v11 下的时间戳目录。原图、屏幕照片、用户设备号和位流均不随代码上传。
 
 排查顺序为先用已知好的信号源检查屏、输入选择、供电与线材，再检查板上 E97 的彩条，最后按需切换独立彩条工程。电脑也识别不到同一套 HDMI 时，先验证共用连接件。USB-C 输入成功只能验证该输入和面板。如果接了扩展坞供电，同时核实供电规格和输入源。仅凭电源指示灯颜色或 HDMI 接头的一小段金属外露不能判断故障。
 
 在仓库根目录离线执行下列命令，不使用下载器和摄像头。完整测试覆盖每种格式各 16 帧，快速测试只覆盖一帧。厂商原语仿真模型从本地 PDS 读取。使用既有的板级约束、寄存器表和串口模块。
 
 ~~~powershell
-$probe = 'pds_board_vga64/hdmi_probe_v11'
+$probe = 'hardware/pds_board_vga64/hdmi_probe_v11'
 python -s -B -X utf8 "$probe/test_probe.py"
 pwsh -NoProfile -File "$probe/build.ps1" -Lines 720
 pwsh -NoProfile -File "$probe/build.ps1" -Lines 1080
@@ -48,7 +48,7 @@ pwsh -NoProfile -File "$probe/build.ps1" -Lines 1080
 - 同步信号为正极性。1280 × 720 模式每行 1650 拍、每帧 750 行。1920 × 1080 模式每行 2200 拍、每帧 1125 行。两个模式都输出 60 Hz 扫描。底部白色标记每 15 帧移一格，四周有白框。画面停滞、丢色、裁边可分别识别。
 - 彩条测试与 UART 测试分别从像素和实际串行引脚观察。原语测试从已安装的 PDS 仿真库核验时钟极性和 27 根信号在两个半拍的稳定性。全帧仿真统计 19,800,000 与 39,600,000 个时钟，含消隐。I²C 总线测试从两根线模拟应答方，覆盖脚本写入、读回、时钟拉伸、卡死、地址或数据未应答、运行中读失败及复位重试。
 - MS7210 使用开发板参考配置，低地址字节优先。先写 0x0003 再读回 0x5A，完成 49 项写入，写完索引 18 后暂停约 126 ms。随后每约 200 ms 采一次 0x0502。保留首个故障步骤及末次成功读数。没有足够资料给 0x0502 的每一位赋予 HPD 或锁定含义。
-- 仅在独立诊断镜像已加载后，使用 `python -s -B -X utf8 pds_board_vga64/hdmi_probe_v11/probe_rx.py --port COM9 --seconds 4`。115200 波特、8N2，每秒 4 包。包头 A5 73，版本 1，分辨率 0 或 1，步骤、故障、回读、状态各 1 字节，成功轮询数与扫描计数各 2 字节大端，接着 1 字节序号及 1 字节 CRC-8，初值 0，多项式 0x07。控制步骤 0、1 为测试写和读，2 至 50 为配置写，51 为轮询。故障 1 至 4 依次是未应答、总线超时、协议异常和测试值不一致。此工具不用于 E97。
+- 仅在独立诊断镜像已加载后，使用 `python -s -B -X utf8 hardware/pds_board_vga64/hdmi_probe_v11/probe_rx.py --port COM9 --seconds 4`。115200 波特、8N2，每秒 4 包。包头 A5 73，版本 1，分辨率 0 或 1，步骤、故障、回读、状态各 1 字节，成功轮询数与扫描计数各 2 字节大端，接着 1 字节序号及 1 字节 CRC-8，初值 0，多项式 0x07。控制步骤 0、1 为测试写和读，2 至 50 为配置写，51 为轮询。故障 1 至 4 依次是未应答、总线超时、协议异常和测试值不一致。此工具不用于 E97。
 - 这次未将诊断位流写入板卡。独立程序会中断原来双目工作站的数据流。实际使用时仅加载到 SRAM，保留可恢复的 E97。画面成功的判据为实屏能看到四边白框、八条色带和连续移动标记，切回 E97 后还要验证相机动态画面。内部报告始终保留 `screen_verified=false`。
 
 ### 2026-12-22 诊断镜像内部结果

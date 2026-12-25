@@ -21,22 +21,22 @@
 - full ROR（本机 `.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror`） 实占 66477+20616=87093 LUT、302 grid、431 APM。board ROR（本机 `.sim_out/pds_v5/720p96_board_v52_s2_10p000ns/prj_tasks/pnr_1/place_route/v5_top_inst.ror`） 为 66321+20679=87000、304、431。两者 LUT as Memory 为 0，flow.log 各有 0 条 Adm-4096 和 38 条 Adm-4097。后者需逐 RAM 证明冲突被禁止、旁路或读值无效。不能因前者为零推定全无冲突。
 - full SNR（本机 `.sim_out/pds_v5/720p96_full_v52_s2_10p000ns/prj_tasks/syn_1/synthesize/v5_top_inst.snr`） 摘要 79601 LUT，层次 79656，299.5 等效 DRM。swap 80.5，ZNCC 389 APM、16.5 DRM。q4→swap 综合 361→280.5。363 指点积数量，整模块实际多 26 APM。board 平面模块约 71 LUT，full 251，常量折叠使动态板级开销仍待验证。
 - CCL（本机 `.sim_out/v5_verify/reg/tb_ccl_v5.log`） 9 项通过，255 标签 1305 拍，256 禁发，条纹 3840，594 桥接、溢出、全帧 5603328000 均有记录。9 位 pick_k、u34 sumD、前推和错误置位保留。Remap（本机 `.sim_out/v5_verify/reg/tb_remap_v5.log`） 短行、缺行、碰撞等通过。该 TB 没有实例化 AD，不能证明严格候选贯通。相机（本机 `.sim_out/v5_verify/reg/tb_sync_fault_v5.log`） 正常和四种总线故障通过。
-- 集成向量（本机 `.sim_out/v5_verify/reg/tb_stereo_v5.log`） D32 1536 点零差，真正精化 387 点，平面前景 407。`fpga_sys/tb_stereo_v5.sv:73–93` 直接按 b_idx 读 mem_l/r 绕过顶层配准，零斜率，未接 CCL。帧测试（本机 `.sim_out/v5_verify/reg/tb_contract_v5.log`） 每帧仅 72 点，D8、等 ready 后发、in_rdy 常高，随机空拍由源产生，未覆盖 II=2 生产组合或下游背压。短帧后只查 ready 和计数，缺下一正常帧逐点复核。
-- reg 目录可见八个 RTL 日志，第九项由 run.ps1 调用 UDP 自测。总报告的 9/9、旧套件 5/5、A 4/4、B–E 16/16 和 615/615 按报告引用。现有 [SHA 清单](v5_audit/baseline_snapshot.sha256) 有 615 行，未找到本轮逐文件复核结果、开发/留出完整独立日志，未重新算哈希。已用于改法选择的 B–E 只作回归。
+- 集成向量（本机 `.sim_out/v5_verify/reg/tb_stereo_v5.log`） D32 1536 点零差，真正精化 387 点，平面前景 407。`hardware/fpga_sys/tb_stereo_v5.sv:73–93` 直接按 b_idx 读 mem_l/r 绕过顶层配准，零斜率，未接 CCL。帧测试（本机 `.sim_out/v5_verify/reg/tb_contract_v5.log`） 每帧仅 72 点，D8、等 ready 后发、in_rdy 常高，随机空拍由源产生，未覆盖 II=2 生产组合或下游背压。短帧后只查 ready 和计数，缺下一正常帧逐点复核。
+- reg 目录可见八个 RTL 日志，第九项由 run.ps1 调用 UDP 自测。总报告的 9/9、旧套件 5/5、A 4/4、B–E 16/16 和 615/615 按报告引用。现有 [SHA 清单](../verification/v5_audit/baseline_snapshot.sha256) 有 615 行，未找到本轮逐文件复核结果、开发/留出完整独立日志，未重新算哈希。已用于改法选择的 B–E 只作回归。
 
 ## 2　P0 必须先修的数据错误
 
 ### 2.1 按像素配对，不能数时钟硬延迟
 
-`fpga_sys/stereo_vision_top.v:497–523` 的注释是 8 行，实际数组只有 W 个字节，且用 post_v 写当前 st_in_r。首个 post 到来前整段输入被跳过。II=2 入口隔拍，LRC 读出为连续 W 拍，post_v 可能在 st_in_v=0 时采样。同步读的 zr_rd 又晚一拍，SOF 无有效标签，EOF 排空仍能写入无关值。ZNCC 之后 ref_luma 直接接 post_luma，PlaneGate 用未延迟的 post_conf，fill 再错两拍。修右图一处仍不够。
+`hardware/fpga_sys/stereo_vision_top.v:497–523` 的注释是 8 行，实际数组只有 W 个字节，且用 post_v 写当前 st_in_r。首个 post 到来前整段输入被跳过。II=2 入口隔拍，LRC 读出为连续 W 拍，post_v 可能在 st_in_v=0 时采样。同步读的 zr_rd 又晚一拍，SOF 无有效标签，EOF 排空仍能写入无关值。ZNCC 之后 ref_luma 直接接 post_luma，PlaneGate 用未延迟的 post_conf，fill 再错两拍。修右图一处仍不够。
 
 **时序推导**　输入握手编号从 0 开始。AD 中心滞后 3W+3 个 step；swap 在顺扫 y+1 时反读 y；反扫到 x=0 后 b3d 才启动 y 的正向 LRC。中值等待 2W+2 个 raw step，故首个 post(0,0) 要等 raw(2,2)，而 raw 第 2 行需 AD 第 3 行末点，对应接受输入索引至少 (4W−1)+(3W+3)=7W+2，即 8962。另有 AD、反馈、WTA、LRC、15 层中值寄存延迟。ZNCC 再等待 5W+5=6405 个 step 和算术流水。尾部虚拟 step、两种 II、行突发和停顿令这个下界不能充当固定 FIFO 深度。
 
-**首选实现**　新建 `fpga_sys/rect_join_v6.v`。以 st_in_v 真正接受的 rect token 写一次 FIFO，写入 {L8,R8,okL,okR}，按 post 的光栅顺序只弹一次。16384×18=294912 bit，即 8 DRM36K 理论容量，含 12.8 行，替换旧 RAM。读前预取或将 post 的 q、conf、坐标一起寄存到同步 RAM 返回拍。读写各自维护 fid/epoch、20 位 index、行首描述符、占用峰值，按行检查坐标、SOF/EOL、长度、q 与 Y 同源。仿真逐点比对原始标签和 post_luma。深度 16384 是初值，预留在途写入信用，接近满在对应上游停，欠读、错序或短行整帧作废。不能背压的相机只在帧槽边界丢整对。
+**首选实现**　新建 `hardware/fpga_sys/rect_join_v6.v`。以 st_in_v 真正接受的 rect token 写一次 FIFO，写入 {L8,R8,okL,okR}，按 post 的光栅顺序只弹一次。16384×18=294912 bit，即 8 DRM36K 理论容量，含 12.8 行，替换旧 RAM。读前预取或将 post 的 q、conf、坐标一起寄存到同步 RAM 返回拍。读写各自维护 fid/epoch、20 位 index、行首描述符、占用峰值，按行检查坐标、SOF/EOL、长度、q 与 Y 同源。仿真逐点比对原始标签和 post_luma。深度 16384 是初值，预留在途写入信用，接近满在对应上游停，欠读、错序或短行整帧作废。不能背压的相机只在帧槽边界丢整对。
 
 - 另一个低存储实现为在 AD 中心取 R8，随 s1_pack、swap、rb1/2、b2…b3d、l_rec_buf、LRC、中值两行灰度历史一路同行。约新增 (1+2+2)×1280×8=51200 bit 原始载荷，另计有效位、打包碎片和宽总线寄存器。两种实现选一，首版以 FIFO 易验证为先。
-- `fpga_core/zncc11_refine_v6.v` 从左窗中心取 Y，conf、有效标志按 q_lb 相同的 5 行+5 列策略移位，随 R1/R2、点积、7 路 log、除法直至 dv_v[6]。也可加 8192×16 同序 FIFO，需证明最大占用，约 4 DRM。窗内任一源校正失效即旁路并标原因，不能将无效填黑当真纹理。PlaneGate 同步再推两级，保留未填补计量流，hole_fill 只供显示。
-- 新建 `fpga_sys/tb_prod_join_v6.sv`，实例化实际 stereo_vision_top，禁止 TB 从旁路给 ZNCC 补图。连续两帧不同种子的坐标哈希图、已知水平位移、非整行气泡、最后一行、复位和 ready 撤销。先 160×24 D96，再 1280×短高，检查每个消费点 (fid,x,y,L,R,q,conf)，首尾各 16 点、每行 CRC、总数、X、满空零错。另设有纹理且精化启用数>0 的门槛，防止全旁路假通过。
+- `hardware/fpga_core/zncc11_refine_v6.v` 从左窗中心取 Y，conf、有效标志按 q_lb 相同的 5 行+5 列策略移位，随 R1/R2、点积、7 路 log、除法直至 dv_v[6]。也可加 8192×16 同序 FIFO，需证明最大占用，约 4 DRM。窗内任一源校正失效即旁路并标原因，不能将无效填黑当真纹理。PlaneGate 同步再推两级，保留未填补计量流，hole_fill 只供显示。
+- 新建 `hardware/fpga_sys/tb_prod_join_v6.sv`，实例化实际 stereo_vision_top，禁止 TB 从旁路给 ZNCC 补图。连续两帧不同种子的坐标哈希图、已知水平位移、非整行气泡、最后一行、复位和 ready 撤销。先 160×24 D96，再 1280×短高，检查每个消费点 (fid,x,y,L,R,q,conf)，首尾各 16 点、每行 CRC、总数、X、满空零错。另设有纹理且精化启用数>0 的门槛，防止全旁路假通过。
 
 ### 2.2 严格候选与递推数值
 
@@ -44,7 +44,7 @@
 
 1. 保留 `C=63 ⇔ invalid` 的硬契约，AD 出口逐拍断言与 out_cand_valid 相等。优先在反扫 f_cost6 重建每 lane 的 valid，随 rb1/2 和 S5 同步，避免额外 96 位行存。若代价模型将 63 放开，则必须显式携带掩码。左 WTA、右 rq、second、抛物线邻点都检查。无效送 {10'd1023,8'hff}，真实 S5≤535。全空无 raw、无右记录有效位，禁止以 255 直接索引。无邻居只保留整数，孤立候选不授予高置信。分开记录 LRC 和 uniq，现有 out_conf[2:1] 都复制 raw_ok。
 2. 严格递推版对上个像素有效 lane 求 m，空集合或行首重启 L=C。邻居失效时选无穷，合法转移为 min(prev−m,邻居−m+8,P2)。先减再截到 44，u6 的 63 可作无效标志，禁用 127+8 的 u7 回卷。集合变化后 m 可超过 63，原 m+P2 要扩 u8。避免仅修改横向而跨行仍允许失效值污染。明确“仅禁赢”和“递推也隔离”两档。
-3. `sim_python/stereo_v5_golden.py:308–346` 无 rect_ok 输入，新增 `sim_python/stereo_v6_golden.py`，同构掩码、空带、边界策略和 8 位 conf。raw 无效后 med 可填补供预览，计量须记录来源，rect 无效禁止恢复为真实观测。定向覆盖内洞、全空、仅一个合法、高代价合法对低聚合非法、d=0/95、行首与异帧。
+3. `verification/sim_python/stereo_v5_golden.py:308–346` 无 rect_ok 输入，新增 `verification/sim_python/stereo_v6_golden.py`，同构掩码、空带、边界策略和 8 位 conf。raw 无效后 med 可填补供预览，计量须记录来源，rect 无效禁止恢复为真实观测。定向覆盖内洞、全空、仅一个合法、高代价合法对低聚合非法、d=0/95、行首与异帧。
 
 
 ### 2.3 平面二次判决使板级配置的 CCL 必空
@@ -61,8 +61,8 @@
 
 - `stereo_vision_top.v:322–456` 的 eff_out_ready 只屏蔽 st_in_v，未冻结 Remap 写、查询或在途输出。`sgm_feedback_v5.v:200–225` 在 h1_busy 时不吃输入，fused 的 fb_fwd_rdy_u/fb_bwd_rdy_u 均未反压。连续两个合法 valid 可丢第二个。首版用能暂停的帧槽读端在入口按 II 限速，标清每级 CE，所有 drain 共用同样信用；LRC 及其后保留每拍一像素的突发能力。断言 valid&&!ready 时 payload 稳定，进入 H0 的相邻 token 间隔≥2，swap.busy_drain 时不收下一帧。若要让输出任意暂停，必须加足吸收在途数据的 FIFO 或全链弹性化。
 - 输入 SOF 早于 remap 输出 SOF。当前 ID/时间戳在后者采样，旁路、告警阈值、LUT 写口仍是实时值。改为采集 SOF 锁描述符，映射表完整校验后换页，epoch 同步传播，禁止半表生效。`wd_cnt` 被任意 raw_st_v 清零，短帧后连续被拒流可无限续命。按本帧实际进度计时，加绝对截止期。超时 flush 所有 pending、历史有效位和静态事务，输出按 generation 丢弃迟到结果。测断帧后紧接持续合法帧的恢复，核对 admit=done+abort+inflight，SOF 被拒单列。
-- 两个 wrapper 都让写入与扫描同起。`remap_bilinear.v:175–183` 要求两源行均提交且无同槽碰撞，恒等映射 y+1 尚未写完就查询，绝大多数内部点会 miss。新增 `fpga_sys/remap_scheduler_v6.v`，每张表离线生成左右合并的每输出行 [min_y,max_y] 含双线性邻点。令 w 为当前正在写的绝对行，必须 w>max_y 且 w−min_y<BUF_ROWS，每个读周期都成立。首尾用已提交行水位和 slot_epoch 判定，不得在下一 SOF 清空尚未消费的末行。恒等表内部 miss=0、合法同槽冲突=0，边缘越界另计。片内不够改 DDR 按条带取，不能直接砍一半。
-- `fpga_sys/static_pair_accum_v5.v` 的双目 16×16 SAD 最大 130560，u16 会回卷。例如每目差 128 正好合计 65536，截断到 0。改 u17 累加及门限，扩位比较，残块按有效数归一。第八帧中途触发后已发出的前半帧无法撤回，末块触发时 EOF 还读取旧的 frame_aborted。新增 `static_pair_accum_v6.v`，用 abort_next=历史|本拍故障，SOF 锁 mode/曝光/epoch，一组首帧保存参考。原始帧和候选累加页分别存，直到 EOF、最后 DDR 写响应、全部块投票完成，再只提交一个描述符，整帧选择平均或原图。读命令、返回 ID、写确认、超时必须真实握手。测试只动末像素所在块、最后一拍跨阈值、曝光改变、丢帧、DDR 乱停与超时，禁止同一帧出现两种来源。full 测试壳用 LFSR 模拟 DDR 返回，board 未实例化该模块。
+- 两个 wrapper 都让写入与扫描同起。`remap_bilinear.v:175–183` 要求两源行均提交且无同槽碰撞，恒等映射 y+1 尚未写完就查询，绝大多数内部点会 miss。新增 `hardware/fpga_sys/remap_scheduler_v6.v`，每张表离线生成左右合并的每输出行 [min_y,max_y] 含双线性邻点。令 w 为当前正在写的绝对行，必须 w>max_y 且 w−min_y<BUF_ROWS，每个读周期都成立。首尾用已提交行水位和 slot_epoch 判定，不得在下一 SOF 清空尚未消费的末行。恒等表内部 miss=0、合法同槽冲突=0，边缘越界另计。片内不够改 DDR 按条带取，不能直接砍一半。
+- `hardware/fpga_sys/static_pair_accum_v5.v` 的双目 16×16 SAD 最大 130560，u16 会回卷。例如每目差 128 正好合计 65536，截断到 0。改 u17 累加及门限，扩位比较，残块按有效数归一。第八帧中途触发后已发出的前半帧无法撤回，末块触发时 EOF 还读取旧的 frame_aborted。新增 `static_pair_accum_v6.v`，用 abort_next=历史|本拍故障，SOF 锁 mode/曝光/epoch，一组首帧保存参考。原始帧和候选累加页分别存，直到 EOF、最后 DDR 写响应、全部块投票完成，再只提交一个描述符，整帧选择平均或原图。读命令、返回 ID、写确认、超时必须真实握手。测试只动末像素所在块、最后一拍跨阈值、曝光改变、丢帧、DDR 乱停与超时，禁止同一帧出现两种来源。full 测试壳用 LFSR 模拟 DDR 返回，board 未实例化该模块。
 
 ## 3　P1 时序和资源的实际选择
 
@@ -90,7 +90,7 @@
 
 上界相加 LUT 34k 已越预算，grid 至多 28 且无余量。首版限制 7+4+14+3=28k、12+0+11+1=24 grid，保留 4850 LUT、4 grid，DDR IP 若超出优先用内部传递方案。板级真实 IP 未综合，不能预签。优先级如下。
 
-1. 同帧两眼灰度 ROI、q、置信和外圈桌面。先用现有 Y 做 PC 法向拟合。只在 PC 延时超预算时做 `fpga_core/edge_roi_v6.v`，左右同步 3×3 Sobel，Gx/Gy 各 s11，保留符号、边界和有效位；可做非极大值及三点峰插值 s8 Q6，邻值不成峰则无效。ROI 才传，避免全幅梯度挤占千兆。评估误吸附率、ROI 召回、延时与带宽。
+1. 同帧两眼灰度 ROI、q、置信和外圈桌面。先用现有 Y 做 PC 法向拟合。只在 PC 延时超预算时做 `hardware/fpga_core/edge_roi_v6.v`，左右同步 3×3 Sobel，Gx/Gy 各 s11，保留符号、边界和有效位；可做非极大值及三点峰插值 s8 Q6，邻值不成峰则无效。ROI 才传，避免全幅梯度挤占千兆。评估误吸附率、ROI 召回、延时与带宽。
 2. 共享原 121 项里的中心 49 项形成 7×7 同步矩，比较 7/11 的峰值、纹理和位移一致性。平坦用大窗，跨边只在小窗可靠时切换。2D 置信异常检测用同侧 3×3 有效邻居加权中位和 MAD，仅标异常，统计新坏点、边缘偏移与覆盖率。分区指标无提升则关闭。每项晋级建议在新开发集使远距最差档联合通过率提升≥3 个百分点，其他档降≤1 点，计量覆盖率降≤1 点。
 3. 五候选全并行仅点积就新增 242 APM，合计至少 673/740，超 70% 目标。现有 FOLD_II2 只声明参数，LRC/中值输出可连续 W 拍，不能直接分时。确有整数偏一证据再做 605 项两相 303+302、冻结同一窗口、行突发缓冲至少约 W/2 个样本另加排空余量，按峰值占用验证；II1 版关闭。D112/128 对 3 m 的 11.72 px 无采样收益，最近理论距离从 370 mm 扩至 317/277 mm，按 swap+三竖向 33 bit/候选/列下界增 18.3/36.7 R，另计碎片。D128 的 d+11 最大 138，超现有 128 列环形历史，7 位地址必混叠。近距另立档，先扩历史深度并校核 D 非整簇及 WTA 补位。
 
@@ -110,43 +110,43 @@
 
 **源码与声明的差异**
 
-- `host_pc/metrology_v5.py:_eval_quad_v5` 按主轴取样，实际只取 ±0.5 两点，未沿投影单位法向做二维四点采样。整幅左图 std 调节两眼的引导权重；局部 MAD 归一、分段稳健统计、两轮角度扫描并未按文件头实现。edgefit_v5 实际 ±2° 共 21 点。half_win=max(12 mm,6 px 换算)，0.5m 时半窗约 28 px。取样越界被 clip，法向缺失未完整标记。
+- `software/host_pc/metrology_v5.py:_eval_quad_v5` 按主轴取样，实际只取 ±0.5 两点，未沿投影单位法向做二维四点采样。整幅左图 std 调节两眼的引导权重；局部 MAD 归一、分段稳健统计、两轮角度扫描并未按文件头实现。edgefit_v5 实际 ±2° 共 21 点。half_win=max(12 mm,6 px 换算)，0.5m 时半窗约 28 px。取样越界被 clip，法向缺失未完整标记。
 - 左眼高度仅软乘，另一眼峰不一致仍可得高分。peak_ratio、eye_res_mm、clipped 仅写入字典。角度按四边峰突出度求和，每边独立取最大，强纹理能掩盖另一侧缺证据。前后眼可能看到不同高度的轮廓，不能强令它们匹配同一图像点。
 - `measure_box_v5` 先把未扣 d_cx 的视差送入点云拟桌，后面才扣 d_cx 算高度。无效深度当 0 参与高斯平滑，把缺测当桌面。最大连通域、负尾不足 50 即拒测、固定 .42/.68/.98 对小箱和斜姿态敏感。`contest_v5.py` 仅见图像、预测 q 和相机参数进入测量，未见直接 GT 入参。当前生成器垂直扰动是 ±0.15 px，报告写 ±0.25，旧日志没记录 dy 无法反证当时分布。异常没有逐例捕获，P95 剔除非有限值，需另报拒测和无条件统计。
 
-**新建 `host_pc/metrology_v6.py`，保留 v5 并联对照。** 只给估计器 rect_L、rect_R、q、有效掩码、conf 和真实标定包。以下阈值是开发初值，冻结前调，不能依赖距离标签。
+**新建 `software/host_pc/metrology_v6.py`，保留 v5 并联对照。** 只给估计器 rect_L、rect_R、q、有效掩码、conf 和真实标定包。以下阈值是开发初值，冻结前调，不能依赖距离标签。
 
 1. `canonicalize_pair` 用 d_eff=q/64−(cxL−cxR)，无效、非正、裁剪区及过近过远统一剔除，桌面、顶面和回投共用同一 P_L/P_R。按背景可靠小块估计残余 Δv，可用水平对齐后 2D 相关峰拟合，取按行鲁棒趋势。只在独立块一致且偏差显著时改正，重做匹配或只在重投影补偿，不能扣两次。
 2. `fit_parallel_planes` 在视差域 RANSAC 初拟桌面，按区域等量取点，IRLS 用 Huber 和置信权，顶面用腐蚀内部高置信 raw 支持。联合估计单位法向 n、桌面偏置 b、H，令 r=[(u−cx)/fx,(v−cy)/fy,1]，高度 h∈{0,H} 的预测 d_eff=fxB(n·r)/(h−b)。最小化两个支持域的稳健视差残差，纳入目标周围桌面环带以抵消局部偏差。检查正深度、法向、支持面积和分区残差。非平顶用独立模型或标注不适用。高度平滑用 G*(w·h)/max(G*w,ε)，失效区不投票。用空间分块重采样估 σH，不把 11×11 重叠窗当独立样本。
 3. `edge_hypotheses` 根据高度后验和轮廓内外点初始化可见侧面、顶面，先用独立的几何边缘拟直线。每边每眼 5–9 段，按投影单位法向在 ±0.5、±1 px 二维双线性采样。局部对比用 MAD 归一和截尾，超界点丢弃。法向搜索半宽 clamp(2.5σ_proj,1.25,3.5) px，支持不足时一次扩到 5 px 并计降级。保留非极大抑制后 top3 峰，包括几何候选，步长 1/8 px，亚峰抛物线插值。顶边要求内高外低，底边要求外桌内物，标明不可见。
 4. `solve_box_joint` 共享 θ=(cx_table,cy_table,log L,log W,yaw,H)，四边通过中心±半跨度、正交轴生成。分段 RANSAC 取两组非平行线初始化。每边按可见性在两视图分别投影相应空间直线。以法向重投影残差 r⊥、共享物理点的极线残差 rv 和实测视差残差 rd 构造 Σw·Huber(r/σ)+几何先验+平面残差。采用每边支持归一、Huber 转折 1.5σ，3–5 次 IRLS，先粗 ±4° 再细化。只在两眼同一物理边且可匹配时使用 rv/rd，异高边用同一三维盒的各自轮廓约束。遮挡段降权，不硬拉左右图像跨度相等。保留两个非等价局部解，按全局残差和支持差选优。
-5. `quality_gate` 输出每边支持段数、双目残差、截断、次峰、σH、尺寸协方差及失败原因。建议至少 3 段、3 条可靠边且第四边有独立几何约束。条件数过大、两解接近或跨眼不一致先尝试纯几何/静态新帧，单帧原分数保留。拒测、NaN、异常、超时均计失败。体积用几何乘积，按 log V 的联合协方差估风险，不引入真值尺寸修正。`host_pc/workstation_3d.py` 的测量入口显式区分 q4/q6、raw/refined/filled，使用同 fid 的左右图。
+5. `quality_gate` 输出每边支持段数、双目残差、截断、次峰、σH、尺寸协方差及失败原因。建议至少 3 段、3 条可靠边且第四边有独立几何约束。条件数过大、两解接近或跨眼不一致先尝试纯几何/静态新帧，单帧原分数保留。拒测、NaN、异常、超时均计失败。体积用几何乘积，按 log V 的联合协方差估风险，不引入真值尺寸修正。`software/host_pc/workstation_3d.py` 的测量入口显式区分 q4/q6、raw/refined/filled，使用同 fid 的左右图。
 
-**验收设计**　新增 `sim_python/contest_v6.py`，场景生成、评估、评分分层，先用新开发小集和独立解析投影图逐项消融。按统一输入导出 v5、仅校准、联合高度、加轮廓、加门控、可选硬件滤波六列，每例写全量参数、预测、误差及失败原因，记录带符号误差和 ROI/桌面 MAE。调参只用开发集。新盲测种子在冻结源码和参数 SHA 后由评测方生成并归档，每距离≥100 个与历史无交集的独立场景，先按现有代码 ±.15 px 同分布，另列 ±.25、水平主点差、失焦、低纹理及实拍压力集。逐档 L/W/H/V 同时严格小于 1/1.5/2/3%，各档通过率≥95%，另报 Wilson 区间。95/100 的双侧 95% 下界约 88.8%，不可声称总体下限已证实。未见集只作最终一次性测评，失败后更换下轮种子。此次冲刺只生成门禁和小样本结果。
+**验收设计**　新增 `verification/sim_python/contest_v6.py`，场景生成、评估、评分分层，先用新开发小集和独立解析投影图逐项消融。按统一输入导出 v5、仅校准、联合高度、加轮廓、加门控、可选硬件滤波六列，每例写全量参数、预测、误差及失败原因，记录带符号误差和 ROI/桌面 MAE。调参只用开发集。新盲测种子在冻结源码和参数 SHA 后由评测方生成并归档，每距离≥100 个与历史无交集的独立场景，先按现有代码 ±.15 px 同分布，另列 ±.25、水平主点差、失焦、低纹理及实拍压力集。逐档 L/W/H/V 同时严格小于 1/1.5/2/3%，各档通过率≥95%，另报 Wilson 区间。95/100 的双侧 95% 下界约 88.8%，不可声称总体下限已证实。未见集只作最终一次性测评，失败后更换下轮种子。此次冲刺只生成门禁和小样本结果。
 
 ## 5　真板与 COM9 的最短路径
 
-`pds_board_vga64/rtl/stereo_board_v5.v:86–158,185–末尾` 的 PCLK 域只取每对字节第一字节；ROM 的 3808…380B 是 640×480，4300=60，现有采集按 RGB565 解码。首字节不等于 Y。多位总线两级采样没有原子性，像素计数按 pix_ce 自走，忽略 HREF、VSYNC、初始化和 f_ready。断相机也能生成虚假帧号。key 直接切 bypass。vts_req/sel 仅异或输出。uart_tx 是 tx_obs_r，HDMI/UDP 消耗在 LED 或异或，没有物理像素接口、DDR 总线或 RGMII 端口。该 PnR 证明三时钟测试壳可布线，缺口超出接线范围。
+`hardware/pds_board_vga64/rtl/stereo_board_v5.v:86–158,185–末尾` 的 PCLK 域只取每对字节第一字节；ROM 的 3808…380B 是 640×480，4300=60，现有采集按 RGB565 解码。首字节不等于 Y。多位总线两级采样没有原子性，像素计数按 pix_ce 自走，忽略 HREF、VSYNC、初始化和 f_ready。断相机也能生成虚假帧号。key 直接切 bypass。vts_req/sel 仅异或输出。uart_tx 是 tx_obs_r，HDMI/UDP 消耗在 LED 或异或，没有物理像素接口、DDR 总线或 RGMII 端口。该 PnR 证明三时钟测试壳可布线，缺口超出接线范围。
 
 **时钟**　`live_uart_dual/pds/live_uart_dual.fdc:6,83` 将 D18 定为 27 MHz，`stereo_board_v5.fdc:4,23` 同脚 100 MHz，RTL 未见 PLL。先核对板本、原理图和实测参考时钟，若为 27 MHz，建立真实 PLL、generated clock 和每域锁定后同步释放。SCCB、UART、AE 等待都按各自真实时钟重算。board 的 AE_CYCLES=2700000 在 100 MHz 只有 27 ms，不足 30 Hz 一帧。审核异步组，去除旧 UART FDC:67–70 整个 PCLK 域 false path，给 DVP 源同步输入加按板级延时计算的 min/max。检查 Gray 指针总线时延和同步器。74.25 MHz PCLK 即使每拍有效也无法支持 8 位 RGB565 720p60 的每眼 110.592 MB/s。
 
-**阶段 A，现有硬件即可开发的固件**　以 `pds_board_vga64/live_uart_dual/rtl/dual_ov5640_uart_top.v` 和 `dvp_down4_capture.v` 的已知引脚与双时钟 RAM 为基础，新建同目录 `dual_uart_v6.v`，沿用 VGA→160×120 双 Y8 和 921600 8N2，保留原包和独立版本化诊断包。`ov5640_dual_init_sync.v` 的 ACK、超时、两眼先 hold/end 和五字节读回可保留。但两个 launch 顺序写，无 VSYNC 锚，S_DONE 不持续检测。`dual_ov5640_uart_top.v:213,260–285` 将 flip_hw 写死 1，init_done 即采，skew 是完成差。`host_pc/command_center_server.py:947` 调 process 未传 flip_hw，接收解析正确也会二次旋转。修为传 pkt.get('flip_hw',False)，方向由有效 ROM 读回决定，初始化失败只报诊断，锁定丢失禁止发布计量。
+**阶段 A，现有硬件即可开发的固件**　以 `hardware/pds_board_vga64/live_uart_dual/rtl/dual_ov5640_uart_top.v` 和 `dvp_down4_capture.v` 的已知引脚与双时钟 RAM 为基础，新建同目录 `dual_uart_v6.v`，沿用 VGA→160×120 双 Y8 和 921600 8N2，保留原包和独立版本化诊断包。`ov5640_dual_init_sync.v` 的 ACK、超时、两眼先 hold/end 和五字节读回可保留。但两个 launch 顺序写，无 VSYNC 锚，S_DONE 不持续检测。`dual_ov5640_uart_top.v:213,260–285` 将 flip_hw 写死 1，init_done 即采，skew 是完成差。`software/host_pc/command_center_server.py:947` 调 process 未传 flip_hw，接收解析正确也会二次旋转。修为传 pkt.get('flip_hw',False)，方向由有效 ROM 读回决定，初始化失败只报诊断，锁定丢失禁止发布计量。
 
-1. 新建 `fpga_sys/pair_timestamp_v6.v`。VSYNC 起始和有效行事件用 toggle 同步到公共计数域锁存 tL/tR、首末行时刻、16/32 位帧号、有效字节/行数、错误标志。绝对时间戳 u64，Δt 用有符号差，Δline=Δt/稳健行周期，另记行内余相。按最近时间一对一匹配，超过阈值退旧帧。锁曝光、锁帧相位、实际运动无错配分别显示。每目 100 对记录 CRC、空帧、重复、直方图、平坦区噪声、Δline 的 P50/P95/max 和曝光读回。静态建议亮度均值差≤5%，相位锁定后 P95≤1 行，尚须用运动物判曝光同步。
-2. 新建 `fpga_sys/uart_depth_replay_v6.v`。两目拍完冻结 BRAM，互斥分配读口，光栅重放 160×120 D32 Q6，fx 初值 146.5、FB_Q6=281280，主点考虑 4×4 箱平均像素中心，独立标定。可先旁路 remap 仅调坐标，传相同双图、q16、conf、计数和帧 CRC，主机 `host_pc/com9_verify_v6.py` 对同一帧跑小图定点参考。先要求 19200 像素 0 码差，再开启精化。两灰 38418 B 上限约 2.18 对/s，双灰+q16+conf 约 96 kB，上限约 .87 对/s，可改传 ROI 和分行 CRC。该档只验功能，禁止推算远距精度。优先交付源文件、约束、构建说明和接收端；本轮不新生成 bitstream、不烧录。
+1. 新建 `hardware/fpga_sys/pair_timestamp_v6.v`。VSYNC 起始和有效行事件用 toggle 同步到公共计数域锁存 tL/tR、首末行时刻、16/32 位帧号、有效字节/行数、错误标志。绝对时间戳 u64，Δt 用有符号差，Δline=Δt/稳健行周期，另记行内余相。按最近时间一对一匹配，超过阈值退旧帧。锁曝光、锁帧相位、实际运动无错配分别显示。每目 100 对记录 CRC、空帧、重复、直方图、平坦区噪声、Δline 的 P50/P95/max 和曝光读回。静态建议亮度均值差≤5%，相位锁定后 P95≤1 行，尚须用运动物判曝光同步。
+2. 新建 `hardware/fpga_sys/uart_depth_replay_v6.v`。两目拍完冻结 BRAM，互斥分配读口，光栅重放 160×120 D32 Q6，fx 初值 146.5、FB_Q6=281280，主点考虑 4×4 箱平均像素中心，独立标定。可先旁路 remap 仅调坐标，传相同双图、q16、conf、计数和帧 CRC，主机 `software/host_pc/com9_verify_v6.py` 对同一帧跑小图定点参考。先要求 19200 像素 0 码差，再开启精化。两灰 38418 B 上限约 2.18 对/s，双灰+q16+conf 约 96 kB，上限约 .87 对/s，可改传 ROI 和分行 CRC。该档只验功能，禁止推算远距精度。优先交付源文件、约束、构建说明和接收端；本轮不新生成 bitstream、不烧录。
 
 **阶段 B，高速链路**
 
-- `pds_board_vga64/rtl/stereo_board_v6.v` 集成 `dvp_async_v6.v`，各目 PCLK 域按 HREF 复位字节相位，完整 RGB565 转 Y 或选已验证的 YUV 字节顺序，行宽帧高和奇字节检查。双时钟 FIFO 原子携带 Y、SOF、EOL、错误标记。深度按峰值写速×最坏停服时间+突发裕量定，满则废弃该目整帧且丢至新 SOF。`sccb_arb_v6.v` 仲裁初始化、曝光、VTS 和读回，稳定多帧后在消隐窗口限步调从目，经目标帧读回和相位收敛才确认。检查曝光行数与 VTS 最小裕量、迟滞、错误退锁，禁止超规格调频。
-- `fpga_sys/frame_store_v6.v` 用 DDR 每眼至少三槽，按 FREE/WRITE/READY/READ 和读者引用计数防覆盖，帧含 fid、时间、曝光、epoch、calib_id。优先防采集溢出、显示欠流，行突发预取供 Remap，网络独立限流。720p 双 Y 写+读 30 Hz 最少 110.592 MB/s；q16 写读再加 110.592；双目静态 u16 读改写加 221.184，不含参考页、显示和刷新。实测持续带宽和最坏仲裁等待，60 Hz 翻倍。
-- `fpga_sys/udp_v5_framer.v` 只是应用层字节机。当前板壳在 depth_eol 请求一次 1280 B，用输入 px_y 和动态 depth_q[7:0]，没有保存当前行和高字节。应入双行/DDR，Q6 每行两片，offset 0/1280，按字节小端，真实 row/fid，发完才回收。通过异步 FIFO 到 MAC，处理 ARP/IP/UDP、校验与 RGMII DDR、PHY 复位/协商和时钟。720p L+D30、R10 约 789.12 Mbps，每秒只得 10 套双眼精测输入。HDMI 另建像素时钟与帧缓冲，显示源 fid，重复刷新不计新帧。
-- `host_pc/udp_v5.py:141–191` 缺同组尺寸/格式一致性，切片仅检查全图末端，跨行片可污染下一行，清理排除当前 key。检查 type、row、offset+len≤row_bytes、固定片边界、epoch/尺寸/flags 和重叠片，超时先判当前组，限制在途槽及图面尺寸。`accept_v5.py:73` 允许 98% 帧率且未强制序号连续或超时为零。新版区分采集/配对/送达/完整双目组，按声明抽样表验 R，30 分钟 54000/108000 唯一对、CRC/缺序/重复/超时均 0 才签收。
+- `hardware/pds_board_vga64/rtl/stereo_board_v6.v` 集成 `dvp_async_v6.v`，各目 PCLK 域按 HREF 复位字节相位，完整 RGB565 转 Y 或选已验证的 YUV 字节顺序，行宽帧高和奇字节检查。双时钟 FIFO 原子携带 Y、SOF、EOL、错误标记。深度按峰值写速×最坏停服时间+突发裕量定，满则废弃该目整帧且丢至新 SOF。`sccb_arb_v6.v` 仲裁初始化、曝光、VTS 和读回，稳定多帧后在消隐窗口限步调从目，经目标帧读回和相位收敛才确认。检查曝光行数与 VTS 最小裕量、迟滞、错误退锁，禁止超规格调频。
+- `hardware/fpga_sys/frame_store_v6.v` 用 DDR 每眼至少三槽，按 FREE/WRITE/READY/READ 和读者引用计数防覆盖，帧含 fid、时间、曝光、epoch、calib_id。优先防采集溢出、显示欠流，行突发预取供 Remap，网络独立限流。720p 双 Y 写+读 30 Hz 最少 110.592 MB/s；q16 写读再加 110.592；双目静态 u16 读改写加 221.184，不含参考页、显示和刷新。实测持续带宽和最坏仲裁等待，60 Hz 翻倍。
+- `hardware/fpga_sys/udp_v5_framer.v` 只是应用层字节机。当前板壳在 depth_eol 请求一次 1280 B，用输入 px_y 和动态 depth_q[7:0]，没有保存当前行和高字节。应入双行/DDR，Q6 每行两片，offset 0/1280，按字节小端，真实 row/fid，发完才回收。通过异步 FIFO 到 MAC，处理 ARP/IP/UDP、校验与 RGMII DDR、PHY 复位/协商和时钟。720p L+D30、R10 约 789.12 Mbps，每秒只得 10 套双眼精测输入。HDMI 另建像素时钟与帧缓冲，显示源 fid，重复刷新不计新帧。
+- `software/host_pc/udp_v5.py:141–191` 缺同组尺寸/格式一致性，切片仅检查全图末端，跨行片可污染下一行，清理排除当前 key。检查 type、row、offset+len≤row_bytes、固定片边界、epoch/尺寸/flags 和重叠片，超时先判当前组，限制在途槽及图面尺寸。`accept_v5.py:73` 允许 98% 帧率且未强制序号连续或超时为零。新版区分采集/配对/送达/完整双目组，按声明抽样表验 R，30 分钟 54000/108000 唯一对、CRC/缺序/重复/超时均 0 才签收。
 
 ## 6　从回传消息到达算起的 300 分钟
 
 |时间|执行内容|退出门槛|
 |---|---|---|
-|0–20 min，P0|保护 v5 和 01_code，建 docs/v6_verify、.sim_out/v6、短测入口 run_short.ps1。先写顶层反例|能捕获错行、阈值 8320、斜率跳行、非法 WTA、末块运动|
+|0–20 min，P0|保护 v5 和 01_code，建 verification/v6_verify、.sim_out/v6、短测入口 run_short.ps1。先写顶层反例|能捕获错行、阈值 8320、斜率跳行、非法 WTA、末块运动|
 |20–100 min，P0|rect_join、conf、单平面、掩码、II 限速、watchdog flush、Remap 水位、静态 EOF 提交|两帧短图逐点等价，内区 miss=0，面积守恒，错误帧零发布。未过不得宣称性能版完成|
 |100–165 min，P1|三处时序切分、II1/II2 短图等价、统计实际周期和 FIFO 峰值、建独立 build_v6.tcl|有同输入 A/B 证据和端点清单。三种子 PnR 仅留待执行脚本|
 |165–240 min，P2|统一几何、平行面拟合、分段多峰联合优化与新开发小集；保留逐例失败|先报告每档样本数、联合率、分项退化及拒测。不得把小样本写成 95% 已过|

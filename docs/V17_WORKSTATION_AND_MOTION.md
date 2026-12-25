@@ -8,10 +8,10 @@
 
 ## 展示时按这个顺序
 
-1. 打开[走廊开发回放](../Open_Corridor_Review.cmd)。按「四档巡览」依次看双目、视差、立方体棱线和可见面的实拍贴图。默认巡览约 60 秒，使用 4 个尺量案例、1 个拒测和 1 个空场。展开全部 27 组约 4 分 30 秒。左上角始终标注来源。
+1. 打开[OmniStereo.cmd review](../software/launchers/Open_Corridor_Review.cmd)。按「四档巡览」依次看双目、视差、立方体棱线和可见面的实拍贴图。默认巡览约 60 秒，使用 4 个尺量案例、1 个拒测和 1 个空场。展开全部 27 组约 4 分 30 秒。左上角始终标注来源。
 2. 在「深度」或「视差」中切换「仅可信」和「全有效」，观察纸箱角、地面和白墙。选箱体表面一个点，按「局部色阶」。色条两端表示饱和范围，深色缺口没有补值。可以指着同一点切换色阶，读数保持不变。色条放在图像外，不占任何可测像素。
 3. 切到「目标」和「几何」看点云与正交外形。转到背面，解释遮挡棱依赖长方体约束。前表面可测不等于知道厚度。单面、三边、中心距、体积和误差分别看。再看拒测样本和空场，确认没有沿用上一只箱子。
-4. 实机模式用[现场工作站](../Open_Contest_Studio.cmd)。先确认板载入兼容的深度镜像，电脑收到完整的同帧数据。稳定的彩色双目取景镜像只供对焦和取景，没有输出深度。板上 HDMI 无需绕行电脑。实拍回放和当前硬件输入有独立来源标识。
+4. 实机模式用[OmniStereo.cmd live](../software/launchers/Open_Contest_Studio.cmd)。先确认板载入兼容的深度镜像，电脑收到完整的同帧数据。稳定的彩色双目取景镜像只供对焦和取景，没有输出深度。板上 HDMI 无需绕行电脑。实拍回放和当前硬件输入有独立来源标识。
 5. 现场摆好箱子，双目都看全上下沿和四周地面。斜放露出宽面和一块窄面，可以先看面内定位，再看自动重建或点「静置测量 · 8 帧」。自动三边须等后续曝光支持，实时、定格、静置末帧、回放分别显示。用样本回放说明已有成绩，现场只报实际输出。
 
 ## 热图为何显得模糊
@@ -29,7 +29,7 @@
 
 ## 静置能建模，实时为何仍有风险
 
-[同输入实验](v11_verify/field_launch.py)首先核对传感器数据指纹。21 组箱子、6 组空地，每组 8 帧，全部为开发数据。下表只检查程序能否给出结果。尺寸评分见[实物误差](reports/studio/V16_FIELD_VIEW.md)。
+[同输入实验](../verification/v11_verify/field_launch.py)首先核对传感器数据指纹。21 组箱子、6 组空地，每组 8 帧，全部为开发数据。下表只检查程序能否给出结果。尺寸评分见[实物误差](reports/studio/V16_FIELD_VIEW.md)。
 
 | 检查 | 有结果 | 适用范围 |
 |---|---:|---|
@@ -59,19 +59,19 @@
 - 按工作站分析结果就绪时间分段。用户动作相对提示会有反应时间。页面引导不证明实际物体移动，也不计玻璃到玻璃延迟。一次检测先看阶段和完成情况，再看数值。
 - 首次三边要求帧号、CRC、硬件来源、当前观测与三边结果一致，至少连续两次支持。重新初始化还要求初值窗口的末帧至少比本阶段首帧晚 7 帧。允许只显示首次三边，保留新初值时间为空。只有三边连帧峰值按逐个相邻帧号统计。
 - 分析跳号包含接收丢帧和应用跳帧。超过 400 ms 无有效更新、缺帧过久、引导丢失、时钟或来源变化会标记不完整或终止，不能当成完整一轮。出现空场三边要记下风险，不能因这轮计时完整就判合格。
-- [观察器](../host_pc/geometry_v11/studio/motion_trial.py)只读帧号等元数据，不读图像像素，不存帧。工作站正常结束时在本机原有的运行摘要中保留最近 12 轮数值。没有开启回放替代硬件。此功能在 30、42 帧时间戳模拟、异常输入、环回接口检查和无设备浏览器测试中通过，实际硬件验证待做。
+- [观察器](../software/host_pc/geometry_v11/studio/motion_trial.py)只读帧号等元数据，不读图像像素，不存帧。工作站正常结束时在本机原有的运行摘要中保留最近 12 轮数值。没有开启回放替代硬件。此功能在 30、42 帧时间戳模拟、异常输入、环回接口检查和无设备浏览器测试中通过，实际硬件验证待做。
 
 ## 离线复核
 
 从工程根目录运行。回放测试需要本机开发组和现有 Playwright 环境，不连接摄像头。第一条在一个终端中保持运行，另开终端运行后几条。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/contest_studio.py --review --port 18765 --seconds 450
-node docs/v11_verify/test_heat.cjs 18765
-node docs/v11_verify/studio_tour.cjs 18765 --all
-node docs/v11_verify/test_location_proof.cjs --motion --xyz --repeat
-python -s -B -X utf8 docs/v11_verify/test_motion_trial.py
-python -s -B -X utf8 docs/v11_verify/field_launch.py
+python -s -B -X utf8 verification/v11_verify/contest_studio.py --review --port 18765 --seconds 450
+node verification/v11_verify/test_heat.cjs 18765
+node verification/v11_verify/studio_tour.cjs 18765 --all
+node verification/v11_verify/test_location_proof.cjs --motion --xyz --repeat
+python -s -B -X utf8 verification/v11_verify/test_motion_trial.py
+python -s -B -X utf8 verification/v11_verify/field_launch.py
 ~~~
 
 本地逐像素检查覆盖 2150400 个渲染像素（含 307200 个相对高度像素）、10 种窗口宽度、配色和锁定切换。默认首组强可信 63296 个位置，全有效 282580 个位置。该比例包括背景，不代表箱体内部可信率。全部 27 组自动巡览约 271 秒。模拟页面明确在隔离的无界面测试中拦截请求，没有向实际工作站提供合成输入。

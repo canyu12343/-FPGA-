@@ -19,8 +19,8 @@
 - 相同的 26 份构建输入可通过下列命令校验和重建。第二条仅生成独立快照。每次发布均对比配置和文件摘要，禁止只切换一个参数后沿用旧时序结果。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v10_verify/selected_core.ps1
-pwsh -NoProfile -File docs/v10_verify/selected_core.ps1 -StageOnly
+pwsh -NoProfile -File verification/v10_verify/selected_core.ps1
+pwsh -NoProfile -File verification/v10_verify/selected_core.ps1 -StageOnly
 ~~~
 
 ## 二、时序试验与板级范围
@@ -113,7 +113,7 @@ mOSD learn0 到 learn16 的点云实验中，支撑面法向均值误差约 0.14
 复查已有日志与二进制凭据可运行
 
 ~~~powershell
-python -s -B -X utf8 docs/v10_verify/region_hd_run.py regionhd_20261221_192941_544 84 --audit
+python -s -B -X utf8 verification/v10_verify/region_hd_run.py regionhd_20261221_192941_544 84 --audit
 ~~~
 
 
@@ -168,18 +168,18 @@ duo_rig_20261221_210845_050121 的 40 对中，两张单独求解都达标的是
 
 ## AD-Census 跨帧反例与隔离修正
 
-不改签核原件 fpga_core/ad_census7_omni.v。其 SHA-256 为 df0e905a37b12cb8359aab54c0263b1ed63beaf2f1cca366a87643027763a5da。独立反例来自 boundary_20261221_210514_442029，34×13、D12、严格有效掩码、每拍一像素。输出序号从零开始。
+不改签核原件 hardware/fpga_core/ad_census7_omni.v。其 SHA-256 为 df0e905a37b12cb8359aab54c0263b1ed63beaf2f1cca366a87643027763a5da。独立反例来自 boundary_20261221_210514_442029，34×13、D12、严格有效掩码、每拍一像素。输出序号从零开始。
 
 1. 新旧帧之间给足排空时间，或者无消隐连续输入，两种情况都通过。
 2. 若第二帧紧接第一帧，第二个像素后停两拍，第 553 拍、输出 442 的左眼窗有效位错误。若两帧之间仅停一拍，新帧第一个输出的亮度也错误。随机气泡同样复现。根因是前一帧遗留的 drain_rem 把空拍当作补零输入。排空已经移入一部分零值时，直接重置计数仍会错列。
-3. 独立候选使用 aperture_stage_v10.py 和 fpga_core/aperture_queue_v10.v。无补零时在新帧起点清除前帧预约。已部分排空时用同步读 FIFO 接住新帧，旧帧完成后依序发出。首项可直接旁路，帧内空拍保持。step_cnt 饱和在窗口滞后，避免无间隙输入下的累计回卷。II=2 接口约定相邻输入间隔至少两拍，II=1 允许逐拍输入。任何故障停止输出，不能把队列作为无界缓存。
+3. 独立候选使用 aperture_stage_v10.py 和 hardware/fpga_core/aperture_queue_v10.v。无补零时在新帧起点清除前帧预约。已部分排空时用同步读 FIFO 接住新帧，旧帧完成后依序发出。首项可直接旁路，帧内空拍保持。step_cnt 饱和在窗口滞后，避免无间隙输入下的累计回卷。II=2 接口约定相邻输入间隔至少两拍，II=1 允许逐拍输入。任何故障停止输出，不能把队列作为无界缓存。
 4. queue_ad_20261221_210614_013384 覆盖滞后量 105、1923、3843，分别以间隔 1 和 2 检查转发、绕回、部分排空及带数据复位。小尺寸穷举所有排空长度。census_rtl_20261221_210014_194822 在四种描述子上逐拍检查 39696 个输出和 2919744 个候选，包括左右有效掩码、SOF、EOL、亮度、代价和固定新增三级延迟。
 5. 当前实板按四支路完成信用准入，这组反例未在该准入策略下复现，不能据此判定真板画面暗的原因。
 
 ~~~powershell
-python -s -B -X utf8 docs/v10_verify/drain_repro_v10.py
-python -s -B -X utf8 docs/v10_verify/test_aperture_queue.py
-python -s -B -X utf8 docs/v10_verify/test_aperture_v10.py
+python -s -B -X utf8 verification/v10_verify/drain_repro_v10.py
+python -s -B -X utf8 verification/v10_verify/test_aperture_queue.py
+python -s -B -X utf8 verification/v10_verify/test_aperture_v10.py
 ~~~
 
 
@@ -217,5 +217,5 @@ python -s -B -X utf8 docs/v10_verify/test_aperture_v10.py
 联合凭证位于 board_test_kit/results_v10/timing/frontier_ee12fe699f84d15a.json，SHA-256 为 52a901541bf762dd063e5ef4379c5999326b4837f59789adc68794c333127de8。复核器同时比对 3 份配置、84 帧回放及逐字节记录，失败时拒绝签收。可在工程根目录复核。
 
 ~~~powershell
-python -s -B -X utf8 docs/v10_verify/frontier_hd_gate.py regionhd_20261221_192941_544 20261221_192806_739 20261221_205114_466 20261221_205115_517
+python -s -B -X utf8 verification/v10_verify/frontier_hd_gate.py regionhd_20261221_192941_544 20261221_192806_739 20261221_205114_466 20261221_205115_517
 ~~~

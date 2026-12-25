@@ -4,12 +4,14 @@
 
 ## 现场顺序
 
-1. 保持与完成标定时相同的相机和焦距。确认已加载通过光学验收的板端镜像，千兆直连，关闭占用 UDP 52010 的其它预览、抓包接收器和旧工作站。双击根目录 `Open_Contest_Studio.cmd`，打开 [实时测量台](http://127.0.0.1:18615/)。若该站已启动，会打开现有页面。程序只接收和计算，不自动烧录。
+新电脑首次运行，请先按[软件准备](../software/README.md)执行离线检查与本机库编译。完整实拍回放只在保留原始证据的机器可用。
+
+1. 保持与完成标定时相同的相机和焦距。确认已加载通过光学验收的板端镜像，千兆直连，关闭占用 UDP 52010 的其它预览、抓包接收器和旧工作站。双击根目录 `OmniStereo.cmd`，选择 `live`，打开 [实时测量台](http://127.0.0.1:18615/)。若该站已启动，会打开现有页面。程序只接收和计算，不自动烧录。
 2. 请先看“实时测量”的硬件在线状态、采集、完整帧、测面、显示四个读数。按“双目”同时核查原始和校正左右眼。切到深度或视差，在两个可信像素上先后单击，同帧显示三维间距。低可信位置仅显示原始读数，不参加两点计量。
 3. 正面居中、四条边可辨时会测可见面。定位十字为面心，非箱心。右侧可旋转、缩放、切换目标点云、全场点云和几何图。全场隔像素采样。点的深度来自硬件原生 Q6。网格是观察标尺，不参与拟合。副屏按钮只开另一个本机浏览器窗口。
 4. 要测完整箱体，支架高于箱顶，使两眼同时看全底部、顶面后沿及周围地面。在“静置测量”获取连续 8 对输入，查看产生测量的那组末帧及投影。两个立面路线需要另点“空场参照”，记录同机位的无箱地面，再将箱子稍斜放，参照最多保留 10 分钟。两条路线冲突时拒测。静态报告与实时位置并列但互不混用，点击“返回实时”解除定格。
 5. 看不见顶面且相机高度受限时，点“分两次测”。先将一面正对镜头并居中，记录后将同一箱子在原底面上转约 90°，点“测相邻面”。两次都应保持正对，3 分钟内完成。需人工确认同一箱子及面相邻，另核对高度、底面、朝向、时序和两眼重投影。近似方形底面可能因无法证明换面而被拒绝。
-6. 走廊实拍可从上方标签切入，或用 `Open_Corridor_Review.cmd` 单独在 [回放端口](http://127.0.0.1:18616/?review=1) 核查，无需抢占 UDP。独立回放启动时并行核验全部 27 组实拍。本机从新进程启动到首组完整数据约 5.7 秒，已启动服务可直接复用。演示布局、负载和计时条件见[工作站复核](V18_STATION_REVIEW.md)。详见[实拍对照](reports/measurement/V11_CORRIDOR_COMPARISON.md)。Git 只保存代码、核验入口和汇总。本机没有对应的采集、标定和封存记录时不会生成替代画面。
+6. 走廊实拍可从上方标签切入，或用 `OmniStereo.cmd review` 单独在 [回放端口](http://127.0.0.1:18616/?review=1) 核查，无需抢占 UDP。独立回放启动时并行核验全部 27 组实拍。本机从新进程启动到首组完整数据约 5.7 秒，已启动服务可直接复用。演示布局、负载和计时条件见[工作站复核](V18_STATION_REVIEW.md)。详见[实拍对照](reports/measurement/V11_CORRIDOR_COMPARISON.md)。Git 只保存代码、核验入口和汇总。本机没有对应的采集、标定和封存记录时不会生成替代画面。
 7. 终端 Ctrl+C 释放接收器。网页定格和回放切换仅影响当前浏览器，服务仍在接收。没有保存新照片、视频或点云文件。运行时仅在本机 `board_test_kit/results_v11` 留下计数、版本、几何分位数等数值日志。
 
 ## 口径
@@ -31,11 +33,11 @@
 在仓库根目录运行。头两条为合成反例，第三条只读本机开发组。第四条需要独占已绑定板卡，运行完释放。浏览器测试在工作站开启且有稳定单面目标时运行，需要能加载 Playwright 和本机 Edge。全程无桌面控制或实拍截图。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_studio_tracking.py
-python -s -B -X utf8 docs/v11_verify/test_studio_inspection.py
-python -s -B -X utf8 docs/v11_verify/studio_history.py
-python -s -B -X utf8 docs/v11_verify/studio_live.py --seconds 120
-node docs/v11_verify/studio_browser.cjs 18615 45 all
+python -s -B -X utf8 verification/v11_verify/test_studio_tracking.py
+python -s -B -X utf8 verification/v11_verify/test_studio_inspection.py
+python -s -B -X utf8 verification/v11_verify/studio_history.py
+python -s -B -X utf8 verification/v11_verify/studio_live.py --seconds 120
+node verification/v11_verify/studio_browser.cjs 18615 45 all
 ~~~
 
 测面数值记录使用 `studio_20261223_004055_801308`。独立主副屏记录使用 `contest_20261223_010040_729419`。浏览器探针另行输出 JSON 计数。所有候选标记为尚未获得绝对尺寸认证。

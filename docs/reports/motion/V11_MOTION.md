@@ -4,7 +4,7 @@
 
 ## 每帧重算
 
-[直接法](../../../host_pc/geometry_v11/direct_box.py)从原始完整解出发，区分可观测轮廓与被遮挡边，用校正图上的法向梯度和 FPGA 可信视差估计三边、位姿。轮廓项和混合项独立运行。计时只反映各段单帧 CPU 开销，和布局布线、回放同时运行。额外步骤依赖初解，把额外步骤耗时当成重新建模全程会严重低估时间。
+[直接法](../../../software/host_pc/geometry_v11/direct_box.py)从原始完整解出发，区分可观测轮廓与被遮挡边，用校正图上的法向梯度和 FPGA 可信视差估计三边、位姿。轮廓项和混合项独立运行。计时只反映各段单帧 CPU 开销，和布局布线、回放同时运行。额外步骤依赖初解，把额外步骤耗时当成重新建模全程会严重低估时间。
 
 | 数据 | 方法 | 输出 | 三边和中心距离达标 | 三边和体积达标 | 最大边误差超过 10% |
 |---|---|---:|---:|---:|---:|
@@ -19,7 +19,7 @@
 
 ## 已知初始外形，跟踪同一件物体
 
-[跟踪器](../../../host_pc/geometry_v11/edge_motion.py)和主求解不同。它需要经认可的参考箱体。位姿模式只更新位姿，尺寸继承自首帧。自由模式每帧重新估计尺寸。测试先对固定像素做几何扰动，检查运动、亮度变化与输入损坏。VGA 的 354 个初始解有 132 个缺少足够的影像支持，留下 222 个启动点。720p 的 73 个解有 21 个未通过，留下 52 个。平移检查只核对像素投影，不声称按毫米测量了真实运动。
+[跟踪器](../../../software/host_pc/geometry_v11/edge_motion.py)和主求解不同。它需要经认可的参考箱体。位姿模式只更新位姿，尺寸继承自首帧。自由模式每帧重新估计尺寸。测试先对固定像素做几何扰动，检查运动、亮度变化与输入损坏。VGA 的 354 个初始解有 132 个缺少足够的影像支持，留下 222 个启动点。720p 的 73 个解有 21 个未通过，留下 52 个。平移检查只核对像素投影，不声称按毫米测量了真实运动。
 
 | 模式 | 同帧 | 水平 +3 px | 水平 −4 px | 两眼亮度 ×0.90 | 异常输入仍获通过 |
 |---|---:|---:|---:|---:|---:|
@@ -50,29 +50,29 @@
 以下命令示意在一份新的未使用标识下生成证据。历史结果用 Refit1、Edges1、Move1、A。写入端默认不覆盖已有数据。使用当前机的已验证仿真工程名替换占位符。
 
 ~~~powershell
-python -s -B docs/v11_verify/check_direct.py
+python -s -B verification/v11_verify/check_direct.py
 foreach ($group in 'vga','rtl') {
-    python -s -B docs/v11_verify/pose_bank.py RefitNext $group
-    python -s -B docs/v11_verify/direct_study.py RefitNext EdgesNext $group
-    python -s -B docs/v11_verify/direct_study.py RefitNext EdgesNext $group --score
-    python -s -B docs/v11_verify/test_motion.py RefitNext $group
+    python -s -B verification/v11_verify/pose_bank.py RefitNext $group
+    python -s -B verification/v11_verify/direct_study.py RefitNext EdgesNext $group
+    python -s -B verification/v11_verify/direct_study.py RefitNext EdgesNext $group --score
+    python -s -B verification/v11_verify/test_motion.py RefitNext $group
 }
-python -s -B docs/v11_verify/motion_stream.py <E93仿真工程名> MoveNext
-python -s -B docs/v11_verify/motion_predict.py MoveNext Trial
-python -s -B docs/v11_verify/motion_score.py MoveNext Trial
+python -s -B verification/v11_verify/motion_stream.py <E93仿真工程名> MoveNext
+python -s -B verification/v11_verify/motion_predict.py MoveNext Trial
+python -s -B verification/v11_verify/motion_score.py MoveNext Trial
 ~~~
 
 ## 工作站操作
 
 默认仍为独立建模。拿到可信的完整长宽高后，查看建模原帧，或者在空桌参照模式使用已定格的测量结果。只有在该帧的左右棱线、可信视差和 CRC 全部通过时才会出现“确认同箱，开始跟踪位置”。保持箱子静止，在 30 秒内确认。开启后可在不改变底面的情况下缓慢平移和转动。框线和中心 XYZ 使用当前帧，尺寸和体积标为沿用参考帧。单面、只有点云、无视差时不能启用。
 
-[现场控制器](../../../host_pc/geometry_v11/follow.py)仅接收站内一次性指令，浏览器不能提交尺寸、图像或初始位置。启动时复核参考姿态，之后要求连续帧号和 25 至 45 ms 的硬件周期，逐帧回查两目棱线和硬件视差。失去证据、超时、切换标定或发生重连时清除模型，不跨越缺口继续。最多连续 3 分钟。停报后选择“返回独立测量”。定格仅改变浏览画面，不能用作暂停物体运动。
+[现场控制器](../../../software/host_pc/geometry_v11/follow.py)仅接收站内一次性指令，浏览器不能提交尺寸、图像或初始位置。启动时复核参考姿态，之后要求连续帧号和 25 至 45 ms 的硬件周期，逐帧回查两目棱线和硬件视差。失去证据、超时、切换标定或发生重连时清除模型，不跨越缺口继续。最多连续 3 分钟。停报后选择“返回独立测量”。定格仅改变浏览画面，不能用作暂停物体运动。
 
-[控制器验证](../../v11_verify/test_follow.py)在原始 8 段工程流中重现 8 次启动和 41 个后续位置，覆盖校准变化、帧号和时钟回绕、CRC 错误、超期、左右图及 Q6 缺失等。独立浏览器测试使用同一组 RTL 输出，静止输入为重复曝光，随后按原顺序提供 6 个运动姿态，最后换物。启动参考来自网页的空桌流程，工作线程确认 105 个位置，页面抽到 102 个，画面、姿态以及尺寸来源错配 0 次，换物时停止。此项或其它工程激励不能替代实物运动演示。
+[控制器验证](../../../verification/v11_verify/test_follow.py)在原始 8 段工程流中重现 8 次启动和 41 个后续位置，覆盖校准变化、帧号和时钟回绕、CRC 错误、超期、左右图及 Q6 缺失等。独立浏览器测试使用同一组 RTL 输出，静止输入为重复曝光，随后按原顺序提供 6 个运动姿态，最后换物。启动参考来自网页的空桌流程，工作线程确认 105 个位置，页面抽到 102 个，画面、姿态以及尺寸来源错配 0 次，换物时停止。此项或其它工程激励不能替代实物运动演示。
 
 ~~~powershell
-python -s -B docs/v11_verify/test_follow.py Move1 A
-python -s -B docs/v11_verify/test_follow.py Move1 A --browser
+python -s -B verification/v11_verify/test_follow.py Move1 A
+python -s -B verification/v11_verify/test_follow.py Move1 A --browser
 ~~~
 
 浏览器检查需能从 Node.js 加载 Playwright，使用本机的 Edge。

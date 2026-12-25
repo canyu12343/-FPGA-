@@ -4,9 +4,9 @@
 
 ## 怎样看
 
-1. 先启动 [Open_Metric_Station.cmd](../Open_Metric_Station.cmd)。它独占网口并做握手检查。换网卡、相机或固件时先按[当前板卡说明](V11_SAME_CAMERA_BUILD.md)重新绑定。无凭据时不能用录像启动真机模式。
-2. [Open_Stereo_Eyes.cmd](../Open_Stereo_Eyes.cmd) 并排显示左右目。R 切换原图和校正图，G 切换辅助线，Esc 只关闭这个窗口。取景帧率只数实际绘制的新曝光。两个画面一次更新，前后台缓冲交替。0.5 秒没有新曝光时明确标注暂停，4 秒后清屏。未把缺失时间算作有效刷新。
-3. [Open_Parcel_View.cmd](../Open_Parcel_View.cmd) 是近距实验窗口。左侧是当前校正图，右侧是同一帧中矩形区域的原始有效 Q6 点。没有解时显示全场点，不再报尺寸。只用 FPGA 视差。没有补点，没有用已知箱体尺寸建模。拖动旋转，滚轮缩放，双击复位，R 看另一眼，G 显隐投影。青色实线、黄色虚线分别表示拟合外形在该视角的可见边、遮挡边。不能把推断的背面当成实测点云。
+1. 先启动 [OmniStereo.cmd metric](../software/launchers/Open_Metric_Station.cmd)。它独占网口并做握手检查。换网卡、相机或固件时先按[当前板卡说明](V11_SAME_CAMERA_BUILD.md)重新绑定。无凭据时不能用录像启动真机模式。
+2. [OmniStereo.cmd eyes](../software/launchers/Open_Stereo_Eyes.cmd) 并排显示左右目。R 切换原图和校正图，G 切换辅助线，Esc 只关闭这个窗口。取景帧率只数实际绘制的新曝光。两个画面一次更新，前后台缓冲交替。0.5 秒没有新曝光时明确标注暂停，4 秒后清屏。未把缺失时间算作有效刷新。
+3. [OmniStereo.cmd model](../software/launchers/Open_Parcel_View.cmd) 是近距实验窗口。左侧是当前校正图，右侧是同一帧中矩形区域的原始有效 Q6 点。没有解时显示全场点，不再报尺寸。只用 FPGA 视差。没有补点，没有用已知箱体尺寸建模。拖动旋转，滚轮缩放，双击复位，R 看另一眼，G 显隐投影。青色实线、黄色虚线分别表示拟合外形在该视角的可见边、遮挡边。不能把推断的背面当成实测点云。
 4. 工作站保留点选深度、五区告警和[固定工位流程](reports/geometry/V11_FIXED_BENCH.md)。一次失败不能用另一个姿态的结果冒充。以两眼和桌面为参照，使正面、顶面和桌面接触线都可见。
 
 ## 现场结果
@@ -36,7 +36,7 @@
 
 ## 开发证据与限制
 
-[实物不在场时的测试](v11_verify/test_field_views.py)检查左右顺序、坏帧、错误标定、无效点、投影、旋转缩放、实心盒与平面印刷反例。算法仅将图像轮廓或 Q6 点集作为初值。纸盒侧面与桌面正交，在桌面切向基下只拟合两个平面系数。最终检查两眼的物理边、顶面后半段、后沿外围、支撑面与当前视差的一致性。拒测和失败原因随数字报告保存。
+[实物不在场时的测试](../verification/v11_verify/test_field_views.py)检查左右顺序、坏帧、错误标定、无效点、投影、旋转缩放、实心盒与平面印刷反例。算法仅将图像轮廓或 Q6 点集作为初值。纸盒侧面与桌面正交，在桌面切向基下只拟合两个平面系数。最终检查两眼的物理边、顶面后半段、后沿外围、支撑面与当前视差的一致性。拒测和失败原因随数字报告保存。
 
 独立的合成开发流选用 Range1、Burst1、Move1、Handle1。共 184 个正样本观测和 68 个负样本观测，包含同一场景的连续曝光，不能称为独立未见样本。联合命中同时检查长宽高和中心距离，按 0.5、1、2、3 m 使用内部目标 1%、1.5%、2%、3%。带体积一列还要求体积误差落入同一限值。
 
@@ -55,11 +55,11 @@
 从仓库根目录运行。现场脚本仅写本机数值统计，`--interface` 取直连有线网卡的实际接口编号。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_field_views.py
-python -s -B -X utf8 docs/v11_verify/framing_health.py --seconds 15
-python -s -B -X utf8 docs/v11_verify/facet_survey.py --count 16 --legacy
-python -s -B -X utf8 docs/v11_verify/upright_survey.py --count 40
-python -s -B -X utf8 docs/v11_verify/station_window.py --interface $nic --seconds 120
+python -s -B -X utf8 verification/v11_verify/test_field_views.py
+python -s -B -X utf8 verification/v11_verify/framing_health.py --seconds 15
+python -s -B -X utf8 verification/v11_verify/facet_survey.py --count 16 --legacy
+python -s -B -X utf8 verification/v11_verify/upright_survey.py --count 40
+python -s -B -X utf8 verification/v11_verify/station_window.py --interface $nic --seconds 120
 ```
 
 开发评测读取各组原有不可改的 `solid_A` 与底层硬件帧。预测结束且摘要一致后才读取标签。以未使用过的字母数字代号代替 `Field2`，避免覆盖已有结果。
@@ -69,9 +69,9 @@ $sets = @{Range1=8; Burst1=16; Move1=8; Handle1=28}
 foreach ($s in $sets.Keys) {
     $groups = 0..($sets[$s]-1)
     foreach ($method in 'facet','upright') {
-        python -s -B -X utf8 "docs/v11_verify/${method}_predict.py" $s Field2 --groups $groups
+        python -s -B -X utf8 "verification/v11_verify/${method}_predict.py" $s Field2 --groups $groups
         if ($LASTEXITCODE) { throw 'Prediction failed' }
-        python -s -B -X utf8 "docs/v11_verify/${method}_score.py" $s Field2
+        python -s -B -X utf8 "verification/v11_verify/${method}_score.py" $s Field2
         if ($LASTEXITCODE) { throw 'Score failed' }
     }
 }

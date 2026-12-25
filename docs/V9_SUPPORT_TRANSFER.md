@@ -59,10 +59,10 @@
 
 保留可见范围作为独立候选。新增远墙干扰时，前景精确率改善，法向角度平均值略有退化，因此不能把它描述为平面精度提升。真实室内还需要用同机位空桌检查前后漂移，用开发包核对最远处的箱体是否被误删。
 
-已逐项核对[第一轮 300 条记录](../board_test_kit/results_v9/mosd_learn01/scenes.jsonl)与[加入可见范围后的 400 条](../board_test_kit/results_v9/mosd_learn02/scenes.jsonl)，三套共同方法除耗时外数值一致。保留[源码及输入指纹](../board_test_kit/results_v9/mosd_learn02/sources.json)。
+已逐项核对[第一轮 300 条记录](../verification/board_test_kit/results_v9/mosd_learn01/scenes.jsonl)与[加入可见范围后的 400 条](../verification/board_test_kit/results_v9/mosd_learn02/scenes.jsonl)，三套共同方法除耗时外数值一致。保留[源码及输入指纹](../verification/board_test_kit/results_v9/mosd_learn02/sources.json)。
 
 使用以下命令只核查原始证据和本报告，不运行新评测。
 
 ~~~powershell
-python -B -s -X utf8 docs/v9_verify/report_support.py --check
+python -B -s -X utf8 verification/v9_verify/report_support.py --check
 ~~~

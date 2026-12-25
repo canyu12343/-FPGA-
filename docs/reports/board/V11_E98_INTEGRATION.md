@@ -27,7 +27,7 @@
 
 ~~~powershell
 $nic = [int](Read-Host '板卡独占网口 ifIndex')
-$entry = 'docs/v11_verify/axial_camera.ps1'
+$entry = 'verification/v11_verify/axial_camera.ps1'
 $run = pwsh.exe -NoProfile -File $entry -Action Stage -Interface $nic -Seed 1
 if ($LASTEXITCODE -or $run -notmatch '^axial_\d{8}_\d{6}_\d{6}_s[123]$') { throw '检查组装及展开日志' }
 foreach ($op in 'Pins','Route','Report','Preflight') {
@@ -36,4 +36,4 @@ foreach ($op in 'Pins','Route','Report','Preflight') {
 }
 ~~~
 
-[单次回放检查](../../v11_verify/axial_pins.py)、[布线报告与编程前检查](../../v11_verify/axial_gate.py)、[浏览器与字节校验](../../v11_verify/test_axial_path.py)读取各自的实际输入。回放、PDS、SRAM 与现场迹象需分层核验。PDS 内部约束通过时也必须单列板外端口。
+[单次回放检查](../../../verification/v11_verify/axial_pins.py)、[布线报告与编程前检查](../../../verification/v11_verify/axial_gate.py)、[浏览器与字节校验](../../../verification/v11_verify/test_axial_path.py)读取各自的实际输入。回放、PDS、SRAM 与现场迹象需分层核验。PDS 内部约束通过时也必须单列板外端口。

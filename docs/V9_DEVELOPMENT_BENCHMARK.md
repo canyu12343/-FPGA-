@@ -111,7 +111,7 @@
 |8|0|102.1|132.1|195.6|25.70%|2.14%|0.03%|0.09%|
 |9|1|279.3|350.6|180.0|no_binocular_lines|14.74%|0.07%|0.02%|
 
-角点重投影与标注二维坐标偏差最大 0.0288 px，边长与标注差最大 0.107 mm。9 组完整入画的规则箱均可由 V7 和 V9 解出。编号 6 原本就出画，保留在总数内。原 OBJ 上有 6 组因双眼轮廓不足而拒测。其余 3 组虽能算出数值，最大误差均超过 9%。轮廓证据、形变、真实网格与标注箱的方向和接触面都有影响，不能把总差值解释为单一因素，更不能根据标注修正实测高度。[对照逐例数据](../board_test_kit/results_v9/nominal_a01/cases.jsonl)
+角点重投影与标注二维坐标偏差最大 0.0288 px，边长与标注差最大 0.107 mm。9 组完整入画的规则箱均可由 V7 和 V9 解出。编号 6 原本就出画，保留在总数内。原 OBJ 上有 6 组因双眼轮廓不足而拒测。其余 3 组虽能算出数值，最大误差均超过 9%。轮廓证据、形变、真实网格与标注箱的方向和接触面都有影响，不能把总差值解释为单一因素，更不能根据标注修正实测高度。[对照逐例数据](../verification/board_test_kit/results_v9/nominal_a01/cases.jsonl)
 
 ## 八帧静态实验
 
@@ -186,6 +186,6 @@
 
 ### 追溯
 
-[全部逐例预测与误差 CSV](../board_test_kit/results_v9/geometry_L_burst/predictions.csv) · [输入、代码与结果 SHA-256](../board_test_kit/results_v9/geometry_L_burst/manifest.json) · [V9 内核与校正](V9_SILICON_EVIDENCE.md)
+[全部逐例预测与误差 CSV](../verification/board_test_kit/results_v9/geometry_L_burst/predictions.csv) · [输入、代码与结果 SHA-256](../verification/board_test_kit/results_v9/geometry_L_burst/manifest.json) · [V9 内核与校正](V9_SILICON_EVIDENCE.md)
 
 报告生成器逐项核对开发输入缓存、独立参照、求解器快照、场景编号和标签一致性，从三边重新计算误差与通过数。表格不调用任何计量器或盲测程序。置信度与放行条件未经独立真机校准。

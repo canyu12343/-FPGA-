@@ -1,10 +1,10 @@
 # PG200 现场验收记录 · 2026 年 12 月 23 日早
 
-[实时工作站](../../../Open_Contest_Studio.cmd) 使用已配置的板、双摄、标定和直连网口。[走廊回放](../../../Open_Corridor_Review.cmd) 用本机开发集，可在板子不在线时单独启动。两个入口显式区分来源，传感器掉线会撤下读数。此处不含照片、私有参数和位流。
+[OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd) 使用已配置的板、双摄、标定和直连网口。[OmniStereo.cmd review](../../../software/launchers/Open_Corridor_Review.cmd) 用本机开发集，可在板子不在线时单独启动。两个入口显式区分来源，传感器掉线会撤下读数。此处不含照片、私有参数和位流。
 
 ## 三次独立布局布线
 
-同一份 E99 源码，器件 PG2L200H-6 FBB676，PDS 2025.2。种子 1 上板，种子 2 和 3 只做布局布线与位流生成。[检查脚本](../../v11_verify/cloud_postroute.py)核验同源、报告哈希和设计层级。每次各 5 个时钟、快慢两个角、建立保持及最小脉宽，90 个组合均满足现有片内约束。表内为慢角建立裕量，单位 ns。最右列取五个时钟的快角最小保持裕量。
+同一份 E99 源码，器件 PG2L200H-6 FBB676，PDS 2025.2。种子 1 上板，种子 2 和 3 只做布局布线与位流生成。[检查脚本](../../../verification/v11_verify/cloud_postroute.py)核验同源、报告哈希和设计层级。每次各 5 个时钟、快慢两个角、建立保持及最小脉宽，90 个组合均满足现有片内约束。表内为慢角建立裕量，单位 ns。最右列取五个时钟的快角最小保持裕量。
 
 | 种子 | 27 MHz 共用域 | 相机 1 | 相机 2 | 74.25 MHz 像素 | 125 MHz 网口 | 快角保持 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -22,7 +22,7 @@
 
 ## 还未完成的电气验证
 
-[逐引脚复核](../../v11_verify/io_budget.py)保留 28 个未约束端口，含 20 个双摄输入与 8 个控制输入。以下是 FPGA 接收端需要满足的最差数值，各行的两项可能取自不同引脚。缺少相机数据相对 PCLK 的实际时序与走线偏差，故不能把它们当作剩余裕量。
+[逐引脚复核](../../../verification/v11_verify/io_budget.py)保留 28 个未约束端口，含 20 个双摄输入与 8 个控制输入。以下是 FPGA 接收端需要满足的最差数值，各行的两项可能取自不同引脚。缺少相机数据相对 PCLK 的实际时序与走线偏差，故不能把它们当作剩余裕量。
 
 | 种子 | 建立需求 ns | 保持需求 ns |
 |---|---:|---:|
@@ -46,10 +46,10 @@
 
 ~~~powershell
 $seeds = 'cloud_20261223_035238_298828_s1','cloud_20261223_041924_747588_s2','cloud_20261223_041946_073896_s3'
-python -s -B -X utf8 docs/v11_verify/cloud_postroute.py @seeds
-python -s -B -X utf8 docs/v11_verify/io_budget.py @seeds
-python -s -B -X utf8 docs/v11_verify/acceptance.py optics_20261223_052226_577909 xyz_stream_20261223_052323_394723 power_20261223_052320_700 @seeds
-node docs/v11_verify/test_acceptance.cjs review_board_20261223_074508_070156
+python -s -B -X utf8 verification/v11_verify/cloud_postroute.py @seeds
+python -s -B -X utf8 verification/v11_verify/io_budget.py @seeds
+python -s -B -X utf8 verification/v11_verify/acceptance.py optics_20261223_052226_577909 xyz_stream_20261223_052323_394723 power_20261223_052320_700 @seeds
+node verification/v11_verify/test_acceptance.cjs review_board_20261223_074508_070156
 ~~~
 
 三种子验收页生成后，用页面实际输出的目录名替换最后一行参数。浏览器要求 Node.js 可找到 Playwright 和本机 Edge。此次离线检查在 1440、970、800、390、360 像素窗口通过。页面的真板点云取自早前独立 240 秒试验，和这里的浏览器计时分别保留。

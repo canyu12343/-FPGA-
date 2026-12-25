@@ -34,13 +34,13 @@
 ```powershell
 $build = 'metric_20261223_025546_003880'
 $handling = 'handling_20261223_044818_074139'
-$study = 'docs/v11_verify/survey_replay.py'
+$study = 'verification/v11_verify/survey_replay.py'
 python -B $study --contact $build contact_20261223_123028_432870 76c5ccf21b826619f368f1282be89535dcd2b90da7cd71d892b5f66cbd2b7c2d
 python -B $study --upright $build upright_20261223_113403_781146 e24c60e69b498cde3a8c07ed36cf1fe9f27b7be14c90e48ff7a7b99e1979fe2a
 python -B $study --rig $build $handling surface_rtl_20261223_110755_743349.json surface_models_20261223_111745_870199.json c1a3d04aeab69a00a10142403b8fa371e23781dc9768aadbf4db0187c8100874
 python -B $study --field desk_rtl_20261223_113222_306368.json 91d67ddae99d77f258437c8188055215b45e3fc7014741ccbff1da13e5e2b4c9
-python -B docs/v11_verify/test_chart_crossing.py
-node docs/v11_verify/test_metric_wire.cjs
+python -B verification/v11_verify/test_chart_crossing.py
+node verification/v11_verify/test_metric_wire.cjs
 ```
 
 本机评分文件按上表顺序记录在 `board_test_kit/results_v11/survey_scores_20261223_*.json`，时间后缀依次为 `132158_434116`、`134632_659533`、`134737_679296`、`134941_579547`，走廊为 `134842_909176`。对照记录与新记录使用不同程序哈希。

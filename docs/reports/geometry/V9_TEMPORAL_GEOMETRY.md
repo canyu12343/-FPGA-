@@ -8,7 +8,7 @@
 
 ## 数据和对照
 
-[完整统计与逐场记录](../../../board_test_kit/results_v9/order_train_v9.json)由近距 80 条（本机 `.sim_out/v9/order_near_9cb0b935bcfa_A/result.json`）及[远距 80 条](../../../board_test_kit/results_v9/dot/return/order_far_67423bd7bfed.json)组成。各任务使用同一版算法和相同依赖版本。远距由云端执行，近距在本机执行。相机参数为模拟值 fx = fy = 586 px，B = 30.4 mm，Δcx = 0.1875 px。每档使用 Parcel3D 训练部分的 10 种长宽高比例、两个俯角、白盒和纸箱两种表面，长边缩放至 150 mm。俯角 17° 和 37°。每场景渲染 8 对独立加噪的静态左右图，量化到 RGB565 灰度模型后送入 AD-Census、SGM、ZNCC11 的 VGA D96 Q6 软件参考。共 1280 对，另对 160 对匹配前均值图算视差。
+[完整统计与逐场记录](../../../verification/board_test_kit/results_v9/order_train_v9.json)由近距 80 条（本机 `.sim_out/v9/order_near_9cb0b935bcfa_A/result.json`）及[远距 80 条](../../../verification/board_test_kit/results_v9/dot/return/order_far_67423bd7bfed.json)组成。各任务使用同一版算法和相同依赖版本。远距由云端执行，近距在本机执行。相机参数为模拟值 fx = fy = 586 px，B = 30.4 mm，Δcx = 0.1875 px。每档使用 Parcel3D 训练部分的 10 种长宽高比例、两个俯角、白盒和纸箱两种表面，长边缩放至 150 mm。俯角 17° 和 37°。每场景渲染 8 对独立加噪的静态左右图，量化到 RGB565 灰度模型后送入 AD-Census、SGM、ZNCC11 的 VGA D96 Q6 软件参考。共 1280 对，另对 160 对匹配前均值图算视差。
 
 所有 160 个输出在访问相应真值前完成序列化和摘要计算。评分端独立检查源文件、顺序、左目可见射线数、场景重复、运动判定、掩码计数、选码改变总数与有符号偏差恒等式。摘要用于检测记录变化，不能替代对原代码与运行环境的信任。未使用实拍、盲测或未见集。
 
@@ -48,16 +48,16 @@
 以下两条不触发重新匹配。第一条检查 6144 个逐码样例、曝光阶跃、运动、末帧失效和报告篡改。第二条从两个原始任务重算已记录的分组分数。
 
 ~~~powershell
-python -s -B -X utf8 docs/v9_verify/test_temporal_order.py
-python -s -B -X utf8 docs/v9_verify/temporal_report.py --check board_test_kit/results_v9/order_train_v9.json
+python -s -B -X utf8 verification/v9_verify/test_temporal_order.py
+python -s -B -X utf8 verification/v9_verify/temporal_report.py --check verification/board_test_kit/results_v9/order_train_v9.json
 ~~~
 
-[打包器](../../v9_verify/temporal_exchange.py) · [计算入口](../../v9_verify/cloud_temporal.py) · [逐码选择](../../../host_pc/temporal_order_v9.py) · [独立复核](../../v9_verify/temporal_report.py)
+[打包器](../../../verification/v9_verify/temporal_exchange.py) · [计算入口](../../../verification/v9_verify/cloud_temporal.py) · [逐码选择](../../../software/host_pc/temporal_order_v9.py) · [独立复核](../../../verification/v9_verify/temporal_report.py)
 
 
 ## 远处能否仅凭两条棱线区分箱顶和桌面
 
-[两条内部棱线](../../../board_test_kit/results_v9/ideal_edges_train_v9.json)和[允许任意顶边](../../../board_test_kit/results_v9/ideal_top_train_v9.json)独立检查两种可选光学证据。每个距离保留 10 种比例和 2 个俯角。相同姿态不同材质只计一次。该计算使用渲染器给出的真实几何作为**事后诊断**，不输入估计器，也不进入发布或精度统计。
+[两条内部棱线](../../../verification/board_test_kit/results_v9/ideal_edges_train_v9.json)和[允许任意顶边](../../../verification/board_test_kit/results_v9/ideal_top_train_v9.json)独立检查两种可选光学证据。每个距离保留 10 种比例和 2 个俯角。相同姿态不同材质只计一次。该计算使用渲染器给出的真实几何作为**事后诊断**，不输入估计器，也不进入发布或精度统计。
 
 设单位桌面法向为 n，平面为 n·X + b = 0，高度 H，相机射线 r，真实深度 Z。对同一射线，两种假说的有效视差之差为
 
@@ -83,7 +83,7 @@ gap     = (fx B / Z) (H / b) |normal_right_x|
 
 ## 同姿态下提高光学采样密度
 
-[配对原始记录及统计](../../../board_test_kit/results_v9/field2_train_v9.json)包含 80 组远距对照。两次使用同样的箱体与机位，输出同为 640×480，焦距假设由 586 提高到 1172 px。重新从三维场景生成左右图，保持实际中心坐标、基线 30.4 mm、视差 D96 Q6、0.1875 px 主点差、光照、成像退化参数及全部算法不变。像素单位的模糊和噪声设定保持不变，缩小视场后箱面像素数中位比为 4.003。两组都没有裁掉对象，也没有在此次简化运动筛查中被判运动。比较的是理想的光学采样条件，实际镜头、感光面积、曝光和校正误差可能使增益缩小。
+[配对原始记录及统计](../../../verification/board_test_kit/results_v9/field2_train_v9.json)包含 80 组远距对照。两次使用同样的箱体与机位，输出同为 640×480，焦距假设由 586 提高到 1172 px。重新从三维场景生成左右图，保持实际中心坐标、基线 30.4 mm、视差 D96 Q6、0.1875 px 主点差、光照、成像退化参数及全部算法不变。像素单位的模糊和噪声设定保持不变，缩小视场后箱面像素数中位比为 4.003。两组都没有裁掉对象，也没有在此次简化运动筛查中被判运动。比较的是理想的光学采样条件，实际镜头、感光面积、曝光和校正误差可能使增益缩小。
 
 下表为原八帧算法。合格数均要求三个尺寸和体积一起通过。像素合格率指全部可见箱面中可信且与精确视差相差不超过 0.25 px 的比例，按场景等权。
 
@@ -101,11 +101,11 @@ gap     = (fx B / Z) (H / b) |normal_right_x|
 
 保留现有 VGA 采集配置。只有从更高原始采样密度取得中央窗口或确实更换光学系统，才可能获得这项收益。对低分辨率 VGA 图做软件放大不会增加观测。假设 fx=1172 px，0.35 m 中心有效视差约 101.8 px，越出 D96，不能直接替代近距模式。任何新取景路径都要重新校准、验证左右同步、传感器吞吐及视场完整性。现有实拍计划没有更改。
 
-计算包 8006ab3f4ead，返回文件 [field2_8006ab3f4ead.json](../../../board_test_kit/results_v9/dot/return/field2_8006ab3f4ead.json)，SHA-256 为 5d6bc87fd33f87f954cea80bf70340d5594c1b512058ac9f95fa52390df24172。统计文件 SHA-256 为 76c681204f57f44568ec0eda1a9a0a0caa0347b82bcdf01bb9ecf60aeb8fb11c。以下命令仅核对已计算的结果和理想射线，均不启动匹配或 PDS。
+计算包 8006ab3f4ead，返回文件 [field2_8006ab3f4ead.json](../../../verification/board_test_kit/results_v9/dot/return/field2_8006ab3f4ead.json)，SHA-256 为 5d6bc87fd33f87f954cea80bf70340d5594c1b512058ac9f95fa52390df24172。统计文件 SHA-256 为 76c681204f57f44568ec0eda1a9a0a0caa0347b82bcdf01bb9ecf60aeb8fb11c。以下命令仅核对已计算的结果和理想射线，均不启动匹配或 PDS。
 
 ~~~powershell
-python -s -B -X utf8 docs/v9_verify/roi_compare.py --check board_test_kit/results_v9/field2_train_v9.json
-python -s -B -X utf8 docs/v9_verify/ideal_edges.py --check board_test_kit/results_v9/ideal_edges_train_v9.json
-python -s -B -X utf8 docs/v9_verify/ideal_top.py --check board_test_kit/results_v9/ideal_top_train_v9.json
+python -s -B -X utf8 verification/v9_verify/roi_compare.py --check verification/board_test_kit/results_v9/field2_train_v9.json
+python -s -B -X utf8 verification/v9_verify/ideal_edges.py --check verification/board_test_kit/results_v9/ideal_edges_train_v9.json
+python -s -B -X utf8 verification/v9_verify/ideal_top.py --check verification/board_test_kit/results_v9/ideal_top_train_v9.json
 ~~~
 

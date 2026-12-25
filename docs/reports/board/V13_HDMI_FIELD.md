@@ -22,13 +22,13 @@
 
 旧状态包没有校验位。提交包有 CRC。计数窗口可能包含打开、停止时缓存里已有的整包，不能直接用包数除以命令秒数替代相机帧率。
 
-[读状态工具](../../v11_verify/hdmi_link_status.py)只读。主机与板子各自独立输出画面。显示是 1280×720 标准时序，像素时钟 74.25 MHz，每行 1650 拍，每帧 750 行，对应 60 Hz。640×480 原生匹配数据仍按约 30 Hz 到达。显示存储选 2×2 单元，各视图 320×240，左右各放大到 640×480。不要把显示输出计成 720p60 双目匹配。
+[读状态工具](../../../verification/v11_verify/hdmi_link_status.py)只读。主机与板子各自独立输出画面。显示是 1280×720 标准时序，像素时钟 74.25 MHz，每行 1650 拍，每帧 750 行，对应 60 Hz。640×480 原生匹配数据仍按约 30 Hz 到达。显示存储选 2×2 单元，各视图 320×240，左右各放大到 640×480。不要把显示输出计成 720p60 双目匹配。
 
 右侧色彩表示量化后的视差，黑点是显示端未确认的样本。显示单元选取有相邻支持的原生视差，供观察，不改任何测距值。左侧显示校正后的灰度。框和 RAW 坐标来自片上连通域，代表一次候选投票。箱体三边、体积、中心距必须另经几何核验。底部 5 条色块对应各方位预警。
 
 ## 哪些信息能按帧验证
 
-[同帧检查](../../v11_verify/dual_screen.py)从本机工作站的只读接口取 E99 包。核对图像和 Q6 的 CRC32、片上 XYZ8 的 CRC32 和帧号。再将同一帧的两眼原始亮度计数与串口 C1 核对，C1 的前景总数与 D1 组件统计对照，检查同步、epoch、定位错误和旧版预览状态。串口通过逐包 CRC 的只有 C1、D1。此工具没有 HDMI 回采能力，无法测量显示面板实际亮帧延时、像素内容或重复刷新率。
+[同帧检查](../../../verification/v11_verify/dual_screen.py)从本机工作站的只读接口取 E99 包。核对图像和 Q6 的 CRC32、片上 XYZ8 的 CRC32 和帧号。再将同一帧的两眼原始亮度计数与串口 C1 核对，C1 的前景总数与 D1 组件统计对照，检查同步、epoch、定位错误和旧版预览状态。串口通过逐包 CRC 的只有 C1、D1。此工具没有 HDMI 回采能力，无法测量显示面板实际亮帧延时、像素内容或重复刷新率。
 
 | 同一 E99 会话的两个时间窗口 | 第一轮 | 第二轮 |
 |---|---:|---:|
@@ -53,15 +53,15 @@
 
 ### 复验
 
-保持 FPGA 的 HDMI OUT 接副屏。网线连接电脑，副屏电源独立。运行[实机工作站](../../../Open_Contest_Studio.cmd)。单独开一个终端做被动核验，两个串口命令按顺序运行，使用实际的 CP210x 编号。关闭工作站不会停止板端预览。
+保持 FPGA 的 HDMI OUT 接副屏。网线连接电脑，副屏电源独立。运行[OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd)。单独开一个终端做被动核验，两个串口命令按顺序运行，使用实际的 CP210x 编号。关闭工作站不会停止板端预览。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_dual_screen.py
-python -s -B -X utf8 docs/v11_verify/hdmi_link_status.py --uart COM9 --seconds 5
-python -s -B -X utf8 docs/v11_verify/dual_screen.py --uart COM9 --seconds 23 --port 18615
+python -s -B -X utf8 verification/v11_verify/test_dual_screen.py
+python -s -B -X utf8 verification/v11_verify/hdmi_link_status.py --uart COM9 --seconds 5
+python -s -B -X utf8 verification/v11_verify/dual_screen.py --uart COM9 --seconds 23 --port 18615
 ~~~
 
-[三缓冲读出](../../../pds_board_vga64/contest_v11/contest_view_v11.v) · [预览像素选择](../../../pds_board_vga64/contest_v11/view_cell_v11.v) · [同帧坐标与预警叠加](../../../pds_board_vga64/contest_v11/view_badge_v11.v)
+[三缓冲读出](../../../hardware/pds_board_vga64/contest_v11/contest_view_v11.v) · [预览像素选择](../../../hardware/pds_board_vga64/contest_v11/view_cell_v11.v) · [同帧坐标与预警叠加](../../../hardware/pds_board_vga64/contest_v11/view_badge_v11.v)
 
 本机数值记录与 SHA-256 如下。第一轮后增加了对全部抽样、一致计数及报警期限的强制检查，第一轮的原记录也须满足这些条件。没有输出照片、点云文件或盲测数据。
 

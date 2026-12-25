@@ -8,7 +8,7 @@
 
 **接手时先看**　改接收器时先核对报文和完整帧，再核对几何结果。改几何时用同一份输入比较，保留拒测、错误关联和不可见边。
 
-[工作站操作](../V11_CONTEST_STUDIO.md) · [片上 XYZ](../reports/board/V12_HW_XYZ.md) · [PC 源码](../../host_pc/README.md)
+[工作站操作](../V11_CONTEST_STUDIO.md) · [片上 XYZ](../reports/board/V12_HW_XYZ.md) · [PC 源码](../../software/host_pc/README.md)
 
 点击短哈希看该次改动，右栏打开当时的文件快照。文件数来自 Git 对该提交的统计。复核建议用于交接，历史结论以对应版本的记录为准。
 

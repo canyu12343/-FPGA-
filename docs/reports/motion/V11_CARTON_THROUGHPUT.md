@@ -4,10 +4,10 @@
 
 ## 方法
 
-[工作站入口](../../../Open_Metric_Station.cmd)先构建本地算子，打开纸盒识别和双目左校正视图。保留双目原图、右校正、深度、点云和读出。绿色框表示本帧有几何估计，仍要实物验收。黄色框只报正面。前景、后沿或上表面依据不足时禁止沿用别的帧的三边。点选定格与空桌工位等模式仍单独处理。
+[OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)先构建本地算子，打开纸盒识别和双目左校正视图。保留双目原图、右校正、深度、点云和读出。绿色框表示本帧有几何估计，仍要实物验收。黄色框只报正面。前景、后沿或上表面依据不足时禁止沿用别的帧的三边。点选定格与空桌工位等模式仍单独处理。
 
-- [C++ 实现](../../../host_pc/geometry_v11/parcel_kernel.cpp)从真实 FPGA 输出的七字节像素读取校正灰度、Q6 和置信度。联合拟合桌面和正面，按两眼同向梯度选择棱线，检查外侧是否仍有共面支持。上表面按独立空间块估计高度修正，在两眼重新投影后沿，并检查台面之上与后沿之外的原始视差。输出八角由正交长方体推算，背面不属于实测点。
-- [同帧路由](../../../host_pc/geometry_v11/parcel_route.py)在未定位有效正面或主棱线不足时再使用原有 Python 搜索，正常情况下只走一个求解器。已经判明后沿不足时保留局部定位，不从多个结果里挑最接近量尺的一个。参数中没有实物尺寸或目标距离。对照命令移除 `--fast-cartons` 即可仅走 Python。
+- [C++ 实现](../../../software/host_pc/geometry_v11/parcel_kernel.cpp)从真实 FPGA 输出的七字节像素读取校正灰度、Q6 和置信度。联合拟合桌面和正面，按两眼同向梯度选择棱线，检查外侧是否仍有共面支持。上表面按独立空间块估计高度修正，在两眼重新投影后沿，并检查台面之上与后沿之外的原始视差。输出八角由正交长方体推算，背面不属于实测点。
+- [同帧路由](../../../software/host_pc/geometry_v11/parcel_route.py)在未定位有效正面或主棱线不足时再使用原有 Python 搜索，正常情况下只走一个求解器。已经判明后沿不足时保留局部定位，不从多个结果里挑最接近量尺的一个。参数中没有实物尺寸或目标距离。对照命令移除 `--fast-cartons` 即可仅走 Python。
 - 新增页面建模计数。页面更新与三边建模按前台 15 秒滑窗的不同曝光计数。仅统计通过检查且由本次曝光独立求解的纸盒，排除定格、重复、单面和沿用尺寸。室内弱光、断流均可能降速。用浏览器绘制调用衡量应用更新，未用高速摄影测显示器扫描。两个查看窗口只在光学帧身份、接收代次、标定和判据完全一致时共享数值求解，不在接收过程中等待几何计算。
 
 ## 同一批真板曝光的算法比较
@@ -28,7 +28,7 @@
 | C++ 仅棱线 | 28 | 1 | 0 | 0 |
 | C++ 棱线与顶面 | 28 | 0 | 0 | 0 |
 
-上述三行在四个开发系列的同批曝光上分别计算，不能将单一现场盒子的结果推广至不同角度，更不能作为固定机位法或盲测法成绩。范围与计分见 [parcel_predict.py](../../v11_verify/parcel_predict.py)、[parcel_score.py](../../v11_verify/parcel_score.py)。本次核对系列为 Handle1、Burst1、Range1、Move1，标签 C。先封存预测与原始序号，再独立加载解析几何。评分同时检查模型投影、正面位置和高度支持。
+上述三行在四个开发系列的同批曝光上分别计算，不能将单一现场盒子的结果推广至不同角度，更不能作为固定机位法或盲测法成绩。范围与计分见 [parcel_predict.py](../../../verification/v11_verify/parcel_predict.py)、[parcel_score.py](../../../verification/v11_verify/parcel_score.py)。本次核对系列为 Handle1、Burst1、Range1、Move1，标签 C。先封存预测与原始序号，再独立加载解析几何。评分同时检查模型投影、正面位置和高度支持。
 
 ## 实机不同观测窗
 
@@ -41,12 +41,12 @@
 以下前四项离线，不加载任何实拍包。浏览器测试在临时端口，要求 Playwright 和 Edge。后两项需要运行已绑定的本机工作站，只记录数值。
 
 ~~~powershell
-python -s -B docs/v11_verify/prepare_station.py --kernels-only
-python -s -B docs/v11_verify/test_parcel_kernel.py
-python -s -B docs/v11_verify/test_carton_page.py
-python -s -B docs/v11_verify/test_turn_page.py
-python -s -B docs/v11_verify/parcel_compare.py --count 56
-python -s -B docs/v11_verify/carton_stats.py --seconds 15
+python -s -B verification/v11_verify/prepare_station.py --kernels-only
+python -s -B verification/v11_verify/test_parcel_kernel.py
+python -s -B verification/v11_verify/test_carton_page.py
+python -s -B verification/v11_verify/test_turn_page.py
+python -s -B verification/v11_verify/parcel_compare.py --count 56
+python -s -B verification/v11_verify/carton_stats.py --seconds 15
 ~~~
 
 单面、平面印刷、空景、画面裁切、缺眼、视差无效、校准变更、重复曝光、跨代次、静置双面、恢复与过期清屏均有独立检查。静物夹具连续产生新的曝光序号，重复同一个旧序号必须触发过期，禁止放宽真机超时。

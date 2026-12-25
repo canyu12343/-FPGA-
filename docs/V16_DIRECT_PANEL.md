@@ -52,8 +52,8 @@
 需要 Python、NumPy、Pillow、本机中文字库、Icarus、Verilator、MinGW 和 PDS 2025.2。每次用新工程。生成目录里的字模和位流不进版本库。单独切换取景版本前先记下当前可恢复的项目编号。
 
 ```powershell
-$view='pds_board_vga64/hdmi_live_v15'
-$ui='pds_board_vga64/hdmi_ui_v16'
+$view='hardware/pds_board_vga64/hdmi_live_v15'
+$ui='hardware/pds_board_vga64/hdmi_ui_v16'
 python -s -B -X utf8 "$ui/duo_preview.py"
 & "$view/build.ps1" -StageOnly
 # $gray 填上一步 STAGED 后的目录名 hdmi_live_...
@@ -61,7 +61,7 @@ python -s -B -X utf8 "$ui/duo_build.py" stage $gray --fps 42
 # $pair 填新的 hdmi_pair_... 目录名。对照版使用 --fps 30，另建目录
 python -s -B -X utf8 "$ui/duo_test.py" $pair
 & "$ui/route_duo.ps1" -Run $pair
-python -s -B -X utf8 docs/v11_verify/panel_inputs.py $pair
+python -s -B -X utf8 verification/v11_verify/panel_inputs.py $pair
 & "$view/load_live.ps1" -Run $pair
 ```
 
@@ -120,15 +120,15 @@ python -s -B -X utf8 "$ui/duo_meter.py" $receipt --seconds 120
 | 网口 | 125 | 146.3733 | 1.168 | 0.091 |
 
 - 五个时钟各自通过快慢角的建立、保持、最小脉宽检查。视频、网络和中间时钟分别落在 `GPLL_7_1381`、`GPLL_7_769`、`GPLL_7_1075`。三个字形表均为零 DRM。物理 LUT 104354、逻辑 LUT 95709、FF 98433、LUTM 0、DRM Grid 330/415、APM 434/740。五个 Fmax 分别对应局部域，成像帧率仍以换页和接收计数为准。
-- [工程复查](v11_verify/guard42_gate.py)通过。28 个端口的板外条件还未签核。双摄实际输出相对采样边沿的建立和保持要求最严为 3.458 和 3.060 ns。若假设反沿输出、零外部延迟、零偏斜，两路剩余建立时间分别约 3.10、2.92 ns。显示输出上升沿前后最小预算分别 4.563、5.207 ns，尚须扣除外部链路和接收器要求。没有上板目视结论。
-- [全画面比对](v11_verify/panel_wire_scan.py)把八种 RTL 引脚仿真的合法输出重新送到新副屏电路。34 次成功提交中有 18 次候选可用、16 次撤下候选，共 5 种不同画面。79 次扫描累计 97,762,500 拍，核对了 72,806,400 个可见像素及同步与消隐。保留提交时刻，页内数据重新连续排列，不覆盖所有真实输入空隙。另一次 Icarus 连续全帧比对通过 1,237,500 拍及 921,600 个可见像素，并检查短帧、过期和手动彩条。
-- [主机对照](v11_verify/test_panel_regions.py)在 192 幅生成输入、40 项并行调用、2 项非法输入与 4 项差错注入中复核。单帧检查耗时中位数从 27.283 降到 7.510 ms，P95 从 31.857 降到 9.551 ms。只对这一段检查成立。[整包回放](v11_verify/test_panel_transport.py)将 8 种工况重复 12 轮，696,420 包、408 次有效整帧，累计约 4.785 秒，约 85.26 次/秒。另做 6 种损坏测试。没有网卡、相机、浏览器、箱体解算开销，不计为实机帧率。
-- [离线页](v11_verify/panel_results.py)绑定当天的固定本机回执。串口采样、仿真画面、旧版以太网及新工程时序分列。当前现场确认的仍是彩色双目取景版。走廊实拍数据和现场展示说明见[实拍回放](reports/studio/V16_FIELD_VIEW.md)。
+- [工程复查](../verification/v11_verify/guard42_gate.py)通过。28 个端口的板外条件还未签核。双摄实际输出相对采样边沿的建立和保持要求最严为 3.458 和 3.060 ns。若假设反沿输出、零外部延迟、零偏斜，两路剩余建立时间分别约 3.10、2.92 ns。显示输出上升沿前后最小预算分别 4.563、5.207 ns，尚须扣除外部链路和接收器要求。没有上板目视结论。
+- [全画面比对](../verification/v11_verify/panel_wire_scan.py)把八种 RTL 引脚仿真的合法输出重新送到新副屏电路。34 次成功提交中有 18 次候选可用、16 次撤下候选，共 5 种不同画面。79 次扫描累计 97,762,500 拍，核对了 72,806,400 个可见像素及同步与消隐。保留提交时刻，页内数据重新连续排列，不覆盖所有真实输入空隙。另一次 Icarus 连续全帧比对通过 1,237,500 拍及 921,600 个可见像素，并检查短帧、过期和手动彩条。
+- [主机对照](../verification/v11_verify/test_panel_regions.py)在 192 幅生成输入、40 项并行调用、2 项非法输入与 4 项差错注入中复核。单帧检查耗时中位数从 27.283 降到 7.510 ms，P95 从 31.857 降到 9.551 ms。只对这一段检查成立。[整包回放](../verification/v11_verify/test_panel_transport.py)将 8 种工况重复 12 轮，696,420 包、408 次有效整帧，累计约 4.785 秒，约 85.26 次/秒。另做 6 种损坏测试。没有网卡、相机、浏览器、箱体解算开销，不计为实机帧率。
+- [离线页](../verification/v11_verify/panel_results.py)绑定当天的固定本机回执。串口采样、仿真画面、旧版以太网及新工程时序分列。当前现场确认的仍是彩色双目取景版。走廊实拍数据和现场展示说明见[实拍回放](reports/studio/V16_FIELD_VIEW.md)。
 
 仅做离线验证时，前置条件是上文的标定、构建目录与原始仿真回执齐全，并且环境变量已对应本机工程。下列命令没有烧写步骤。新跑的回执有新编号，固定日期报告只读其已绑定的版本。
 
 ```powershell
-$tools='docs/v11_verify'
+$tools='verification/v11_verify'
 $run='guard42_20261223_190630_523766_s1'
 python -s -B -X utf8 "$tools/panel_inputs.py" $run
 python -s -B -X utf8 "$tools/test_panel_regions.py" --frames 192
@@ -138,15 +138,15 @@ python -s -B -X utf8 "$tools/panel_results.py" --post-route
 node "$tools/check_panel_results.cjs" routed
 ```
 
-再次接板后，先用下方既有链路检查，确认副屏肉眼稳定。随后关闭其他读串口和收数据的进程，再用 `python -s -B -X utf8 docs/v11_verify/panel_transport.py $wired --read-live --seconds 120` 检查同一台板。这个入口不编程、不更换已生效标定、不保存图像。分别记录传感器频率、整帧接收、与硬件同号的已核对帧、最差整秒及最大间隔。板内计数和显示效果分开验收。
+再次接板后，先用下方既有链路检查，确认副屏肉眼稳定。随后关闭其他读串口和收数据的进程，再用 `python -s -B -X utf8 verification/v11_verify/panel_transport.py $wired --read-live --seconds 120` 检查同一台板。这个入口不编程、不更换已生效标定、不保存图像。分别记录传感器频率、整帧接收、与硬件同号的已核对帧、最差整秒及最大间隔。板内计数和显示效果分开验收。
 
 ### 本地复现
 
 在项目根目录运行。需要本机中文、拉丁字体、NumPy、Pillow、Verilator、MinGW、Icarus 与 PDS 2025.2。构建时从已验证的光学工程派生。父工程、标定、网卡和结果均在本机，Git 中没有发往具体网卡的位流。字形、输入工程或环境有变化时使用新目录并重新验证。
 
 ```powershell
-$ui="pds_board_vga64/hdmi_ui_v16"
-$tools="docs/v11_verify"
+$ui="hardware/pds_board_vga64/hdmi_ui_v16"
+$tools="verification/v11_verify"
 $runner="$tools/hdmi_guard_route.ps1"
 python -s -B -X utf8 "$ui/panel_preview.py"
 python -s -B -X utf8 "$ui/panel_compile.py"

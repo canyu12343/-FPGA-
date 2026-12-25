@@ -48,11 +48,11 @@
 前两条是构建及解析测试。其余在授权的本机 E97 或 E98 工作站运行时使用，浏览器测试需要本机 Playwright 与 Edge，输出仅含计数与数值。
 
 ~~~powershell
-python -s -B docs/v11_verify/compile_parcel.py
-python -s -B docs/v11_verify/test_parcel_kernel.py
-python -s -B docs/v11_verify/parcel_compare.py --count 48
-python -s -B docs/v11_verify/carton_stats.py --seconds 20
-node docs/v11_verify/check_parcel_rates.cjs 30 --live
+python -s -B verification/v11_verify/compile_parcel.py
+python -s -B verification/v11_verify/test_parcel_kernel.py
+python -s -B verification/v11_verify/parcel_compare.py --count 48
+python -s -B verification/v11_verify/carton_stats.py --seconds 20
+node verification/v11_verify/check_parcel_rates.cjs 30 --live
 ~~~
 
 开发集仅使用 Handle1、Range1、Move1 和 Burst1 的已校验模拟流。新代码必须换新的标签，禁止覆盖旧预测。

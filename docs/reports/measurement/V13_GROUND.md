@@ -4,16 +4,16 @@
 
 ## 现场和回放
 
-- 在[实拍回放](../../../Open_Corridor_Review.cmd)中切换「六面复核」和「空场校边」。后者仅供对照。若找不到可信的外轮廓，它会标注「沿用六面复核」。模型没有通过原有检查时，两种模式都保留拒测。回放必须在有对应签名的原始开发数据和评分文件的本机运行。
-- 在[实时工作站](../../../Open_Contest_Studio.cmd)中先点「空场参照」，让两只相机都看清同一张桌面。静止拍满 8 帧，再把目标放在桌上，点「静置测量」。页面下方显示「核对表面点」或「查看空场检查」。可以在主模型拒绝输出三边时单独读取通过检查的点。保留原有空场辅助测量路径，实验性校边只在开发回放中展示。
+- 在[OmniStereo.cmd review](../../../software/launchers/Open_Corridor_Review.cmd)中切换「六面复核」和「空场校边」。后者仅供对照。若找不到可信的外轮廓，它会标注「沿用六面复核」。模型没有通过原有检查时，两种模式都保留拒测。回放必须在有对应签名的原始开发数据和评分文件的本机运行。
+- 在[OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd)中先点「空场参照」，让两只相机都看清同一张桌面。静止拍满 8 帧，再把目标放在桌上，点「静置测量」。页面下方显示「核对表面点」或「查看空场检查」。可以在主模型拒绝输出三边时单独读取通过检查的点。保留原有空场辅助测量路径，实验性校边只在开发回放中展示。
 - 橙圈是左目原始 Q6 和它在右图的投影。青色线框和中心来自当前选中的几何模型。表面点、面心和箱心是不同位置。定位点不向匹配、尺寸、点云或预警回填任何数据。
 - 一次实拍只允许一个在内存中的空场。使用同一接收会话、同一标定和连续的传感器状态。出现断流、版本变化或超时，撤下空场并继续无参照测量。空场最长 600 秒，报告最长 180 秒。巡览不会切换到实时输入，页面不会上传原图。测试记录只含数字与来源摘要。
 
 ## 三项独立检查
 
-1. [重新定位地面](../../../host_pc/geometry_v11/quality/metric_floor.py)。每组以自己的硬件视差估计平面，求左右眼在地面上的投影矩阵。两眼共享一个平面内旋转和平移，禁止透视自由拟合、任意缩放和单眼独立移动。前后各自有纹理和视差支持的点才参加匹配。按真实地面坐标分四折，留出每一折预测，左右眼各缺一不可。每眼要求至少 12 个核对点、5 个网格、跨度大于 240 × 90 px，中位残差和跨折漂移的第 90 百分位分别小于 0.85 px。只变换旧空场亮度，禁止重采样深度。
-2. [追溯到一张真实图](../../../host_pc/geometry_v11/quality/floor_mark.py)。左右眼相对空场的变化要和当前支撑面上的视差增量一致。邻域填洞只用于连通，不产生新像素。选点时用距中心 6 至 16 像素的区域拟合局部视差平面，跳过中心 11 × 11。至少 6/8 帧原生读数相符，前后半段各至少 2 帧。最终坐标只能使用第 8 帧的合格原码。浏览器复算该帧 CRC、置信位、投影和三维坐标。右目横坐标等于左目横坐标减去原码除以 64，深度分母另减主点差。邻近窗口有相关性，该检查不构成独立深度真值。
-3. [校边对照](../../v11_verify/floor_contours.py)。由已有的六面模型提出外轮廓。检查两眼内外条带的亮度变化、当前图像中同向的梯度峰和沿边分布。至少两条边通过，才允许在原有原生视差约束下重新优化。复核后再查两眼外部、边界和遮挡。实验不会从多个候选中按尺量误差挑选。
+1. [重新定位地面](../../../software/host_pc/geometry_v11/quality/metric_floor.py)。每组以自己的硬件视差估计平面，求左右眼在地面上的投影矩阵。两眼共享一个平面内旋转和平移，禁止透视自由拟合、任意缩放和单眼独立移动。前后各自有纹理和视差支持的点才参加匹配。按真实地面坐标分四折，留出每一折预测，左右眼各缺一不可。每眼要求至少 12 个核对点、5 个网格、跨度大于 240 × 90 px，中位残差和跨折漂移的第 90 百分位分别小于 0.85 px。只变换旧空场亮度，禁止重采样深度。
+2. [追溯到一张真实图](../../../software/host_pc/geometry_v11/quality/floor_mark.py)。左右眼相对空场的变化要和当前支撑面上的视差增量一致。邻域填洞只用于连通，不产生新像素。选点时用距中心 6 至 16 像素的区域拟合局部视差平面，跳过中心 11 × 11。至少 6/8 帧原生读数相符，前后半段各至少 2 帧。最终坐标只能使用第 8 帧的合格原码。浏览器复算该帧 CRC、置信位、投影和三维坐标。右目横坐标等于左目横坐标减去原码除以 64，深度分母另减主点差。邻近窗口有相关性，该检查不构成独立深度真值。
+3. [校边对照](../../../verification/v11_verify/floor_contours.py)。由已有的六面模型提出外轮廓。检查两眼内外条带的亮度变化、当前图像中同向的梯度峰和沿边分布。至少两条边通过，才允许在原有原生视差约束下重新优化。复核后再查两眼外部、边界和遮挡。实验不会从多个候选中按尺量误差挑选。
 
 ## 开发验收
 
@@ -55,14 +55,14 @@
 在项目根目录执行。需要本机现有的开发数据、标定、OpenCV、NumPy 和本地原生求解器。网页检查使用隔离的无头 Edge，另需 Node 和 Playwright。记录时间戳、处理时长与新生成的摘要会变。保留上表原始记录，首次复算使用同一轮的注册结果文件名。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_metric_floor.py
-python -s -B -X utf8 docs/v11_verify/test_floor_mark.py
-python -s -B -X utf8 docs/v11_verify/floor_probe.py
-python -s -B -X utf8 docs/v11_verify/floor_run.py
-python -s -B -X utf8 docs/v11_verify/mark_bench.py registered_fit_20261223_095003_830741.json
-python -s -B -X utf8 docs/v11_verify/test_ground_link.py --development
-python -s -B -X utf8 docs/v11_verify/ground_history.py
-python -s -B -X utf8 docs/v11_verify/run_ground_page.py --legacy
+python -s -B -X utf8 verification/v11_verify/test_metric_floor.py
+python -s -B -X utf8 verification/v11_verify/test_floor_mark.py
+python -s -B -X utf8 verification/v11_verify/floor_probe.py
+python -s -B -X utf8 verification/v11_verify/floor_run.py
+python -s -B -X utf8 verification/v11_verify/mark_bench.py registered_fit_20261223_095003_830741.json
+python -s -B -X utf8 verification/v11_verify/test_ground_link.py --development
+python -s -B -X utf8 verification/v11_verify/ground_history.py
+python -s -B -X utf8 verification/v11_verify/run_ground_page.py --legacy
 ```
 
 - 已知平面运动的六组试验含约七分之一的错配，重投影误差的 95 分位均小于 0.04 px。错误单眼移动、丢一眼、局部特征集中、斜率和移动超限共 30 项均拒绝。

@@ -4,7 +4,7 @@
 
 ## 用法
 
-- 打开 [工作站](../../../Open_Metric_Station.cmd)，展开「固定机位，空桌参照测量」。移开包裹，保留有纹理的桌面，点击「采空桌」。
+- 打开 [OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)，展开「固定机位，空桌参照测量」。移开包裹，保留有纹理的桌面，点击「采空桌」。
 - 在参考区中间放上一个长方体，使双目都能看到物体周围的桌面和顶面、侧面。松手静置，点击「测当前包裹」。通过检查后，页面显示该帧点云、箱体线框、长宽高、中心距离和估算体积。
 - 可选的第二姿态要求同一包裹、底面不变。如果画面定格，按空格恢复。绕竖轴转约 30° 后再静置，点击「确认同箱转角复核」。只有操作员能确认这是否为同一实物。调换物体或更换桌面必须清除并重新采集。
 - 两只相机只看到一个正面、室内没有可拟合的桌面时，换用「只有一个面时，分两次测量」。物体保持竖立，先后让相邻面正对镜头，估计公共竖边。这个模式不能靠重复拍同一个正面来获得厚度。
@@ -43,7 +43,7 @@
 
 首张单角度拟合如果有独立深度支持、但还没有收敛，页面保持实时，显示「未报尺寸」。这时仍可按上述方法转动同一箱体并复核。第一姿态只留作初始观测。两姿态都要有足够可信的 Q6 射线，转角在独立与联合拟合中均需超过 10°。把箱体的三个尺寸设成共享变量，分别拟合姿态和光学模糊。只有二者的联合解收敛、双目投影均与原轮廓相容、两帧各自的深度交叉检查通过，才可展示。
 
-两次观察还可能来自不同箱体。[同箱检查](../../../host_pc/geometry_v11/coupled.py)先按左右轮廓法向上的几何变化，消去位姿的影响。投影明显不相容时拒绝。如果投影可相容、独立尺寸差仍大，进一步检查强制共享三边带来的光度代价。局部线性模型和光学相关面积只用于剔除冲突，不能解释成可靠概率。操作者仍须确认同一箱体。
+两次观察还可能来自不同箱体。[同箱检查](../../../software/host_pc/geometry_v11/coupled.py)先按左右轮廓法向上的几何变化，消去位姿的影响。投影明显不相容时拒绝。如果投影可相容、独立尺寸差仍大，进一步检查强制共享三边带来的光度代价。局部线性模型和光学相关面积只用于剔除冲突，不能解释成可靠概率。操作者仍须确认同一箱体。
 
 | 两姿态准入方式 | 四距离 VGA | 720p 开发 | 同组改变背景条件 | 错箱放行 / 40 |
 |---|---:|---:|---:|---:|
@@ -64,17 +64,17 @@
 需要独立构建的标定、飞行测试与本机日志。运行生成器时用新标签，原有预测和评分不覆盖。第二条开始复用同一次编译的逻辑。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_bench.py
-python -s -B -X utf8 docs/v11_verify/range_stream.py $FlightId $NewSeries
-python -s -B -X utf8 docs/v11_verify/range_predict.py $NewSeries A
-python -s -B -X utf8 docs/v11_verify/range_score.py $NewSeries A
-python -s -B -X utf8 docs/v11_verify/range_gate.py $NewSeries A
-python -s -B -X utf8 docs/v11_verify/test_bench_page.py $NewSeries
-python -s -B -X utf8 docs/v11_verify/test_bench_page.py $NewSeries --pending
+python -s -B -X utf8 verification/v11_verify/test_bench.py
+python -s -B -X utf8 verification/v11_verify/range_stream.py $FlightId $NewSeries
+python -s -B -X utf8 verification/v11_verify/range_predict.py $NewSeries A
+python -s -B -X utf8 verification/v11_verify/range_score.py $NewSeries A
+python -s -B -X utf8 verification/v11_verify/range_gate.py $NewSeries A
+python -s -B -X utf8 verification/v11_verify/test_bench_page.py $NewSeries
+python -s -B -X utf8 verification/v11_verify/test_bench_page.py $NewSeries --pending
 # 联合复核还须有同一批已封存的 720p 训练开发记录
-python -s -B -X utf8 docs/v11_verify/test_coupled.py --all-pairs
-python -s -B -X utf8 docs/v11_verify/pair_admission.py $NewRun $NewSeries A
-python -s -B -X utf8 docs/v11_verify/pair_admission_score.py $NewRun
+python -s -B -X utf8 verification/v11_verify/test_coupled.py --all-pairs
+python -s -B -X utf8 verification/v11_verify/pair_admission.py $NewRun $NewSeries A
+python -s -B -X utf8 verification/v11_verify/pair_admission_score.py $NewRun
 ~~~
 
-[光度与双目几何](../../../host_pc/geometry_v11/reference.py) · [实时采集状态](../../../host_pc/geometry_v11/fixed_session.py) · [发出预测](../../v11_verify/range_predict.py) · [独立评分](../../v11_verify/range_score.py) · [检查可用性](../../v11_verify/range_gate.py)
+[光度与双目几何](../../../software/host_pc/geometry_v11/reference.py) · [实时采集状态](../../../software/host_pc/geometry_v11/fixed_session.py) · [发出预测](../../../verification/v11_verify/range_predict.py) · [独立评分](../../../verification/v11_verify/range_score.py) · [检查可用性](../../../verification/v11_verify/range_gate.py)

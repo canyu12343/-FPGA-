@@ -1,6 +1,6 @@
 # 同一帧里的两个三维位置
 
-在工程根目录启动 `Open_Contest_Studio.cmd`。点击窗口下方的「片上定位 ↗」，两眼会保留同一次曝光，接收端继续运行。看完关闭对话框即可。这里核对三个问题。
+在工程根目录启动 `OmniStereo.cmd live`。点击窗口下方的「片上定位 ↗」，两眼会保留同一次曝光，接收端继续运行。看完关闭对话框即可。这里核对三个问题。
 
 1. FPGA 找到的连通域在哪里？把板上给出的三维点投回左右图，保留原始连通域的矩形范围。
 2. 上位机找到的可见面在哪里？把四角和面心分别投回两眼。只有三维坐标、校正图和数据 CRC 都属于同一帧，才进行比较。
@@ -31,8 +31,8 @@
 
 ## 复核
 
-- `python -s -B -X utf8 docs/v11_verify/anchor_live.py --interface <有线网卡编号> --seconds 210` 供同一台 E98 真板独占接收。更换版本时需有匹配的验收程序。
-- `node docs/v11_verify/test_location_proof.cjs` 用合成图检查投影、CRC 拒绝、丢失字段与四种窗口尺寸。需要本机 Playwright 与 Edge。
-- 工作站运行期间用 `node docs/v11_verify/live_proof.cjs 18615 32` 核对 32 次真实曝光，浏览器只访问环回地址，不保存图片。此次 32 次都有双目证据并通过同帧校验。
+- `python -s -B -X utf8 verification/v11_verify/anchor_live.py --interface <有线网卡编号> --seconds 210` 供同一台 E98 真板独占接收。更换版本时需有匹配的验收程序。
+- `node verification/v11_verify/test_location_proof.cjs` 用合成图检查投影、CRC 拒绝、丢失字段与四种窗口尺寸。需要本机 Playwright 与 Edge。
+- 工作站运行期间用 `node verification/v11_verify/live_proof.cjs 18615 32` 核对 32 次真实曝光，浏览器只访问环回地址，不保存图片。此次 32 次都有双目证据并通过同帧校验。
 
 已知限制包括上述静止黑盒没有可独立恢复的厚度，八帧静置按钮也可能受场内其他位置的移动或亮度变化影响。每次拒测都保留原因，不使用旧帧补齐。

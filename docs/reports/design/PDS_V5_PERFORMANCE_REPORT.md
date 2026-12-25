@@ -7,40 +7,40 @@
 - **物理基线**：`B = 30 mm`（VGA `fx=586` / 540p `fx=879` / 720p `fx=1172`；Q6 `FB_MM_Q6 = 1,125,120 / 1,687,680 / 2,250,240`）
 - **核心结论**：
   1. **P0 正确性全部清零**：`v5_verify/run.ps1` **9/9 PASS**，`v5_audit/rerun.ps1` **5/5 PASS**，v4 独立审计暴露的 255 标签死循环、FIFO 静默溢出、Remap 跨帧旧行污染、双摄右目失联假锁与 `cfg_plane_en` 恒零缺陷 **100% 根除**。
-  2. **P1 精度跨越式提升**：投入 **389 块闲置 APM** 实现硬件 11×11 三候选定点 `log2-ZNCC` 精化阵列（RTL 对整数黄金模型 **1536/1536 逐像素 0 码差**），配合冻结版双目轮廓 3D 计量 `host_pc/metrology_v5.py`，3m 视差 MAE 由 `0.0938 px` 骤降 2.9× 至 **`0.0324 px`**；开发集 **4/4 PASS**（3m 最大尺寸误差 `0.35%`），B–E 留出集由 `13/16` 提升至 **16/16 PASS (100%)**（彻底攻克 D3/E2/E3）。
+  2. **P1 精度跨越式提升**：投入 **389 块闲置 APM** 实现硬件 11×11 三候选定点 `log2-ZNCC` 精化阵列（RTL 对整数黄金模型 **1536/1536 逐像素 0 码差**），配合冻结版双目轮廓 3D 计量 `software/host_pc/metrology_v5.py`，3m 视差 MAE 由 `0.0938 px` 骤降 2.9× 至 **`0.0324 px`**；开发集 **4/4 PASS**（3m 最大尺寸误差 `0.35%`），B–E 留出集由 `13/16` 提升至 **16/16 PASS (100%)**（彻底攻克 D3/E2/E3）。
   3. **P2 满血 720p D96 Q6 达成 Slow 100+ MHz 全角零违例**：单行交替反扫将 `fwd_buf` 实打实砍半 **`-80.5 DRM`**（`361.0 -> 280.5`），4-Way 锦标赛反馈重构与前馈切拍使完整系统 **`720p96_full` (seed 2)** 达到 **Post-PnR Slow `102.6483 MHz`**（`All Constraints Met`，`0/263,590` 违例），真实板级顶层 **`720p96_board` (seed 2)** 达到 **Post-PnR Slow `103.0609 MHz`**（三时钟 `clk_core`/`cam1_pclk`/`cam2_pclk` 全部 **`All Constraints Met`**），物理资源 **`87,093 LUT (54.50%)`、`0 LUTM`、`302 DRM Grid (72.77%)`、`431 APM (58.24%)`、`Adm-4096 = 0`**，对应 720p 满血实时吞吐 **`54.25 FPS`**（960×540 **`96.45 FPS`**）。
-  4. **严格保护区零改动**：`D:\FPGA\01_code\` 全量 **615/615 文件 SHA-256 校验完全一致**；`docs\v4_audit\`、`docs\arch_review\`、`docs\v5_audit\` 零改动。
+  4. **严格保护区零改动**：`D:\FPGA\01_code\` 全量 **615/615 文件 SHA-256 校验完全一致**；`verification\v4_audit\`、`verification\arch_review\`、`verification\v5_audit\` 零改动。
 
 ---
 
 ## 1. v4 独立反例修复前后证据对照
 
-| 反例编号 | v4 独立审计复现现象 (`docs/v5_audit/directed.log`) | v5 修复方案与改动文件 | v5 独立复测结果 |
+| 反例编号 | v4 独立审计复现现象 (`verification/v5_audit/directed.log`) | v5 修复方案与改动文件 | v5 独立复测结果 |
 |---|---|---|---|
-| **P0.1a** CCL 255 标签死循环 | `tb_ccl_limits`: `labels=255 -> done=0 mst=6 wraps=10751`（8-bit `pick_k` 回卷无限循环） | [ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v)：`pick_k` 扩至 9-bit，RAM 地址取 `pick_k[7:0]`，比较使用 `{1'b0, max_alloc_lbl}` | `tb_ccl_limits`: `labels=255 done=1 mst=0 wraps=0 stored=255 cycles=1317`；`tb_ccl_v5` T2 **PASS** |
+| **P0.1a** CCL 255 标签死循环 | `tb_ccl_limits`: `labels=255 -> done=0 mst=6 wraps=10751`（8-bit `pick_k` 回卷无限循环） | [ccl_3d_locator.v](../../../hardware/fpga_core/ccl_3d_locator.v)：`pick_k` 扩至 9-bit，RAM 地址取 `pick_k[7:0]`，比较使用 `{1'b0, max_alloc_lbl}` | `tb_ccl_limits`: `labels=255 done=1 mst=0 wraps=0 stored=255 cycles=1317`；`tb_ccl_v5` T2 **PASS** |
 | **P0.1b** CCL 256 标签 / FIFO 溢出静默发布 | `labels=256 -> ov=1 found=1 area=1`；240 条纹 `run_fifo` 满拍丢游程 | 扩容 `run_fifo=1024`、`eq_fifo=2048`；4 级 II=1 流水消费器 + 连续同标签前推；sticky `out_err_flags[3:0]` + `out_frame_invalid` 严禁发布 `found`/`obj_valid` 与 IIR 更新；`sumD` 扩至 `u34`、`area` 扩至 `u20` | `tb_ccl_limits`: `labels=256 ov=1 found=0 area=0`；`240x16 stored=3840 full_cycles=0 ov=0`；`tb_ccl_v5` **9/9 PASS**（含 594 桥接与全前景 `1280×720` Q6 `area=921600, sumD=5603328000`） |
-| **P0.2** Remap 短行旧帧污染 | `tb_shortrow`: 前帧写 `55`，当前帧仅写 3 点，查 `x=5` 返回 `rect_valid=1 data=55` | [remap_bilinear.v](../../../fpga_core/remap_bilinear.v) + [ad_census7_omni.v](../../../fpga_core/ad_census7_omni.v)：引入 `slot_epoch`、连续列计数、完整 EOL 提交、短行/缺行 `slot_poison`、同槽读写碰撞保护与 7×7 严格左右有效掩码传播 | `tb_shortrow`: **`rect_valid=0 data=0 old=55`**；`tb_remap_v5` **6/6 PASS** |
-| **P0.3** 帧协议与多支路排空 | 缺少统一 `frame_ready/valid/frame_id/cfg_epoch/calib_id`、无多支路完成信用、无短帧 watchdog | [stereo_vision_top.v](../../../fpga_sys/stereo_vision_top.v)：新增完整帧契约、SOF 原子参数锁存、`post/fill/ccl/obs` 独立完成信用与 watchdog 自动恢复 | `tb_contract_v5`: **1000/1000 合法帧零错零丢**（随机停顿 + 帧中改参不撕裂 + 重叠 SOF 拒收 + 短帧 watchdog 恢复 **ALL_PASS**） |
-| **P0.4** 双摄曝光联锁假锁 | 右目 NACK 或超时时仍误报 `ae_locked=1`；真板 UART 顶层未切换同步初始化模块 | [ov5640_dual_init_sync.v](../../../pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v) + [dual_ov5640_uart_top.v](../../../pds_board_vga64/live_uart_dual/rtl/dual_ov5640_uart_top.v) + [dual_ov5640_serial.py](../../../host_pc/dual_ov5640_serial.py)：逐次 I2C 写/读 ACK+超时校验、双眼 Group-0 hold/end 后协调 launch、5 字节曝光/增益读回验证、`flip_hw` 标志防 PC 双重旋转 | `tb_sync_fault_v5`: **5/5 PASS**（正常锁相、右目 NACK、左目 NACK、I2C 超时、读回不匹配全部准确拉低 `ae_locked=0` 并置对应 `err_flags`） |
-| **P0.5** 物理基线与平面使能不一致 | 顶层 `cfg_plane_en` 硬绑 `0`，主机默认 `320/60` | 统一 `B=30mm`（VGA `586` / 540p `879` / 720p `1172`），解除 `cfg_plane_en` 硬绑并由 SOF 原子锁存，修正 [workstation_3d.py](../../../host_pc/workstation_3d.py) 默认值与新增 `measure_object_v5_q6` | `tb_ccl_v5` B30 `Z=1562 mm` 绝对尺度精确吻合；`plane_gate_v5` 在综合与 `tb_stereo_v5` 中全量激活 |
+| **P0.2** Remap 短行旧帧污染 | `tb_shortrow`: 前帧写 `55`，当前帧仅写 3 点，查 `x=5` 返回 `rect_valid=1 data=55` | [remap_bilinear.v](../../../hardware/fpga_core/remap_bilinear.v) + [ad_census7_omni.v](../../../hardware/fpga_core/ad_census7_omni.v)：引入 `slot_epoch`、连续列计数、完整 EOL 提交、短行/缺行 `slot_poison`、同槽读写碰撞保护与 7×7 严格左右有效掩码传播 | `tb_shortrow`: **`rect_valid=0 data=0 old=55`**；`tb_remap_v5` **6/6 PASS** |
+| **P0.3** 帧协议与多支路排空 | 缺少统一 `frame_ready/valid/frame_id/cfg_epoch/calib_id`、无多支路完成信用、无短帧 watchdog | [stereo_vision_top.v](../../../hardware/fpga_sys/stereo_vision_top.v)：新增完整帧契约、SOF 原子参数锁存、`post/fill/ccl/obs` 独立完成信用与 watchdog 自动恢复 | `tb_contract_v5`: **1000/1000 合法帧零错零丢**（随机停顿 + 帧中改参不撕裂 + 重叠 SOF 拒收 + 短帧 watchdog 恢复 **ALL_PASS**） |
+| **P0.4** 双摄曝光联锁假锁 | 右目 NACK 或超时时仍误报 `ae_locked=1`；真板 UART 顶层未切换同步初始化模块 | [ov5640_dual_init_sync.v](../../../hardware/pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v) + [dual_ov5640_uart_top.v](../../../hardware/pds_board_vga64/live_uart_dual/rtl/dual_ov5640_uart_top.v) + [dual_ov5640_serial.py](../../../software/host_pc/dual_ov5640_serial.py)：逐次 I2C 写/读 ACK+超时校验、双眼 Group-0 hold/end 后协调 launch、5 字节曝光/增益读回验证、`flip_hw` 标志防 PC 双重旋转 | `tb_sync_fault_v5`: **5/5 PASS**（正常锁相、右目 NACK、左目 NACK、I2C 超时、读回不匹配全部准确拉低 `ae_locked=0` 并置对应 `err_flags`） |
+| **P0.5** 物理基线与平面使能不一致 | 顶层 `cfg_plane_en` 硬绑 `0`，主机默认 `320/60` | 统一 `B=30mm`（VGA `586` / 540p `879` / 720p `1172`），解除 `cfg_plane_en` 硬绑并由 SOF 原子锁存，修正 [workstation_3d.py](../../../software/host_pc/workstation_3d.py) 默认值与新增 `measure_object_v5_q6` | `tb_ccl_v5` B30 `Z=1562 mm` 绝对尺度精确吻合；`plane_gate_v5` 在综合与 `tb_stereo_v5` 中全量激活 |
 
 ---
 
 ## 2. RTL 与黄金模型逐像素对拍结果
 
-全套回归入口：[docs/v5_verify/run.ps1](../../v5_verify/run.ps1)（**9/9 PASS, FAILED=0, EXIT=0**）与 [docs/v5_audit/rerun.ps1](../../v5_audit/rerun.ps1)（**5/5 PASS, EXIT=0**）。
+全套回归入口：[verification/v5_verify/run.ps1](../../../verification/v5_verify/run.ps1)（**9/9 PASS, FAILED=0, EXIT=0**）与 [verification/v5_audit/rerun.ps1](../../../verification/v5_audit/rerun.ps1)（**5/5 PASS, EXIT=0**）。
 
 | 测试平台 | 覆盖模块与模式 | 像素 / 样本规模 | 误差计数 | 判定 |
 |---|---|---|---|---|
-| [tb_ccl_v5.sv](../../../fpga_core/tb_ccl_v5.sv) | `ccl_3d_locator` (254/255/256、240×16 条纹、594 桥接、蛇形并查集、连续同标签前推、720p 全前景 Q6 D96) | 9 组专项（含 921,600 px 满帧） | `0` | **PASS (9/9)** |
-| [tb_remap_v5.sv](../../../fpga_core/tb_remap_v5.sv) | `remap_bilinear` + `ad_census7_omni` (`STRICT_MASK=1`、epoch 防污、碰撞、4 邻域) | 6 组专项 | `0` | **PASS (6/6)** |
-| [tb_contract_v5.sv](../../../fpga_sys/tb_contract_v5.sv) | `stereo_vision_top` (`ENABLE_V5_CTRL=1`、随机停顿、无行隙、SOF 与参数碰撞、watchdog) | **1,000 合法帧** (`72,000` 像素) | `0` | **PASS** |
-| [tb_sync_fault_v5.sv](../../../pds_board_vga64/live_uart_dual/sim/tb_sync_fault_v5.sv) | `ov5640_dual_init_sync`（正常 + 右/左 NACK + 超时 + 读回错） | 5 组故障注入 | `0` | **PASS (5/5)** |
-| [tb_fwd_swap_v5.sv](../../../fpga_core/tb_fwd_swap_v5.sv) | `fwd_line_swap_v5`（单行交替反扫 + 边界 pending-write bypass + 任意气泡） | 3 连续帧 (`384/384` px) | `0` | **PASS (3/3)** |
-| [tb_zncc_v5.sv](../../../fpga_core/tb_zncc_v5.sv) | `log2_q16_v5` + `zncc11_refine_v5` 对拍 [stereo_v5_golden.py](../../../sim_python/stereo_v5_golden.py) (`fixed.py`) | `1536/1536` px (`387` 精化点) | **0 码差** | **PASS** |
-| [tb_stereo_v5.sv](../../../fpga_sys/tb_stereo_v5.sv) | **全链路 A** (`Swap + II=1 Q4`) + **全链路 B** (`Swap + II=2 Q6 -> 363-APM ZNCC -> PlaneGate`) | `1536/1536` px × 2 链路 (`fg=407/407`) | **0 误差** | **PASS** |
+| [tb_ccl_v5.sv](../../../hardware/fpga_core/tb_ccl_v5.sv) | `ccl_3d_locator` (254/255/256、240×16 条纹、594 桥接、蛇形并查集、连续同标签前推、720p 全前景 Q6 D96) | 9 组专项（含 921,600 px 满帧） | `0` | **PASS (9/9)** |
+| [tb_remap_v5.sv](../../../hardware/fpga_core/tb_remap_v5.sv) | `remap_bilinear` + `ad_census7_omni` (`STRICT_MASK=1`、epoch 防污、碰撞、4 邻域) | 6 组专项 | `0` | **PASS (6/6)** |
+| [tb_contract_v5.sv](../../../hardware/fpga_sys/tb_contract_v5.sv) | `stereo_vision_top` (`ENABLE_V5_CTRL=1`、随机停顿、无行隙、SOF 与参数碰撞、watchdog) | **1,000 合法帧** (`72,000` 像素) | `0` | **PASS** |
+| [tb_sync_fault_v5.sv](../../../hardware/pds_board_vga64/live_uart_dual/sim/tb_sync_fault_v5.sv) | `ov5640_dual_init_sync`（正常 + 右/左 NACK + 超时 + 读回错） | 5 组故障注入 | `0` | **PASS (5/5)** |
+| [tb_fwd_swap_v5.sv](../../../hardware/fpga_core/tb_fwd_swap_v5.sv) | `fwd_line_swap_v5`（单行交替反扫 + 边界 pending-write bypass + 任意气泡） | 3 连续帧 (`384/384` px) | `0` | **PASS (3/3)** |
+| [tb_zncc_v5.sv](../../../hardware/fpga_core/tb_zncc_v5.sv) | `log2_q16_v5` + `zncc11_refine_v5` 对拍 [stereo_v5_golden.py](../../../verification/sim_python/stereo_v5_golden.py) (`fixed.py`) | `1536/1536` px (`387` 精化点) | **0 码差** | **PASS** |
+| [tb_stereo_v5.sv](../../../hardware/fpga_sys/tb_stereo_v5.sv) | **全链路 A** (`Swap + II=1 Q4`) + **全链路 B** (`Swap + II=2 Q6 -> 363-APM ZNCC -> PlaneGate`) | `1536/1536` px × 2 链路 (`fg=407/407`) | **0 误差** | **PASS** |
 | `tb_sgm_5path_wta_fused.v` | v4 兼容模式回归 | `1536/1536` px | `raw=0, med=0` | **PASS** |
-| [udp_v5.py](../../../host_pc/udp_v5.py) | 22B 应用头、CRC16、`<=1280B` 切片、同 `frame_id` L+R+Q6 帧重组、789.120 Mbps 预算 | 自测全覆盖 | `0` | **PASS** |
+| [udp_v5.py](../../../software/host_pc/udp_v5.py) | 22B 应用头、CRC16、`<=1280B` 切片、同 `frame_id` L+R+Q6 帧重组、789.120 Mbps 预算 | 自测全覆盖 | `0` | **PASS** |
 | `v5_audit/rerun.ps1` | `tb_review` / `tb_sgm` / `tb_frame_admit_v4` / `tb_stereo_vision_top` / `tb_ov5640_dual_init_sync` | 5 项历史审计套件 | `0` | **PASS (5/5)** |
 
 ---
@@ -64,7 +64,7 @@
 
 ## 4. 每项功能带来的 MAE 与 L/W/H/V 误差变化（B=30 mm 零真值泄漏）
 
-在相同开发场景 Case A（180×120×80 mm，yaw=28°，正常光照，零真值输入）与同一套冻结计量链 [host_pc/metrology_v5.py](../../../host_pc/metrology_v5.py) 下逐项递增：
+在相同开发场景 Case A（180×120×80 mm，yaw=28°，正常光照，零真值输入）与同一套冻结计量链 [software/host_pc/metrology_v5.py](../../../software/host_pc/metrology_v5.py) 下逐项递增：
 
 | 递进配置 | 0.5m MAE / max(L,W,H,V) | 1.0m MAE / max(L,W,H,V) | 2.0m MAE / max(L,W,H,V) | 3.0m MAE / max(L,W,H,V) | Case A 通过 |
 |---|---:|---:|---:|---:|---:|
@@ -118,11 +118,11 @@
    - `#3 (-3.008 ns)`：`sgm_feedback_v5/h0_vec -> prev_min_rep`（`H1` 拍 7 级二进制最小归约树 + 跨区广播）
    - `#4 (-2.667 ns)`：`p0d_u/ur_vec -> u_row/ur_row`（单周期 96 路 `min` + 减法直写 32 块 DRM36K）
 2. **v5.1 精准微架构重构**：
-   - [sgm_feedback_v5.v](../../../fpga_core/sgm_feedback_v5.v)：引入 1 级全对比 4-Way 锦标赛 `min4_t`，并将 1 级配对 `min2` 移入 `H0` 末级重平衡 `H0/H1`，使 `H1` 由 7 级二进制骤降至 **3 级 `min4`**；
-   - [sgm_5path_wta_fused.v](../../../fpga_core/sgm_5path_wta_fused.v)：`b2 -> b2m -> b3` 两级 4-Way WTA、`b3 -> b3b -> b3c -> b3d -> l_rec_buf` 三级 Q6 除法+次小独特性及零逻辑写 BRAM、`w0 -> w1 -> u/ul/ur_row` 两级 `rel6` 归一化写 BRAM。
+   - [sgm_feedback_v5.v](../../../hardware/fpga_core/sgm_feedback_v5.v)：引入 1 级全对比 4-Way 锦标赛 `min4_t`，并将 1 级配对 `min2` 移入 `H0` 末级重平衡 `H0/H1`，使 `H1` 由 7 级二进制骤降至 **3 级 `min4`**；
+   - [sgm_5path_wta_fused.v](../../../hardware/fpga_core/sgm_5path_wta_fused.v)：`b2 -> b2m -> b3` 两级 4-Way WTA、`b3 -> b3b -> b3c -> b3d -> l_rec_buf` 三级 Q6 除法+次小独特性及零逻辑写 BRAM、`w0 -> w1 -> u/ul/ur_row` 两级 `rel6` 归一化写 BRAM。
    - 效果：全 `u_sgm_fused` 退出综合瓶颈，Est Fmax 由 `62.90 MHz` 跳至 `79.93 MHz`，暴露出最后一条次生路径 `ccl_3d_locator/c_avg_y -> div_quot` (`-2.511 ns`)。
 3. **v5.2 终局收口**：
-   - [ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v)：`M_DIV_WT` 结束即预计算 12-bit `|avg - C|`，并将 `calc_op 3/4/5` 乘积收窄为 `12×20` 寄存一拍 `c_mul_prod` 后再装入 `div_quot`（同时节省 5 块 APM）。
+   - [ccl_3d_locator.v](../../../hardware/fpga_core/ccl_3d_locator.v)：`M_DIV_WT` 结束即预计算 12-bit `|avg - C|`，并将 `calc_op 3/4/5` 乘积收窄为 `12×20` 寄存一拍 `c_mul_prod` 后再装入 `div_quot`（同时节省 5 块 APM）。
    - 效果：Post-PnR Slow WNS 由 `-5.809 ns` 跃升至 **`+0.258 ns` (`102.65 MHz`) / `+0.297 ns` (`103.06 MHz`)**；当前最差已达标路径位于 `u_swap/out_data -> u_fb_bwd/h0_pairs`（`+0.258 ns MET`），`H0` 与 `H1` 完全平衡。
 
 ---
@@ -160,10 +160,10 @@
 
 ### 8.4 历史对照探针（原封未动复跑实录）
 
-- `docs/v4_audit/oracle_probe.py`：保留原结果（Q4/Q6/Float 对比可复现）。
-- `docs/v4_audit/blind_probe.py`（VGA 历史对照）：`1/4 PASS`（0.5m PASS，1/2/3m FAIL，严格保留真实历史成绩）。
-- `docs/arch_review/short_baseline.py`：保留原压力测试结果。
-- `docs/v5_audit/check_evidence.py`：`All 56 development table cells verified`，`Archived metrics and plan structure OK`。
+- `verification/v4_audit/oracle_probe.py`：保留原结果（Q4/Q6/Float 对比可复现）。
+- `verification/v4_audit/blind_probe.py`（VGA 历史对照）：`1/4 PASS`（0.5m PASS，1/2/3m FAIL，严格保留真实历史成绩）。
+- `verification/arch_review/short_baseline.py`：保留原压力测试结果。
+- `verification/v5_audit/check_evidence.py`：`All 56 development table cells verified`，`Archived metrics and plan structure OK`。
 
 ---
 
@@ -172,7 +172,7 @@
 | 硬件接口 / 项目 | 当前状态 | 实测 / 阻塞说明 |
 |---|---|---|
 | **COM9 USB-UART 双摄预览** | **RTL + PC 联调代码就绪；实板重烧待执行** | 已完成 `ov5640_dual_init_sync`（硬件 180° 正像 + 故障检查 AE/AGC 锁相）、`dual_ov5640_uart_top`（`flags[5]=flip_hw, flags[4]=ae_locked`）与 `dual_ov5640_serial.py` 去双重旋转；先前 `01_code` 实板验证已证实双目 `id=0x5640` ACK=0/0 及 COM9 实时出图，v5 新固件待生成比特流烧录复测静态噪声与左右亮度差。 |
-| **千兆网 RGMII + UDP v5** | **`BLOCKED`（物理网线暂缺）** | RTL 成帧器 [udp_v5_framer.v](../../../fpga_sys/udp_v5_framer.v)、上位机协议 [udp_v5.py](../../../host_pc/udp_v5.py)（720p 默认 `L+D@30 + R@10 = 789.120 Mbps`）与 30 分钟长稳脚本 [accept_v5.py](../../../host_pc/accept_v5.py) 已完成并通过本机环回/自测；**30 分钟实板连续流压测（54,000 / 108,000 独立帧对）标记为 `BLOCKED / NOT TESTED`**，待千兆网线到位后直接运行 `accept_v5.py --mode udp_soak --duration 1800` 实测。 |
+| **千兆网 RGMII + UDP v5** | **`BLOCKED`（物理网线暂缺）** | RTL 成帧器 [udp_v5_framer.v](../../../hardware/fpga_sys/udp_v5_framer.v)、上位机协议 [udp_v5.py](../../../software/host_pc/udp_v5.py)（720p 默认 `L+D@30 + R@10 = 789.120 Mbps`）与 30 分钟长稳脚本 [accept_v5.py](../../../software/host_pc/accept_v5.py) 已完成并通过本机环回/自测；**30 分钟实板连续流压测（54,000 / 108,000 独立帧对）标记为 `BLOCKED / NOT TESTED`**，待千兆网线到位后直接运行 `accept_v5.py --mode udp_soak --duration 1800` 实测。 |
 | **HDMI 720p 四分屏 HUD** | **`BLOCKED`（HDMI 线暂缺）** | `hdmi_hud_quad` 已在 `720p96_full` 与 `720p96_board` 中完成 103 MHz Post-PnR 收敛；实屏显示验证标记为 **`BLOCKED / NOT TESTED`**，待 HDMI 线到位后上板验证。 |
 | **实物亚光棋盘格标定与四距离实测** | **`BLOCKED`（棋盘格与刚性支架待到位）** | 代码支持直接注入实测 `P1/P2` 与真实基线，待物理标定完成后补充实板误差表。 |
 
@@ -191,10 +191,10 @@
 
 ## 11. `01_code` 全量 SHA-256 完整性对照
 
-核验基准：[docs/v5_audit/baseline_snapshot.sha256](../../v5_audit/baseline_snapshot.sha256)
+核验基准：[verification/v5_audit/baseline_snapshot.sha256](../../../verification/v5_audit/baseline_snapshot.sha256)
 
 - **校验文件总数**：`615`
 - **完全匹配 (`ok`)**：**`615`**
 - **发生修改 (`bad`)**：**`0`**
 - **缺失文件 (`miss`)**：**`0`**
-- **结论**：`D:\FPGA\01_code\` 及所有审计基线脚本（`oracle_probe.py`、`blind_probe.py`、`short_baseline.py`、`docs\v5_audit\*`）**100% 原始完整、零改动**。
+- **结论**：`D:\FPGA\01_code\` 及所有审计基线脚本（`oracle_probe.py`、`blind_probe.py`、`short_baseline.py`、`verification\v5_audit\*`）**100% 原始完整、零改动**。

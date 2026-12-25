@@ -10,8 +10,8 @@
 
 ## 找文件
 
-* `host_pc/geometry_v11/` 放计量、接收和工作站源码。验证脚本集中在 `docs/v11_verify/`，本轮新增项放入 `docs/v19_verify/`。旧方案保留以便对照。
-* FPGA 工程从 `fpga_core/`、`fpga_sys/` 和 `pds_board_vga64/` 查找。[显示版](V16_DIRECT_PANEL.md)与[完整深度候选](V17_DIRECT_DISPLAY.md)适用范围不同。
+* `software/host_pc/geometry_v11/` 放计量、接收和工作站源码。验证脚本集中在 `verification/v11_verify/`，本轮新增项放入 `verification/v19_verify/`。旧方案保留以便对照。
+* FPGA 工程从 `hardware/fpga_core/`、`hardware/fpga_sys/` 和 `hardware/pds_board_vga64/` 查找。[显示版](V16_DIRECT_PANEL.md)与[完整深度候选](V17_DIRECT_DISPLAY.md)适用范围不同。
 * 已收纳旧 PDS 启动日志、根目录临时工程、旧仿真程序和排版检查图，共 361 个文件。原路径、归档路径、大小和 SHA-256 逐件记录于本地 `02_归档/local/20261225-workspace/_inventory.csv`，移动后重新校验。保留原始采集、固件、校准、正式报告与有效仿真工作目录。新增运行产物放 `.sim_out/v19/`，含实拍的演示交付物留在本机 `output/pdf/`。
 * 源码同步覆盖已有的行偏差工具、分区静止试验和地面采样试验。它们有独立测试，未自动切换生产标定或在线算法。
 
@@ -20,10 +20,10 @@
 工作目录为仓库根目录。原生加速库、E97 开发记录及 E98 开发夹具在本机保管。后两项依赖分别对应原始 27 组和已落盘的相位注入。缺失时应明确失败。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_lattice.py
-python -s -B -X utf8 docs/v11_verify/test_scoped_motion.py
-python -s -B -X utf8 docs/v11_verify/test_studio_batch.py
-python -s -B -X utf8 docs/v11_verify/test_row_error.py metric_20261223_025546_003880
+python -s -B -X utf8 verification/v11_verify/test_lattice.py
+python -s -B -X utf8 verification/v11_verify/test_scoped_motion.py
+python -s -B -X utf8 verification/v11_verify/test_studio_batch.py
+python -s -B -X utf8 verification/v11_verify/test_row_error.py metric_20261223_025546_003880
 ~~~
 
 以上四次检查通过。回放合并摘要 `acf6e2b7cb82a8203f737d86f71ea28a32c422acbf816f453ad081f80305f07e` 与基线一致。±0.45 px 人工垂直偏移试验中，逐帧估计中位数的最大偏差 0.02092 px。这个数字衡量行差诊断器，不能当作实拍标定误差。

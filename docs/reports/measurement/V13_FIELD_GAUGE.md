@@ -1,6 +1,6 @@
 # 一张棋盘核验两只镜头和片上视差
 
-[工作站](../../../Open_Contest_Studio.cmd)接收真实帧后，点底栏「校正与标定」，再点「棋盘核验与在线标定」。本功能按键取样，默认不会录制，也不会替换现有固件。摄像头只朝向测试场地，避开人和私人物品。
+[OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd)接收真实帧后，点底栏「校正与标定」，再点「棋盘核验与在线标定」。本功能按键取样，默认不会录制，也不会替换现有固件。摄像头只朝向测试场地，避开人和私人物品。
 
 ## 先用一分钟区分问题
 
@@ -41,16 +41,16 @@
 
 ## 可复核结果
 
-- 本机已有训练点的[覆盖检查](../../v11_verify/field_coverage.py)结果为 `field_coverage_20261223_082535_714920.json`，SHA-256 为 `efd3cbecc70939bc9f1343daf37d0ce0b4a795f2753f03533ee31d2c33a5dc13`。只读既有训练列表和已校验的回执。
-- [数字试验](../../v11_verify/test_target_grid.py)由几何投影生成 16 组带角点噪声的相机观测，真实基线设为 30.2 mm，求解得到 30.229 mm，训练重投影 RMS 0.0438 px。独立新姿态跨度最大误差 0.0326% 以内。另一组从像素开始检测的合成棋盘识别到约 192.03 × 120.14 mm。右图平移 1 行与整面视差偏置 2 px 均能被独立检出。
-- [交互试验](../../v11_verify/test_gauge.cjs)在隔离页面验证等待恢复、九宫格、54 点、拟合锁定、独立对比、清空与关闭，覆盖 360～1440 像素的五种窗口宽度。实机负对照用黑盒，首次试验画面从 #317077 到 #317199，18 与 24 mm 都拒绝，未产生标定记录。现场仍待做真实棋盘正对照。
+- 本机已有训练点的[覆盖检查](../../../verification/v11_verify/field_coverage.py)结果为 `field_coverage_20261223_082535_714920.json`，SHA-256 为 `efd3cbecc70939bc9f1343daf37d0ce0b4a795f2753f03533ee31d2c33a5dc13`。只读既有训练列表和已校验的回执。
+- [数字试验](../../../verification/v11_verify/test_target_grid.py)由几何投影生成 16 组带角点噪声的相机观测，真实基线设为 30.2 mm，求解得到 30.229 mm，训练重投影 RMS 0.0438 px。独立新姿态跨度最大误差 0.0326% 以内。另一组从像素开始检测的合成棋盘识别到约 192.03 × 120.14 mm。右图平移 1 行与整面视差偏置 2 px 均能被独立检出。
+- [交互试验](../../../verification/v11_verify/test_gauge.cjs)在隔离页面验证等待恢复、九宫格、54 点、拟合锁定、独立对比、清空与关闭，覆盖 360～1440 像素的五种窗口宽度。实机负对照用黑盒，首次试验画面从 #317077 到 #317199，18 与 24 mm 都拒绝，未产生标定记录。现场仍待做真实棋盘正对照。
 - 本轮不读封存组，不以箱体尺寸校正相机或视差。可参考[前轮相机敏感性与尺寸实验](../geometry/V12_OPTICAL_TESTS.md)。
 
 项目根目录下运行。最后一行仅用于真实工作站启动且场景没有完整棋盘、标定会话为空时，其余检查不占用板卡。Node 需要能找到 Playwright 和本机 Edge。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_target_grid.py
-python -s -B -X utf8 docs/v11_verify/field_coverage.py
-node docs/v11_verify/test_gauge.cjs
-node docs/v11_verify/gauge_live.cjs 18615
+python -s -B -X utf8 verification/v11_verify/test_target_grid.py
+python -s -B -X utf8 verification/v11_verify/field_coverage.py
+node verification/v11_verify/test_gauge.cjs
+node verification/v11_verify/gauge_live.cjs 18615
 ~~~

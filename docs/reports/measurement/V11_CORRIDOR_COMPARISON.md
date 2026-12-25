@@ -39,8 +39,8 @@ $ref='hallway_20261222_192705'
 $audit='20261222_221752_131144'
 $prior='field_models_20261222_225509_416638.json'
 $earlierPrior='transfer_20261222_231533_425891.json'
-python -s -B -X utf8 docs/v11_verify/test_field_lab.py
-python -s -B -X utf8 docs/v11_verify/field_lab_predict.py $dev $ref
+python -s -B -X utf8 verification/v11_verify/test_field_lab.py
+python -s -B -X utf8 verification/v11_verify/field_lab_predict.py $dev $ref
 $prediction='corridor_lab_20261223_002840_255406.json'
-python -s -B -X utf8 docs/v11_verify/field_lab_score.py $dev $prediction $audit $prior $earlierPrior
+python -s -B -X utf8 verification/v11_verify/field_lab_score.py $dev $prediction $audit $prior $earlierPrior
 ~~~

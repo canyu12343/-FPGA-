@@ -64,15 +64,15 @@
 在仓库根目录使用本机已封存开发会话和对应的 E98 工程。将下面的目录名替换为实际运行输出。新输出写在独立目录。需要同一散列的本机输入。提交中没有原图、板端地址或二进制文件。
 
 ```powershell
-pwsh.exe -NoProfile -File docs/v11_verify/build_metric.ps1 -Run <E98工程名>
-python -s -B docs/v11_verify/bench_off_floor.py --count 48
-python -s -B docs/v11_verify/metric_trial.py <编译目录名> --jobs 2
-python -s -B docs/v11_verify/metric_score.py <编译目录名> <full目录名>
-python -s -B docs/v11_verify/metric_pairs.py <编译目录名> --jobs 2
-python -s -B docs/v11_verify/room_verify.py <编译目录名> <room目录名>
-python -s -B docs/v11_verify/metric_phase.py <编译目录名>
-python -s -B docs/v11_verify/calibration_envelope.py
-python -s -B docs/v11_verify/check_visibility.py measured
+pwsh.exe -NoProfile -File verification/v11_verify/build_metric.ps1 -Run <E98工程名>
+python -s -B verification/v11_verify/bench_off_floor.py --count 48
+python -s -B verification/v11_verify/metric_trial.py <编译目录名> --jobs 2
+python -s -B verification/v11_verify/metric_score.py <编译目录名> <full目录名>
+python -s -B verification/v11_verify/metric_pairs.py <编译目录名> --jobs 2
+python -s -B verification/v11_verify/room_verify.py <编译目录名> <room目录名>
+python -s -B verification/v11_verify/metric_phase.py <编译目录名>
+python -s -B verification/v11_verify/calibration_envelope.py
+python -s -B verification/v11_verify/check_visibility.py measured
 ```
 
 `metric_pair_check.py` 对照的是上述相位试验的指定签名，要求本机原记录。对 `upright_compare.py`、`rigid_pairs.py` 和 `camera_counterfactual.py` 分别先执行预测，再用 `--score` 和封存的结果文件名评分。未使用比赛盲测选择分支。

@@ -27,7 +27,7 @@
 脚本从版本库相机源和确定的 SCCB 修改生成工程。组装对照 `hdmi_live_20261223_173931_879208` 与上板版的 12 份文件逐字节相同。以下命令从工程根目录执行。
 
 ```powershell
-$view = 'pds_board_vga64/hdmi_live_v15'
+$view = 'hardware/pds_board_vga64/hdmi_live_v15'
 python -s -B "$view/test_live.py"
 & "$view/build.ps1" -StageOnly
 & "$view/build.ps1"

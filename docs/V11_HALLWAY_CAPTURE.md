@@ -16,7 +16,7 @@
 将 A4 棋盘背面贴在地砖上，图案朝上，长边横放，纸中心在镜头前方约 70 cm 的地面上。保持纸不动，调节整副双摄，让纸中心出现在预览中央略偏下。纸板站立时不能用它估算镜头离地高度。命令中的 24 是示例单格边长，按实际印刷值替换。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/check_floor_pose.py --pitch 24 --count 3
+python -s -B -X utf8 verification/v11_verify/check_floor_pose.py --pitch 24 --count 3
 ```
 
 只有两眼都能识别 54 个角点，几何检查也通过，才会输出镜头中点距纸面的垂直高度 height_mm、向下倾角 down_deg、镜头中点地面投影到纸中心的水平距离 grid_ground_range_mm。数值用于摆位。实际箱体真值仍需独立测量。完成后取走棋盘，再拍空场。
@@ -47,16 +47,16 @@ python -s -B -X utf8 docs/v11_verify/check_floor_pose.py --pitch 24 --count 3
 在项目根目录打开 PowerShell。保持已验证的实时测量服务和双目取景窗开启，使用本机 HTTP 读同一帧，不能再占用 UDP 口。换电脑的独立采集包采用 OSV8，有不同的接收协议。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/check_live_alignment.py checker --count 4
+python -s -B -X utf8 verification/v11_verify/check_live_alignment.py checker --count 4
 $run = "hallway_" + (Get-Date -Format "yyyyMMdd_HHmmss")
-python -s -B -X utf8 docs/v11_verify/hallway_capture.py $run N empty
+python -s -B -X utf8 verification/v11_verify/hallway_capture.py $run N empty
 ```
 
 默认只在内存做预检。确认画面无人且现场明确发出口令后，每次只执行对应的一条保存命令。举例见下，第二条需要单独确认小箱已摆好。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/hallway_capture.py $run N empty --save
-python -s -B -X utf8 docs/v11_verify/hallway_capture.py $run N S --tier 500 --yaw 0 --save
+python -s -B -X utf8 verification/v11_verify/hallway_capture.py $run N empty --save
+python -s -B -X utf8 verification/v11_verify/hallway_capture.py $run N S --tier 500 --yaw 0 --save
 ```
 
 每次只写本地 `board_test_kit/results_v11/<会话>/<分组>/<场次>/`。核对响应的帧号、时间戳、标定和 CRC，满 8 帧才写出左右眼原始灰度 PNG、逐文件 SHA-256 和 meta.json。相机自动曝光、反光或人走过都可能影响静止检查。全图平均灰度变化超过 2.5 或局部运动评分大于 1 时，继续在内存中寻找稳定的连续帧。超时则不保存。旧记录中标为局部运动的组只做完整性检查，不进入精度回放。静止检查不能替代现场对背景无人的确认。原图与实测标签分离，现场读数只进本地 references。照片不进 Git、不上传。
@@ -66,24 +66,24 @@ python -s -B -X utf8 docs/v11_verify/hallway_capture.py $run N S --tier 500 --ya
 核验本机已保存的组，逐帧复算灰度变化和哈希，拒绝重叠帧与重复组。工具只遍历这个会话的空场和开发组。核验只能确认文件一致性，不能证明实物尺寸正确。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/hallway_audit.py $run
+python -s -B -X utf8 verification/v11_verify/hallway_audit.py $run
 ```
 ## 原生视差留存与离线复原
 
 经现场另行同意保存硬件视差和可信度时，给同一条保存命令加 `--native`。不重新曝光。每个 `q6_conf_XX.bin` 顺序存储 640 × 480 个小端无符号 16 位 Q6 码及同数量的 8 位可信度码，保留无效值和原始位标志。每对图像配一个文件。没有此参数时只保存左右眼原图和元数据。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_hallway_capture.py
-python -s -B -X utf8 docs/v11_verify/hallway_audit.py $run
-python -s -B -X utf8 docs/v11_verify/hallway_replay.py $run
+python -s -B -X utf8 verification/v11_verify/test_hallway_capture.py
+python -s -B -X utf8 verification/v11_verify/hallway_audit.py $run
+python -s -B -X utf8 verification/v11_verify/hallway_replay.py $run
 ```
 
 最后一项使用本地已核验的物理校正网格。软件按 FPGA 的整数舍入、边界规则重算左校正和右校正亮度，按原始字节顺序与原图、硬件视差和可信度重新组合，检查整帧 CRC32。匹配才能用于计算。没有保存原生视差的组无法执行这项验证。该检查无法证明现场标签、镜头高度或计量精度，不能代替量尺。
 ## 开发组地面诊断
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_field_support.py
-python -s -B -X utf8 docs/v11_verify/hallway_support.py $run --probe
+python -s -B -X utf8 verification/v11_verify/test_field_support.py
+python -s -B -X utf8 verification/v11_verify/hallway_support.py $run --probe
 ```
 
 先用每帧原有方法，再用同组 8 帧估算地面。第二种方法只从末帧硬件有效码中选点，要求纹理位、曲率位同时有效，四分之一像素范围内至少有三帧支持。每个空间小格选一个样本，降低高纹理墙面的权重。用仿射视差平面拟合相机下方的支撑面，再用前四帧、后四帧独立估计，检验两次拟合对画面下半部的预测是否一致。

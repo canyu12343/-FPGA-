@@ -6,17 +6,17 @@
 - **Architecture Review Spec**: [OMNISTEREO_V6_ARCH_REVIEW.md](OMNISTEREO_V6_ARCH_REVIEW.md)
 - **Strict Sprint Red-Line Compliance**:
   - `01_code\` & v5 baseline integrity: **615 / 615 SHA-256 MATCH (`0` modified, `0` missing)** (`.sim_out/v6/sha256_check.log`)
-  - Protected directories untouched: `01_code\`, `docs\v4_audit\`, `docs\arch_review\`, `docs\v5_audit\`, `docs\PDS_V5_PERFORMANCE_REPORT.md`, `.sim_out\pds_v5\`
+  - Protected directories untouched: `01_code\`, `verification\v4_audit\`, `verification\arch_review\`, `verification\v5_audit\`, `docs\PDS_V5_PERFORMANCE_REPORT.md`, `.sim_out\pds_v5\`
   - Prohibited heavy runs executed during sprint: **ZERO** (no PDS synth/PnR, no 1000-frame Icarus sim, no 400-scene unseen benchmark, no FPGA board programming)
 
 ---
 
-## 1. Unified Short Verification Suite (`docs/v6_verify/run_short.ps1`)
+## 1. Unified Short Verification Suite (`verification/v6_verify/run_short.ps1`)
 
 **Command**:
 ```powershell
 cd D:\FPGA
-powershell -NoProfile -ExecutionPolicy Bypass -File docs\v6_verify\run_short.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File verification\v6_verify\run_short.ps1
 ```
 
 **Real Output** (`.sim_out/v6/run_short_master.log`):
@@ -53,14 +53,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File docs\v6_verify\run_short.ps1
 
 ### 2.2 P0 Fixes Implemented
 
-- **`fpga_sys/rect_join_v6.v`**: 100% sync 1R1W BRAM FIFO (`FIFO_AW=14` -> `16384x18b` = 8 DRM36K, holds 12.8 lines @ 1280w), written once on accepted `st_in_v`, popped on `post_v` with 1-cycle aligned `{disp_q, conf, sof, eol, x, y, fid, epoch}`, near-full backpressure, `flush`, and 4-bit error detection (`luma_mis, eol_mis, uflow, oflow`).
-- **`fpga_core/zncc11_refine_v6.v`**: Retains 363-APM `11x11 log2-ZNCC` math, widens L/R line buffers to `9b/px ({ok, y8})`, aligns center `out_luma` (`win_l[5][5]`) and `out_conf` (`5-row BRAM + 5-col shift`), gates ZNCC when any pixel in left `11x11` or right `11x13` has `ok==0` (`out_rect_invalid=1`), adds synchronous `flush`.
-- **`fpga_core/sgm_5path_wta_fused.v`**: Adds `STRICT_C63=1` (reconstructs `lane_valid[d] = (f_cost6 != 63)` with zero extra `fwd_buf` DRM bits; masks Left WTA, Right diagonal WTA `rq`, non-adjacent `second`, and subpixel neighbor guard; widens `l_rec_buf` to 34b inside the same 36b BRAM word; separates `lrc_match` and `uniq_ok` into `out_conf[5:0]`; exports `out_swap_busy`).
-- **`fpga_core/plane_gate_v5.v` & `fpga_core/ccl_3d_locator.v`**: Fixed `row_acc` row-1 slope bug in both modules; added synchronized `in_luma/out_luma` in `plane_gate_v5`; added `USE_EXTERNAL_FG=1`, `in_fg`, and explicit `out_ccl_done / out_frame_error / out_result_valid` in `ccl_3d_locator` so `USE_PLANE_GATE=1` uses a single plane gate with zero double-gating.
-- **`fpga_sys/remap_scheduler_v6.v`**: Tracks write-side full-EOL committed row watermark (`wr_rows_committed > need_row || wr_done`), tail drain, and `sched_can_admit_wr` to prevent overwriting tail rows.
-- **`fpga_sys/static_pair_accum_v6.v`**: `u17` block SAD + `u9` block count with partial edge-block threshold normalization (`sad*256 > thresh*cnt`), combinational `abort_next`, real DDR `rd_req/rd_valid/wr_req/wr_ack/timeout` handshake, and whole-frame atomic `commit_valid / commit_use_fused / commit_abort_reason` fired ONLY after EOF + all DDR ACKs.
-- **`fpga_sys/stereo_vision_top.v`**: Integrates `rect_join_v6 -> zncc11_refine_v6 -> plane_gate_v5 -> {ccl_3d_locator(USE_EXTERNAL_FG=1), obstacle_5sector, hole_fill_guided(display-only)}`, `remap_scheduler_v6`, II=2 entry pacing (`pix_ready`), `sgm_swap_busy` admission interlock, `cam_in_sof` descriptor latch, true-progress watchdog + `FRAME_DEADLINE_CYC` + synchronous `wd_flush_pulse` + `out_generation_id`.
-- **`sim_python/stereo_v6_golden.py`**: Bit-exact v6 Python/Numba golden model matching `STRICT_C63`, separated `lrc_ok/uniq_ok` confidence bits, and strict source-mask ZNCC gating.
+- **`hardware/fpga_sys/rect_join_v6.v`**: 100% sync 1R1W BRAM FIFO (`FIFO_AW=14` -> `16384x18b` = 8 DRM36K, holds 12.8 lines @ 1280w), written once on accepted `st_in_v`, popped on `post_v` with 1-cycle aligned `{disp_q, conf, sof, eol, x, y, fid, epoch}`, near-full backpressure, `flush`, and 4-bit error detection (`luma_mis, eol_mis, uflow, oflow`).
+- **`hardware/fpga_core/zncc11_refine_v6.v`**: Retains 363-APM `11x11 log2-ZNCC` math, widens L/R line buffers to `9b/px ({ok, y8})`, aligns center `out_luma` (`win_l[5][5]`) and `out_conf` (`5-row BRAM + 5-col shift`), gates ZNCC when any pixel in left `11x11` or right `11x13` has `ok==0` (`out_rect_invalid=1`), adds synchronous `flush`.
+- **`hardware/fpga_core/sgm_5path_wta_fused.v`**: Adds `STRICT_C63=1` (reconstructs `lane_valid[d] = (f_cost6 != 63)` with zero extra `fwd_buf` DRM bits; masks Left WTA, Right diagonal WTA `rq`, non-adjacent `second`, and subpixel neighbor guard; widens `l_rec_buf` to 34b inside the same 36b BRAM word; separates `lrc_match` and `uniq_ok` into `out_conf[5:0]`; exports `out_swap_busy`).
+- **`hardware/fpga_core/plane_gate_v5.v` & `hardware/fpga_core/ccl_3d_locator.v`**: Fixed `row_acc` row-1 slope bug in both modules; added synchronized `in_luma/out_luma` in `plane_gate_v5`; added `USE_EXTERNAL_FG=1`, `in_fg`, and explicit `out_ccl_done / out_frame_error / out_result_valid` in `ccl_3d_locator` so `USE_PLANE_GATE=1` uses a single plane gate with zero double-gating.
+- **`hardware/fpga_sys/remap_scheduler_v6.v`**: Tracks write-side full-EOL committed row watermark (`wr_rows_committed > need_row || wr_done`), tail drain, and `sched_can_admit_wr` to prevent overwriting tail rows.
+- **`hardware/fpga_sys/static_pair_accum_v6.v`**: `u17` block SAD + `u9` block count with partial edge-block threshold normalization (`sad*256 > thresh*cnt`), combinational `abort_next`, real DDR `rd_req/rd_valid/wr_req/wr_ack/timeout` handshake, and whole-frame atomic `commit_valid / commit_use_fused / commit_abort_reason` fired ONLY after EOF + all DDR ACKs.
+- **`hardware/fpga_sys/stereo_vision_top.v`**: Integrates `rect_join_v6 -> zncc11_refine_v6 -> plane_gate_v5 -> {ccl_3d_locator(USE_EXTERNAL_FG=1), obstacle_5sector, hole_fill_guided(display-only)}`, `remap_scheduler_v6`, II=2 entry pacing (`pix_ready`), `sgm_swap_busy` admission interlock, `cam_in_sof` descriptor latch, true-progress watchdog + `FRAME_DEADLINE_CYC` + synchronous `wd_flush_pulse` + `out_generation_id`.
+- **`verification/sim_python/stereo_v6_golden.py`**: Bit-exact v6 Python/Numba golden model matching `STRICT_C63`, separated `lrc_ok/uniq_ok` confidence bits, and strict source-mask ZNCC gating.
 
 ### 2.3 Post-Fix P0 Short Verification Logs
 
@@ -93,9 +93,9 @@ PASS: tb_prod_join_v6 ALL PRODUCTION TOP CHECKS PASSED (0 mismatches across 3 fr
 
 | Target Path (v5.2 `.rtr`) | v5.2 Slack | v6 Structural Cut | Files Modified/Added |
 |---|---|---|---|
-| Seed 1: `u_lut_r/N239 -> u_remap_r/N1200.X[3:2]` | `-0.112 ns` | Split `grid_lut_interp` Stage 3 into `3A` (top/bot partial sums) + `3B` (final sum+round), and added `remap_bilinear` Stage `Q0` registering clamp/mod/frac indices before BRAM address & coverage muxes | `fpga_core/grid_lut_interp.v`, `fpga_core/remap_bilinear.v` |
-| Seed 3: `u_swap.out_data -> u_fb_bwd/h0_pairs` | `-0.079 ns` | Added 1-stage `P2` pre-computation + 12-cluster `(* syn_preserve = 1 *)` FF replication (`fp_p2_rep`, `rp_p2_rep`) at forward `p0` & reverse `u_swap` exit feeding new `sgm_feedback_v6.v` (zero BRAM-to-H0 combinational `calc_p2`) | `fpga_core/sgm_feedback_v6.v`, `fpga_core/sgm_5path_wta_fused.v` |
-| Board s2: `plane_gate.out_disp_q6 -> u_obs.arm_d_r` | `+0.297 ns` | Split `obstacle_5sector` into 3 short registered stages (`S0->S1` hit/sector/EOF -> `S1->S2` 20b saturating counters + EOF snapshot -> `S2->Out` alert/supp_d/ARM decision) | `fpga_sys/obstacle_5sector.v` |
+| Seed 1: `u_lut_r/N239 -> u_remap_r/N1200.X[3:2]` | `-0.112 ns` | Split `grid_lut_interp` Stage 3 into `3A` (top/bot partial sums) + `3B` (final sum+round), and added `remap_bilinear` Stage `Q0` registering clamp/mod/frac indices before BRAM address & coverage muxes | `hardware/fpga_core/grid_lut_interp.v`, `hardware/fpga_core/remap_bilinear.v` |
+| Seed 3: `u_swap.out_data -> u_fb_bwd/h0_pairs` | `-0.079 ns` | Added 1-stage `P2` pre-computation + 12-cluster `(* syn_preserve = 1 *)` FF replication (`fp_p2_rep`, `rp_p2_rep`) at forward `p0` & reverse `u_swap` exit feeding new `sgm_feedback_v6.v` (zero BRAM-to-H0 combinational `calc_p2`) | `hardware/fpga_core/sgm_feedback_v6.v`, `hardware/fpga_core/sgm_5path_wta_fused.v` |
+| Board s2: `plane_gate.out_disp_q6 -> u_obs.arm_d_r` | `+0.297 ns` | Split `obstacle_5sector` into 3 short registered stages (`S0->S1` hit/sector/EOF -> `S1->S2` 20b saturating counters + EOF snapshot -> `S2->Out` alert/supp_d/ARM decision) | `hardware/fpga_sys/obstacle_5sector.v` |
 
 ### 3.2 P1 Short Verification Log (`.sim_out/v6/p1_ii_equiv.log`)
 
@@ -116,20 +116,20 @@ PASS: tb_p1_ii_equiv_v6 ALL P1 TIMING-CUT & II1/II2 EQUIVALENCE CHECKS PASSED!
   - `sgm_feedback_v6` + `P2` precompute + `grid_lut` 3A/3B + `remap` Q0 + `obstacle` 3-stage: `~+1,500–2,500 LUT / FF`, `0` APM
   - **Projected Total**: `~89,500 LUT` (`<= 119,850`), `~316 DRM grid` (`<= 332`), `431 APM` (`<= 518`) — **ESTIMATE ONLY; 3-seed >105 MHz & 720p60 II=1 PnR are `NOT TESTED` (PDS forbidden during sprint)**.
 - **Prepared PDS Build Files** (Verilog-2001 lint verified `PASS`, PDS execution deferred):
-  - [championship_v6_wrap.v](../pds_championship/championship_v6_wrap.v)
-  - [build_v6.tcl](../pds_championship/build_v6.tcl)
+  - [championship_v6_wrap.v](../hardware/pds_championship/championship_v6_wrap.v)
+  - [build_v6.tcl](../hardware/pds_championship/build_v6.tcl)
 
 ---
 
 ## 4. P2 Metrology Refactor & 16-Scene 6-Column Ablation
 
 ### 4.1 Implemented Modules
-- **[host_pc/metrology_v6.py](../host_pc/metrology_v6.py)**:
+- **[software/host_pc/metrology_v6.py](../software/host_pc/metrology_v6.py)**:
   - `canonicalize_pair`: Unified `d_eff = q/(2^frac) - d_cx` applied before plane fitting, height estimation, and reprojection + hardware `conf_u8` weighting.
   - `fit_parallel_planes`: Confidence-weighted normalized Gaussian height field (`G*(w*h)/max(G*w, eps)`, invalid pixels vote 0 instead of 0 mm) + disparity-domain Huber-IRLS desk plane + disparity-domain weighted-median parallel-plane top height `H` + 4×4 spatial block `sigma_H`.
   - `edge_hypotheses_v6` + `solve_box_joint_v6` + `quality_gate_v6`: True 2D image unit-normal bilinear step filter, fixed per-image photometric scale, per-coordinate stereo consistency `0.5*(vL+vR) + min(vL,vR)` on shared physical edges, top-3 NMS + 1/8 px parabolic peak, strict quality gate (reject/NaN/exception always scored as FAIL).
-- **[host_pc/workstation_3d.py](../host_pc/workstation_3d.py)**: Added `measure_object_v6` distinguishing `frac` (`Q4/Q6`) and `stream_kind` (`raw/refined/filled`, rejecting `filled` for metrology).
-- **[sim_python/contest_v6.py](../sim_python/contest_v6.py)**: Layered generator/evaluator/scorer, Wilson 95% CI, 6-column ablation, and SHA-locked frozen unseen entry (`--suite unseen_frozen`, NOT RUN during sprint).
+- **[software/host_pc/workstation_3d.py](../software/host_pc/workstation_3d.py)**: Added `measure_object_v6` distinguishing `frac` (`Q4/Q6`) and `stream_kind` (`raw/refined/filled`, rejecting `filled` for metrology).
+- **[verification/sim_python/contest_v6.py](../verification/sim_python/contest_v6.py)**: Layered generator/evaluator/scorer, Wilson 95% CI, 6-column ablation, and SHA-locked frozen unseen entry (`--suite unseen_frozen`, NOT RUN during sprint).
 
 ### 4.2 Real Short Validation Logs (`.sim_out/v6/p2_analytic.log` & `.sim_out/v6/p2_metrology_mini.log`)
 
@@ -160,21 +160,21 @@ PASS: contest_v6 analytic_check PASSED!
 ## 5. P2 COM9 Stage-A Firmware, Stage-B Board Modules & Hardened UDP
 
 ### 5.1 Hardware Clock Audit (D18 Pin Discrepancy)
-- Confirmed against `pds_board_vga64/live_uart_dual/live_uart_dual.fdc` and `04_硬件资料/MES2L676-200HP硬件使用手册_v1.2.pdf`: pin **`D18` is a physical `27.000 MHz` crystal oscillator**.
+- Confirmed against `hardware/pds_board_vga64/live_uart_dual/live_uart_dual.fdc` and `docs/datasheets/MES2L676-200HP硬件使用手册_v1.2.pdf`: pin **`D18` is a physical `27.000 MHz` crystal oscillator**.
 - `dual_uart_v6.v` (Stage A COM9 firmware) runs natively on `27 MHz` (`UART_DIV=29` -> `~931,034 baud 8N2`, zero PLL).
 - `stereo_board_v6.v` (Stage B 720p full-speed core) explicitly documents that real-board 100/105 MHz execution requires an on-chip PDS PLL IP (`27 MHz -> core_clk`), plus PG2L200H DDR3 IP and RGMII/HDMI physical IPs (currently `BLOCKED` by missing Gigabit Ethernet & HDMI cables).
 
 ### 5.2 Files Implemented & Short Test Evidence
-- **`host_pc/command_center_server.py:947`**: Fixed to pass `flip_hw=bool(pkt.get("flip_hw", False))` into `self.dual_proc.process(...)` (prevents double 180° flip!).
+- **`software/host_pc/command_center_server.py:947`**: Fixed to pass `flip_hw=bool(pkt.get("flip_hw", False))` into `self.dual_proc.process(...)` (prevents double 180° flip!).
 - **Stage A COM9**:
-  - [fpga_sys/pair_timestamp_v6.v](../fpga_sys/pair_timestamp_v6.v)
-  - [fpga_sys/uart_depth_replay_v6.v](../fpga_sys/uart_depth_replay_v6.v)
-  - [pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v](../pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v) (Verilog-2001 lint `PASS`)
-  - [host_pc/com9_verify_v6.py](../host_pc/com9_verify_v6.py) (`--self-test` `PASS`, `160x120 D32 Q6 valid=93.1% ref_crc=0x2949`)
+  - [hardware/fpga_sys/pair_timestamp_v6.v](../hardware/fpga_sys/pair_timestamp_v6.v)
+  - [hardware/fpga_sys/uart_depth_replay_v6.v](../hardware/fpga_sys/uart_depth_replay_v6.v)
+  - [hardware/pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v](../hardware/pds_board_vga64/live_uart_dual/rtl/dual_uart_v6.v) (Verilog-2001 lint `PASS`)
+  - [software/host_pc/com9_verify_v6.py](../software/host_pc/com9_verify_v6.py) (`--self-test` `PASS`, `160x120 D32 Q6 valid=93.1% ref_crc=0x2949`)
 - **Stage B Board Interfaces & Hardened Host UDP**:
-  - [pds_board_vga64/rtl/dvp_async_v6.v](../pds_board_vga64/rtl/dvp_async_v6.v), [sccb_arb_v6.v](../pds_board_vga64/rtl/sccb_arb_v6.v), [fpga_sys/frame_store_v6.v](../fpga_sys/frame_store_v6.v), [stereo_board_v6.v](../pds_board_vga64/rtl/stereo_board_v6.v) (Verilog-2001 lint `PASS`)
-  - [host_pc/udp_v5.py](../host_pc/udp_v5.py): Added strict per-row bounds (`row < h`, `offset + len <= row_bytes`), cross-slice metadata/dimension/frac consistency, partial/full duplicate conflict detection, and current-key timeout purge.
-  - [host_pc/accept_v5.py](../host_pc/accept_v5.py): Hardened acceptance gate requiring `0` CRC / bounds / meta / conflict / timeout / dup / seq-gap errors and reporting `frames_delivered` vs `frames_complete_stereo`.
+  - [hardware/pds_board_vga64/rtl/dvp_async_v6.v](../hardware/pds_board_vga64/rtl/dvp_async_v6.v), [sccb_arb_v6.v](../hardware/pds_board_vga64/rtl/sccb_arb_v6.v), [hardware/fpga_sys/frame_store_v6.v](../hardware/fpga_sys/frame_store_v6.v), [stereo_board_v6.v](../hardware/pds_board_vga64/rtl/stereo_board_v6.v) (Verilog-2001 lint `PASS`)
+  - [software/host_pc/udp_v5.py](../software/host_pc/udp_v5.py): Added strict per-row bounds (`row < h`, `offset + len <= row_bytes`), cross-slice metadata/dimension/frac consistency, partial/full duplicate conflict detection, and current-key timeout purge.
+  - [software/host_pc/accept_v5.py](../software/host_pc/accept_v5.py): Hardened acceptance gate requiring `0` CRC / bounds / meta / conflict / timeout / dup / seq-gap errors and reporting `frames_delivered` vs `frames_complete_stereo`.
 
 **Short RTL Log** (`.sim_out/v6/p2_com9_board.log`):
 ```text
@@ -204,9 +204,9 @@ All items below were **strictly withheld** per sprint rules or hardware availabi
 
 | Item | Status | Exact Command to Run Post-Sprint |
 |---|---|---|
-| PDS 2025.2 3-seed PnR @ 105.26 MHz (`9.500 ns`) for `720p96_full_v6`, `720p96_ii1_v6`, `720p96_board_v6` | `NOT TESTED (PREPARED SCRIPT)` | `$env:V6_MODE="720p96_full_v6"; $env:V6_SEED="1"; $env:V6_CLOCK_NS="9.500"; & "D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe" -file "D:\FPGA\pds_championship\build_v6.tcl"` (repeat for seeds 2, 3 and modes `720p96_ii1_v6`, `720p96_board_v6`) |
-| 1000-frame `tb_contract_v5.sv` & full v5 regression | `NOT TESTED` | `powershell -NoProfile -ExecutionPolicy Bypass -File docs\v5_verify\run.ps1` |
-| Frozen 400-scene unseen blind benchmark (100/dist, target `>=95%`) | `NOT TESTED (PREPARED SCRIPT)` | `python -s -B -u sim_python\contest_v6.py --suite unseen_frozen --width 1280 --height 720 --dmax 96 --frac 6 --unseen-count 100` |
-| Real COM9 `dual_uart_v6` bitstream build & board capture | `NOT TESTED (NO AUTO-PROGRAM)` | Build `dual_uart_v6.v` in PDS (27 MHz D18), program via `cdt_cfg.exe`, then run `python -s -B host_pc\com9_verify_v6.py --port COM9 --baud 921600` |
-| Real RGMII UDP v5 30-min soak & HDMI 720p HUD | `BLOCKED (MISSING CABLES & BOARD PLL/DDR/RGMII IP)` | `python -s -B host_pc\accept_v5.py --mode udp_soak --port 5005 --duration 1800 --target-fps 30` |
+| PDS 2025.2 3-seed PnR @ 105.26 MHz (`9.500 ns`) for `720p96_full_v6`, `720p96_ii1_v6`, `720p96_board_v6` | `NOT TESTED (PREPARED SCRIPT)` | `$env:V6_MODE="720p96_full_v6"; $env:V6_SEED="1"; $env:V6_CLOCK_NS="9.500"; & "D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe" -file "D:\FPGA\hardware\pds_championship\build_v6.tcl"` (repeat for seeds 2, 3 and modes `720p96_ii1_v6`, `720p96_board_v6`) |
+| 1000-frame `tb_contract_v5.sv` & full v5 regression | `NOT TESTED` | `powershell -NoProfile -ExecutionPolicy Bypass -File verification\v5_verify\run.ps1` |
+| Frozen 400-scene unseen blind benchmark (100/dist, target `>=95%`) | `NOT TESTED (PREPARED SCRIPT)` | `python -s -B -u verification\sim_python\contest_v6.py --suite unseen_frozen --width 1280 --height 720 --dmax 96 --frac 6 --unseen-count 100` |
+| Real COM9 `dual_uart_v6` bitstream build & board capture | `NOT TESTED (NO AUTO-PROGRAM)` | Build `dual_uart_v6.v` in PDS (27 MHz D18), program via `cdt_cfg.exe`, then run `python -s -B software\host_pc\com9_verify_v6.py --port COM9 --baud 921600` |
+| Real RGMII UDP v5 30-min soak & HDMI 720p HUD | `BLOCKED (MISSING CABLES & BOARD PLL/DDR/RGMII IP)` | `python -s -B software\host_pc\accept_v5.py --mode udp_soak --port 5005 --duration 1800 --target-fps 30` |
 | Real matte 9×6 chessboard stereo optical calibration | `BLOCKED (MISSING CHESSBOARD)` | Pending physical calibration target arrival |

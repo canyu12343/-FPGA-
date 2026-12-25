@@ -2,7 +2,7 @@
 
 ## 选择操作
 
-在 Windows x64 上先运行 `python -s -B -X utf8 host_pc/geometry_v11/table_native.py`。当前构建脚本使用本机 MinGW-w64。DLL 缓存在本机，启动时核对摘要。已有的校正、接收和原生定位环境须先按[主链说明](../studio/V11_BOARD_AND_MEASUREMENT.md)准备。关闭其他接收器，然后运行 [Open_Metric_Station.cmd](../../../Open_Metric_Station.cmd)。
+在 Windows x64 上先运行 `python -s -B -X utf8 software/host_pc/geometry_v11/table_native.py`。当前构建脚本使用本机 MinGW-w64。DLL 缓存在本机，启动时核对摘要。已有的校正、接收和原生定位环境须先按[主链说明](../studio/V11_BOARD_AND_MEASUREMENT.md)准备。关闭其他接收器，然后运行 [OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)。
 
 | 需求 | 工作站操作 | 独立统计 |
 |---|---|---|
@@ -17,10 +17,10 @@
 
 ## 当前帧如何确定尺寸
 
-1. [控制器](../../../host_pc/geometry_v11/follow.py)从校正双目和原始硬件 Q6 建立初始几何。每帧用同一箱体的参考边取得台面内的二维位移和偏航。丢失参考边立即停止。帧身份含硬件序号、时戳及整帧校验。
-2. [六参数求解](../../../host_pc/geometry_v11/current_shape.py)以该位姿及零尺寸增量启动。初始外形只用于寻找轮廓及构造参数坐标系。两眼分别沿 13 像素灰度剖面拟合边缘，再联合求两项平移、偏航及三个自由边长。检查在画范围、可见性、条件数、残差与覆盖。没有足够的观测时不给三边。
-3. [原生算子](../../../host_pc/geometry_v11/optical_table.cpp)加速光度积分和射线与箱体相交检验。结果还需本帧原始 Q6 在至少四个网格上支持。没有 PC 端补算视差。
-4. [显示与记录](../../../host_pc/geometry_v11/dashboard.py)仅接受当前曝光对应的结果，超时可丢弃。刷新时对齐图像与几何。记录窗口使用接收时刻分组，已过期或未完成的结果不计入成功数。
+1. [控制器](../../../software/host_pc/geometry_v11/follow.py)从校正双目和原始硬件 Q6 建立初始几何。每帧用同一箱体的参考边取得台面内的二维位移和偏航。丢失参考边立即停止。帧身份含硬件序号、时戳及整帧校验。
+2. [六参数求解](../../../software/host_pc/geometry_v11/current_shape.py)以该位姿及零尺寸增量启动。初始外形只用于寻找轮廓及构造参数坐标系。两眼分别沿 13 像素灰度剖面拟合边缘，再联合求两项平移、偏航及三个自由边长。检查在画范围、可见性、条件数、残差与覆盖。没有足够的观测时不给三边。
+3. [原生算子](../../../software/host_pc/geometry_v11/optical_table.cpp)加速光度积分和射线与箱体相交检验。结果还需本帧原始 Q6 在至少四个网格上支持。没有 PC 端补算视差。
+4. [显示与记录](../../../software/host_pc/geometry_v11/dashboard.py)仅接受当前曝光对应的结果，超时可丢弃。刷新时对齐图像与几何。记录窗口使用接收时刻分组，已过期或未完成的结果不计入成功数。
 
 ## 当前证据和限制
 
@@ -40,13 +40,13 @@
 下列命令需要本机已有的 Move1 回放、原始参考实现以及 Node 和 Playwright 环境。不会控制硬件。
 
 ~~~powershell
-python -s -B host_pc/geometry_v11/optical_native.py
-python -s -B host_pc/geometry_v11/table_native.py
-python -s -B docs/v11_verify/test_table.py
-python -s -B docs/v11_verify/check_current_shape.py Move1 A
-python -s -B docs/v11_verify/test_remeasure.py Move1 A
-python -s -B docs/v11_verify/test_field_window.py
-python -s -B docs/v11_verify/test_follow.py Move1 A --remeasure
-python -s -B docs/v11_verify/test_refit_window.py Move1 A
-python -s -B docs/v11_verify/test_refit_window.py Move1 A --interrupt
+python -s -B software/host_pc/geometry_v11/optical_native.py
+python -s -B software/host_pc/geometry_v11/table_native.py
+python -s -B verification/v11_verify/test_table.py
+python -s -B verification/v11_verify/check_current_shape.py Move1 A
+python -s -B verification/v11_verify/test_remeasure.py Move1 A
+python -s -B verification/v11_verify/test_field_window.py
+python -s -B verification/v11_verify/test_follow.py Move1 A --remeasure
+python -s -B verification/v11_verify/test_refit_window.py Move1 A
+python -s -B verification/v11_verify/test_refit_window.py Move1 A --interrupt
 ~~~

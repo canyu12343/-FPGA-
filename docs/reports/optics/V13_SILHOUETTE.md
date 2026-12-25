@@ -4,10 +4,10 @@
 
 ## 从发现轮廓到确认尺寸，中间损失了什么
 
-1. [原生高于支撑面的区域](../../v11_verify/target_zone.py)在 40 组中都提出候选。按 0.5、1、2、3 米，支撑面法向中位偏差为 0.258°、0.161°、0.261°、0.263°。然而 3 米时第一候选的左端与真实投影最多差 293.7 个角坐标像素。直接用区域极值确定长宽容易把远景算进去。
-2. [双眼独立提取竖线](../../v11_verify/upright_observation.py)后，在第一候选内检查左轮廓、公共棱、右轮廓。真值只在事后统计角坐标误差。三处都能在前 3、6、12、18 条配对中找到小于 2.5 px 的候选分别有 28、29、36、38 组。这是候选覆盖率，既不保证实际选中，也不保证视差正确。
-3. [三线共同选型](../../v11_verify/branch_geometry.py)同时检验两个立面的逆深度。39 组形成首选，33 组三线均在 2.5 px 内。经几何、深度和可观测性检查后 23 组有完整模型，13 组三边达标。每组只检查排名第一的方案，禁止看真值或换一个会过检查的轮廓。
-4. [沿线积分](../../v11_verify/line_integral.py)给每条线两端独立的法向位移，左右眼共同优化一个刚体。形状先验只选局部搜索区间。在解析高斯线条上最大端点偏差 0.0481 px，8 个绘制姿态里最差的法向中位偏差为 0.149 px。实物的印刷、胶带和底部阴影会产生多条符合条件的边，单线定位精度不能代表三边精度。
+1. [原生高于支撑面的区域](../../../verification/v11_verify/target_zone.py)在 40 组中都提出候选。按 0.5、1、2、3 米，支撑面法向中位偏差为 0.258°、0.161°、0.261°、0.263°。然而 3 米时第一候选的左端与真实投影最多差 293.7 个角坐标像素。直接用区域极值确定长宽容易把远景算进去。
+2. [双眼独立提取竖线](../../../verification/v11_verify/upright_observation.py)后，在第一候选内检查左轮廓、公共棱、右轮廓。真值只在事后统计角坐标误差。三处都能在前 3、6、12、18 条配对中找到小于 2.5 px 的候选分别有 28、29、36、38 组。这是候选覆盖率，既不保证实际选中，也不保证视差正确。
+3. [三线共同选型](../../../verification/v11_verify/branch_geometry.py)同时检验两个立面的逆深度。39 组形成首选，33 组三线均在 2.5 px 内。经几何、深度和可观测性检查后 23 组有完整模型，13 组三边达标。每组只检查排名第一的方案，禁止看真值或换一个会过检查的轮廓。
+4. [沿线积分](../../../verification/v11_verify/line_integral.py)给每条线两端独立的法向位移，左右眼共同优化一个刚体。形状先验只选局部搜索区间。在解析高斯线条上最大端点偏差 0.0481 px，8 个绘制姿态里最差的法向中位偏差为 0.149 px。实物的印刷、胶带和底部阴影会产生多条符合条件的边，单线定位精度不能代表三边精度。
 
 ## 计分与放行
 
@@ -20,7 +20,7 @@
 | 主线初值加沿线积分 | 22 | 13 | 13 | 2 | 0 |
 | 三条竖线初值加沿线积分 | 25 | 13 | 12 | 4 | 0 |
 
-初版三线加积分会在左侧截断的 #50 报出 151.4 × 99.8 × 263.8 mm，验收程序正确报错。保留本机失败记录 `stress_line_integral_20261223_091009_850216_score.json`。修订版去掉峰位置上的先验偏置，另检验[双目四边外部空间、公共棱凸性](../../v11_verify/endpoints.py)。外部空间保守留出 11 像素，三条竖棱中最靠前的共棱允许 0.5 px 视差测量容差。#50 在修订版更早就因配对线不足撤回，不能把修复归功于新门槛。独立检查覆盖 8 个姿态、64 个越界、16 个反向折角和 8 个无效值。
+初版三线加积分会在左侧截断的 #50 报出 151.4 × 99.8 × 263.8 mm，验收程序正确报错。保留本机失败记录 `stress_line_integral_20261223_091009_850216_score.json`。修订版去掉峰位置上的先验偏置，另检验[双目四边外部空间、公共棱凸性](../../../verification/v11_verify/endpoints.py)。外部空间保守留出 11 像素，三条竖棱中最靠前的共棱允许 0.5 px 视差测量容差。#50 在修订版更早就因配对线不足撤回，不能把修复归功于新门槛。独立检查覆盖 8 个姿态、64 个越界、16 个反向折角和 8 个无效值。
 
 | 实物开发 | 补尺报三边 /10 | 三边达标 /10 | 早期报三边 /11 | 三边达标 /11 | 空地误报 /6 |
 |---|---:|---:|---:|---:|---:|
@@ -37,14 +37,14 @@
 
 ~~~powershell
 $pair = 'metric_20261223_025546_003880','handling_20261223_044818_074139'
-python -s -B -X utf8 docs/v11_verify/test_line_integral.py
-python -s -B -X utf8 docs/v11_verify/test_endpoints.py
-python -s -B -X utf8 docs/v11_verify/zone_bench.py @pair
-python -s -B -X utf8 docs/v11_verify/upright_test.py @pair
-python -s -B -X utf8 docs/v11_verify/branch_trial.py --rtl @pair
-python -s -B -X utf8 docs/v11_verify/line_trial.py --rtl @pair
-python -s -B -X utf8 docs/v11_verify/branch_trial.py
-python -s -B -X utf8 docs/v11_verify/line_trial.py
+python -s -B -X utf8 verification/v11_verify/test_line_integral.py
+python -s -B -X utf8 verification/v11_verify/test_endpoints.py
+python -s -B -X utf8 verification/v11_verify/zone_bench.py @pair
+python -s -B -X utf8 verification/v11_verify/upright_test.py @pair
+python -s -B -X utf8 verification/v11_verify/branch_trial.py --rtl @pair
+python -s -B -X utf8 verification/v11_verify/line_trial.py --rtl @pair
+python -s -B -X utf8 verification/v11_verify/branch_trial.py
+python -s -B -X utf8 verification/v11_verify/line_trial.py
 ~~~
 
 | 本机记录 | SHA-256 |

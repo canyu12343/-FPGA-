@@ -53,16 +53,16 @@
 在仓库根目录执行。前七条为构建与离线验证，最后三条需要已授权的 E97/E98 同机工作站，且不能和人工采集同时运行。浏览器检查仅在独立进程中运行，需要 Playwright 和 Edge。页面组件测试只用临时端口的合成输入。
 
 ~~~powershell
-python -s -B docs/v11_verify/compile_parcel.py
-python -s -B docs/v11_verify/test_parcel_kernel.py
-python -s -B docs/v11_verify/test_rear_edge.py
-python -s -B docs/v11_verify/test_live_gap.py
-python -s -B docs/v11_verify/test_parcel_shot.py
-python -s -B docs/v11_verify/test_parcel_shot.py --browser
-python -s -B docs/v11_verify/test_consensus.py Burst1 --browser
-python -s -B docs/v11_verify/parcel_compare.py --count 64
-python -s -B docs/v11_verify/carton_static_stats.py --count 28
-node docs/v11_verify/check_parcel_rates.cjs 34 --live
+python -s -B verification/v11_verify/compile_parcel.py
+python -s -B verification/v11_verify/test_parcel_kernel.py
+python -s -B verification/v11_verify/test_rear_edge.py
+python -s -B verification/v11_verify/test_live_gap.py
+python -s -B verification/v11_verify/test_parcel_shot.py
+python -s -B verification/v11_verify/test_parcel_shot.py --browser
+python -s -B verification/v11_verify/test_consensus.py Burst1 --browser
+python -s -B verification/v11_verify/parcel_compare.py --count 64
+python -s -B verification/v11_verify/carton_static_stats.py --count 28
+node verification/v11_verify/check_parcel_rates.cjs 34 --live
 ~~~
 
 页面回归的静态夹具仍然产生递增的曝光编号和时间，端点图像 CRC 保持一致。对锁帧回执逐字段比较末帧并验证首尾身份，真实前端的超时门槛保持不变。

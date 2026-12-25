@@ -4,7 +4,7 @@
 
 ## 操作
 
-从根目录双击 `Open_Corridor_Review.cmd` 打开开发回放。选中一组，按「四点测量」。在本次本机的开发回放中，按界面顺序从第 1 组开始数，第 2 组可试三条棱，第 3 组可试面内矩形。也能在真机工作站用同一个按钮重新取景。
+在根目录运行 `.\OmniStereo.cmd review` 打开开发回放。选中一组，按「四点测量」。在本次本机的开发回放中，按界面顺序从第 1 组开始数，第 2 组可试三条棱，第 3 组可试面内矩形。也能在真机工作站用同一个按钮重新取景。
 
 - **量三条棱**。在左校正图先点三条可见棱的公共端。第二、第三点分别沿两条不同的水平棱点到各自另一端。第四点从第一个点沿竖棱点到另一端。只能看到正面时，改用矩形。
 - **量一个矩形**。依次点同一平面的左上、右上、右下、左下。结果只有该矩形的两个边长。印刷框和海报也可能符合这个定义，不推断厚度、箱体中心或体积。
@@ -29,14 +29,14 @@
 ## 复验
 
 ```powershell
-python -B docs/v11_verify/test_ruler_session.py
-python -B docs/v11_verify/test_guide_corner.py
-python -B docs/v11_verify/test_guide_history.py
+python -B verification/v11_verify/test_ruler_session.py
+python -B verification/v11_verify/test_guide_corner.py
+python -B verification/v11_verify/test_guide_history.py
 # 下一条命令使用上一条新生成的本机文件名和摘要。此处给出本次的一组。
-python -B docs/v11_verify/run_ruler_page.py suggested_review_20261223_145344_374338.json b886a6f1143eabb3b46b2eea6389430c0897433c3a3467736793aedd3ff93c1f
-python -B docs/v11_verify/guide_trial.py
-python -B docs/v11_verify/guide_trial.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139
-python -B docs/v11_verify/guide_injection.py metric_20261223_025546_003880 handling_20261223_044818_074139
+python -B verification/v11_verify/run_ruler_page.py suggested_review_20261223_145344_374338.json b886a6f1143eabb3b46b2eea6389430c0897433c3a3467736793aedd3ff93c1f
+python -B verification/v11_verify/guide_trial.py
+python -B verification/v11_verify/guide_trial.py --rtl metric_20261223_025546_003880 handling_20261223_044818_074139
+python -B verification/v11_verify/guide_injection.py metric_20261223_025546_003880 handling_20261223_044818_074139
 ```
 
 浏览器回归需要本机 Node、Playwright 与 Edge。已通过 8 种视口、两种测量、空地、损坏回包和退出复核。另有同源约束、帧计数回绕、连续性、重复按钮、失效令牌、超时与资料隔离测试。运行时不保存照片或屏幕截图。

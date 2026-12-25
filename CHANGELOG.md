@@ -2,11 +2,23 @@
 
 [仓库首页](README.md) · [131 次历史提交逐条查](docs/history/README.md) · [查技术报告](docs/README.md) · [GitHub 最新提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
-## 2026-12-25 · 旧样例和输出归档
+## 2026-12-25 · 工程目录迁移
 
-移出当前分支文件列表的有 [旧样例和归档](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/02_归档) 371 个文件、[早期串口与构建输出](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/03_输出) 27 个文件。它们不再随当前源码检出。已有个人修改请先另存，回看旧版可以单独打开上面的固定快照。`01_code/` 和现用工程不变，无需重新烧板。
+**已有副本先保存本地改动，再快进主线。** 详见[迁移表](docs/REPOSITORY_LAYOUT.md)。根目录只保留一个启动器。所有编号均按 `main` 的提交顺序计数。
 
-## 2026-12-25 · 文档整理时的同步提示
+### 第 138 次 · 将工程按职责分组，统一启动
+
+- 迁移 2,582 个已有文件。硬件 289 个，软件 488 个，验证 1,791 个，硬件资料 14 个。相对入口、源码列表、脚本工作目录和手册一并更新。
+- 在仓库根目录双击 `OmniStereo.cmd`。先尝试 `check`，需要运行工作站的新机器再执行 `prepare`。补齐原来漏编的两个 Q6 校验库。六个原启动器移到 [software/launchers](software/launchers/)。
+- 修复 Windows 换行转换造成的核心组装差异，V10 继续按原始 26 项输入及约束核验。E97 的来源摘要、相机标定、实板 RTL 和已发布采集 ZIP 均沿用原件。采集包绑定表更新路径以及四份脚本的摘要。
+- 旧回放仍在原机器。真实采集、盲测、下载器、网卡和编译输出不随这次提交迁移。本次无实板性能结论。
+
+### 第 137 次 · [`01c5a6b`](https://github.com/canyu12343/-FPGA-/commit/01c5a6bcebc33cf4c4ea1cac4c86fc9b19df00f9) 收起历史样例及输出
+
+- [旧样例和归档](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/02_归档) 371 个文件、[早期输出](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/03_输出) 27 个文件退出主线文件列表。需要旧样例时请在固定快照中读取。
+- 已核对清理名单和原始基线 Git 树。原有源码不需要回退。若要保留这两处的个人修改，请在拉取前单独保存。
+
+## 2026-12-25 · 上一批文档整理
 
 **从 `7d9b16c` 更新到这次文档整理版，不需要重新编译、烧板、标定或拍照。** 在自己的仓库根目录运行 `git status -sb`。工作区干净且当前分支为 `main` 时，可以使用 `git pull --ff-only origin main`。有本地改动时先保留自己的工作，不要用强制重置解决同步问题。
 
@@ -14,7 +26,7 @@
 |---|---|---|
 | [`c782354`](https://github.com/canyu12343/-FPGA-/commit/c782354668841f464c2ea6105f896cf2d8ef266f) | 重写首页，按用途分配入口。增加协作说明、团队任务与 PR 模板，并把近期变更与历史记录串起来。 | 以后在变更记录里写明验证条件及接手动作。已有 Issue 不用重发，本次未改软件或固件。 |
 | [`48de86e`](https://github.com/canyu12343/-FPGA-/commit/48de86e9441f27512707c488b07e626fd03a8907) | 按实际提交顺序补写六个阶段的中文交接说明。逐一对应 131 个 Git 提交、时间、文件计数与当时快照。 | 点击短哈希看差异，右栏看当时的文件。复核建议与已验证结果分开。 |
-| [`62d4933`](https://github.com/canyu12343/-FPGA-/commit/62d493328d52baf40defbfce2d61c4354663720f) | 增补八份模块导读。把当前 Q6、旧版 Q4、OSV8 采集和 OSC9 整机的使用条件分开。 | 调板先读[固件选择](pds_board_vga64/README.md)，改工作站先查[调用关系](host_pc/README.md)。 |
+| [`62d4933`](https://github.com/canyu12343/-FPGA-/commit/62d493328d52baf40defbfce2d61c4354663720f) | 增补八份模块导读。把当前 Q6、旧版 Q4、OSV8 采集和 OSC9 整机的使用条件分开。 | 调板先读[固件选择](hardware/pds_board_vga64/README.md)，改工作站先查[调用关系](software/host_pc/README.md)。 |
 | [`292b037`](https://github.com/canyu12343/-FPGA-/commit/292b03765c8d6005992fdc13350625a819246585) | 重建文档导航和旧文件名索引。将本机绝对链接改为仓库相对路径，把可修改文档中的本机证据标为本机文件。 | 一些固定报告由旧脚本校验，保留原文。其中 7 份仍有 47 个本机材料引用，详见[说明](docs/README.md#为什么还有报告留在顶层)。 |
 | [`78e5305`](https://github.com/canyu12343/-FPGA-/commit/78e5305fe80749cb881c874cd45e28d66597d49f) | 原样移动 98 份历史报告、6 张原有预览图和 2 份旧任务文本。Git 确认为 106 项完全相同的重命名。 | 部分旧 main 文档链接失效。到[对照表](docs/reports/README.md)搜文件名即可。请连同后续链接修复一起更新。 |
 
@@ -35,7 +47,7 @@
 | 12-23 [`aa1d479`](https://github.com/canyu12343/-FPGA-/commit/aa1d4796b5eb3f60dee9fae16126e601487c2e4e) | 模型标明哪些方向有观测，保留运动与轮廓失败案例。 | [建模与移箱](docs/V17_MODEL_AND_MOVEMENT.md)中，补尺 10 组的三边同时过线为 2 组。 |
 | 12-23 [`0dd144b`](https://github.com/canyu12343/-FPGA-/commit/0dd144b4e4bba0749358a4916c21a0451371c0a6) | 直连副屏候选加强逐位置有效性检查，低可信区域不再整块着色。 | [V17](docs/V17_DIRECT_DISPLAY.md)记录内部时序和数字扫描。仍要在实体副屏核对。 |
 | 12-23 [`53c4da9`](https://github.com/canyu12343/-FPGA-/commit/53c4da9ed378ca2e8f5d24830cd9316469a4f0b9) | 实板双目彩色取景增加中文信息与每眼帧率。 | [V16](docs/V16_DIRECT_PANEL.md)约 42 FPS 的稳定取景使用独立固件，关闭完整深度和发送。 |
-| 12-22 [`9ec9e2c`](https://github.com/canyu12343/-FPGA-/commit/9ec9e2c80ea40a7ae8c81f87bdbb803ba79c86f4) | 从 Git 源文件重建 E97，同一台设备换接收电脑需要重新绑定。 | 先核对[重建说明](docs/V11_SAME_CAMERA_BUILD.md)。只采原图的队友按[采集手册](teammate_field_kit/README.md)。 |
+| 12-22 [`9ec9e2c`](https://github.com/canyu12343/-FPGA-/commit/9ec9e2c80ea40a7ae8c81f87bdbb803ba79c86f4) | 从 Git 源文件重建 E97，同一台设备换接收电脑需要重新绑定。 | 先核对[重建说明](docs/V11_SAME_CAMERA_BUILD.md)。只采原图的队友按[采集手册](verification/teammate_field_kit/README.md)。 |
 
 ## 查以前的改动
 

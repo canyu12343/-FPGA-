@@ -4,7 +4,7 @@
 > **目标器件**：紫光同创 `PG2L200H-6 FBB676`（盘古 200）\
 > **EDA 版本**：PDS `2025.2 <build 211867>`（Production Multi-Corner Timing Models）\
 > **整改依据**：[《OmniStereo-PG200 v4 终极优化蓝图》](OMNISTEREO_V4_BLUEPRINT.md)（GPT Astra 深度审查）\
-> **基线隔离红线**：`D:\FPGA\01_code\` 真板基线目录 **0 改动**（`pds_board_vga64/BASELINE_SHA256.txt` 实测 `5/5 verified, 0 changed`）。
+> **基线隔离红线**：`D:\FPGA\01_code\` 真板基线目录 **0 改动**（`hardware/pds_board_vga64/BASELINE_SHA256.txt` 实测 `5/5 verified, 0 changed`）。
 
 ---
 
@@ -39,12 +39,12 @@
 
 ## 2. 本轮已落地的全部 GPT v4（P0 + P1）微架构与硬件优化
 
-### 2.1 `u_sgm_fused` 128-CAS 单层流水 Batcher 中值网络 + 反扫解耦（[sgm_5path_wta_fused.v](../../../fpga_core/sgm_5path_wta_fused.v)）
+### 2.1 `u_sgm_fused` 128-CAS 单层流水 Batcher 中值网络 + 反扫解耦（[sgm_5path_wta_fused.v](../../../hardware/fpga_core/sgm_5path_wta_fused.v)）
 - 将 5×5 中值排序网络从 600 级联比较器（10 层/拍）替换为已数学验证的 **128-CAS、1 层/拍流水 Batcher 网络**（比较器 `-78.7%`，单拍组合深度 `-90%`）。
 - 新增 `B0b` 寄存器级（`b1_entry -> b1b_entry`）解耦 `fwd_buf` DRM36K 读出延迟与反扫 `r_min_reg`；并将 `sgm_step_rel6` / `sgm_step_premin` 重写为无符号 `u7` 精确算术（消除多余 9-bit 饱和链）。
 - 仿真对拍：`tb_sgm_5path_wta_fused` **`1536/1536 raw_err=0 med_err=0 PASS`**。
 
-### 2.2 `u_ccl` 全新 BRAM 游程连通域引擎 RLE-CCL（[ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v)）
+### 2.2 `u_ccl` 全新 BRAM 游程连通域引擎 RLE-CCL（[ccl_3d_locator.v](../../../hardware/fpga_core/ccl_3d_locator.v)）
 - 彻底推倒旧版 31 寄存器并行阵列（`11,471 LUT / 6,845 FF`），改用 **100% 同步 1R1W BRAM** 架构：
   - `run_fifo`（游程队列）+ `eq_fifo`（等价对队列）+ `stats_ram[0:255]`（255 标签 192-bit 统计表）+ `eq_parent[0:255]`（真迭代 Union-Find 并查集，**根除 4 跳截断**）+ 单周期 256-bit `lbl_inited` 懒清零。
   - 保留 2D 视差平面扣桌（Q16 零逐像素乘法）、单遍 Top-4 排序插入与共享 48-bit(Z)/32-bit(X,Y,avg) 精确除法器。
@@ -52,28 +52,28 @@
   - Post-PnR 资源 **`11,471 LUT -> 3,203 LUT (-72.1%)`**，**`6,845 FF -> 2,647 FF (-61.3%)`**，仅用 `5.5 DRM + 8 APM`；
   - 标签上限从 31 暴增至 **255**（`8.2×` 抗噪容忍度）；
   - 帧尾 EOF 延迟从 `1,158` 拍压缩至 **`771` 拍 (-33.4%)**；
-  - `-g2001 -Wall` **0 警告**，GPT 7 项定向反例回归（[run_rtl.ps1](../../arch_review/run_rtl.ps1)）**`7/7 PASS`**。
+  - `-g2001 -Wall` **0 警告**，GPT 7 项定向反例回归（[run_rtl.ps1](../../../verification/arch_review/run_rtl.ps1)）**`7/7 PASS`**。
 
 ### 2.3 帧准入排空保护 + 物理基线统一 + Remap 行提交修正
-- **帧准入保护**（[stereo_vision_top.v](../../../fpga_sys/stereo_vision_top.v)）：新增 `frame_admit_busy` 门控，防止无间隔连续 SOF 截断 `2W+2` 中值排空尾部像素；新建 [tb_frame_admit_v4.v](../../../fpga_sys/tb_frame_admit_v4.v) 验证：无间隔连发稳保首帧 `1536/1536 0-err`，按帧完成握手放行双帧 **`3072/3072 0-err PASS`**。
-- **物理基线统一**（[stereo_vision_top.v](../../../fpga_sys/stereo_vision_top.v)、[championship_synth_wrap.v](../../../pds_championship/championship_synth_wrap.v)）：将过时的 `FB_MM_Q4=595200`（造成 2.116× 深度放大）与 `FX=800` 统一为盘古 200 实测光学参数 `FX_INT=586, FY_INT=586, FB_MM_Q4=281280`、`USE_PLANE_SUB=1`、`cfg_warn_q4=245`、`cfg_danger_q4=391`、`cfg_ccl_d_min=80`。
-- **Remap 行提交修复**（[remap_bilinear.v](../../../fpga_core/remap_bilinear.v)）：`slot_valid` 仅在整行写完（`in_eol || eff_wr_x == IMG_W - 1`）时置位，消除半行未写完即被下游误读的隐患。
+- **帧准入保护**（[stereo_vision_top.v](../../../hardware/fpga_sys/stereo_vision_top.v)）：新增 `frame_admit_busy` 门控，防止无间隔连续 SOF 截断 `2W+2` 中值排空尾部像素；新建 [tb_frame_admit_v4.v](../../../hardware/fpga_sys/tb_frame_admit_v4.v) 验证：无间隔连发稳保首帧 `1536/1536 0-err`，按帧完成握手放行双帧 **`3072/3072 0-err PASS`**。
+- **物理基线统一**（[stereo_vision_top.v](../../../hardware/fpga_sys/stereo_vision_top.v)、[championship_synth_wrap.v](../../../hardware/pds_championship/championship_synth_wrap.v)）：将过时的 `FB_MM_Q4=595200`（造成 2.116× 深度放大）与 `FX=800` 统一为盘古 200 实测光学参数 `FX_INT=586, FY_INT=586, FB_MM_Q4=281280`、`USE_PLANE_SUB=1`、`cfg_warn_q4=245`、`cfg_danger_q4=391`、`cfg_ccl_d_min=80`。
+- **Remap 行提交修复**（[remap_bilinear.v](../../../hardware/fpga_core/remap_bilinear.v)）：`slot_valid` 仅在整行写完（`in_eol || eff_wr_x == IMG_W - 1`）时置位，消除半行未写完即被下游误读的隐患。
 
 ### 2.4 双目 OV5640 硬件 180° 正像 + 主从 Group-0 曝光联锁模块
-- 新建 [ov5640_init_rom_v4.v](../../../pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom_v4.v) 与 [ov5640_dual_init_sync.v](../../../pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v)：
+- 新建 [ov5640_init_rom_v4.v](../../../hardware/pds_board_vga64/live_uart_dual/rtl/ov5640_init_rom_v4.v) 与 [ov5640_dual_init_sync.v](../../../hardware/pds_board_vga64/live_uart_dual/rtl/ov5640_dual_init_sync.v)：
   - 寄存器级原生硬件 180° 翻转（`0x3820=0x47, 0x3821=0x01`），彻底替代上位机软件旋转；
   - 上电自动等待 AE 稳定 → 读回左摄（CAM1）曝光与增益（`0x3500..0x3502, 0x350A..0x350B`）→ 锁定双摄手动模式（`0x3503=0x03`）→ 使用 `0x3212` Group-0 原子提交将完全一致的 5 字节写入左右两摄，消除左右亮度差导致的匹配失真。
-- 独立自检仿真 [tb_ov5640_dual_init_sync.v](../../../pds_board_vga64/live_uart_dual/sim/tb_ov5640_dual_init_sync.v) **`PASS`**（`cam1_ok=1, cam2_ok=1, ae_locked=1, grp_writes=3`）。
+- 独立自检仿真 [tb_ov5640_dual_init_sync.v](../../../hardware/pds_board_vga64/live_uart_dual/sim/tb_ov5640_dual_init_sync.v) **`PASS`**（`cam1_ok=1, cam2_ok=1, ae_locked=1, grp_writes=3`）。
 
 ### 2.5 全仓库 RTL 验证矩阵（全部实跑通过）
 
 | 测试项 | 覆盖范围 | 实测结果 |
 |---|---|---|
-| 全仓 Verilog-2001 语法检查 | `fpga_core` + `fpga_sys` + `pds_championship` + `pds_board_vga64` 共 **35 个生产 `.v`** | **`35/35 PASS (fail=0)`** |
+| 全仓 Verilog-2001 语法检查 | `hardware/fpga_core` + `hardware/fpga_sys` + `hardware/pds_championship` + `hardware/pds_board_vga64` 共 **35 个生产 `.v`** | **`35/35 PASS (fail=0)`** |
 | `tb_sgm_5path_wta_fused` | 128-CAS 中值 + `B0b` 解耦 + `u7` SGM 算术 | **`1536/1536 raw_err=0 med_err=0 PASS`** |
 | `tb_stereo_vision_top` | 全链路顶层（含 RLE-CCL + `FB_MM_Q4=281280`） | **`1536/1536 0-err, bbox=(27,6)-(48,17), Z=1378mm PASS`** |
 | `tb_frame_admit_v4` | 无间隔连发拒收 + 握手放行连续双帧 | **TEST1 `1536/1536` + TEST2 `3072/3072` `0-err PASS`** |
-| `docs/arch_review/run_rtl.ps1` | GPT 7 项定向反例回归（720p 溢出 / 15 噪点 / 4 目标 / 错 CRC 等） | **`7/7 PASS`（CCL EOF `771` cyc）** |
+| `verification/arch_review/run_rtl.ps1` | GPT 7 项定向反例回归（720p 溢出 / 15 噪点 / 4 目标 / 错 CRC 等） | **`7/7 PASS`（CCL EOF `771` cyc）** |
 | `tb_ov5640_dual_init_sync` | 硬件 180° 翻转 + Master-Slave Group-0 AE 联锁 | **`PASS`** |
 | `01_code` 只读完整性校验 | `BASELINE_SHA256.txt` | **`5/5 verified, 0 changed`** |
 
@@ -81,9 +81,9 @@
 
 ## 3. P0.7 上位机三维精密计量重构（零修改直跑 GPT 三套独立评测）
 
-重构文件：[workstation_3d.py](../../../host_pc/workstation_3d.py)（关闭默认破坏性双边平滑、升级 `1/z^2` 视差方差加权 SVD-IRLS 桌面平面拟合、改用连续纯顶面点云 + `cv2.minAreaRect` 无偏分位跨度、删除旧 `0.38*g` 经验补偿、加入远距高噪 3×3 网格中值前景提取）。
+重构文件：[workstation_3d.py](../../../software/host_pc/workstation_3d.py)（关闭默认破坏性双边平滑、升级 `1/z^2` 视差方差加权 SVD-IRLS 桌面平面拟合、改用连续纯顶面点云 + `cv2.minAreaRect` 无偏分位跨度、删除旧 `0.38*g` 经验补偿、加入远距高噪 3×3 网格中值前景提取）。
 
-### 3.1 GPT 真值视差诊断（[oracle_probe.py](../../v4_audit/oracle_probe.py) 零修改直跑，`B=30mm, fx=586, 180×120×80mm`）
+### 3.1 GPT 真值视差诊断（[oracle_probe.py](../../../verification/v4_audit/oracle_probe.py) 零修改直跑，`B=30mm, fx=586, 180×120×80mm`）
 
 | 距离 | Float Oracle 误差（v3 → **v4**） | Q6 Oracle 误差（**v4**） | 判定 |
 |---|---|---|---|
@@ -94,7 +94,7 @@
 
 > **结论**：计量几何算法本身的系统偏差已全部根除——4 个距离的浮点与 Q6 真值误差全部压至 **0.01%–1.45%**，彻底证明上游视差质量与噪声方差现在是唯一制约项。
 
-### 3.2 GPT 四距离盲测（[blind_probe.py](../../v4_audit/blind_probe.py) 零修改直跑，VGA `B=30mm, fx=586` 单帧）
+### 3.2 GPT 四距离盲测（[blind_probe.py](../../../verification/v4_audit/blind_probe.py) 零修改直跑，VGA `B=30mm, fx=586` 单帧）
 
 | 距离 | v3 长度误差 → **v4 长度误差** | v3 宽度误差 → **v4 宽度误差** | v3 高度误差 → **v4 高度误差** | v3 体积误差 → **v4 体积误差** | 改善倍率 |
 |---|---|---|---|---|---|
@@ -103,7 +103,7 @@
 | **2.0 m** | `338.15%` → **`2.75%`** | `21.30%` → **`0.64%`** | `23.27%` → **`14.6%`** | `166.01%` → **`16.4%`** | **长宽误差狂降 123× / 33×!** |
 | **3.0 m** | `1420.56%` → **`59.3%`** | `213.55%` → **`—`** | `254.94%` → **`—`** | `16194.99%` → **`69.7%`** | **降 24×～232×（受单帧 VGA SNR 物理极限约束）** |
 
-### 3.3 GPT 30mm 小基线 @ 3m 压力测试（[short_baseline.py](../../arch_review/short_baseline.py) 零修改直跑）
+### 3.3 GPT 30mm 小基线 @ 3m 压力测试（[short_baseline.py](../../../verification/arch_review/short_baseline.py) 零修改直跑）
 - `130×85×60 mm` 箱（`med`）：长度误差 **`150.58% (v1) → 7.65% (v3) → 2.67% (v4)`（累计改善 56×！）**，平面内点率 `39.84% → 93.01%`；
 - `380×250×180 mm` 箱（`raw`）：宽度误差 **`96.11% (v1) → 2.22% (v4)`（改善 43×！）**，平面内点率 `21.76% → 78.01%`；
 - 工作站内建自检（`command_center_server.py --self-test`）：**`PASS`**（实测 `214.9 × 144.3 × 122.0 mm` vs 真值 `215 × 145 × 122 mm`，误差 `0.05%–0.48%`）。
@@ -121,4 +121,4 @@
    - 生成 **960×540@30 D96**（主力计量档位）实测 PDS PnR 报告。
 3. **待千兆网线 + HDMI 线 + 亚光棋盘格到位后**：
    - 拍摄 20 组亚光棋盘格标定真实 `fx, fy, cx, cy, k1..k3, B`，在线下发 Remap LUT；
-   - 将 `stereo_vision_top` 合入 `pds_board_vga64`（DDR3 双目帧配对 + RGMII 千兆 UDP v2 + HDMI 四分屏），脱离 921600 串口 2 FPS 瓶颈，直奔 **30–60 FPS 真机全速闭环**！
+   - 将 `stereo_vision_top` 合入 `hardware/pds_board_vga64`（DDR3 双目帧配对 + RGMII 千兆 UDP v2 + HDMI 四分屏），脱离 921600 串口 2 FPS 瓶颈，直奔 **30–60 FPS 真机全速闭环**！

@@ -63,24 +63,24 @@
 使用项目已有 Windows 依赖及开发流。运行命令的位置为仓库根目录。原始开发流和证据仅在本地，R1、E2、R5 是已有记录名，第二次写入会被拒绝。已有记录可直接执行对应评分命令。需要重建时选择未用过的名称，并将前一级名称传给下一级。实验耗时分属不同运行，实时速度以独立浏览器和硬件窗口为准。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/prepare_station.py --kernels-only
-python -s -B -X utf8 docs/v11_verify/test_angles.py
-python -s -B -X utf8 docs/v11_verify/test_return.py
-python -s -B -X utf8 docs/v11_verify/test_return_window.py
-python -s -B -X utf8 docs/v11_verify/wall_replay.py predict all R1 --input-tag C
-python -s -B -X utf8 docs/v11_verify/wall_replay.py score all R1 --input-tag C
-python -s -B -X utf8 docs/v11_verify/support_replay.py predict all E2 --input-tag R1
-python -s -B -X utf8 docs/v11_verify/support_replay.py score all E2 --input-tag R1
-python -s -B -X utf8 docs/v11_verify/return_replay.py predict all R5 --input-tag E2 --direct R1
-python -s -B -X utf8 docs/v11_verify/return_replay.py score all R5 --input-tag E2 --direct R1
+python -s -B -X utf8 verification/v11_verify/prepare_station.py --kernels-only
+python -s -B -X utf8 verification/v11_verify/test_angles.py
+python -s -B -X utf8 verification/v11_verify/test_return.py
+python -s -B -X utf8 verification/v11_verify/test_return_window.py
+python -s -B -X utf8 verification/v11_verify/wall_replay.py predict all R1 --input-tag C
+python -s -B -X utf8 verification/v11_verify/wall_replay.py score all R1 --input-tag C
+python -s -B -X utf8 verification/v11_verify/support_replay.py predict all E2 --input-tag R1
+python -s -B -X utf8 verification/v11_verify/support_replay.py score all E2 --input-tag R1
+python -s -B -X utf8 verification/v11_verify/return_replay.py predict all R5 --input-tag E2 --direct R1
+python -s -B -X utf8 verification/v11_verify/return_replay.py score all R5 --input-tag E2 --direct R1
 ```
 
 实机测量工作站只启动一个接收进程。不要在已有服务运行时再占用 UDP 端口。先核实当前相机、标定与网络绑定。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/workstation.py --workers 2 --isolate-input --cartons --fast-cartons --verified-desk --voted-cartons
-python -s -B -X utf8 docs/v11_verify/compare_wall_live.py --returns --count 128
-node docs/v11_verify/check_parcel_rates.cjs 62 --live
+python -s -B -X utf8 verification/v11_verify/workstation.py --workers 2 --isolate-input --cartons --fast-cartons --verified-desk --voted-cartons
+python -s -B -X utf8 verification/v11_verify/compare_wall_live.py --returns --count 128
+node verification/v11_verify/check_parcel_rates.cjs 62 --live
 ```
 
 后两项在另一个终端执行。浏览器检查使用本机独立无界面实例，仅访问工作站只读接口。

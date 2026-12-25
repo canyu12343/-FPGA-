@@ -22,14 +22,14 @@
 复算时运行
 
 ~~~powershell
-python -s -B -X utf8 docs/v10_verify/frame_rate.py .sim_out/v10/preview_a.out .sim_out/v10/preview_b.out
+python -s -B -X utf8 verification/v10_verify/frame_rate.py .sim_out/v10/preview_a.out .sim_out/v10/preview_b.out
 Get-Content .sim_out/v10/raw_health_c.out
 ~~~
 
 ## 实板同步和原版 OSC9
 
 - D603 串口见证共 426 对，连续 301 对锁定，绝对相位峰值 0.05580 行。静止重放 15 次一致，0 个坏包。见 board_test_kit/results_v10/wired_20261221_1528/sync_a/summary.json。该重放与实时网口输出分别计数。
-- V9 千兆严格协商版在 30 s 与 70 s 的两个接收会话中分别只收到 29944 和 74249 包，均为零完整帧。目录分别是 board_test_kit/results_v9/station/OSC9_20261221_153047_650 和 OSC9_20261221_153134_877。
+- V9 千兆严格协商版在 30 s 与 70 s 的两个接收会话中分别只收到 29944 和 74249 包，均为零完整帧。目录分别是 verification/board_test_kit/results_v9/station/OSC9_20261221_153047_650 和 OSC9_20261221_153134_877。
 - 回到旧 PHY 的对照只为定位故障。串口 2162 次状态报告均开门。60 s 真实接收 1748960 包，1804 次不完整，0 完整帧。原生接收队列峰值 1154/8192，见 OSC9_20261221_154531_858。已知旧门控仅检查对端千兆能力，无法排除实际百兆，禁止用这个门控发布。
 - 原图、PHY 门控、主机丢包分开定位。最早的测速板在六档共 5154 条串口状态中，PHYSR/末次 BMSR 均为 312e/79ad，GBSR 为 0800 共 5101 次。两端接收器状态同时为低，发送总数为零。该情况会造成空闲后一直等不到连续两个合格轮询。未放松对千兆全双工、两接收器、TA、分页、时延回读和掉线的检查。
 - 试验版使用非零地址访问 PHY。先读 MMD 7.60，校验保留位，必要时清除 1000/100 EEE 广告，读回成功后仅对启用自动协商的正常 BMCR 请求重新协商。PHYSR[8] 必须为零。寄存器依据 Realtek [RTL8211F 数据手册](https://www.wch.cn/uploads/file/20210908/1631089341753290.pdf) 的 0.9、13/14、26.8 和表 51。实物对照同时改变了寻址和节能协商，不能把所有差异单独归因于 EEE。
@@ -54,25 +54,25 @@ Get-Content .sim_out/v10/raw_health_c.out
 
 ~~~powershell
 $d='board_test_kit/results_v10/wired_20261221_1528'
-python -s -B -X utf8 docs/v10_verify/lab_balance.py $d lab_20261221_154841_531565 lab1
-python -s -B -X utf8 docs/v10_verify/lab_balance.py $d lab_20261221_160512_497383 lab2
+python -s -B -X utf8 verification/v10_verify/lab_balance.py $d lab_20261221_154841_531565 lab1
+python -s -B -X utf8 verification/v10_verify/lab_balance.py $d lab_20261221_160512_497383 lab2
 ~~~
 
 原始 sweep 报告按各档独立且瞬间切换的理想上限计数。第四档末包只剩 650 拍就到边界，MAC 仍忙。第五档首包顺延，实际可发 412343 包，较理想上限少一包。以 balance 报告作为实测归因，保留原始 sweep。
 
 ## 运行窗口
 
-同一 UDP 端口同时只能运行一个接收器。需与当前 SRAM 协议匹配。预览 Esc 关闭，断流后显示图像年龄并最终清空，不用本地回放填补。OSC9 诊断工作站会在 board_test_kit/results_v9/station 下新建一次会话。当前默认窗口只保存计数和状态。获准保存的桌面原始对只能写入本机忽略目录 board_test_kit/results_v10。独立图形库仅安装于 .sim_out/v10/osc9_gui。
+同一 UDP 端口同时只能运行一个接收器。需与当前 SRAM 协议匹配。预览 Esc 关闭，断流后显示图像年龄并最终清空，不用本地回放填补。OSC9 诊断工作站会在 verification/board_test_kit/results_v9/station 下新建一次会话。当前默认窗口只保存计数和状态。获准保存的桌面原始对只能写入本机忽略目录 board_test_kit/results_v10。独立图形库仅安装于 .sim_out/v10/osc9_gui。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v10_verify/local_gui_v10.ps1 -Raw
+pwsh -NoProfile -File verification/v10_verify/local_gui_v10.ps1 -Raw
 ~~~
 
 完整 OSC9 固件加载后才运行以下命令。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v10_verify/local_gui_v10.ps1 -Prepare -Check
-pwsh -NoProfile -File docs/v10_verify/local_gui_v10.ps1
+pwsh -NoProfile -File verification/v10_verify/local_gui_v10.ps1 -Prepare -Check
+pwsh -NoProfile -File verification/v10_verify/local_gui_v10.ps1
 ~~~
 
 
@@ -94,13 +94,13 @@ pwsh -NoProfile -File docs/v10_verify/local_gui_v10.ps1
 
 当前实验使用专用的直连千兆网卡，目的网口及本机地址已写入临时位流。替换网卡、扩展坞、地址或计算机时需要重新生成本机绑定。不要向同学发布该私有文件。上电固件和当前 SRAM 固件可能不同。下列两个入口均不烧板，也不修改网络设置。
 
-- 双击 [Open_OSC9.cmd](../../../host_pc/geometry_v10/Open_OSC9.cmd) 开电脑窗口。选中主窗口按 Esc 退出，按 C 切换色表，G 在原始和提亮显示间切换，D 核对未筛选视差，单击右侧大图查看 Q6 原码。未标定时颜色只表示视差，值越大通常越近。低支持度区域显示灰阶。显示提亮不影响送入 FPGA 的像素。
+- 双击 [Open_OSC9.cmd](../../../software/host_pc/geometry_v10/Open_OSC9.cmd) 开电脑窗口。选中主窗口按 Esc 退出，按 C 切换色表，G 在原始和提亮显示间切换，D 核对未筛选视差，单击右侧大图查看 Q6 原码。未标定时颜色只表示视差，值越大通常越近。低支持度区域显示灰阶。显示提亮不影响送入 FPGA 的像素。
 - 在工程根目录检查本地图形库与计时器，或限时运行窗口及无窗口对照。不要同时占用 52010。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v10_verify/preview.ps1 -Check
-pwsh -NoProfile -File docs/v10_verify/preview.ps1 -Seconds 60
-pwsh -NoProfile -File docs/v10_verify/preview.ps1 -Headless -Seconds 60
+pwsh -NoProfile -File verification/v10_verify/preview.ps1 -Check
+pwsh -NoProfile -File verification/v10_verify/preview.ps1 -Seconds 60
+pwsh -NoProfile -File verification/v10_verify/preview.ps1 -Headless -Seconds 60
 ~~~
 
 station_meter.py 使用原 OSC9 主循环、原生 Winsock 8192 包队列、16 MiB 套接字及原始整帧解码器。每次显示函数返回后只记录首次提交的帧号、板端时钟、代次、CRC 和本机时间。断流空屏保留计数。上位机整段帧率按总完整帧数除以墙钟秒数，包含窗口创建、最初等待、中途卡顿及关闭。另列首尾有效帧间隔法。两者不能与窗口近期连续段的即时数值混用。板端帧号增长速率可包含网络或上游丢掉的帧。单帧中的告警时延来自 27 MHz 硬件时钟。主机最后一个数据报到提交的时延来自 Windows 高精度计数器。没有测面板实际刷新或光学端到端时延。
@@ -158,10 +158,10 @@ direct_20261221_161231_159564_s1 用专用网口接收。私有位流 SHA-256 �
 
 ### 接收路径与启动方式
 
-1. 默认双击 [Open_OSC9.cmd](../../../host_pc/geometry_v10/Open_OSC9.cmd)。G 切换左右眼显示增亮，D 循环切换，1–4 分别为局部证据叠加、全视差诊断、左目放大和右目放大，C 切换色表，Esc 关闭。显示曲线不写回硬件。证据层只在现有硬件置信度、局部一致且附近有精化结果的像素着色，灰底不代表远处。全视差模式可能包含填充值。光标显示的是原始样本。
-2. 首次在本机准备窗口时运行 `pwsh -NoProfile -File docs/v10_verify/local_gui_v10.ps1 -Prepare -Check`，再运行 `pwsh -NoProfile -File docs/v10_verify/preview.ps1 -Check`。使用工程隔离的 Windows GUI 依赖和当前版接收 DLL。仅用 `-Classic` 或 `-Headless` 时保留旧接收路径，成绩须注明版本。
+1. 默认双击 [Open_OSC9.cmd](../../../software/host_pc/geometry_v10/Open_OSC9.cmd)。G 切换左右眼显示增亮，D 循环切换，1–4 分别为局部证据叠加、全视差诊断、左目放大和右目放大，C 切换色表，Esc 关闭。显示曲线不写回硬件。证据层只在现有硬件置信度、局部一致且附近有精化结果的像素着色，灰底不代表远处。全视差模式可能包含填充值。光标显示的是原始样本。
+2. 首次在本机准备窗口时运行 `pwsh -NoProfile -File verification/v10_verify/local_gui_v10.ps1 -Prepare -Check`，再运行 `pwsh -NoProfile -File verification/v10_verify/preview.ps1 -Check`。使用工程隔离的 Windows GUI 依赖和当前版接收 DLL。仅用 `-Classic` 或 `-Headless` 时保留旧接收路径，成绩须注明版本。
 3. 老接收器在重负载会话 OSC9_20261221_181103_162983 触发过 8192 包队列耗尽。input_v10.py 与 osc9_span_v10.cpp 只为地址、顺序和字段都匹配的内部连续块合并拷贝，首尾、可疑和重复包仍逐包校验，完整帧沿用原校验。饱和后显式计数、丢弃残帧和过时队列，继续接收新帧。不得把恢复后的片段拼成无损通过。
-4. `python -s -B -X utf8 docs/v10_verify/test_local_receiver.py` 对比 62,403 包并模拟本机 UDP 队列耗尽后的恢复。首版回环测试中主机定时粒度放大了分段延时，修正了测试发送间隔，保留原超时门限。光学显示测试、超时与重复计数、时钟回卷测试均可独立重跑。
+4. `python -s -B -X utf8 verification/v10_verify/test_local_receiver.py` 对比 62,403 包并模拟本机 UDP 队列耗尽后的恢复。首版回环测试中主机定时粒度放大了分段延时，修正了测试发送间隔，保留原超时门限。光学显示测试、超时与重复计数、时钟回卷测试均可独立重跑。
 
 | OSC9_20261221_ | 时长 s | 收齐 | 提交 | 接收 FPS | 提交 FPS | 快照次数 | 清空 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -204,7 +204,7 @@ chart_readout.py 从整数样本数重算以上分数，汇总文件是 chart_re
 row_direct0 独立观测 24 秒。仅匹配原始左右亮度，双向 SIFT、LK 往返和空间分区检验。只建模右目像素到左目行坐标的纵向偏移。前段 19/20 次符合质量门槛，固定前段系数的中位数。后段 20 次仅作同场景时间复核。未检查不同距离和重新安装后的相机。只记录数值，未保存特征坐标或新画面。
 
 - 左目行减右目行的绝对误差 P90 在后半段的中位数为 2.582 px。固定前段模型的残差预测为 0.345 px，反向对照 5.154 px。网卡同步行差约 0.056 行是时间相位，无法消除光学偏差。
-- 对应的程序是 vertical_probe_v10.py 和 host_pc/geometry_v10/vertical_fit.py。节点采用 16 像素间距、Q4 绝对坐标，左目和两条水平坐标保持不变。横向固定能避免把物体的视差直接写进标定。该模型仍可能受单一场景影响，不能替代棋盘格。
+- 对应的程序是 vertical_probe_v10.py 和 software/host_pc/geometry_v10/vertical_fit.py。节点采用 16 像素间距、Q4 绝对坐标，左目和两条水平坐标保持不变。横向固定能避免把物体的视差直接写进标定。该模型仍可能受单一场景影响，不能替代棋盘格。
 - 独立实验版 camera_20261221_183805_988123_s1 只更换 ROM 和深度配置。右目垂直节点偏移码范围 −60 到 +12，前视 1 行，回看 4 行，原 16 行缓存足够。网格代次为 89，wire_id=0，硬件定位坐标、距离和毫米测量继续禁用。仅在该相机组合和图像模式下试验。
 - rowengine_20261221_183844_194 对应 row_engine_20261221_184158_751287.json。在 5 帧连续输入、2 帧每行间隔 1829 拍的测试中，共 2150400 个位置，两眼从 ROM 到网格插值再到双线性采样和独立计算完全相同，输入无停顿。两个已知形变的正例内区正确覆盖 99.9981% 和 99.9986%，可信像素 MAE 分别为 0.02694 和 0.02969 px。调度变化未改变任何一个输出码。**故意套到原本已经对齐的图会降至 55.6269%**，必须保留回切。无关纹理的误着色比例为 1.5173%。另用修改后的真实代次发 36 个 MAC 测试包，只允许代次与 FCS 变化。
 - row_input.py 对每个 UDP 帧再次从原始左右图、固定节点和 Q4 舍入规则独立计算两个校正亮度值。网格错误时，即便 CRC 与错误内容自洽也不能交给窗口。test_row_input.py 通过了 16000 包对照、错误网格和越界测试。该检查只验证映射执行正确，不能证明该网格对所有场景都合适。
@@ -216,8 +216,8 @@ row_direct0 独立观测 24 秒。仅匹配原始左右亮度，双向 SIFT、LK
 
 新固件在两眼共同锁定后，使用每次实际提交帧的 512×384 中心区。统计左右亮度和 ≥248 的饱和像素数。两眼都暗且高光足够少时允许加曝光。任一侧过亮即优先减增益。连续 6 帧确认，每次调整后至少平静 20 个提交帧。快门限制为 1 至 980 行，增益寄存器码 16 至 248。仅在相位控制许可时发出调整，关闭新帧准入。Group 0 提交后等待两眼帧边界，双总线独立读回，异常时禁止提交，VTS 校正优先于曝光。A5 4D 的 C0 为等待状态，不作有效观测。C1 带真实帧号、曝光、增益、有效状态、两眼亮度与饱和统计、前景数和 CCL 错误位，整包 CRC16。
 
-- 初始台架证据 camproof_20261221_174550_097264 覆盖两路 SCCB 从机、提交等待、超时、读回失败、重试和串口字节流。旧身份网格的快捷检查入口为 [Check_PG200.cmd](../../../host_pc/geometry_v10/Check_PG200.cmd)，独占 UDP 52010，遇到匹配的 COM9 才合读串口。检查前先退出预览。仅核验数值，不存图、不改网卡、不写相机寄存器。
-- 行网格的接收器独立校验 epoch、节点、硬件 CRC 和两眼像素。用 `pwsh -NoProfile -File docs/v10_verify/view_rows.ps1 -Check` 可离线验证。该模式的 5 键显示双目行线，R 在硬件校正与原图之间切换，鼠标选择行，G 只调显示亮度。没有用 PC 计算或补全视差。
+- 初始台架证据 camproof_20261221_174550_097264 覆盖两路 SCCB 从机、提交等待、超时、读回失败、重试和串口字节流。旧身份网格的快捷检查入口为 [Check_PG200.cmd](../../../software/host_pc/geometry_v10/Check_PG200.cmd)，独占 UDP 52010，遇到匹配的 COM9 才合读串口。检查前先退出预览。仅核验数值，不存图、不改网卡、不写相机寄存器。
+- 行网格的接收器独立校验 epoch、节点、硬件 CRC 和两眼像素。用 `pwsh -NoProfile -File verification/v10_verify/view_rows.ps1 -Check` 可离线验证。该模式的 5 键显示双目行线，R 在硬件校正与原图之间切换，鼠标选择行，G 只调显示亮度。没有用 PC 计算或补全视差。
 
 
 ### 12 月 21 日 18 时 52 分，带曝光控制的恒等网格实板
@@ -235,7 +235,7 @@ row_direct0 独立观测 24 秒。仅匹配原始左右亮度，双向 SIFT、LK
 
 当前无外部前景的诊断模式按 Q6 码 64 到 6080 计数，最小面积 16。保持门限和原始像素不变。这里的区域是可能相连的原始视差码，不能当成箱体数。旧版对一帧的累积新标签数有上限，合并后的最终区域少于 255 也可能先发生溢出。
 
-1. `fpga_core/frontier_ccl_v10.v` 只保存还可能接触未来像素的 W 个位置。每行水平游程按行奇偶和起点右移一位确定槽。合并时将前沿所有旧别名迁移到当前游程，先前的所有者失效。末次接触已结束的记录立即参与面积排名。统计存储为同步一读一写，同行末尾向下行开头的冲突有转发。最后追加一条虚拟空行，要求所有已关闭面积之和等于累计前景。
+1. `hardware/fpga_core/frontier_ccl_v10.v` 只保存还可能接触未来像素的 W 个位置。每行水平游程按行奇偶和起点右移一位确定槽。合并时将前沿所有旧别名迁移到当前游程，先前的所有者失效。末次接触已结束的记录立即参与面积排名。统计存储为同步一读一写，同行末尾向下行开头的冲突有转发。最后追加一条虚拟空行，要求所有已关闭面积之和等于累计前景。
 2. `frontier_locator_v10.v` 的前四名按面积降序、最早光栅位置升序排列。原始记录含首点横坐标、四条边、20 位面积、32 位横纵和、36 位视差和。四个 180 位原始记录共 90 字节，低位先行，空槽全零，使用反射 CRC32。除法、带符号平滑与溢出封锁另行验证。未标定模式在输出层封锁物理坐标、目标与告警。
 3. `region_record_v10.v` 在提交时提供额外 A5 4E D1 串口记录。字节 2 到 5 为帧号，6 到 13 低位起依次为 4 位有效掩码、20 位区域数、20 位前景数、20 位最大面积。14 到 17 为统计 CRC32，18 到 19 为网格代次。字节 20 的位 7 是粘性队列覆盖告警，6 为本帧恰好一个完成，5 为有效，4 为错误，3 到 0 为原因。只有 0x60 通过。字节 21 为 0xD1，22 到 23 是 CRC16，与 C1 同口径。所有整数字段按小端发送。故障、重复、取消及队列覆盖用真实串行引脚仿真验证。额外 24 字节/帧不改变 UDP 负载和旧包格式。
 4. frontier_small_20261221_185941_670016.json 共 8992 帧，25552 个最终区域。frontier_exact_20261221_190707_236995、190728_632430、190849_549847 三个独立测试分别为 204、17、17 帧，含 VGA 153600、720p 460800 个区域的四连通棋盘、短行、空帧、零分母、满幅 65534 码和跨行桥接。VGA/720p 最大末像素后延迟分别为 1814/2454 拍。region_test_20261221_191829_011782 的软件统计另与逐点求和版本对比，308 张合成掩码、124 组串口帧号回卷、16 类故障注入全部通过。
@@ -277,7 +277,7 @@ row_direct0 独立观测 24 秒。仅匹配原始左右亮度，双向 SIFT、LK
 
 ### 光学核对只控制预览着色
 
-在每 4×4 格点处，只检查 FPGA 已给出的一个 Q6 横向位移。将右图按该码线性取样，在 13×13 内隔点取 49 对亮度计算去均值相关与视差支持。当前点必须置信有效，且至少三个轴向邻居在 1 px 以内。四个相邻格点中，至少两个强支持或三个一般以上支持，且都与当前点相差不超过 1 px，才允许着色。公式和整数常量在 host_pc/geometry_v10/q6_regions.cpp。程序既不生成另一幅视差也不更改 FPGA 数据。可选连续模式还要求相邻两帧都通过且当前值与上一帧相差不超过 1 px，漏帧后重新开始。屏幕颜色只取当前帧原码。
+在每 4×4 格点处，只检查 FPGA 已给出的一个 Q6 横向位移。将右图按该码线性取样，在 13×13 内隔点取 49 对亮度计算去均值相关与视差支持。当前点必须置信有效，且至少三个轴向邻居在 1 px 以内。四个相邻格点中，至少两个强支持或三个一般以上支持，且都与当前点相差不超过 1 px，才允许着色。公式和整数常量在 software/host_pc/geometry_v10/q6_regions.cpp。程序既不生成另一幅视差也不更改 FPGA 数据。可选连续模式还要求相邻两帧都通过且当前值与上一帧相差不超过 1 px，漏帧后重新开始。屏幕颜色只取当前帧原码。
 
 1. 工程合成图在 .sim_out/v10/optical_20261221_194441_243899，使用带行校正与新连通域的完整 Verilator 核心，比较了三组各 16 帧。每组包括一次回到首场景的逐字节检查，统计不重复计入。对应四连通区域、最大面积、统计校验、行校正采样均逐帧重算。训练图、真实采集包、未见集都不参与。逐点的慢路径 q6support_20261221_194939_626963.json 中位 20.86 ms，不进入预览。
 2. 用合成序列 261 比较备选。规则冻结凭据 cell_lock_20261221_195520_060049.json，SHA-256 为 dd9438141927d5e13466843063e218a0270def12064dd68dd38b44fc9749aac7。327、542 已预生成，仅在冻结后按同一脚本计分，见 cell_check_20261221_195529_153864.json。此项是工程图检查，不能替代比赛盲测。SSE2 与独立逐点程序检查了 174984 个像素，另与标量整图对照 2148881 个宽幅位置和 4915200 个完整流水输出位置。
@@ -314,21 +314,21 @@ optics_live_20261221_195704_501022.json 用临时行校正固件，29 秒接收 
 
 ### 用户可见的预览
 
-从 host_pc/geometry_v10/Open_OSC9.cmd 启动。默认读取本机已审核的临时固件记录并启用双目核对，F 切换单帧核对、连续两帧确认、旧局部支持。按 2 看原码，3、4 查看双目图，5 查行对齐。按键以窗口提示为准。颜色和亮度增强只用于观察，状态栏明确标注当前模式。断电会清除 SRAM，必须先验证流与本地记录匹配再使用。本地目录不含可公开分发的私有固件或标定。
+从 software/host_pc/geometry_v10/Open_OSC9.cmd 启动。默认读取本机已审核的临时固件记录并启用双目核对，F 切换单帧核对、连续两帧确认、旧局部支持。按 2 看原码，3、4 查看双目图，5 查行对齐。按键以窗口提示为准。颜色和亮度增强只用于观察，状态栏明确标注当前模式。断电会清除 SRAM，必须先验证流与本地记录匹配再使用。本地目录不含可公开分发的私有固件或标定。
 
 rowwire_20261221_201635_839057 的 180 秒可见窗口实测接收 5391 帧、提交 5389 个不同帧，分别为 29.950 与 29.939 FPS。提交间隔 P95 为 46.391 ms，最大 128.120 ms，清屏和过期提交均为零，着色面积平均约 12.21%。帧号缺 3，队列峰值 734/8192。overlap_20261221_202033_124096.json 在交集记录到 1611 包丢弃、0 错误，缺帧与丢弃增长的时间关系与上一次相同。region_gui1 同期独立串口取得 5944 条提交与 5944 条 D1，区域数 120 至 259，没有报错或序号缺口。此处窗口 FPS 以提交为准，不能代替显示器外部实拍帧率。
 
 ~~~powershell
-pwsh -NoProfile -File docs/v10_verify/workbench_v10.ps1 -Check
-pwsh -NoProfile -File docs/v10_verify/workbench_v10.ps1 -Health -Seconds 36
-pwsh -NoProfile -File docs/v10_verify/workbench_v10.ps1 -Seconds 180
+pwsh -NoProfile -File verification/v10_verify/workbench_v10.ps1 -Check
+pwsh -NoProfile -File verification/v10_verify/workbench_v10.ps1 -Health -Seconds 36
+pwsh -NoProfile -File verification/v10_verify/workbench_v10.ps1 -Seconds 180
 ~~~
 
 ### 降低千兆网瞬时突发的试验
 
 cadence_20261221_200533_848 驱动真实 VGA 核心，间隔为 1829 与 1800 个 27 MHz 周期，分别输入常规、抖动、停两行和停四行的四帧。末尾排空和行切换存在密集发包。pace_budget_20261221_201232_625406.json 显示，若把 125 MHz 发送起始间隔固定为 2400 拍，停四行时需要 41 至 42 格，超过 32 格容量。
 
-新增 pds_board_vga64/contest_v10/slot_pacer_v10.v 只作用在发送域。由二级同步后的格雷写指针和本地读指针估算队列占用。普通发包最小起始间隔 2464 拍，即 19.712 微秒。积压达到 6 格后恢复原 MAC 最快节奏，降到 4 格再启用限速。帧中不暂停。
+新增 hardware/pds_board_vga64/contest_v10/slot_pacer_v10.v 只作用在发送域。由二级同步后的格雷写指针和本地读指针估算队列占用。普通发包最小起始间隔 2464 拍，即 19.712 微秒。积压达到 6 格后恢复原 MAC 最快节奏，降到 4 格再启用限速。帧中不暂停。
 
 pinpace_20261221_201733_993 在双时钟下逐字节比较 8 组含异常输入的原版与改版 MAC，48002 个完整包共 71714988 字节一致，峰值占用 23/32。常规帧中，小于 16 微秒的间隔，1829 档从 4561 降至 243，1800 档从 4562 降至 246。该试验验证字节顺序与间隔分布，不能证明电脑端零丢包。
 
@@ -337,7 +337,7 @@ pinpace_20261221_201733_993 在双时钟下逐字节比较 8 组含异常输入�
 
 ### 本地查看
 
-在工程根目录双击 [Open_OSC9_Web.cmd](../../../host_pc/geometry_v10/Open_OSC9_Web.cmd)。程序按最后一次已核验的 SRAM 记录和行校正网格启动，不烧板也不修改网卡。状态异常时页面只报告等待或错误。没有获取双目标定前，实时画面始终保留非计量提示。
+在工程根目录双击 [Open_OSC9_Web.cmd](../../../software/host_pc/geometry_v10/Open_OSC9_Web.cmd)。程序按最后一次已核验的 SRAM 记录和行校正网格启动，不烧板也不修改网卡。状态异常时页面只报告等待或错误。没有获取双目标定前，实时画面始终保留非计量提示。
 
 - [实板观测台](http://127.0.0.1:18611/) 仅在本机回环接口运行。浏览器隐藏、关闭或暂停超过约两秒后，网页后端会释放接收端口。要使用原生窗口，请先暂停网页。同一接口不会同时绑定两个接收程序。
 - 实板页每帧仍需 1600 个不同的合法数据块、整帧 CRC、时序和原始双目重投影检查。双目小图做 2×2 面积平均。增亮只影响预览。核对视差图用独立的支持位图，未通过的区域显示灰阶左目，原始视差图列出所有合法码。点击主图在下一完整帧读取该坐标的精确 Q6 与置信字。无深度插值。
@@ -347,9 +347,9 @@ pinpace_20261221_201733_993 在双时钟下逐字节比较 8 组含异常输入�
 - 传给本机浏览器的单帧负载从 3073024 字节降为核对图 500224、原码或左图 461824、视差立体图 223104 字节。主图用 255 级非线性色表，点选读数和立体图保留原码。板到电脑仍是 OSC9 原始七字节元组。test_portal_v10.py 在 16 种视图组合上逐点核对支持位、取样、原图缩放、访问边界与过时拒发，并检查脚本语法。
 
 ~~~powershell
-python -s -B -X utf8 docs/v10_verify/test_portal_v10.py
-python -s -B -X utf8 docs/v10_verify/open_portal_v10.py --check
-python -s -B -X utf8 docs/v10_verify/open_portal_v10.py --offline
+python -s -B -X utf8 verification/v10_verify/test_portal_v10.py
+python -s -B -X utf8 verification/v10_verify/open_portal_v10.py --check
+python -s -B -X utf8 verification/v10_verify/open_portal_v10.py --offline
 ~~~
 
 ### 限速固件上板

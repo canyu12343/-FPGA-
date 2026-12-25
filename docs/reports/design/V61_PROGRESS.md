@@ -4,14 +4,14 @@
 - **Target 300-min Window End**: `2026-12-17 15:11:00 +08:00`
 - **Workspace**: `D:\FPGA`
 - **Device / Tool**: `PG2L200H-6 FBB676` / `PDS 2025.2` / `Icarus Verilog` / `Python 3 + Numba`
-- **Protected Baselines**: `D:\FPGA\01_code\`, `docs\v4_audit\`, `docs\arch_review\`, `docs\v5_audit\`, `docs\PDS_V5_PERFORMANCE_REPORT.md`, `docs\V6_SPRINT_EVIDENCE.md`, `.sim_out\pds_v5\`, `.sim_out\v6\` (READ-ONLY)
+- **Protected Baselines**: `D:\FPGA\01_code\`, `verification\v4_audit\`, `verification\arch_review\`, `verification\v5_audit\`, `docs\PDS_V5_PERFORMANCE_REPORT.md`, `docs\V6_SPRINT_EVIDENCE.md`, `.sim_out\pds_v5\`, `.sim_out\v6\` (READ-ONLY)
 - **Hardware Policy**: Offline only (no board programming, no COM9 access).
 
 ---
 
 ## Checkpoint 0 — `10:13 +08:00` (Elapsed: `2 min`)
 - **Completed**:
-  - Read `OMNISTEREO_V6_ARCH_REVIEW.md`, `V6_SPRINT_EVIDENCE.md`, `PDS_V5_PERFORMANCE_REPORT.md`, `.sim_out/v6/p2_metrology_mini.log`, `pds_championship/build_v6.tcl`, `championship_v6_wrap.v`.
+  - Read `OMNISTEREO_V6_ARCH_REVIEW.md`, `V6_SPRINT_EVIDENCE.md`, `PDS_V5_PERFORMANCE_REPORT.md`, `.sim_out/v6/p2_metrology_mini.log`, `hardware/pds_championship/build_v6.tcl`, `championship_v6_wrap.v`.
   - Parameterized `build_v6.tcl` with optional `V6_OUT_ROOT` / `V6_TAG` to isolate all v6.1 runs under `D:\FPGA\.sim_out\pds_v61\`.
   - Launching PDS Baseline #1 (`720p96_full_v6`, `v6base`, `seed=2`, `9.500 ns`, full PnR + multi-corner timing) in background.
 - **Active Processes**:
@@ -19,7 +19,7 @@
 - **Next**:
   1. Run existing regression baselines safely into `.sim_out\v61\` (`v5_verify`, `v5_audit`, `v6_verify`, `01_code` SHA-256).
   2. Diagnose and fix `metrology_v6.py` `M4 yaw=71°` regression (`13/16 -> 16/16`), then prepare and execute frozen 400-scene unseen blind benchmark.
-  3. Build `fpga_sys/tb_prod_chain_v61.sv` + `sim_python/rtl_prod_golden_v61.py` covering `D96`, `USE_REMAP_SCHED=1`, `cfg_bypass_remap=0`, non-zero remap, `II=1/II=2`, full 720p frame.
+  3. Build `hardware/fpga_sys/tb_prod_chain_v61.sv` + `verification/sim_python/rtl_prod_golden_v61.py` covering `D96`, `USE_REMAP_SCHED=1`, `cfg_bypass_remap=0`, non-zero remap, `II=1/II=2`, full 720p frame.
 
 ---
 
@@ -31,11 +31,11 @@
     3. Fixed `stereo_vision_top.v` mid-frame `in_plane_*` tearing in non-bypass mode (`pend_plane_*` captured at `cam_in_sof`).
     4. Fixed `stereo_vision_top.v` off-by-1-frame `wr_frame_id/wr_cfg_epoch` into `rect_join_v6` on `st_in_sof`.
     5. Added 6-cycle `wd_lut_mask_cnt` post-watchdog stale LUT token guard.
-  - **P0.1 Production Chain Infrastructure**: Created `sim_python/rtl_prod_golden_v61.py` (exported `d32_ident`, `d32_subpix`, `d32_voff`, `d96_subpix`) and `fpga_sys/tb_prod_chain_v61.sv` (`USE_REMAP_SCHED=1, cfg_bypass_remap=0, D32 + real D96 II=1/II=2`).
+  - **P0.1 Production Chain Infrastructure**: Created `verification/sim_python/rtl_prod_golden_v61.py` (exported `d32_ident`, `d32_subpix`, `d32_voff`, `d96_subpix`) and `hardware/fpga_sys/tb_prod_chain_v61.sv` (`USE_REMAP_SCHED=1, cfg_bypass_remap=0, D32 + real D96 II=1/II=2`).
   - **P1 PDS #1 Baseline Synthesis Confirmed**: `720p96_full_v6_v6base_s2_9p500ns` synthesized cleanly (`80,285 LUT / 50.24%`, `0 LUTM`, `81,925 FF`, `0 Latches`, `310.5 DRM / 74.82%`, `432 APM / 58.38%`), passed `place -gplace_seed 2` (Stage 6.4 hit `TNS=0, WNS=+30ps @ 9.500ns`), currently in `route`.
   - **P1 Anti-Constant-Folding**: Updated `championship_v6_wrap.v` and `stereo_board_v6.v` to drive dynamic non-constant `in_plane_a/b/c` and real `ref_x/ref_y` raster coordinates for v6.1 PDS builds.
-  - **P2 Metrology Root-Cause Discovery & v6.1b Fix**: Diagnosed `M4 yaw=71°` bottom-edge inward-climb bias, `DEV40` 3m `±2°` yaw saturation, and lowlight asymmetric bilinear pixel-locking bias; implemented **Symmetric Pre-Filtered Bicubic ZNCC** (`host_pc/metrology_v61.py`), achieving `0.001–0.014 px` `dy_res` recovery even in lowlight!
-  - **P3 Offline Board RTL Closure**: Created `pds_board_vga64/live_uart_dual/rtl/dvp_down4_fb_v61.v`, completed `dual_uart_v6.v` DVP capture -> dual-clock BRAM write -> atomic freeze -> 2× replay -> UART CRC loop, verified bit-exact via `docs/v61_verify/tb_dual_uart_v61.sv` (**`ALL_PASS`**, `768/768 px`, `0` L/R/disp/conf errors across 2 replays, `crc1=crc2=0x3b43`, `2` valid 24B UART CRC16 packets).
+  - **P2 Metrology Root-Cause Discovery & v6.1b Fix**: Diagnosed `M4 yaw=71°` bottom-edge inward-climb bias, `DEV40` 3m `±2°` yaw saturation, and lowlight asymmetric bilinear pixel-locking bias; implemented **Symmetric Pre-Filtered Bicubic ZNCC** (`software/host_pc/metrology_v61.py`), achieving `0.001–0.014 px` `dy_res` recovery even in lowlight!
+  - **P3 Offline Board RTL Closure**: Created `hardware/pds_board_vga64/live_uart_dual/rtl/dvp_down4_fb_v61.v`, completed `dual_uart_v6.v` DVP capture -> dual-clock BRAM write -> atomic freeze -> 2× replay -> UART CRC loop, verified bit-exact via `verification/v61_verify/tb_dual_uart_v61.sv` (**`ALL_PASS`**, `768/768 px`, `0` L/R/disp/conf errors across 2 replays, `crc1=crc2=0x3b43`, `2` valid 24B UART CRC16 packets).
 - **Active Processes**:
   - `task-3443`: PDS #1 `720p96_full_v6_v6base_s2_9p500ns` (in `route`, elapsed ~27 min, log `.sim_out/pds_v61/720p96_full_v6_v6base_s2_9p500ns/pds_stdout.log`)
   - `task-3616`: `tb_prod_chain_v61` (Icarus D32 + real D96 II1/II2 non-bypass chain, log `.sim_out/v61/prod_chain/tb_prod_chain_v61.log`)
@@ -66,7 +66,7 @@
    - `championship_v6_wrap.v` / `stereo_board_v6.v` 动态非恒定 `plane_gate` 防常量折叠与真实坐标计数
 4. **P3 离线板级 `dual_uart_v6` + `dvp_down4_fb_v61` 全链路通过**：
    - 日志：`D:\FPGA\.sim_out\v61\dual_uart_vec\tb_dual_uart_v61.log` -> **`ALL_PASS`**（`768/768 px`，2 次重放 `l_err=r_err=d_err=c_err=0`, `crc1=crc2=0x3b43`）
-5. **独立上板实测套件已建好并整理入库**：`D:\FPGA\board_test_kit\`（含编译烧录、COM9 验收、棋盘格标定、四距离实物拍摄脚本）
+5. **独立上板实测套件已建好并整理入库**：`D:\FPGA\verification\board_test_kit\`（含编译烧录、COM9 验收、棋盘格标定、四距离实物拍摄脚本）
 
 ### 2. 已精确定位、恢复额度后立即可修的 2 个根因（零排查成本）
 1. **`tb_prod_chain_v61` `T1..T5`（`II=2` + `USE_REMAP_SCHED=1`）掉拍根因**：
@@ -77,8 +77,8 @@
    - 边缘求解直接基于 `edgefit_v5` 原始尺度，叠加 `dy_res` 补偿 + 修复底边 `sil_gate (3.5px/2.0px)` + `±4.0°` 扫描。
 
 ### 3. 额度恢复后的立即执行顺序（剩余 ~260 分钟）
-1. **先验收用户上板实测产物** `D:\FPGA\board_test_kit\results\`（若已跑完，提取真实 `fx/fy/cx/cy/B/dy` 并跑实拍箱体精度）。
-2. **修完 `II=2` `remap_scheduler_v6` 1 行节拍 bug** → 复测 `tb_prod_chain_v61.sv`（全通过）→ 跑完 `docs\v61_verify\run_legacy_wrapped.ps1`（含 1000 帧 `tb_contract_v5` + `01_code` 615 文件 SHA-256）→ 编译运行 Verilator 真实 `1280×720 D96 Q6` 2 帧连续吞吐（`II=2` 与 `II=1` 双对比）。
+1. **先验收用户上板实测产物** `D:\FPGA\verification\board_test_kit\results\`（若已跑完，提取真实 `fx/fy/cx/cy/B/dy` 并跑实拍箱体精度）。
+2. **修完 `II=2` `remap_scheduler_v6` 1 行节拍 bug** → 复测 `tb_prod_chain_v61.sv`（全通过）→ 跑完 `verification\v61_verify\run_legacy_wrapped.ps1`（含 1000 帧 `tb_contract_v5` + `01_code` 615 文件 SHA-256）→ 编译运行 Verilator 真实 `1280×720 D96 Q6` 2 帧连续吞吐（`II=2` 与 `II=1` 双对比）。
 3. **并行跑完 PDS 三种子 + `II=1` + `9.09 ns` 冲刺**：
    - `720p96_full_v6` (`v61`, `clk=9.500ns`) `seed=1, 2, 3` 全部 Post-PnR
    - `720p96_ii1_v6` (`v61`, `II=1` 720p60 冲刺) Post-PnR
@@ -90,7 +90,7 @@
 
 ## Checkpoint 3 — A 组 8 阶段全量离线马拉松验收完成 — 2026-12-17 23:05 +08:00
 
-### A1–A8 全量实测结果总览（均已真实运行并存档于 `D:\FPGA\board_test_kit\results\`）
+### A1–A8 全量实测结果总览（均已真实运行并存档于 `D:\FPGA\verification\board_test_kit\results\`）
 1. **A1（全量 RTL 回归）**：
    - `tb_prod_chain_v61`：**`ALL_PASS`**（D32+D96 非旁路 `II=1 & II=2`、`T1~T6` 逐像素 0 误差、`eq_vs_ii2=0`）。
    - `legacy_1000f_regression`：**15/17 PASS**（含 `tb_contract_1000f`、`v6_tb_prod_join`、`01_code` 615/615 文件 SHA-256 零改动；仅 `v5_tb_stereo_v5` 与 `audit_tb_review` 为历史旧基准）。

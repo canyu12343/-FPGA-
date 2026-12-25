@@ -2,6 +2,8 @@
 
 [项目首页](../README.md) · [变更日志](../CHANGELOG.md) · [已有任务](https://github.com/canyu12343/-FPGA-/issues) · [合并请求](https://github.com/canyu12343/-FPGA-/pulls)
 
+[任务模板](ISSUE_TEMPLATE/team-task.md) · [合并说明模板](PULL_REQUEST_TEMPLATE.md) · [目录迁移表](../docs/REPOSITORY_LAYOUT.md)
+
 ## 同步自己的副本
 
 在本地仓库根目录打开 PowerShell。先看当前分支、未提交文件和准备拉取的改动。
@@ -17,6 +19,7 @@ git diff --stat HEAD..origin/main
 
 | 更新涉及 | 同步后怎么做 |
 |---|---|
+| 目录调整与启动器迁移 | 参照[迁移对照](../docs/REPOSITORY_LAYOUT.md)，更新本机快捷方式。先运行 `.\OmniStereo.cmd check`，保留原有本机记录和盲测隔离 |
 | 只改 Markdown、索引和协作模板 | 读变更日志，更新收藏的旧文档地址。无需动板子 |
 | 工作站页面或 PC 求解器 | 看是否更新依赖和本机原生库。重启相应服务，核对数据来源、版本和回归结果 |
 | 板级 RTL、约束、校正表或发送协议 | 核对受影响的固件族、生成器与接收器。需要新的板端验证时，先在独立目录构建，保留可恢复的旧配置 |
@@ -32,7 +35,7 @@ git diff --stat HEAD..origin/main
 ~~~powershell
 git switch -c docs/receiver-guide
 # 编辑后按实际改动列出文件
-git add -- host_pc/README.md
+git add -- software/host_pc/README.md
 git diff --cached --stat
 git diff --cached --check
 git diff --cached

@@ -4,7 +4,7 @@
 
 ## 怎样在现场查一个点
 
-1. 连接已标定 E99 后进入[实机工作站](../../../Open_Contest_Studio.cmd)。用 FPGA 点云页检查高亮点，按「片上定位」看两眼同一时刻的投影、相机坐标、帧号、Q6 和数据槽。没有满足条件的点就不显示该坐标。局部查看仅改变观察范围。
+1. 连接已标定 E99 后进入[OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd)。用 FPGA 点云页检查高亮点，按「片上定位」看两眼同一时刻的投影、相机坐标、帧号、Q6 和数据槽。没有满足条件的点就不显示该坐标。局部查看仅改变观察范围。
 2. 固件每帧输出 1,599 组，每组 8 个位置。每 24 个像素最多选一个双轴通过的测距点。接收器检查整帧，主机重新检查所选记录的包序、像素、Q6、标志和定点除法，网页再次核对字节。点的 X/Y/Z 取自原始槽，单位步长 0.25 mm。这个步长不代表相机测距精度。
 3. 完整箱体优先，其次是独立测得的可见矩形。几何只负责指定搜索区域，目标附近还要有本帧足够多的同层点。上级几何给出目标却没有合格点时，禁止跳到另一个目标。
 4. 没有完整模型时，可单独标出左右边缘一致的立体前景，或经过双目光度、视差与多帧一致性检查的局部表面。其语义仅是“看到这块表面上的一个实测点”。连通域质心、表面点、面中心、箱体中心是四个量，不混用。告警不依赖主机分类。
@@ -12,7 +12,7 @@
 
 ## 功能仿真怎样与实物分开
 
-[匹配输入](../optics/V12_CHALLENGE.md)的 40 个生成箱体各 16 帧，前 8 帧起步，另 8 帧独立曝光。24 组对照各 8 帧。先经匹配 RTL，后将结果送入从 E99 取出的[定位和坐标模块](../../v11_verify/tb_surface_replay.sv)。两个计算分支分别核验。共 104 组、832 帧、85,143,552 个 XYZ8 字节，含 10,483,040 个有效记录。668 帧报出连通域。此项验证功能与字节，不包含物理链路或全系统并发时序。
+[匹配输入](../optics/V12_CHALLENGE.md)的 40 个生成箱体各 16 帧，前 8 帧起步，另 8 帧独立曝光。24 组对照各 8 帧。先经匹配 RTL，后将结果送入从 E99 取出的[定位和坐标模块](../../../verification/v11_verify/tb_surface_replay.sv)。两个计算分支分别核验。共 104 组、832 帧、85,143,552 个 XYZ8 字节，含 10,483,040 个有效记录。668 帧报出连通域。此项验证功能与字节，不包含物理链路或全系统并发时序。
 
 - 在 320 个起步正帧中，有 281 个发出第一候选，260 个质心投影落在物体上。192 个负例帧中有 96 个也有候选。直接宣称抓到箱子不成立。
 - 8 帧后另做一次静止测量，可发布 17/40 个点，17 个的轴向深度误差都低于 1%。这个结果单列，不与实时逐帧读数相加。
@@ -55,27 +55,27 @@ Windows x64 使用原工程的 Python、Node、Verilator 和本机编译器。�
 ~~~powershell
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
-python -s -B -X utf8 -c "import sys;sys.path.insert(0,'docs/v11_verify');import dev_pixels;from geometry_v11.studio import cargo_points;print(cargo_points.build())"
-python -s -B -X utf8 docs/v11_verify/test_surface_slot.py
-python -s -B -X utf8 docs/v11_verify/test_surface_stage.py
-python -s -B -X utf8 docs/v11_verify/test_patch_witness.py
-python -s -B -X utf8 docs/v11_verify/test_chart.py
-python -s -B -X utf8 docs/v11_verify/test_survey.py
-node docs/v11_verify/test_metric_wire.cjs
-python -s -B -X utf8 docs/v11_verify/surface_audit.py metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json --score surface_models_20261223_111745_870199.json
-python -s -B -X utf8 docs/v11_verify/surface_union.py --rig metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json surface_models_20261223_111745_870199.json c1a3d04aeab69a00a10142403b8fa371e23781dc9768aadbf4db0187c8100874
-python -s -B -X utf8 docs/v11_verify/surface_union.py --field desk_rtl_20261223_113222_306368.json 91d67ddae99d77f258437c8188055215b45e3fc7014741ccbff1da13e5e2b4c9
-python -s -B -X utf8 docs/v11_verify/survey_replay.py --field desk_rtl_20261223_113222_306368.json 91d67ddae99d77f258437c8188055215b45e3fc7014741ccbff1da13e5e2b4c9
-python -s -B -X utf8 docs/v11_verify/survey_replay.py --rig metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json surface_models_20261223_111745_870199.json c1a3d04aeab69a00a10142403b8fa371e23781dc9768aadbf4db0187c8100874
+python -s -B -X utf8 -c "import sys;sys.path.insert(0,'verification/v11_verify');import dev_pixels;from geometry_v11.studio import cargo_points;print(cargo_points.build())"
+python -s -B -X utf8 verification/v11_verify/test_surface_slot.py
+python -s -B -X utf8 verification/v11_verify/test_surface_stage.py
+python -s -B -X utf8 verification/v11_verify/test_patch_witness.py
+python -s -B -X utf8 verification/v11_verify/test_chart.py
+python -s -B -X utf8 verification/v11_verify/test_survey.py
+node verification/v11_verify/test_metric_wire.cjs
+python -s -B -X utf8 verification/v11_verify/surface_audit.py metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json --score surface_models_20261223_111745_870199.json
+python -s -B -X utf8 verification/v11_verify/surface_union.py --rig metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json surface_models_20261223_111745_870199.json c1a3d04aeab69a00a10142403b8fa371e23781dc9768aadbf4db0187c8100874
+python -s -B -X utf8 verification/v11_verify/surface_union.py --field desk_rtl_20261223_113222_306368.json 91d67ddae99d77f258437c8188055215b45e3fc7014741ccbff1da13e5e2b4c9
+python -s -B -X utf8 verification/v11_verify/survey_replay.py --field desk_rtl_20261223_113222_306368.json 91d67ddae99d77f258437c8188055215b45e3fc7014741ccbff1da13e5e2b4c9
+python -s -B -X utf8 verification/v11_verify/survey_replay.py --rig metric_20261223_025546_003880 handling_20261223_044818_074139 surface_rtl_20261223_110755_743349.json surface_models_20261223_111745_870199.json c1a3d04aeab69a00a10142403b8fa371e23781dc9768aadbf4db0187c8100874
 ~~~
 
 如需重建定位回放，在已经有 E99 工程和匹配数据的工作区运行。取本次实际生成的目录名替换下面的历史编号。现场浏览器检查使用本机独占 UDP，需先关闭其他接收实例，若无法报点脚本返回失败。
 
 ~~~powershell
-powershell -File docs/v11_verify/build_surface.ps1 -Run cloud_20261223_035238_298828_s1
-python -s -B -X utf8 docs/v11_verify/surface_frontiers.py surface_20261223_103647_633084 metric_20261223_025546_003880 handling_20261223_044818_074139
-python -s -B -X utf8 docs/v11_verify/corridor_xyz.py --build surface_20261223_103647_633084
-python -s -B -X utf8 docs/v11_verify/run_metric_page.py --seconds 10 --chart
+powershell -File verification/v11_verify/build_surface.ps1 -Run cloud_20261223_035238_298828_s1
+python -s -B -X utf8 verification/v11_verify/surface_frontiers.py surface_20261223_103647_633084 metric_20261223_025546_003880 handling_20261223_044818_074139
+python -s -B -X utf8 verification/v11_verify/corridor_xyz.py --build surface_20261223_103647_633084
+python -s -B -X utf8 verification/v11_verify/run_metric_page.py --seconds 10 --chart
 ~~~
 
 | 本地数值文件 | SHA-256 |

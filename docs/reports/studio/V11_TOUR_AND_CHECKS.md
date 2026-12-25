@@ -4,10 +4,10 @@
 
 ## 一分钟演示
 
-1. 双击 [Open_Corridor_Review.cmd](../../../Open_Corridor_Review.cmd)。等本机校验开发包。该入口禁用 UDP，摄像头状态不影响回放。
+1. 在根目录运行 [.\OmniStereo.cmd review](../../../software/launchers/Open_Corridor_Review.cmd)。等本机校验开发包。该入口禁用 UDP，摄像头状态不影响回放。
 2. 点击「四档巡览」。每档取已封存顺序的第一组尺量实拍，随后演示一组早期拒测和一组空场。图像、三边和真值由同一编号绑定。点击任一画面可停在当前样本，切换方案后可直接看误差。点「全组对照」可选择完整 27 组。
 3. 每组先展示双目输入、校正和全场，再显示片上视差及空间点、三边示意和可见面纹理。纹理来自当组末帧左校正图。旋转由浏览器改变观察视角，不能揭示被遮挡面的真实纹理。灰度图与视差是同一帧，三边初值从该组 8 帧求解。拒测保留全场观测。
-4. 双击 [Open_Contest_Studio.cmd](../../../Open_Contest_Studio.cmd) 进入真板站。点底部「同步 · 校正自检」。开机、重连、挪动支架后可复核。仍须使用与本机、相机、校正表和实际配置匹配的运行凭据。
+4. 双击 [OmniStereo.cmd live](../../../software/launchers/Open_Contest_Studio.cmd) 进入真板站。点底部「同步 · 校正自检」。开机、重连、挪动支架后可复核。仍须使用与本机、相机、校正表和实际配置匹配的运行凭据。
 
 两轮本地独立 Edge 无头测试分别用时 60.27、270.99 秒。按序到达 6 组及 27 组，逐阶段验证数据来源、方法、视图和模型状态。全量为 19 组三边候选、2 组实物拒测、6 组空场无误发。尝试手动打断和再次启动，八种窗口宽度 360～1920 像素均无横向溢出。没有外部访问、页面错误或相机请求。实拍照片只由本机环回页面读取。没有新增原图、录屏或浏览器实拍截图。
 
@@ -35,9 +35,9 @@
 以下命令分别用于独立数值测试、独占真板、实时页面和只读回放。浏览器测试需本机 Playwright、Edge 以及对应已运行的工作站。两轮真机记录在 `board_test_kit/results_v11` 下的 `contest_20261223_025909_057538` 和 `endurance_20261223_030200_410952`，后者 summary.json 摘要为 `3c75944b7ed315650b5d2df480d4cba52b4889c34f0efdb8cb712942af5fa524`。浏览器测试另计。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_rect_quality.py
-python -s -B -X utf8 docs/v11_verify/studio_endurance.py --seconds 240 --interface 16
-node docs/v11_verify/studio_browser.cjs 18615 24 all
-node docs/v11_verify/studio_tour.cjs 18616
-node docs/v11_verify/studio_tour.cjs 18616 --all
+python -s -B -X utf8 verification/v11_verify/test_rect_quality.py
+python -s -B -X utf8 verification/v11_verify/studio_endurance.py --seconds 240 --interface 16
+node verification/v11_verify/studio_browser.cjs 18615 24 all
+node verification/v11_verify/studio_tour.cjs 18616
+node verification/v11_verify/studio_tour.cjs 18616 --all
 ~~~

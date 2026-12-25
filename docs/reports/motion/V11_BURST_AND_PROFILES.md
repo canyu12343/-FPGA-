@@ -2,7 +2,7 @@
 
 ## 现场静物
 
-E94 在同一桌面实测约 89.5 秒，收到 2,685 个完整帧和一个残帧。[实流比较](../../v11_verify/burst_live.py)选取 128 组互不重叠、帧号与硬件时戳连续的 8 帧，合计 1,024 帧。四种方法都使用同一组、同一末帧的片上候选。128 组均通过局部静止检查。视差全部由 FPGA 生成。测试只写数值，没有保存相机图像。
+E94 在同一桌面实测约 89.5 秒，收到 2,685 个完整帧和一个残帧。[实流比较](../../../verification/v11_verify/burst_live.py)选取 128 组互不重叠、帧号与硬件时戳连续的 8 帧，合计 1,024 帧。四种方法都使用同一组、同一末帧的片上候选。128 组均通过局部静止检查。视差全部由 FPGA 生成。测试只写数值，没有保存相机图像。
 
 | 提供给可见面算法的输入 | 找到可见面 / 128 | 可见面中心 Z 中位 mm | 拟合离散度中位 px | 全图可信点中位 |
 |---|---:|---:|---:|---:|
@@ -17,13 +17,13 @@ E94 在同一桌面实测约 89.5 秒，收到 2,685 个完整帧和一个残帧
 
 ## 小目标在曝光组内移动
 
-整帧颜色变化比例无法约束远处的小包裹。原来的百分比检验会放过 [16 个测试](../../v11_verify/test_burst.py)中的单眼局部消失，包括首帧、末帧和中途移开又放回。
+整帧颜色变化比例无法约束远处的小包裹。原来的百分比检验会放过 [16 个测试](../../../verification/v11_verify/test_burst.py)中的单眼局部消失，包括首帧、末帧和中途移开又放回。
 
-[局部检查](../../../host_pc/geometry_v11/burst.py)分别检查双眼。将每一帧与末帧的有符号灰度差在 6 × 6 滑窗内求均值，步长为 2。单独检查全局亮度偏移，以及任一局部相对于背景波动的偏离程度。这个量只参与静止判定。它无法排除低于相机噪声的小运动，也不证明两次曝光是同一件物体。
+[局部检查](../../../software/host_pc/geometry_v11/burst.py)分别检查双眼。将每一帧与末帧的有符号灰度差在 6 × 6 滑窗内求均值，步长为 2。单独检查全局亮度偏移，以及任一局部相对于背景波动的偏离程度。这个量只参与静止判定。它无法排除低于相机噪声的小运动，也不证明两次曝光是同一件物体。
 
 ## 独立噪声经传感器投影和 RTL 的对比
 
-在[生成器](../../v11_verify/burst_stream.py)中定义 4 档深度和 4 类外形，每组有一张空桌及两个不同的朝向。每次输入 10 帧独立加噪的双目图，来自同一个解析模型，经过 E93 对应的 VGA D96 电路。总计 48 段、480 对、768,000 个图像包。每段选取中间的 8 帧作静态重建。比较保留末帧或使用八帧灰度均值，以及保留末帧或使用上文的一致视差。各方案共享最后一帧的相机和初始条件。全部 16 组的[预测](../../v11_verify/burst_predict.py)封存后由[评分程序](../../v11_verify/burst_score.py)读取解析尺寸和中心坐标。
+在[生成器](../../../verification/v11_verify/burst_stream.py)中定义 4 档深度和 4 类外形，每组有一张空桌及两个不同的朝向。每次输入 10 帧独立加噪的双目图，来自同一个解析模型，经过 E93 对应的 VGA D96 电路。总计 48 段、480 对、768,000 个图像包。每段选取中间的 8 帧作静态重建。比较保留末帧或使用八帧灰度均值，以及保留末帧或使用上文的一致视差。各方案共享最后一帧的相机和初始条件。全部 16 组的[预测](../../../verification/v11_verify/burst_predict.py)封存后由[评分程序](../../../verification/v11_verify/burst_score.py)读取解析尺寸和中心坐标。
 
 以下成功指三边和相机中点到箱体中心的距离均达到工程线。括号内额外要求体积也达标。每个无参照或固定机位单姿态方案的分母为 32。双姿态共用同一个尺寸，分母为 16，两个姿态的中心距离都要过线。所有拒测均算入分母。固定机位均先用 8 帧空桌背景。
 
@@ -40,15 +40,15 @@ E94 在同一桌面实测约 89.5 秒，收到 2,685 个完整帧和一个残帧
 
 ### 在工作站复核静物
 
-运行 [Open_Metric_Station.cmd](../../../Open_Metric_Station.cmd) 后，保持相机、桌面和箱体不动，让画面能看见桌面及箱体的多个面。点击「静置测量 · 8 帧」。无需移开箱体。成功时定格末帧，可旋转点云、查看线框并点读这一帧的原始 Q6。按空格恢复实时画面。若移动、低照度、帧不连续或形状缺少支持，界面给出原因，保持实时流。定格只用于复核，提示区域标明 8 帧序号和待验证状态。该模式不计入 15 秒独立建模或连续重测的通过率。
+运行 [OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd) 后，保持相机、桌面和箱体不动，让画面能看见桌面及箱体的多个面。点击「静置测量 · 8 帧」。无需移开箱体。成功时定格末帧，可旋转点云、查看线框并点读这一帧的原始 Q6。按空格恢复实时画面。若移动、低照度、帧不连续或形状缺少支持，界面给出原因，保持实时流。定格只用于复核，提示区域标明 8 帧序号和待验证状态。该模式不计入 15 秒独立建模或连续重测的通过率。
 
-[静态操作](../../../host_pc/geometry_v11/consensus_shot.py)只接收工作站当前的连续 8 帧，每帧核对校准、原始数据和状态。选用末帧双目图和一致视差。所有输出还须通过末帧原始视差的多区域验证，并在返回时再次核查当前场景。曝光跨度约 233 ms，主机耗时另算。求解期间换物且恢复到原状，或两个目标外形完全相同，单靠两次比较无法证明物品身份。
+[静态操作](../../../software/host_pc/geometry_v11/consensus_shot.py)只接收工作站当前的连续 8 帧，每帧核对校准、原始数据和状态。选用末帧双目图和一致视差。所有输出还须通过末帧原始视差的多区域验证，并在返回时再次核查当前场景。曝光跨度约 233 ms，主机耗时另算。求解期间换物且恢复到原状，或两个目标外形完全相同，单靠两次比较无法证明物品身份。
 
 用同一批 Burst1 加入发布校验，得到 31 个输出，三边、距离和体积同时达标 30/32。16 次空桌和 96 次涉及移动的请求均未发布三边。并发仿真负载下完整 8 帧处理时间中位约 1.79 秒，不含采集、显示和浏览器返回。这一批复用前述样本，仅能核对接入效果。当前输出含几何诊断候选，31 个中 25 个来自扩展候选，不能视作已验证的实物精度。已额外模拟 CRC 不符、视差被换出、时戳乱序、检测器故障、刚求完解时换物及超时。
 
 ## 运动物体的三边
 
-[新测量路径](../../../host_pc/geometry_v11/silhouette.py)复用首次测得的台面方向、相机和左右背景。在当前双眼的原始校正灰度上分别读取穿过外轮廓的 13 个整数像素。[原生算子](../../../host_pc/geometry_v11/optical_profile.cpp)对逐个候选边位移积分高斯扩散下前景和已知背景的光度，同时拟合前景亮度、斜率。以初次定位的位姿作搜索起点，在当前图像重估桌面内平移、偏航和三边，最后验证本帧原始视差对模型的支持。测试中的 Q6 联合路径还把当前表面的深度残差放入几何优化。
+[新测量路径](../../../software/host_pc/geometry_v11/silhouette.py)复用首次测得的台面方向、相机和左右背景。在当前双眼的原始校正灰度上分别读取穿过外轮廓的 13 个整数像素。[原生算子](../../../software/host_pc/geometry_v11/optical_profile.cpp)对逐个候选边位移积分高斯扩散下前景和已知背景的光度，同时拟合前景亮度、斜率。以初次定位的位姿作搜索起点，在当前图像重估桌面内平移、偏航和三边，最后验证本帧原始视差对模型的支持。测试中的 Q6 联合路径还把当前表面的深度残差放入几何优化。
 
 独立理想阶跃测试覆盖 3 种光学扩散和 1,440 条解析剖面，已知模型内的位移最大绝对差小于 0.0028 px。平坦剖面不产生有效边。两眼共 6 个几何参数的投影导数逐项对照中心差分。该测试只检查数学和实现。
 
@@ -67,18 +67,18 @@ E94 在同一桌面实测约 89.5 秒，收到 2,685 个完整帧和一个残帧
 从工程根目录执行。编译仅产生本机缓存。Move1 需要保留的合成逻辑回放。新结果须使用一个新名称，原比较使用 A。
 
 ~~~powershell
-python -s -B docs/v11_verify/test_burst.py
+python -s -B verification/v11_verify/test_burst.py
 # 对已生成的 48 段 Burst1 回放
-python -s -B docs/v11_verify/burst_predict.py Burst1 New
-python -s -B docs/v11_verify/burst_score.py Burst1 New
-python -s -B docs/v11_verify/consensus_predict.py Burst1 New
-python -s -B docs/v11_verify/consensus_score.py Burst1 New
-python -s -B docs/v11_verify/test_consensus.py Burst1
-python -s -B docs/v11_verify/test_consensus.py Burst1 --browser
-python -s -B host_pc/geometry_v11/optical_native.py
-python -s -B docs/v11_verify/test_profile.py
-python -s -B docs/v11_verify/profile_predict.py Move1 New
-python -s -B docs/v11_verify/profile_score.py Move1 New
+python -s -B verification/v11_verify/burst_predict.py Burst1 New
+python -s -B verification/v11_verify/burst_score.py Burst1 New
+python -s -B verification/v11_verify/consensus_predict.py Burst1 New
+python -s -B verification/v11_verify/consensus_score.py Burst1 New
+python -s -B verification/v11_verify/test_consensus.py Burst1
+python -s -B verification/v11_verify/test_consensus.py Burst1 --browser
+python -s -B software/host_pc/geometry_v11/optical_native.py
+python -s -B verification/v11_verify/test_profile.py
+python -s -B verification/v11_verify/profile_predict.py Move1 New
+python -s -B verification/v11_verify/profile_score.py Move1 New
 ~~~
 
-现场静物比较需 E94 在板、镜头静止、UDP 52010 空闲，使用 `python -s -B docs/v11_verify/burst_live.py --count 128`。不改变板卡、网络或摄像头配置。
+现场静物比较需 E94 在板、镜头静止、UDP 52010 空闲，使用 `python -s -B verification/v11_verify/burst_live.py --count 128`。不改变板卡、网络或摄像头配置。

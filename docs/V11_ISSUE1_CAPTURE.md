@@ -1,6 +1,6 @@
 # 同一块 PG200 在原电脑补齐尺量和独立盲测
 
-适用于 Issue #1 的同机补测。原电脑用 OSC9 和 E97 标定。换电脑的采集包依然使用 [OSV8 交接流程](../teammate_field_kit/README.md)。两种接收协议、数据格式和自检脚本分开。
+适用于 Issue #1 的同机补测。原电脑用 OSC9 和 E97 标定。换电脑的采集包依然使用 [OSV8 交接流程](../verification/teammate_field_kit/README.md)。两种接收协议、数据格式和自检脚本分开。
 
 ## 现场分工
 
@@ -28,10 +28,10 @@
 先关闭占用同一网口的工作站。接通已核验的 OSC9 板卡和直连网卡，在工程根目录下启动纯取景服务。命令分别在不同终端运行。运行期间不要启动其他解算客户端。
 
 ```powershell
-python -s -B -X utf8 -u docs/v11_verify/field_feed.py
-python -s -B -X utf8 docs/v11_verify/parcel_view_entry.py floor
+python -s -B -X utf8 -u verification/v11_verify/field_feed.py
+python -s -B -X utf8 verification/v11_verify/parcel_view_entry.py floor
 $measured = 'hallway_' + (Get-Date -Format yyyyMMdd_HHmmss)
-python -s -B -X utf8 docs/v11_verify/field_form.py $measured
+python -s -B -X utf8 verification/v11_verify/field_form.py $measured
 ```
 
 取景服务仅监听本机回环地址。数字状态为计数和接收速率。实时像素仅用于取景与操作员点击后的写入。退出时关闭表单和取景窗口，在服务终端按 Ctrl+C。重启表单使用同一个会话名。已有组不会覆盖。
@@ -43,11 +43,11 @@ python -s -B -X utf8 docs/v11_verify/field_form.py $measured
 ## 自检
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_field_intake.py
-python -s -B -X utf8 docs/v11_verify/test_field_form.py
-python -s -B -X utf8 docs/v11_verify/test_hallway_capture.py
-python -s -B -X utf8 docs/v11_verify/field_receipts.py $measured $reference
-python -s -B -X utf8 docs/v11_verify/field_registration.py $measured $reference
+python -s -B -X utf8 verification/v11_verify/test_field_intake.py
+python -s -B -X utf8 verification/v11_verify/test_field_form.py
+python -s -B -X utf8 verification/v11_verify/test_hallway_capture.py
+python -s -B -X utf8 verification/v11_verify/field_receipts.py $measured $reference
+python -s -B -X utf8 verification/v11_verify/field_registration.py $measured $reference
 ```
 
 `$reference` 是含对应空场的原会话名。自检只读指定的 empty_ref、补拍的 dev_tune 和按档位的匿名保存回执。每次检查独立生成 audit 子目录，包含 CAPTURE_AUDIT_REPORT.md、manifest_summary.csv 和 index.json。数据不齐时仍允许查看阶段统计。
@@ -69,12 +69,12 @@ python -s -B -X utf8 docs/v11_verify/field_registration.py $measured $reference
 先生成独立预测，再用指定审核版本评分。原始图和同帧 FPGA 视差是预测输入。相机内参和基线来自当前绑定。预测器只能从这个会话的开发和空场分区重建图像，不加载尺量清单。各方法在相同观测上分别运行，不能按真值挑选每个样本成绩最好的方法。
 
 ```powershell
-python -s -B -X utf8 docs/v11_verify/test_field_rim.py
-python -s -B -X utf8 docs/v11_verify/test_field_triplet.py
-python -s -B -X utf8 docs/v11_verify/test_field_terminal.py
-python -s -B -X utf8 docs/v11_verify/field_terminal_predict.py $measured
+python -s -B -X utf8 verification/v11_verify/test_field_rim.py
+python -s -B -X utf8 verification/v11_verify/test_field_triplet.py
+python -s -B -X utf8 verification/v11_verify/test_field_terminal.py
+python -s -B -X utf8 verification/v11_verify/field_terminal_predict.py $measured
 # $prediction 填输出的 terminals_*.json 文件名，$auditId 填 field_receipts 输出的时间目录名
-python -s -B -X utf8 docs/v11_verify/field_terminal_score.py $measured $prediction $auditId
+python -s -B -X utf8 verification/v11_verify/field_terminal_score.py $measured $prediction $auditId
 ```
 
 | 诊断项 | 用途 | 可能拒测的原因 |

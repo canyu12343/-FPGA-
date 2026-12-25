@@ -1,0 +1,34 @@
+# Standalone native VGA HDMI and OSV8 bitstream. No board access.
+param([int]$WaitPid=0,[ValidateRange(1,1000)][int]$Seed=1)
+$ErrorActionPreference='Stop'
+Set-Location "$PSScriptRoot/../../.."
+$work=(Get-Location).Path
+$d="$work/.sim_out/v9/io_$(Get-Date -Format yyyyMMdd_HHmmss_fff)"
+New-Item -ItemType Directory "$d/src" | Out-Null
+$files=@(Get-Content "$PSScriptRoot/sources.txt")+@('hardware/pds_board_vga64/io_v8/io_v8.fdc','hardware/pds_board_vga64/io_v9/build.tcl','hardware/pds_board_vga64/io_v9/sources.txt','hardware/pds_board_vga64/io_v9/build.ps1')
+foreach($f in $files) {
+    $p=(Resolve-Path -LiteralPath $f).Path
+    if(!$p.StartsWith($work+'\',[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath "$d/src/$(Split-Path $p -Leaf)")){throw "Bad source $f"}
+    Copy-Item -LiteralPath $p -Destination "$d/src"
+}
+Get-ChildItem "$d/src" -File | Get-FileHash | Export-Csv "$d/hashes.csv"
+Set-Location $d
+$locs=Get-Content src/io_v8.fdc | Where-Object {$_ -match 'PAP_IO_LOC'} | ForEach-Object {($_ -split ' ')[-1]}
+if ($locs.Count -ne 80 -or ($locs | Sort-Object -Unique).Count -ne 80){throw 'Pin map'}
+$env:IO_V9_SEED="$Seed"
+"$(Get-Date -Format o) Snapshot $d seed=$Seed" | Tee-Object status.log
+if($WaitPid -and (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue)){
+    "$(Get-Date -Format o) Queued until PID $WaitPid" | Tee-Object status.log -Append
+    Wait-Process -Id $WaitPid -ErrorAction SilentlyContinue
+}
+foreach($row in Import-Csv "$d/hashes.csv"){
+    if((Get-FileHash -LiteralPath $row.Path).Hash -ne $row.Hash){throw "Source snapshot changed"}
+}
+"$(Get-Date -Format o) START" | Tee-Object status.log -Append
+& 'D:/PDS_2025.2/PDS_2025.2-ads/bin/pds_shell.exe' -file "$d/src/build.tcl" *> "$d/build.log"
+$rc=$LASTEXITCODE
+$ok=($rc -eq 0 -and !(Select-String -Quiet '^E:|DRC-20(18|64)|Adm-40(88|96)' build.log) -and (Select-String -Quiet 'IO_V9_COMPLETE' build.log) -and
+ (Test-Path prj_tasks/pnr_1/generate_bitstream/io_v9.sbit) -and
+ (Select-String -Quiet 'Design Summary .*All Constraints Met' prj_tasks/pnr_1/report_timing/io_v9.rtr))
+"$(Get-Date -Format o) PDS internal timing pass=$ok rc=$rc" | Tee-Object status.log -Append
+if(!$ok){exit 1}

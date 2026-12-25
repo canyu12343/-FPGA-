@@ -4,9 +4,9 @@
 
 ## 试验
 
-- 只取 [Range1](../geometry/V11_FIXED_BENCH.md) 和 [Move1](V11_MOTION.md) 的工程回放。原始图像由解析场景投影，经过实际 Verilator 编译的校正、匹配与网络逻辑。只读冻结的曝光序列。两套预测均写入并复核源代码、输入和已有输出指纹后，[评分器](../../v11_verify/in_frame_score.py)才读取构造参数。旧基准并非新的独立盲测。
+- 只取 [Range1](../geometry/V11_FIXED_BENCH.md) 和 [Move1](V11_MOTION.md) 的工程回放。原始图像由解析场景投影，经过实际 Verilator 编译的校正、匹配与网络逻辑。只读冻结的曝光序列。两套预测均写入并复核源代码、输入和已有输出指纹后，[评分器](../../../verification/v11_verify/in_frame_score.py)才读取构造参数。旧基准并非新的独立盲测。
 - 先比较相同初值下，已知支撑面的六参数拟合，增加当前视差约束的六参数拟合，自由移动和旋转的九参数拟合。前两者估计桌面内平移的两分量、偏航与三个边长。最后一项另外估计离桌量和两项倾角。三者都允许三边变化。最终仍需本帧可信 Q6 的几何见证。不能将位置跟踪中沿用的上次三边当作新测量。
-- [新算子](../../../host_pc/geometry_v11/in_frame_fit.py)分别在两眼整数像素上取得 13 点剖面，将亮暗两端的未知灰度通过线性投影消除，联合选择模糊尺度与亚像素边缘位置。各轮固定观测位置。视差部分在距各面边缘至少 5.5 像素的内部，选择不同 11×11 网格内的可信采样，比较硬件视差与射线和拟合平面的交点。未用模板真值和 PC 补深度。
+- [新算子](../../../software/host_pc/geometry_v11/in_frame_fit.py)分别在两眼整数像素上取得 13 点剖面，将亮暗两端的未知灰度通过线性投影消除，联合选择模糊尺度与亚像素边缘位置。各轮固定观测位置。视差部分在距各面边缘至少 5.5 像素的内部，选择不同 11×11 网格内的可信采样，比较硬件视差与射线和拟合平面的交点。未用模板真值和 PC 补深度。
 - 输出的门槛是长宽高与双目中点至箱心距离四项相对误差都低于分档要求。按 0.5、1、2、3 m 分别取 1%、1.5%、2%、3%。体积列还要求体积也通过。P95 列是已返回三边中，每个视角最大相对边长误差的 95 分位。所有拒测保留在联合通过数分母。
 
 ## 单帧重新拟合
@@ -49,9 +49,9 @@
 本机需要对应的开发回放、已封存的初值与本地几何模块。新运行选取未被占用的代号。命令不会读取摄像头。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_in_frame_fit.py
-python -s -B -X utf8 docs/v11_verify/in_frame_predict.py A Example
-python -s -B -X utf8 docs/v11_verify/in_frame_score.py A Example
+python -s -B -X utf8 verification/v11_verify/test_in_frame_fit.py
+python -s -B -X utf8 verification/v11_verify/in_frame_predict.py A Example
+python -s -B -X utf8 verification/v11_verify/in_frame_score.py A Example
 ~~~
 
 数学检查覆盖四种宽度的边缘、九列两眼投影导数、112 条射线的视差导数、平场与携带形状先验的非法入口。试验 A 的 Move1 预测、Range1 预测和评分 SHA-256 依次为

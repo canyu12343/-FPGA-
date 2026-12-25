@@ -3,7 +3,7 @@
 > **报告日期**：2026-12-16\
 > **目标器件**：紫光同创 `PG2L200H-6 FBB676`（盘古 200）\
 > **EDA 版本**：PDS `2025.2 <build 211867>`（Production Timing Models）\
-> **对照基准**：[《OmniStereo-PG200 架构审查与终极冲冠优化方案》](../../arch_review/FINAL_REVIEW.md)\
+> **对照基准**：[《OmniStereo-PG200 架构审查与终极冲冠优化方案》](../../../verification/arch_review/FINAL_REVIEW.md)\
 > **保护红线**：`D:\FPGA\01_code\` 已验证真板基准目录 **0 改动**。
 
 ---
@@ -67,13 +67,13 @@
 
 | # | 反例缺陷 | 修复前 | 修复后实测（`run_rtl.ps1`） | 修改文件 |
 |---|---|---|---|---|
-| 1 | 720p 单扇区 65,536 危险像素计数溢出 | `DANGER=0`（漏报） | **`expected=2 got=2 valid=1`** | [obstacle_5sector.v](../../../fpga_sys/obstacle_5sector.v) |
-| 2 | CCL 前置 15 噪点导致 4-bit 标签回卷至 0 | `x=0..39`（合并污染） | **`found=1 area=8 x=32..39`** | [ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v) |
-| 3 | 两帧 16×8 无间隙输入 AD 丢像素 | `205 / 256` | **`expected=256 got=256`** | [ad_census7_omni.v](../../../fpga_core/ad_census7_omni.v) |
-| 4 | WTA 在 `d=1, 2` 平局与 Python 不一致 | RTL 取 `2` | **`expected=1 got=1`** | [subpixel_lrc_med_omni.v](../../../fpga_core/subpixel_lrc_med_omni.v) |
-| 5 | 错 CRC 的 LUT 包提前写入活动 LUT | `writes=8` | **`errors=1 writes=0`** | [udp_packet_framer.v](../../../fpga_sys/udp_packet_framer.v) |
-| 6 | VSYNC 相差 100 拍且无 HREF 仍报零锁 | `zero_lock=1` | **`zero_lock=0`** | [stereo_sync_align.v](../../../fpga_sys/stereo_sync_align.v) |
-| 7 | CCL 四目标尾处理时延精确标定 | 文档误写 488 拍 | **实测 `972 cycles` (`9.72 us @ 100 MHz` / `18.0 us @ 54 MHz`)**，仍远优于 5 ms 指标 | [ccl_3d_locator.v](../../../fpga_core/ccl_3d_locator.v) |
+| 1 | 720p 单扇区 65,536 危险像素计数溢出 | `DANGER=0`（漏报） | **`expected=2 got=2 valid=1`** | [obstacle_5sector.v](../../../hardware/fpga_sys/obstacle_5sector.v) |
+| 2 | CCL 前置 15 噪点导致 4-bit 标签回卷至 0 | `x=0..39`（合并污染） | **`found=1 area=8 x=32..39`** | [ccl_3d_locator.v](../../../hardware/fpga_core/ccl_3d_locator.v) |
+| 3 | 两帧 16×8 无间隙输入 AD 丢像素 | `205 / 256` | **`expected=256 got=256`** | [ad_census7_omni.v](../../../hardware/fpga_core/ad_census7_omni.v) |
+| 4 | WTA 在 `d=1, 2` 平局与 Python 不一致 | RTL 取 `2` | **`expected=1 got=1`** | [subpixel_lrc_med_omni.v](../../../hardware/fpga_core/subpixel_lrc_med_omni.v) |
+| 5 | 错 CRC 的 LUT 包提前写入活动 LUT | `writes=8` | **`errors=1 writes=0`** | [udp_packet_framer.v](../../../hardware/fpga_sys/udp_packet_framer.v) |
+| 6 | VSYNC 相差 100 拍且无 HREF 仍报零锁 | `zero_lock=1` | **`zero_lock=0`** | [stereo_sync_align.v](../../../hardware/fpga_sys/stereo_sync_align.v) |
+| 7 | CCL 四目标尾处理时延精确标定 | 文档误写 488 拍 | **实测 `972 cycles` (`9.72 us @ 100 MHz` / `18.0 us @ 54 MHz`)**，仍远优于 5 ms 指标 | [ccl_3d_locator.v](../../../hardware/fpga_core/ccl_3d_locator.v) |
 
 同时，全仓 **13 / 13** `iverilog -g2001` Self-Checking Testbench（含 `tb_omnistereo_pg200` `1536/1536 0 error`、`tb_stereo_vision_top` `1536/1536 0 error`）全部 PASS，**39 / 39** RTL 文件 Lint `0 errors`。
 
@@ -81,17 +81,17 @@
 
 ## 4. P0-③ / P0-⑤ 软件协议、无泄漏盲测与双屏上位机整改
 
-1. **压缩网格 LUT 边界外延修复**（[calib_and_lut.py](../../../sim_python/calib_and_lut.py)）：\
+1. **压缩网格 LUT 边界外延修复**（[calib_and_lut.py](../../../verification/sim_python/calib_and_lut.py)）：\
    720p 恒等映射边缘最大坐标误差从 `0.9375 px` 降至 **`0.0000 px`**（`(1278, 718) -> (1278.0, 718.0)`）。
-2. **高速 C 底层 CRC-16 + UDP 行位图防假帧**（[udp_loopback_sim.py](../../../sim_python/udp_loopback_sim.py)、[workstation_3d.py](../../../host_pc/workstation_3d.py)）：\
+2. **高速 C 底层 CRC-16 + UDP 行位图防假帧**（[udp_loopback_sim.py](../../../verification/sim_python/udp_loopback_sim.py)、[workstation_3d.py](../../../software/host_pc/workstation_3d.py)）：\
    - `binascii.crc_hqx` 实测吞吐 **`315.53 MB/s`**（原 `1.01 MB/s`，提速 **312×**，轻松覆盖 720p30 净荷）。
    - 行位图去重后，重复发送第 0 行不再错误触发成帧（`packets=4, completed=0`）。
    - 720p 分片打包不再触发 MTU 断言。
-3. **无真值泄漏正式盲测基准**（[honest_blind_benchmark.py](../../../sim_python/honest_blind_benchmark.py)）：\
+3. **无真值泄漏正式盲测基准**（[honest_blind_benchmark.py](../../../verification/sim_python/honest_blind_benchmark.py)）：\
    彻底禁用 `d_off` 提前补偿与真值高度分割阈值，统一 `d_off=0`、固定 `180×120×80 mm` 目标箱、严格按 **长/宽/高三轴分别达标** 判定，由纯观测深度 `median(Z)` 与标定外参 `(fx, B)` 自适应推导平面与网格参数（`estimate_blind_metrology_params`）：
    - `0.75 m` & `1.00 m`（三光照共 6 组）：**6 / 6 严格三轴全过**（误差 `0.06% ~ 2.05%`）；
    - `1.50 m` & `2.00 m`（`320×240` 低分辨率盲测）：消除原先 `189% ~ 282%` 爆炸，诚实稳定在 `0.17% ~ 7.89%`（总计 `6 / 12` 严格三轴通过，清晰指明远距离必须依赖 **640×480 / 720p 原生分辨率 + 真实基线标定** 才能稳定 <2%~3%）。
-4. **双屏工业级前端 + 真实拍照扫描建模**（[command_center_server.py](../../../host_pc/command_center_server.py)）：\
+4. **双屏工业级前端 + 真实拍照扫描建模**（[command_center_server.py](../../../software/host_pc/command_center_server.py)）：\
    - **页面 1（`/monitor`，未来切至便携 HDMI 屏）**：纯黑 2×2 四分屏（左上左目 + 绿框、右上 Turbo 深度图、左下准星测距、右下 5 扇区雷达）[预览图](figures/screen1_monitor_preview.png)。
    - **页面 2（`/`，PC 端 3D 建模工作站）**：Open3D 深灰工业风 3D 彩色点云 + 青色 OBB 长宽高标注，支持 **真实双目照片上传扫描→深度→3D 建模**、**COM9 盘古 200 实拍加载**、**`.PLY` 导出**，明确标注 `SIM / PHOTO_SCAN / LIVE_COM9 / LIVE_UDP` 真实来源且零虚假遥测 [预览图](figures/screen2_3d_studio_preview.png)。
 
@@ -101,10 +101,10 @@
 
 1. **P0-③ 真机光学与基线标定（立即可做）**：实测双目 OV5640 物理基线 $B$（mm）与亚光棋盘格内参 $f_x, f_y$、左右 `VSYNC` 真实相位差。
 2. **P0-④ 安全克隆 `01_code` 壳体合体上板（VGA@30fps D64）**：
-   - 保持 `D:\FPGA\01_code\` 原封不动，新建 `D:\FPGA\pds_board_vga64\` 工程；
+   - 保持 `D:\FPGA\01_code\` 原封不动，新建 `D:\FPGA\hardware\pds_board_vga64\` 工程；
    - 保留 `01_code` 已验证的双 OV5640 SCCB 初始化（VGA `VTS=984`）、DDR3 IP、串口诊断与板级约束；
    - 接入 `GPLL`（`27 MHz -> 54 MHz` 核心时钟）+ 双路异步 FIFO + 公共时间戳配对 + 本轮已 PnR 通过的 `VGA D64` 深度引擎；
    - 补齐 `RTL8211F` 千兆网与 `MS7210` HDMI（共享 `G25` 复位管理），完成连续 10 分钟真机无错帧实测。
 3. **P1 冲冠优化储备**：
    - 将 `ccl_3d_locator` 累加路径加 1 级流水寄存器，可快速将 `VGA D64` 布线后 `Fmax` 推向 `80+ MHz`；
-   - 结合 `docs/arch_review/check_reverse.py` 已数学验证的 **180° 反扫融合 WTA（删除 `out_buf`）** 与 **2 折时间复用 SGM**，待真机 VGA30 稳跑后按真实基线需求升级 `720p D96/D128`。
+   - 结合 `verification/arch_review/check_reverse.py` 已数学验证的 **180° 反扫融合 WTA（删除 `out_buf`）** 与 **2 折时间复用 SGM**，待真机 VGA30 稳跑后按真实基线需求升级 `720p D96/D128`。

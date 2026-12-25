@@ -6,9 +6,9 @@
 
 这一段建立了最初的工程边界。先有独立的离线实验和串口测量，随后加入千兆网采集与整机协议。复现旧记录前，核对是串口缩略图、OSV8 原图还是 OSC9 深度。
 
-**接手时先看**　现在换电脑采图请从[队友手册](../../teammate_field_kit/README.md)开始。历史压缩包不能单独代表当前工作树。
+**接手时先看**　现在换电脑采图请从[队友手册](../../verification/teammate_field_kit/README.md)开始。历史压缩包不能单独代表当前工作树。
 
-[实测工具](../../board_test_kit/README.md) · [早期设计与交接](../reports/README.md#早期方案与交接)
+[实测工具](../../verification/board_test_kit/README.md) · [早期设计与交接](../reports/README.md#早期方案与交接)
 
 点击短哈希看该次改动，右栏打开当时的文件快照。文件数来自 Git 对该提交的统计。复核建议用于交接，历史结论以对应版本的记录为准。
 

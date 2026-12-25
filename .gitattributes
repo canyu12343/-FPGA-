@@ -1,23 +1,57 @@
 # Preserve exact bytes for published artifacts and hash-based receipts.
-board_test_kit/results_v9/** -text linguist-generated=true
-teammate_field_kit/*.zip binary
-teammate_field_kit/*.png binary
+verification/board_test_kit/results_v9/** -text linguist-generated=true
+verification/teammate_field_kit/*.zip binary
+verification/teammate_field_kit/*.png binary
 # Keep the V10 verification sources stable across Windows and Unix checkouts.
-teammate_field_kit/same_rig/** text eol=lf
-teammate_field_kit/*.cmd text eol=crlf
-docs/v10_verify/** text eol=lf
-fpga_core/*_v10.v* text eol=lf
-fpga_core/v10_live/** text eol=lf
-host_pc/*_v10.* text eol=lf
-host_pc/geometry_v10/** text eol=lf
-host_pc/geometry_v10/*.cmd text eol=crlf
-pds_board_vga64/contest_v10/** text eol=lf
-pds_board_vga64/lab_v10/** text eol=lf
-docs/v11_verify/** text eol=lf
-fpga_core/v11_live/** text eol=lf
-host_pc/geometry_v11/** text eol=lf
-host_pc/geometry_v11/*.cmd text eol=crlf
-pds_board_vga64/contest_v11/** text eol=lf
-docs/v19_verify/** text eol=lf
-fpga_sys/v19/** text eol=lf
-pds_board_vga64/contest_v19/** text eol=lf
+verification/teammate_field_kit/same_rig/** text eol=lf
+verification/teammate_field_kit/*.cmd text eol=crlf
+verification/v10_verify/** text eol=lf
+hardware/fpga_core/*_v10.v* text eol=lf
+hardware/fpga_core/v10_live/** text eol=lf
+software/host_pc/*_v10.* text eol=lf
+software/host_pc/geometry_v10/** text eol=lf
+software/host_pc/geometry_v10/*.cmd text eol=crlf
+hardware/pds_board_vga64/contest_v10/** text eol=lf
+hardware/pds_board_vga64/lab_v10/** text eol=lf
+verification/v11_verify/** text eol=lf
+hardware/fpga_core/v11_live/** text eol=lf
+software/host_pc/geometry_v11/** text eol=lf
+software/host_pc/geometry_v11/*.cmd text eol=crlf
+hardware/pds_board_vga64/contest_v11/** text eol=lf
+verification/v19_verify/** text eol=lf
+hardware/fpga_sys/v19/** text eol=lf
+hardware/pds_board_vga64/contest_v19/** text eol=lf
+software/launchers/*.cmd text eol=crlf
+OmniStereo.cmd text eol=crlf
+
+# Match the approved V10 core source snapshot on a fresh Windows checkout.
+# The local curve fragment has a final CRLF restored only during assembly.
+hardware/fpga_core/ad_census7_omni.v text eol=lf
+hardware/fpga_core/ccl_3d_locator.v text eol=lf
+hardware/fpga_core/fwd_line_swap_v5.v text eol=lf
+hardware/fpga_core/grid_lut_interp.v text eol=lf
+hardware/fpga_core/hole_fill_guided.v text eol=lf
+hardware/fpga_core/log2_q16_v5.v text eol=lf
+hardware/fpga_core/plane_gate_v5.v text eol=lf
+hardware/fpga_core/remap_bilinear.v text eol=lf
+hardware/fpga_core/sgm_5path_wta_fused.v text eol=crlf
+hardware/fpga_core/sgm_feedback_v5.v text eol=lf
+hardware/fpga_core/sgm_feedback_v6.v text eol=crlf
+hardware/fpga_core/sgm_local_curve_v9.v text eol=lf
+hardware/fpga_core/sgm_min_octet_v9.v text eol=crlf
+hardware/fpga_core/zncc11_refine_v6.v text eol=crlf
+hardware/fpga_sys/crc16_ccitt.v text eol=lf
+hardware/fpga_sys/grid_commit_v9.v text eol=crlf
+hardware/fpga_sys/hdmi_hud_quad.v text eol=lf
+hardware/fpga_sys/obstacle_5sector.v text eol=lf
+hardware/fpga_sys/rect_join_v6.v text eol=lf
+hardware/fpga_sys/remap_scheduler_v6.v text eol=lf
+hardware/fpga_sys/static_pair_accum_v6.v text eol=lf
+hardware/fpga_sys/stereo_sync_align.v text eol=lf
+hardware/fpga_sys/stereo_vision_top.v text eol=crlf
+hardware/fpga_sys/turbo_cmap_lut.v text eol=crlf
+hardware/fpga_sys/udp_ipg_pacer.v text eol=lf
+hardware/fpga_sys/udp_packet_framer.v text eol=lf
+hardware/fpga_sys/udp_v5_framer.v text eol=lf
+hardware/pds_championship/championship_v5.fdc text eol=lf
+hardware/pds_championship/championship_v6_wrap.v text eol=crlf

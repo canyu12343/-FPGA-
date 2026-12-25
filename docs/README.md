@@ -2,6 +2,8 @@
 
 [仓库首页](../README.md) · [历史报告与旧文件名对照](reports/README.md) · [中文变更日志](../CHANGELOG.md) · [全部 Git 提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
+更新工程时先查[旧目录和启动器对照](REPOSITORY_LAYOUT.md)。模块入口按[硬件](../hardware/README.md)、[软件](../software/README.md)、[验证](../verification/README.md)分组。
+
 **第一次接手请按这个顺序读。** 先看 [V18 实际结果与局限](V18_STATION_REVIEW.md)，再读 [V19 本轮验收目标](V19_PROGRESS.md)。前者记录已有实验，后者给出下一轮门槛。目录中的 V 编号表示开发阶段，E97、E98、E99 区分数据和固件配置，不能只按数字大小选择镜像。
 
 ## 现在要做什么
@@ -13,7 +15,7 @@
 | 接板与换电脑 | [整机链路](V11_LIVE_CHAIN.md) · [同机 E97 源码重建](V11_SAME_CAMERA_BUILD.md) | 摄像头是否仍是同一套，标定与接收端配置能否对应当前镜像？ |
 | 调试副屏 | [已观察到的取景表现](V16_DIRECT_PANEL.md) · [V17 深度候选](V17_DIRECT_DISPLAY.md) | 实屏是否闪黑，图像是否更新，板端新帧和屏幕扫描如何区分？ |
 | 看双目或旧版量测 | [独立取景及单帧纸盒](V11_FIELD_PARCEL.md) | 使用哪个接收进程，是否已有程序占用该端口？ |
-| 队友采集 | [同机换电脑手册](../teammate_field_kit/README.md) · [走廊拍摄记录](V11_HALLWAY_CAPTURE.md) · [原电脑补拍说明](V11_ISSUE1_CAPTURE.md) | 用哪台接收电脑、哪种协议、哪组标定？开发组与盲测是否隔离？ |
+| 队友采集 | [同机换电脑手册](../verification/teammate_field_kit/README.md) · [走廊拍摄记录](V11_HALLWAY_CAPTURE.md) · [原电脑补拍说明](V11_ISSUE1_CAPTURE.md) | 用哪台接收电脑、哪种协议、哪组标定？开发组与盲测是否隔离？ |
 
 ## 按症状找证据
 
@@ -29,14 +31,14 @@
 
 | 范围 | 目录与说明 |
 |---|---|
-| 当前工作站与板级联调 | [V11 验证工具](v11_verify/README.md) · [独立 HDMI 试验](v11_verify/hdmi_guard_notes.md) |
-| 标定和整机演化 | [V10](v10_verify/) · [V9](v9_verify/) · [V8](v8_verify/) · [V7](v7_verify/) |
-| 算法内核与旧版回归 | [V6.1](v61_verify/) · [V6](v6_verify/) · [V5 验证](v5_verify/) · [V5 复核](v5_audit/) · [V4](v4_audit/) |
-| 早期评审 | [原始评审](arch_review/FINAL_REVIEW.md) · [当时的证据目录](arch_review/) |
+| 当前工作站与板级联调 | [V11 验证工具](../verification/v11_verify/README.md) · [独立 HDMI 试验](../verification/v11_verify/hdmi_guard_notes.md) |
+| 标定和整机演化 | [V10](../verification/v10_verify/) · [V9](../verification/v9_verify/) · [V8](../verification/v8_verify/) · [V7](../verification/v7_verify/) |
+| 算法内核与旧版回归 | [V6.1](../verification/v61_verify/) · [V6](../verification/v6_verify/) · [V5 验证](../verification/v5_verify/) · [V5 复核](../verification/v5_audit/) · [V4](../verification/v4_audit/) |
+| 早期评审 | [原始评审](../verification/arch_review/FINAL_REVIEW.md) · [当时的证据目录](../verification/arch_review/) |
 
 ## 为什么还有报告留在顶层
 
-当前操作手册和阶段总结使用固定链接。另有部分报告由脚本按文件名读取、生成或逐字校验，保留其路径及必要的原文。**下列旧报告中的部分链接只在保留了当次结果的电脑上可用**，尤其是 `.sim_out/`、本机实拍结果和采集审核。缺少原始证据时只能引用历史结论。独立的报告已汇入[八个专题](reports/README.md)。
+当前操作手册和阶段总结使用固定链接。另有部分报告由脚本按文件名读取、生成或逐字校验，保留其路径及必要的原文。**旧报告中标为“本机”的路径只在留有当次结果的电脑上可用**，尤其是 `.sim_out/`、本机实拍结果和采集审核。缺少原始证据时只能引用历史结论。独立的报告已汇入[八个专题](reports/README.md)。
 
 <details>
 <summary>早期计划、基准与固定路径报告</summary>

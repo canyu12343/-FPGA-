@@ -18,9 +18,9 @@ VGA 开发回放有箱 411 项，空白或无目标 161 项。部分输入重复
 | 再允许双目支持的局部弱凸起 | 322 | 113 | 111 | 49 | 28 | 301 | 0 |
 | 完整双目区域比较与条带复核 | 372 | 126 | 121 | 71 | 50 | 368 | 0 |
 
-前五行是候选规则软件对照，从[空间提议](../../../host_pc/geometry_v11/spatial_proposals.py)与[区域支持](../../../host_pc/geometry_v11/plane_mass.py)两次试验的 27、37 个配置中选列，两组都包含 E93。没有在板上综合所有变体。仅增加区域或取最大连通区会把大片背景当作目标。严格划区又丢失远物，保留原片上低延迟路径。
+前五行是候选规则软件对照，从[空间提议](../../../software/host_pc/geometry_v11/spatial_proposals.py)与[区域支持](../../../software/host_pc/geometry_v11/plane_mass.py)两次试验的 27、37 个配置中选列，两组都包含 E93。没有在板上综合所有变体。仅增加区域或取最大连通区会把大片背景当作目标。严格划区又丢失远物，保留原片上低延迟路径。
 
-后四行复用已有的 V9 几何组件和硬件输出像素，独立比较[区域解算](../../../host_pc/geometry_v11/desk_position.py)。完整算法在有输出的 372 项上，至可见面参考质心的三维欧氏偏差中位 10.84 mm，P95 为 43.76 mm，最大 108.13 mm。单看命中项会缩小偏差。内核耗时中位 25.38 ms，P95 为 56.14 ms，包含本机计算负载影响，不含网络与浏览器。
+后四行复用已有的 V9 几何组件和硬件输出像素，独立比较[区域解算](../../../software/host_pc/geometry_v11/desk_position.py)。完整算法在有输出的 372 项上，至可见面参考质心的三维欧氏偏差中位 10.84 mm，P95 为 43.76 mm，最大 108.13 mm。单看命中项会缩小偏差。内核耗时中位 25.38 ms，P95 为 56.14 ms，包含本机计算负载影响，不含网络与浏览器。
 
 ## 交叉验证
 
@@ -39,7 +39,7 @@ VGA 开发回放有箱 411 项，空白或无目标 161 项。部分输入重复
 
 ## 工作站的输出约束
 
-[同帧检测](../../../host_pc/geometry_v11/current_position.py)先取原生正面证明，过暗、定位器错误或内核失败直接停。确实缺正面时才从当前 Q6 与双目灰度计算投影区域，不在 PC 端另做匹配。结果显示为黄色虚线和可见面 XYZ，独立标明与原片上框有无分歧，无长宽高、体积或补全的三维箱体。检测框不限制另一条全图尺寸求解。输入与结果须共享同一对象、序号、时戳、标定、配置代次和 CRC。冻结查看保留原帧。支持使用 `workstation.py --front-only` 做比较。
+[同帧检测](../../../software/host_pc/geometry_v11/current_position.py)先取原生正面证明，过暗、定位器错误或内核失败直接停。确实缺正面时才从当前 Q6 与双目灰度计算投影区域，不在 PC 端另做匹配。结果显示为黄色虚线和可见面 XYZ，独立标明与原片上框有无分歧，无长宽高、体积或补全的三维箱体。检测框不限制另一条全图尺寸求解。输入与结果须共享同一对象、序号、时戳、标定、配置代次和 CRC。冻结查看保留原帧。支持使用 `workstation.py --front-only` 做比较。
 
 ## 实时显示回归
 
@@ -60,9 +60,9 @@ VGA 开发回放有箱 411 项，空白或无目标 161 项。部分输入重复
 
 两进程实机试跑 175.04 s 收到 5,244 个完整帧，含一次接收端 8,192 包队列溢出。两段 15 s 的测量均未满足连续性，缺 7 帧和 1 帧，保留失败。期间另取双窗口 110 s，覆盖 3,302 个连续硬件帧，主屏和点云屏分别采到 3,082、3,166 个不同画面，约 28.02、28.78 Hz，未发现错配。没有用这段连续区间覆盖前后故障。接收器隔离与故障恢复见[输入记录](../transport/V11_INPUT_RECOVERY.md)。
 
-此前在后台编译与多浏览器并发下的两次连续测量测试分别到 23、54 次就因积压保护停止。保留 160 ms 上限和断帧失效规则。[分段计时](../../v11_verify/time_motion.py)的一次重跑通过 105 次，单帧中位 24.40 ms、P95 为 28.43 ms。另一次 15 s 的控制器测试中位 22.79 ms、P95 为 24.75 ms。这两次只运行重测控制器，不能排除其他负载下的停止。
+此前在后台编译与多浏览器并发下的两次连续测量测试分别到 23、54 次就因积压保护停止。保留 160 ms 上限和断帧失效规则。[分段计时](../../../verification/v11_verify/time_motion.py)的一次重跑通过 105 次，单帧中位 24.40 ms、P95 为 28.43 ms。另一次 15 s 的控制器测试中位 22.79 ms、P95 为 24.75 ms。这两次只运行重测控制器，不能排除其他负载下的停止。
 
-[整工作站回放](../../v11_verify/test_complete_window.py)同时运行双进程定位、冷启动、网页与固定工位重测功能。开始连续重测后按生产规则暂停冷启动。正例窗口对 450 个输入全部按各自像素重测，定位均为 450 次。撤去目标的控制中共 180 次有三边，后续 270 个结果为空。测试使用重复合成曝光和受控时间戳，不能代替位移测试或实物精度。
+[整工作站回放](../../../verification/v11_verify/test_complete_window.py)同时运行双进程定位、冷启动、网页与固定工位重测功能。开始连续重测后按生产规则暂停冷启动。正例窗口对 450 个输入全部按各自像素重测，定位均为 450 次。撤去目标的控制中共 180 次有三边，后续 270 个结果为空。测试使用重复合成曝光和受控时间戳，不能代替位移测试或实物精度。
 
 ## 审核入口
 
@@ -77,20 +77,20 @@ VGA 开发回放有箱 411 项，空白或无目标 161 项。部分输入重复
 | Burst1 A | `f29863677035414ee1fa75fc60b6276795bd451448d0015ed62ff56ad70bb069` |
 
 ~~~powershell
-python -s -B docs/v11_verify/spatial_predict.py $NewTag
-python -s -B docs/v11_verify/spatial_score.py $NewTag
-python -s -B docs/v11_verify/mass_predict.py $NewTag
-python -s -B docs/v11_verify/mass_score.py $NewTag
-python -s -B docs/v11_verify/desk_predict.py $NewTag
-python -s -B docs/v11_verify/desk_score.py $NewTag
+python -s -B verification/v11_verify/spatial_predict.py $NewTag
+python -s -B verification/v11_verify/spatial_score.py $NewTag
+python -s -B verification/v11_verify/mass_predict.py $NewTag
+python -s -B verification/v11_verify/mass_score.py $NewTag
+python -s -B verification/v11_verify/desk_predict.py $NewTag
+python -s -B verification/v11_verify/desk_score.py $NewTag
 foreach ($series in 'Range1','Burst1') {
-  python -s -B docs/v11_verify/position_trial.py $series $NewTag
-  python -s -B docs/v11_verify/position_score.py $series $NewTag
+  python -s -B verification/v11_verify/position_trial.py $series $NewTag
+  python -s -B verification/v11_verify/position_score.py $series $NewTag
 }
-python -s -B docs/v11_verify/test_current_position.py A
-python -s -B docs/v11_verify/test_current_position.py A --browser
-python -s -B docs/v11_verify/test_area_worker.py A
-python -s -B docs/v11_verify/test_area_flow.py A --both --workers 2 --seconds 20
-python -s -B docs/v11_verify/test_complete_window.py Move1 A
-python -s -B docs/v11_verify/test_complete_window.py Move1 A --interrupt
+python -s -B verification/v11_verify/test_current_position.py A
+python -s -B verification/v11_verify/test_current_position.py A --browser
+python -s -B verification/v11_verify/test_area_worker.py A
+python -s -B verification/v11_verify/test_area_flow.py A --both --workers 2 --seconds 20
+python -s -B verification/v11_verify/test_complete_window.py Move1 A
+python -s -B verification/v11_verify/test_complete_window.py Move1 A --interrupt
 ~~~

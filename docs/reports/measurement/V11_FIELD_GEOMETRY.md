@@ -41,14 +41,14 @@ $env:OMP_NUM_THREADS='1'
 $dev='hallway_20261222_203309'
 $ref='hallway_20261222_192705'
 $audit='20261222_221752_131144'
-python -s -B -X utf8 docs/v11_verify/test_field_models.py
-python -s -B -X utf8 docs/v11_verify/test_field_corner.py
-python -s -B -X utf8 docs/v11_verify/test_field_lid.py
-python -s -B -X utf8 docs/v11_verify/test_field_backdrop.py
-python -s -B -X utf8 docs/v11_verify/field_predict.py $dev $ref
-python -s -B -X utf8 docs/v11_verify/field_score.py $dev (Read-Host 'field_models 文件名') $audit
-python -s -B -X utf8 docs/v11_verify/field_gauges.py $dev $ref
-python -s -B -X utf8 docs/v11_verify/field_gauge_score.py $dev (Read-Host 'field_gauges 文件名') $audit
-python -s -B -X utf8 docs/v11_verify/field_transfer.py $ref
-python -s -B -X utf8 docs/v11_verify/field_transfer.py $ref --score (Read-Host 'transfer 文件名')
+python -s -B -X utf8 verification/v11_verify/test_field_models.py
+python -s -B -X utf8 verification/v11_verify/test_field_corner.py
+python -s -B -X utf8 verification/v11_verify/test_field_lid.py
+python -s -B -X utf8 verification/v11_verify/test_field_backdrop.py
+python -s -B -X utf8 verification/v11_verify/field_predict.py $dev $ref
+python -s -B -X utf8 verification/v11_verify/field_score.py $dev (Read-Host 'field_models 文件名') $audit
+python -s -B -X utf8 verification/v11_verify/field_gauges.py $dev $ref
+python -s -B -X utf8 verification/v11_verify/field_gauge_score.py $dev (Read-Host 'field_gauges 文件名') $audit
+python -s -B -X utf8 verification/v11_verify/field_transfer.py $ref
+python -s -B -X utf8 verification/v11_verify/field_transfer.py $ref --score (Read-Host 'transfer 文件名')
 ~~~

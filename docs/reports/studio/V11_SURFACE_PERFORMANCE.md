@@ -1,6 +1,6 @@
 # VGA 可见面快速定位与整机时延
 
-[工作站](../../../Open_Metric_Station.cmd)使用已验证的 PG200 硬件、标定和当前网卡绑定。片上连通域给出候选，主机检查双目边界和平面。CPU 端没有重新计算或补齐深度。自动箱体求解独立执行，不能将可见面次数计为三维尺寸测量次数。
+[OmniStereo.cmd metric](../../../software/launchers/Open_Metric_Station.cmd)使用已验证的 PG200 硬件、标定和当前网卡绑定。片上连通域给出候选，主机检查双目边界和平面。CPU 端没有重新计算或补齐深度。自动箱体求解独立执行，不能将可见面次数计为三维尺寸测量次数。
 
 ## 实机结果
 
@@ -26,20 +26,20 @@
 
 ## 实现与复核
 
-[原始几何](../../../host_pc/geometry_v11/anchored.py)与[加速几何](../../../host_pc/geometry_v11/face_v11.cpp)均以当前候选为起点。对可靠视差拟合平面，合并相连区域，选择裁去异常值的最小投影矩形，再联合调整四条边。两个镜头都要支持梯度方向。模型还需通过轮廓外的深度阶跃、面内分格覆盖率与离散度检查。掩码沿用 OpenCV 栅格化。内核直接读取每像素 7 字节，不跨帧缓存。
+[原始几何](../../../software/host_pc/geometry_v11/anchored.py)与[加速几何](../../../software/host_pc/geometry_v11/face_v11.cpp)均以当前候选为起点。对可靠视差拟合平面，合并相连区域，选择裁去异常值的最小投影矩形，再联合调整四条边。两个镜头都要支持梯度方向。模型还需通过轮廓外的深度阶跃、面内分格覆盖率与离散度检查。掩码沿用 OpenCV 栅格化。内核直接读取每像素 7 字节，不跨帧缓存。
 
 - 80 帧四距离与 60 帧俯角工程测试中，两条路径的接受与拒绝判定均相同，分别只确认 1 和 24 个可见面。部分同时失败的输入因检查顺序不同而返回不同的首个原因。这种单面路径无法覆盖所有多面场景，保留全图求解。
 - 硬件提议、可见面的样本质心、投影矩形中心与完整箱体中心是四个量。页面不把测得投影范围填成长宽高。
-- [本机包装](../../../host_pc/geometry_v11/face_native.py)按源文件哈希区分 Windows x64 DLL，加载前校验文件摘要。目录和 DLL 仅保存在本机，未提交生成物。
+- [本机包装](../../../software/host_pc/geometry_v11/face_native.py)按源文件哈希区分 Windows x64 DLL，加载前校验文件摘要。目录和 DLL 仅保存在本机，未提交生成物。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_surface.py --build
-python -s -B -X utf8 docs/v11_verify/test_surface.py --analytic Range1 Pitch1
-python -s -B -X utf8 docs/v11_verify/test_station.py --browser
+python -s -B -X utf8 verification/v11_verify/test_surface.py --build
+python -s -B -X utf8 verification/v11_verify/test_surface.py --analytic Range1 Pitch1
+python -s -B -X utf8 verification/v11_verify/test_station.py --browser
 # 实机已获许可且 OSC9 端口空闲时分别运行
-python -s -B -X utf8 docs/v11_verify/test_surface.py --physical 520
-python -s -B -X utf8 docs/v11_verify/location_trial.py compiled --seconds 50 --native
-python -s -B -X utf8 docs/v11_verify/workstation.py --open
+python -s -B -X utf8 verification/v11_verify/test_surface.py --physical 520
+python -s -B -X utf8 verification/v11_verify/location_trial.py compiled --seconds 50 --native
+python -s -B -X utf8 verification/v11_verify/workstation.py --open
 # 另一个终端，对运行中的工作站做双窗口检查。需要 Edge 和 Playwright
-node docs/v11_verify/check_live_windows.cjs 78
+node verification/v11_verify/check_live_windows.cjs 78
 ~~~

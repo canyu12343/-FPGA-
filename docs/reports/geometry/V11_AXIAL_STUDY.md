@@ -6,7 +6,7 @@
 
 ## 数据与定义
 
-共 1,522 次 640 × 480 合成曝光，467,558,400 个像素。来自 E93/E95 成像开发流，不同时间采样可能属于同一场景。Range1 80 帧，Burst1 480 帧，Move1 80 帧，Front1 840 帧，Hazard1 42 帧。未使用队友实拍、实物尺寸或正式盲测。固定已有 RTL 的网口像素字节，分别[重建相关窗](../../v11_verify/contrast_predict.py)和[检查邻域支持](../../v11_verify/dense_predict.py)。每组各 16 个候选，前三个基线相同。预测时记录每帧来源与标记整图摘要。评分时要求重算完全一致，并用[解析投影](../../v11_verify/sector_score.py)确定左右都可见的真值区域。两路的基线分数逐项对照，拒绝更换样本或覆盖已评分文件。
+共 1,522 次 640 × 480 合成曝光，467,558,400 个像素。来自 E93/E95 成像开发流，不同时间采样可能属于同一场景。Range1 80 帧，Burst1 480 帧，Move1 80 帧，Front1 840 帧，Hazard1 42 帧。未使用队友实拍、实物尺寸或正式盲测。固定已有 RTL 的网口像素字节，分别[重建相关窗](../../../verification/v11_verify/contrast_predict.py)和[检查邻域支持](../../../verification/v11_verify/dense_predict.py)。每组各 16 个候选，前三个基线相同。预测时记录每帧来源与标记整图摘要。评分时要求重算完全一致，并用[解析投影](../../../verification/v11_verify/sector_score.py)确定左右都可见的真值区域。两路的基线分数逐项对照，拒绝更换样本或覆盖已评分文件。
 
 每格为 **覆盖率 % / 坏点率 % / 平均绝对误差 px**。覆盖率分母含真值区全部双目可见点。后两者只统计选中点，坏点指视差绝对误差大于 1 px。按像素汇总。Hazard1 的前景为近障板，其余为箱体。空桌时前景分母为零，整景表仍包括空桌。这些指标不衡量包裹尺寸。
 
@@ -26,28 +26,28 @@
 | Front1 | 72.75 / 27.87 / 6.871 | 56.05 / 17.74 / 3.685 | 29.16 / 14.50 / 2.271 | 26.90 / 5.12 / 1.309 |
 | Hazard1 | 96.81 / 1.73 / 0.686 | 92.11 / 0.72 / 0.360 | 90.60 / 0.26 / 0.163 | 88.08 / 0.12 / 0.105 |
 
-单纯提高相关门槛到约 0.90 时，Burst1 前景的覆盖率降至 60.93%，坏点仍有 2.29%。[光度对照](../../v11_verify/contrast_probe.cpp)在 295,913,585 个有位 6 的样本上核对了中心条件、峰值与细化码。恰好半像素时，两个相邻整数中心都可能满足条件，其中 2,505 个样本产生不同的光度筛选结果，按就近取高、再试较小值的规则报告。光度对照只用于离线分析。
+单纯提高相关门槛到约 0.90 时，Burst1 前景的覆盖率降至 60.93%，坏点仍有 2.29%。[光度对照](../../../verification/v11_verify/contrast_probe.cpp)在 295,913,585 个有位 6 的样本上核对了中心条件、峰值与细化码。恰好半像素时，两个相邻整数中心都可能满足条件，其中 2,505 个样本产生不同的光度筛选结果，按就近取高、再试较小值的规则报告。光度对照只用于离线分析。
 
 Front1 全场景两轴仍有 5.12% 坏点。仅计双目可见且真值轴向深度为 500 至 3000 mm 的像素时，覆盖率 26.02%，坏点率 0.94%。不能用后一个数字代表整幅图。Range1、Burst1、Move1、Front1、Hazard1 前景中，误差不超过 0.1 px 的点占全部可见点的比例从相关通过的 47.43%、34.03%、32.32%、37.40%、32.27% 降至两轴的 45.60%、32.08%、29.55%、35.52%、28.21%。因此保留高覆盖档。近障板还剩 44.11% 可用点，禁止把新标记串入安全告警条件。
 
 ## 流式实现和实测范围
 
-- [整数模型](../../../host_pc/geometry_v11/dense_support.py)只使用原 Q6 和置信字节。中心和两端必须原生可信且位 6 为真。横、竖、两对角各向前后取 4 像素。两个邻点距中心各不超过 128 码，二阶差分绝对值不超过 32 码才通过该轴。四轴至少通过两轴。4 像素边界没有两条完整轴，故强制不通过。局部平面方案只要求两轴各自满足端点条件、其中一轴满足二阶差分。过去行对照为 causal。
-- [RTL](../../../pds_board_vga64/contest_v11/axial_support_v11.v)的 1R1W 同步 RAM 循环深度为 2560，每槽保留四行前的 56 位像素和八行前的 14 位摘要。跨行只需 179,200 bit，实际布线占用另核。按有效输入计 4W + 4 个位置，加两拍输出流水，满速可连续发出。末尾自动排空。帧中止后重填，残留 RAM 不能使标记有效。原视差不经过修改器。
-- [旧位检查](../../v11_verify/audit_support.py)对 467,558,400 个旧像素确认位 0 等于 Q6 非 65535。E98 单独分配配置代次和身份，强制发送前再次检查，若不符则丢弃整帧。仅在该代次用位 0 表示两轴标记，全部旧字节可逆。七字节载荷、每帧 1600 个 UDP 包不变。
-- [单元回放](../../v11_verify/test_axial.py)与[驱动](../../v11_verify/axial_driver.cpp)用 Verilator 检查 8 组 2,457,600 像素、5 种错误输入、8 处取消或复位、气泡和连续满速。另逐拍检查上述 1,522 帧，495,573,700 个仿真时钟，189,929,981 个支持点，所有 56 位输出与预测一致。回放流摘要为 b1139dcbfd9f3643430ceaf128ac77496ba42e285470bb6d42e022361c81de4f。这里的满速只指该单元。输入是已有 RTL 输出，整板 DVP、布线、现场光学链路各须单独验证。
+- [整数模型](../../../software/host_pc/geometry_v11/dense_support.py)只使用原 Q6 和置信字节。中心和两端必须原生可信且位 6 为真。横、竖、两对角各向前后取 4 像素。两个邻点距中心各不超过 128 码，二阶差分绝对值不超过 32 码才通过该轴。四轴至少通过两轴。4 像素边界没有两条完整轴，故强制不通过。局部平面方案只要求两轴各自满足端点条件、其中一轴满足二阶差分。过去行对照为 causal。
+- [RTL](../../../hardware/pds_board_vga64/contest_v11/axial_support_v11.v)的 1R1W 同步 RAM 循环深度为 2560，每槽保留四行前的 56 位像素和八行前的 14 位摘要。跨行只需 179,200 bit，实际布线占用另核。按有效输入计 4W + 4 个位置，加两拍输出流水，满速可连续发出。末尾自动排空。帧中止后重填，残留 RAM 不能使标记有效。原视差不经过修改器。
+- [旧位检查](../../../verification/v11_verify/audit_support.py)对 467,558,400 个旧像素确认位 0 等于 Q6 非 65535。E98 单独分配配置代次和身份，强制发送前再次检查，若不符则丢弃整帧。仅在该代次用位 0 表示两轴标记，全部旧字节可逆。七字节载荷、每帧 1600 个 UDP 包不变。
+- [单元回放](../../../verification/v11_verify/test_axial.py)与[驱动](../../../verification/v11_verify/axial_driver.cpp)用 Verilator 检查 8 组 2,457,600 像素、5 种错误输入、8 处取消或复位、气泡和连续满速。另逐拍检查上述 1,522 帧，495,573,700 个仿真时钟，189,929,981 个支持点，所有 56 位输出与预测一致。回放流摘要为 b1139dcbfd9f3643430ceaf128ac77496ba42e285470bb6d42e022361c81de4f。这里的满速只指该单元。输入是已有 RTL 输出，整板 DVP、布线、现场光学链路各须单独验证。
 
 ## 复核
 
 第一行不依赖合成库。其余依赖本机已封存的五组合成流，Git 不含大文件。D 仅为新实验标签。完整回放默认核验原 A 批次的预测摘要，在新工作目录应先用 A 生成 dense 预测。
 
 ~~~powershell
-python -s -B -X utf8 docs/v11_verify/test_axial.py
-python -s -B -X utf8 docs/v11_verify/audit_support.py D
+python -s -B -X utf8 verification/v11_verify/test_axial.py
+python -s -B -X utf8 verification/v11_verify/audit_support.py D
 $cases='Range1','Burst1','Move1','Front1','Hazard1'
-python -s -B -X utf8 docs/v11_verify/contrast_predict.py D @cases
-python -s -B -X utf8 docs/v11_verify/contrast_score.py D @cases
-python -s -B -X utf8 docs/v11_verify/dense_predict.py D @cases
-python -s -B -X utf8 docs/v11_verify/dense_score.py D @cases
-python -s -B -X utf8 docs/v11_verify/test_axial.py --replay D
+python -s -B -X utf8 verification/v11_verify/contrast_predict.py D @cases
+python -s -B -X utf8 verification/v11_verify/contrast_score.py D @cases
+python -s -B -X utf8 verification/v11_verify/dense_predict.py D @cases
+python -s -B -X utf8 verification/v11_verify/dense_score.py D @cases
+python -s -B -X utf8 verification/v11_verify/test_axial.py --replay D
 ~~~

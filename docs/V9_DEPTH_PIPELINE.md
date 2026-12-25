@@ -12,24 +12,24 @@
 
 ## 回归证据
 
-[独立检查记录](../board_test_kit/results_v9/depth_proof_20261220_130826_941533.json) 覆盖 3 组来自开发集渲染器的 VGA 灰度双目图。测试台经过 RGB565 模拟 DVP，采用 27 / 24 / 24 / 74.25 / 125 MHz 五个时钟和异步相位，驱动 10 包校正表。仿真代替了 PLL、物理 DDR 输出单元和外设就绪信号。PCLK 行周期测量、配对、校正、立体核与发包均使用真实 RTL。每对 307,200 个像素，共 921,600 个位置的 Q6 及置信字节与定点 Python 参考逐项一致。不同故障场景重复相同图像时另行核对哈希。
+[独立检查记录](../verification/board_test_kit/results_v9/depth_proof_20261220_130826_941533.json) 覆盖 3 组来自开发集渲染器的 VGA 灰度双目图。测试台经过 RGB565 模拟 DVP，采用 27 / 24 / 24 / 74.25 / 125 MHz 五个时钟和异步相位，驱动 10 包校正表。仿真代替了 PLL、物理 DDR 输出单元和外设就绪信号。PCLK 行周期测量、配对、校正、立体核与发包均使用真实 RTL。每对 307,200 个像素，共 921,600 个位置的 Q6 及置信字节与定点 Python 参考逐项一致。不同故障场景重复相同图像时另行核对哈希。
 
 |工况|输入对|行差|有效提交|电脑完整帧|不完整包数|FCS 检查包数|完整屏扫描|行缓存峰值 左 / 右|网口块峰值|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-|[连续输入](../.sim_out/v9/depth_20261220_130023_940/3_3100_0/run.log)|3|-2|3|3|0|3600|5|3 / 1|6|
-|[左眼少一个字节](../.sim_out/v9/depth_20261220_130023_940/4_-3100_1/run.log)|4|+2|3|3|244|3844|7|1 / 3|6|
-|[曝光或同步锁丢失](../.sim_out/v9/depth_20261220_130023_940/4_134_2/run.log)|4|+0|3|3|324|3924|7|1 / 1|6|
-|[网线断开](../.sim_out/v9/depth_20261220_130023_940/3_-2900_3/run.log)|3|+2|3|0|0|0|5|1 / 3|6|
+|连续输入（本机 `.sim_out/v9/depth_20261220_130023_940/3_3100_0/run.log`）|3|-2|3|3|0|3600|5|3 / 1|6|
+|左眼少一个字节（本机 `.sim_out/v9/depth_20261220_130023_940/4_-3100_1/run.log`）|4|+2|3|3|244|3844|7|1 / 3|6|
+|曝光或同步锁丢失（本机 `.sim_out/v9/depth_20261220_130023_940/4_134_2/run.log`）|4|+0|3|3|324|3924|7|1 / 1|6|
+|网线断开（本机 `.sim_out/v9/depth_20261220_130023_940/3_-2900_3/run.log`）|3|+2|3|0|0|0|5|1 / 3|6|
 
 两次故障都只拒绝第 2 帧，后续帧与相同输入的独立参考一致。模拟拔线时整帧仍在 FPGA 内部提交，没有字节发到网口。总共核验 11,368 个以太网包的 FCS。9 个可重组帧的全部载荷与深度核逐字节对照。残缺帧只发送了前缀，未计为测量。
 
-[行缓存短测](../.sim_out/v9/tb_camera_lines_v9_20261220_125342_068567/run.log) 含异步时钟、短行、多行、少行、停顿、溢出与行差超限。6 对正常帧提交、6 对异常帧拒收。[发包短测](../.sim_out/v9/tb_depth_queue_v9_20261220_124729_048424/run.log) 另测帧号回绕、重排、校验与错误注入。
+行缓存短测（本机 `.sim_out/v9/tb_camera_lines_v9_20261220_125342_068567/run.log`） 含异步时钟、短行、多行、少行、停顿、溢出与行差超限。6 对正常帧提交、6 对异常帧拒收。发包短测（本机 `.sim_out/v9/tb_depth_queue_v9_20261220_124729_048424/run.log`） 另测帧号回绕、重排、校验与错误注入。
 
 ## 布局布线
 
 |种子|27 MHz 核 Fmax|125 MHz MAC Fmax|74.25 MHz 显示 Fmax|物理 LUT|FF|DRM 网格|APM|LUTM|内部门禁|
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-|[1](../board_test_kit/results_v9/route_depth_pds_20261220_130852_592.json)|47.6713|182.16|89.6138|84745|72977|357|429|0|未过|
+|[1](../verification/board_test_kit/results_v9/route_depth_pds_20261220_130852_592.json)|47.6713|182.16|89.6138|84745|72977|357|429|0|未过|
 
 门禁检查五个内部时钟在 Slow、Fast 的建立、保持与最小脉宽，要求 80 个管脚、与仿真一致的 RTL 和网格。物理 LUT 不超过 119,850，DRM 网格不超过 332，APM 不超过 518，LUTM 为 0。真实 PCLK、HDMI、RGMII 板外相位、SCCB 开漏读写和相机曝光行差另验。
 
@@ -39,16 +39,16 @@ OSV9 专用界面直接显示硬件输出。R 切换右眼或视差。带实测�
 
 |离线回放|解包 P50 ms|离屏绘制 P50 ms|合计 P50 ms|合计 P95 ms|
 |---|---:|---:|---:|---:|
-|[初版](../board_test_kit/results_v9/throughput_depth_20261220_131604_795980.json)|9.21|15.90|25.04|30.73|
-|[查表着色与高精度时钟](../board_test_kit/results_v9/throughput_depth_20261220_131704_427253.json)|7.78|4.07|11.95|12.64|
+|[初版](../verification/board_test_kit/results_v9/throughput_depth_20261220_131604_795980.json)|9.21|15.90|25.04|30.73|
+|[查表着色与高精度时钟](../verification/board_test_kit/results_v9/throughput_depth_20261220_131704_427253.json)|7.78|4.07|11.95|12.64|
 
 每次先预热三帧，再测三张原图循环 30 次的内存回放。电脑同时有其他工作，不能把全部差异归于某一条修改。不含网卡中断、内核排队、套接字收包、实际屏幕刷新或三维求解。单次试验出现 Windows 毫秒时钟量化导致的同时间戳，已换用高分辨率单调时钟，保持断帧与运动拒测。
 
 ~~~powershell
-python -s -B -X utf8 docs/v9_verify/report_depth.py --check --build depth_pds_20261220_130852_592
-python -s -B -X utf8 docs/v9_verify/test_workstation_depth.py
-python -s -B -X utf8 host_pc/workstation_depth_v9.py --headless --seconds 30
-python -s -B -X utf8 host_pc/workstation_depth_v9.py
+python -s -B -X utf8 verification/v9_verify/report_depth.py --check --build depth_pds_20261220_130852_592
+python -s -B -X utf8 verification/v9_verify/test_workstation_depth.py
+python -s -B -X utf8 software/host_pc/workstation_depth_v9.py --headless --seconds 30
+python -s -B -X utf8 software/host_pc/workstation_depth_v9.py
 ~~~
 
 前两条只查离线证据。后两条分别用于深度固件上板后的无界面记录和双窗口显示，二选一。使用真实校正网格时，需同时给出 --profile、--calibration 和 --audit。程序重新计算标定号并核对眼序、网格与原始标定文件。仅有恒等网格的固件不能使用该功能。
