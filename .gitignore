@@ -64,3 +64,9 @@ Thumbs.db
 /tmp/pdfs/
 /02_归档/local/
 /board_test_kit/results_v19/
+
+# Retired CPU examples and their lab outputs live in commit c782354.
+# Keep existing working copies private when updating this checkout.
+/02_归档/
+/03_输出/
+/.local-archive/

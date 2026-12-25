@@ -57,7 +57,7 @@ git clone https://github.com/canyu12343/-FPGA-.git
 | PC 与验证 | [host_pc](host_pc/) · [board_test_kit](board_test_kit/README.md) · [teammate_field_kit](teammate_field_kit/) |
 | 计划与证据 | [docs](docs/README.md) · [按专题找报告](docs/reports/README.md) · [按变更找提交](CHANGELOG.md) |
 | 参考资料 | [01_code 原始只读基线](01_code/) · [04_硬件资料](04_硬件资料/) · [05_厂家参考](05_厂家参考/) |
-| 历史留存 | [02_归档](02_归档/) · [03_输出](03_输出/) |
+| 历史快照 · 仅供追溯 | [02_归档](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/02_归档/) · [03_输出](https://github.com/canyu12343/-FPGA-/tree/c782354668841f464c2ea6105f896cf2d8ef266f/03_输出/) |
 
 <details>
 <summary>上一代启动器与恢复工具</summary>
