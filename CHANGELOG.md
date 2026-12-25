@@ -1,0 +1,46 @@
+# 变更日志
+
+[仓库首页](README.md) · [131 次历史提交逐条查](docs/history/README.md) · [查技术报告](docs/README.md) · [GitHub 最新提交](https://github.com/canyu12343/-FPGA-/commits/main/)
+
+## 2026-12-25 · 队友同步提示
+
+**从 `7d9b16c` 更新到这次文档整理版，不需要重新编译、烧板、标定或拍照。** 在自己的仓库根目录运行 `git status -sb`。工作区干净且当前分支为 `main` 时，可以使用 `git pull --ff-only origin main`。有本地改动时先保留自己的工作，不要用强制重置解决同步问题。
+
+| 提交 | 改动和原因 | 队友需要注意什么 |
+|---|---|---|
+| [提交档案的记录](https://github.com/canyu12343/-FPGA-/commits/main/docs/history/README.md) | 按实际提交顺序补写六个阶段的中文交接说明。逐一对应 131 个 Git 提交、时间、文件计数与当时快照。 | 点击短哈希看差异，右栏看当时的文件。复核建议与已验证结果分开。 |
+| [`62d4933`](https://github.com/canyu12343/-FPGA-/commit/62d493328d52baf40defbfce2d61c4354663720f) | 增补八份模块导读。把当前 Q6、旧版 Q4、OSV8 采集和 OSC9 整机的使用条件分开。 | 调板先读[固件选择](pds_board_vga64/README.md)，改工作站先查[调用关系](host_pc/README.md)。 |
+| [`292b037`](https://github.com/canyu12343/-FPGA-/commit/292b03765c8d6005992fdc13350625a819246585) | 重建文档导航和旧文件名索引。将本机绝对链接改为仓库相对路径，把可修改文档中的本机证据标为本机文件。 | 一些固定报告由旧脚本校验，保留原文。其中 7 份仍有 47 个本机材料引用，详见[说明](docs/README.md#为什么还有报告留在顶层)。 |
+| [`78e5305`](https://github.com/canyu12343/-FPGA-/commit/78e5305fe80749cb881c874cd45e28d66597d49f) | 原样移动 98 份历史报告、6 张原有预览图和 2 份旧任务文本。Git 确认为 106 项完全相同的重命名。 | 部分旧 main 文档链接失效。到[对照表](docs/reports/README.md)搜文件名即可。请连同后续链接修复一起更新。 |
+
+### 这次保留了什么
+
+- 原有的根目录启动脚本、RTL、约束、板级构建脚本、测试夹具与采集入口全部保留。`01_code/` 原厂基线、签核清单及原始数据没有参与整理。
+- [整理前的项目树](https://github.com/canyu12343/-FPGA-/tree/7d9b16c00a8dbfee97e90752f4032f9f61e84334)可以查旧书签。图像示例均来自既有仓库历史，没有补传走廊实拍、盲测数据或新位流。
+- 核验范围为 Git 内容、文档路径、链接及提交记录。本次整理没有新增算法精度、布局布线或实板性能结论。
+
+## 近期影响使用的工程变化
+
+以下是便于交接的摘要。每次提交的原始差异、当时文件与复核注意事项见[逐条档案](docs/history/README.md)。
+
+| 日期与提交 | 使用者会看到什么变化 | 验证边界 |
+|---|---|---|
+| 12-25 [`7d9b16c`](https://github.com/canyu12343/-FPGA-/commit/7d9b16c00a8dbfee97e90752f4032f9f61e84334) | 加入行差、支撑面采样和分区静止诊断。公布自动建模与持续整帧目标。 | [V19](docs/V19_PROGRESS.md) 标明离线起点。目标值尚待真实连续运行。 |
+| 12-25 [`1ae262d`](https://github.com/canyu12343/-FPGA-/commit/1ae262df7efbd3ce9f660266fbadc7fb57f38c3e) | 开发回放提前核验整组数据，页面先展示模型和尺量结果。 | [V18 对照](docs/V18_STATION_REVIEW.md)中同进程清单构建从 14.252 秒降到 2.692 秒。新进程到第一组完整数据约 5.65 秒。 |
+| 12-23 [`aa1d479`](https://github.com/canyu12343/-FPGA-/commit/aa1d4796b5eb3f60dee9fae16126e601487c2e4e) | 模型标明哪些方向有观测，保留运动与轮廓失败案例。 | [建模与移箱](docs/V17_MODEL_AND_MOVEMENT.md)中，补尺 10 组的三边同时过线为 2 组。 |
+| 12-23 [`0dd144b`](https://github.com/canyu12343/-FPGA-/commit/0dd144b4e4bba0749358a4916c21a0451371c0a6) | 直连副屏候选加强逐位置有效性检查，低可信区域不再整块着色。 | [V17](docs/V17_DIRECT_DISPLAY.md)记录内部时序和数字扫描。仍要在实体副屏核对。 |
+| 12-23 [`53c4da9`](https://github.com/canyu12343/-FPGA-/commit/53c4da9ed378ca2e8f5d24830cd9316469a4f0b9) | 实板双目彩色取景增加中文信息与每眼帧率。 | [V16](docs/V16_DIRECT_PANEL.md)约 42 FPS 的稳定取景使用独立固件，关闭完整深度和发送。 |
+| 12-22 [`9ec9e2c`](https://github.com/canyu12343/-FPGA-/commit/9ec9e2c80ea40a7ae8c81f87bdbb803ba79c86f4) | 从 Git 源文件重建 E97，同一台设备换接收电脑需要重新绑定。 | 先核对[重建说明](docs/V11_SAME_CAMERA_BUILD.md)。只采原图的队友按[采集手册](teammate_field_kit/README.md)。 |
+
+## 查以前的改动
+
+| 阶段 | 2026 年日期 | 次数 | 第一条 → 最后一条 |
+|---|---|---:|---|
+| [副屏直出、移箱测量与回放性能](docs/history/06-display.md) | 12-23 至 12-25 | 18 | [`9431a6c`](https://github.com/canyu12343/-FPGA-/commit/9431a6cfbd690ecbbfae3dc7a643d2b2d97ba176) → [`7d9b16c`](https://github.com/canyu12343/-FPGA-/commit/7d9b16c00a8dbfee97e90752f4032f9f61e84334) |
+| [工作站、片上 XYZ 与光学验证](docs/history/05-studio.md) | 12-23 | 28 | [`fca42c6`](https://github.com/canyu12343/-FPGA-/commit/fca42c66347b0719a296c9eb2354c56d0c90f2f1) → [`3771e6e`](https://github.com/canyu12343/-FPGA-/commit/3771e6ea26227a02c347ef1a0843db46f13a5bfb) |
+| [走廊实拍、独立尺量与机位复核](docs/history/04-field.md) | 12-22 至 12-23 | 18 | [`f9f9f12`](https://github.com/canyu12343/-FPGA-/commit/f9f9f127965e6bd24cee1723dc58b143ea23dcc2) → [`c99b429`](https://github.com/canyu12343/-FPGA-/commit/c99b42949af08cc8860571d38c3235837cb01695) |
+| [固定工位、自动找箱与单帧几何](docs/history/03-carton.md) | 12-22 | 22 | [`8de0c83`](https://github.com/canyu12343/-FPGA-/commit/8de0c83cd934c9e921e71d13cf8d7f4bbf363634) → [`ff59b76`](https://github.com/canyu12343/-FPGA-/commit/ff59b7661c017248103dd538c319c7ead54d20e8) |
+| [VGA 实测、同帧量测与 E97 重建](docs/history/02-live.md) | 12-22 | 27 | [`f1db7da`](https://github.com/canyu12343/-FPGA-/commit/f1db7dab5433a36b62afbb9f8797378865e1eec8) → [`9ec9e2c`](https://github.com/canyu12343/-FPGA-/commit/9ec9e2c80ea40a7ae8c81f87bdbb803ba79c86f4) |
+| [基础工程、串口实测与千兆网接入](docs/history/01-baseline.md) | 12-17 至 12-21 | 18 | [`75d424e`](https://github.com/canyu12343/-FPGA-/commit/75d424e3420c7e6818a0d9a64a3e6c8e135a4455) → [`a8076cb`](https://github.com/canyu12343/-FPGA-/commit/a8076cb7558b31b47c4c81125538e7985bb267f3) |
+
+同一天可能有多次与同一功能有关的提交。请以短哈希对应的原始记录为准，先看该次改动解决了哪个问题，再检查它的适用条件。
