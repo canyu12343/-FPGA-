@@ -335,3 +335,93 @@ body.cloud #pack{display:none}
  .fieldRows span{font-size:clamp(9px,2.6vw,12px);letter-spacing:-.35px}
  #sheetText .fieldGauge,.fieldRow b,.fieldOptions button{font-size:13px}
 }
+
+/* Offline demonstration. Both layouts use the same frame, pixel coordinates and fit. */
+body.cloud #exhibit, body.archive:not(.exhibit) #methodNote{display:none}
+#exhibit{font-size:13px;padding:6px 11px;margin-left:-2vw}
+#methodNote{color:var(--blue);font-size:13px}
+#rangeError{font:12px var(--num);color:var(--muted)}
+#rangeError.warn{color:var(--gold)}
+.exhibit #algorithms,.exhibit #assisted,.exhibit #pack,.exhibit #uv{display:none}
+.exhibit .coords{flex-wrap:wrap;column-gap:9px;row-gap:3px}
+.exhibit .coords b{font-size:13px}
+.exhibit .modelPane{background:radial-gradient(ellipse at 52% 38%,#193144 0%,#0d1a28 65%,#09131f)}
+.exhibit .spatial{border-color:#335067}
+.exhibit #workspace{gap:14px}
+.exhibit .scopeFoot{font-size:12px;min-height:33px;padding:4px 12px}
+.exhibit .scopeFoot #probe{white-space:normal}
+.exhibit .action{min-height:48px;padding:8px 14px;margin-top:12px}
+.exhibit .action #truth{margin:0}
+.exhibit #caseStatus{margin-left:auto}
+.exhibit #caseStatus[data-ok="yes"]{color:var(--cyan)}
+.exhibit .vision .floatTools{gap:5px}
+.exhibit #exposure{max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exhibit .vision .tag,.exhibit .floatTools button{font-size:11px;padding:4px 7px}
+.exhibit .data #numbers div{padding-inline:10px}
+.exhibit #numbers strong{font-size:clamp(20px,1.94vw,35px)}
+.exhibit #numbers small{font-size:12px}
+.exhibit .modelPane .tag{letter-spacing:.2px}
+.exhibit .modelPane #orbitHint{background:#0b1520b3;border-radius:5px;padding:4px 7px}
+@media(min-width:981px){
+ .exhibit #workspace{grid-template-columns:minmax(0,1.4fr) minmax(409px,1fr);grid-template-rows:minmax(350px,1fr) auto;
+   height:clamp(580px,calc(100dvh - 251px),1100px)}
+ .exhibit .column{display:contents}
+ .exhibit .spatial{grid-column:1;grid-row:1/3}
+ .exhibit .vision{grid-column:2;grid-row:1}
+ .exhibit .data{grid-column:2;grid-row:2}
+ .exhibit .vision .bar h2{display:none}
+ .exhibit .vision .bar{justify-content:center;height:44px}
+ .exhibit .vision .switch{margin-left:0}
+ .exhibit #state{margin-left:auto}
+ .exhibit .spatial .bar{padding-inline:16px}
+ .exhibit #workspace .modelPane{min-height:360px}
+ .exhibit #exposure{left:9px;top:9px}
+ .exhibit .floatTools{top:9px;right:9px}
+}
+@media(min-width:981px) and (max-height:850px){
+ .exhibit #workspace{height:calc(100dvh - 214px);min-height:530px;grid-template-rows:minmax(302px,1fr) auto;gap:10px}
+ .exhibit #workspace .vision .bar{height:38px}
+ .exhibit .action{margin-top:9px;min-height:40px}
+ .exhibit #numbers strong{font-size:22px}
+ .exhibit #numbers{padding-block:6px}
+ .exhibit .data .bar{height:35px}
+}
+@media(max-width:980px){
+ .exhibit .column{order:-1;gap:9px}
+ .exhibit .spatial{height:clamp(305px,48dvh,540px)}
+ .exhibit .data .bar{height:38px}
+ .exhibit .data #numbers{padding:7px 0;margin:0 8px 3px}
+ .exhibit .coords{padding:4px 12px}
+ .exhibit #reason{margin-inline:12px}
+ .exhibit #workspace{gap:10px}
+ .exhibit .data #numbers div{padding-inline:7px}
+ .exhibit #numbers strong{font-size:clamp(18px,4vw,28px)}
+ .exhibit #caseStatus{margin-left:0}
+ #exhibit{margin-left:0}
+}
+@media(max-width:720px){
+ body.archive header{gap:13px}
+ body.archive .tools #window, body.archive #live:disabled{display:none}
+ body.archive header nav{gap:10px}
+ body.archive #exhibit{font-size:12px;padding:5px 7px}
+ .exhibit .data #numbers small{font-size:11px}
+ .exhibit .data #numbers div{padding-inline:5px}
+ .exhibit .action{gap:4px 14px}
+ .exhibit .vision .floatTools button{padding-inline:5px}
+}
+@media(max-width:470px){
+ body.archive .brand b{font-size:16px}
+ body.archive header{gap:6px}
+ body.archive .brand svg{width:24px}
+ body.archive .brand{gap:4px}
+ body.archive header nav{gap:2px}
+ body.archive header nav button{font-size:12px;padding:0 2px}
+ body.archive .tools{gap:0}
+ body.archive #exhibit{font-size:11px;padding:4px}
+ .exhibit #numbers small{letter-spacing:-.4px}
+ .exhibit .spatial .bar{padding-inline:6px}
+ .exhibit .spatial .bar h2{font-size:13px}
+ .exhibit .spatial .bar .switch button{padding-inline:7px}
+ .exhibit #exposure{max-width:36%}
+ .exhibit .tag{font-size:10px}
+}

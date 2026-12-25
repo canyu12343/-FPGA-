@@ -175,7 +175,7 @@
    const p=obj.xyz,cam=shot.m.cam,side=view==='right'?1:0;
    const u=(p[0]-side*cam.baseline_mm)*cam.fx/p[2]+cam.cx-side*cam.d_cx,v=p[1]*cam.fy/p[2]+cam.cy;
    line([u-6,v],[u+6,v],'#fff',1.4);line([u,v-6],[u,v+6],'#fff',1.4);
-   caption(x+4,y>54?y-14:Math.max(...poly.map(a=>a[1]))+16,
+   if(!exhibit||!canvas.style.transform)caption(x+4,y>54?y-14:Math.max(...poly.map(a=>a[1]))+16,
        (closed?'箱心':'面心')+' Z '+fmt(p[2])+' mm',closed?'#65ffe3':'#e5f6ff');
  }
  function surfaceMark(shot){
@@ -199,8 +199,51 @@
      caption(u+11,v-15,'FPGA 表面点 · Z '+fmt(p.xyz_mm[2])+' mm',color);
    }
  }
+ // Enlarge only the viewport. The original 640 x 480 canvas, raw Q6
+ // packet, re-projection and inverse pointer transform keep one coordinate system.
+ let exhibit=false, closeBox=true;
+ function frameBox(){
+   const poly=shown?.box?.[view==='right'?'right':'left'];
+   const enable=exhibit&&archive&&!!poly&&view!=='raw';
+   let scale=1;
+   if(enable){
+     const x=poly.map(p=>p[0]),y=poly.map(p=>p[1]);
+     const left=Math.min(...x),right=Math.max(...x),top=Math.min(...y),bottom=Math.max(...y);
+     const fit=Math.min(3,640/Math.max(1,right-left)/1.7,480/Math.max(1,bottom-top)/1.85);
+     $('region').hidden=!(fit>1.12);
+     if(closeBox&&fit>1.12){
+       scale=fit;
+       const center=(a,b,size)=>Math.max(size/(2*fit),Math.min(size-size/(2*fit),(a+b)/2));
+       const pane=canvas.parentElement;
+       const s=fit*Math.min(pane.clientWidth/640,pane.clientHeight/480);
+       const dx=s*(320-center(left,right,640)),dy=s*(240-center(top,bottom,480));
+       canvas.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
+     }
+   }else $('region').hidden=true;
+   if(scale===1)canvas.style.removeProperty('transform');
+   $('region').setAttribute('aria-pressed',String(scale>1));
+   set('region',scale>1?'看全图':'箱体近景');
+   if(archive&&shown)set('exposure',scale>1?'实拍局部 · '+fmt(scale,1)+'×':'开发实拍 · '+shown.m.sample.ref);
+ }
+ new ResizeObserver(()=>{if(exhibit)frameBox()}).observe(canvas.parentElement);
+ $('region').onclick=()=>{closeBox=!closeBox;clearProbe();draw()};
+ function layout(on){
+   exhibit=!!(on&&archive&&!cloud);
+   document.body.classList.toggle('exhibit',exhibit);
+   $('exhibit').setAttribute('aria-pressed',String(exhibit));
+   set('exhibit',exhibit?'分析布局':'演示布局');
+   $('methodNote').hidden=!exhibit;
+   closeBox=true;
+   if(!exhibit)frameBox();
+   if(shown&&archive){
+     clearProbe();show(shown);
+     if(exhibit&&shown.box)document.querySelector('[data-scene="shape"]').click();
+   }else frameBox();
+ }
+ $('exhibit').onclick=()=>layout(!exhibit);
  function draw(){
    if(!shown||cloud)return;
+   if(exhibit)frameBox();
    const {raw:d,m}=shown,depth=view==='depth'||view==='disp';
    canvas.classList.toggle('nativeQ',depth);
    $('heatBar').hidden=!depth;
@@ -319,6 +362,13 @@
  }
  function geometry(m,box,plane){
    const score=m?.compare?.[selected];
+   const distanceError=score?.rel_pct?.[4];
+   $('rangeError').hidden=!(exhibit&&box&&Number.isFinite(distanceError));
+   if(!$('rangeError').hidden){
+     const goal={500:1,1000:1.5,2000:2,3000:3}[m.sample.tier];
+     set('rangeError','误差 '+nicePercent(distanceError,2));
+     $('rangeError').classList.toggle('warn',distanceError>=goal);
+   }
    const surface=m?.origin==='inspection'?m.face:null;
    const point=m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
    const xyz=box?.xyz||plane?.xyz||point?.xyz_mm;
@@ -428,7 +478,18 @@
        set('truth',$('truth').textContent+'　箱心距 '+fmt(m.compare.prior.truth[4])+' mm');
      }
      const score=m.compare?.[selected];
-     set('caseStatus',m.ruler?(box?(score.pass_sides?'三边达到内部目标':'三边未全达标'):'拒测，计入分母'):(box?'出现空场误报':'无三边误报'));
+     let verdict=m.ruler?(box?(score.pass_sides?'三边达到内部目标':'三边未全达标'):'拒测，计入分母'):(box?'出现空场误报':'无三边误报');
+     if(exhibit){
+       const group=({measured:'尺量',earlier:'早期',empty:'对照'})[m.sample.partition];
+       set('methodNote',group+' · '+(algorithms.find(b=>b.dataset.fit===selected)?.textContent||''));
+       if(box&&score?.rel_pct?.length===5){
+         const goal={500:1,1000:1.5,2000:2,3000:3}[m.sample.tier];
+         const bad=['长','宽','高','体积','箱心距'].filter((_,i)=>!(score.rel_pct[i]<goal));
+         verdict='目标 < '+goal+'% · '+(bad.length?bad.join('、')+'未达标':'五项达标');
+       }
+       $('caseStatus').dataset.ok=!m.ruler&&!box||!!score?.pass_all?'yes':'no';
+     }
+     set('caseStatus',verdict);
    }
    set('invalid',nicePercent(m.invalid,2));set('trusted',nicePercent(m.trusted,2));
    stats(m);geometry(m,box,plane);draw();Space.show(shown);
@@ -438,6 +499,7 @@
  function clear(msg){
    heightView=false;above=null;heatLock=null;$('heatBar').hidden=true;
    shown=null;pin=null;clearProbe();$('groundProof').hidden=true;
+   if(exhibit){frameBox();set('methodNote','')}
    g.fillStyle='#070d12';g.fillRect(0,0,640,480);
    $('emptyView').hidden=false;set('emptyView',msg);
    set('exposure','—');set('stamp','—');set('invalid','—');set('trusted','—');
@@ -990,6 +1052,7 @@
  }
  function beginTour(all=false){
    if(!archive||!index||!shown)return;
+   if(exhibit)layout(false);
    exitTour();
    heatStrict=true;set('heatFilter','仅可信');$('heatFilter').setAttribute('aria-pressed','true');
    const first=tier=>index.items.find(s=>s.tier===tier&&s.partition==='measured');
@@ -1023,7 +1086,7 @@
    frozen=false;snapshot=false;archive=true;selected='auto';
    document.body.classList.remove('paused','inspection');archiveControls();
    $('return').hidden=true;set('hold','定格');
-   clear('正在校验 27 组实拍 · 首次加载约 20 秒');
+   clear('正在核验 27 组走廊实拍，每组 8 对双目图像');
    set('caseStatus','');set('truth','本地校验中…');$('compare').disabled=true;
    lockAlgorithms(true);
    $('caseList').disabled=true;$('prevCase').disabled=$('nextCase').disabled=true;
@@ -1033,7 +1096,7 @@
        const {m}=await request('/archive');
        if(m.phase==='ready'&&m.live===false&&m.origin==='development')index=m;
        else if(m.phase!=='loading'||when()-start>120000)throw Error('开发组不可用，请核查本机资料和光学绑定');
-       else await wait(360);
+       else await wait(140);
      }
      if(generation!==my)return;
      $('sixFit').hidden=!index.static_digest;$('extraFit').hidden=!index.check_digest;
@@ -1046,7 +1109,9 @@
      }
      $('compare').disabled=false;
      const choice=index.items.find(x=>x.index===n)||index.items[0];
-     select(choice.tier,choice.index);
+     if(!client.physical&&!cloud&&config.get('fit')==='review'&&index.static_digest)selected='review';
+     await select(choice.tier,choice.index);
+     if(!client.physical&&!cloud&&config.get('demo')==='1'&&shown?.m.origin==='development'&&shown.m.sample.index===choice.index)layout(true);
    }catch(e){if(generation===my){clear(e.message);set('truth','未加载实拍，未切换数据源')}}
  }
  function select(k,desired=-1){
@@ -1083,6 +1148,7 @@
    $('groundProof').disabled=yes;
    $('pack').disabled=yes;
    $('tour').disabled=yes&&!tour;
+   $('exhibit').disabled=yes;
  }
  function choose(value){
    if(!archive||shown?.m.origin!=='development')return;
@@ -1097,7 +1163,8 @@
  $('archive').onclick=()=>{if(!archive&&!busy)openArchive()};
  $('live').onclick=()=>{
    if(archive&&client?.physical){
-     exitTour();archive=false;archiveControls();back();clear('正在连接实时画面…');status('连接中','wait');
+     exitTour();if(exhibit)layout(false);
+     archive=false;archiveControls();back();clear('正在连接实时画面…');status('连接中','wait');
    }
  };
  function table(rows){

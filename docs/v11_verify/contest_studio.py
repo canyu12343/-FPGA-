@@ -61,6 +61,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             destination.mkdir()
             extra = [Path(__file__), Path(__file__).with_name("studio_history.py"),
                      Path(__file__).with_name("studio_archive.py"),
+                     Path(__file__).with_name("studio_batch.py"),
                      Path(__file__).with_name("review_history.py"),
                      Path(__file__).with_name("contact_history.py"),
                      Path(__file__).with_name("guide_history.py"),
@@ -92,6 +93,10 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             desk = exposure_trigger.Trigger(pipe)
             stack.callback(desk.close)
         srv = stack.enter_context(server.Server(pipe, desk, ledger, port, trial=trial))
+        # Begin once in the explicit offline process. Never compete with
+        # an active camera receiver during hardware startup.
+        if review:
+            ledger.index()
         print(srv.origin+"/"+suffix, flush=True)
         if show:
             webbrowser.open(srv.origin+"/"+suffix)

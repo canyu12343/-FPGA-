@@ -8,7 +8,7 @@ import time
 import zlib
 from dev_pixels import cv2, get, np, sha, require
 from field_receipts import local, session
-from studio_archive import bursts, groups
+from studio_batch import load_packets
 from field_lab_score import verify
 from field_predict import data_hash
 from geometry_v11 import measure
@@ -118,12 +118,14 @@ def load():
         {"measured": 0, "earlier": 1, "empty": 2}[cases.get(k, {}).get("partition", "empty")],
         cases.get(k, {}).get("tier_mm", 0), k))
     names = {k: brief(k, cases.get(k), i) for i, k in enumerate(order)}
+    def prepare(key, frames, cam):
+        require(key in items, "unknown sample")
+        return build_record(names[key], cases.get(key), frames, cam, items[key])
+
     table = {}
-    base = session(SESSION)
-    for seq in (groups(EARLY), bursts(base, "empty_ref"), bursts(base, "dev_tune")):
-        for key, frames, cam in seq:
-            require(key in items and key not in table, "unknown or repeated sample")
-            table[key] = build_record(names[key], cases.get(key), frames, cam, items[key])
+    for key, packet in load_packets(prepare):
+        require(key not in table, "repeated sample")
+        table[key] = packet
     require(set(table) == set(order), "incomplete development roster")
     index = dict(phase="ready", live=False, origin="development", summary=summary,
                  digest=JOINT_DIGEST[:12], items=list(names.values()))

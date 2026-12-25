@@ -30,7 +30,20 @@ const Space = (() => {
     const target=model(), broad=mode==='full'||mode==='xyz';
     const center=closeup?closeup.center:broad?[0,0,1120]:target.xyz;
     const sy=Math.sin(yaw),cy=Math.cos(yaw),st=Math.sin(pitch),ct=Math.cos(pitch);
-    const u=[cy,0,sy],v=[sy*st,ct,-cy*st],w=[-sy*ct,st,cy*ct];
+    let u=[cy,0,sy],v=[sy*st,ct,-cy*st],w=[-sy*ct,st,cy*ct],basis=null;
+    if(mode==='shape'&&live.box&&document.body.classList.contains('exhibit')){
+      // Object-aligned drawing. Transform the viewer axes, never the measurements.
+      const p=target.corners;
+      const down=norm(diff(p[1],p[0])),a=diff(p[2],p[0]),b=diff(p[4],p[0]);
+      const across=norm(mag(a)>=mag(b)?a:b);
+      if(down[1]<0)down.forEach((value,i)=>down[i]=-value);
+      if(across[0]<0)across.forEach((value,i)=>across[i]=-value);
+      const cross=(l,r)=>l.map((_,i)=>l[(i+1)%3]*r[(i+2)%3]-l[(i+2)%3]*r[(i+1)%3]);
+      const forward=norm(cross(across,down));
+      basis=[norm(cross(down,forward)),down,forward];
+      const orient=coeff=>[0,1,2].map(j=>basis.reduce((acc,dir,i)=>acc+coeff[i]*dir[j],0));
+      [u,v,w]=[u,v,w].map(orient);
+    }
     const rel=a=>diff(a,center);
     const extent=closeup?2*closeup.radius:broad?1600:Math.max(...target.corners.map(a=>mag(rel(a))))*2;
     const measure=broad?[]:target.corners.map(rel);
@@ -42,7 +55,7 @@ const Space = (() => {
       const p=rel(a);
       return [x0+scale*dot(p,u), y0+scale*dot(p,v), dot(p,w)];
     };
-    return {center,scale,extent,u,v,w,x0,y0,project};
+    return {center,scale,extent,u,v,w,x0,y0,project,basis};
   }
   function line(a,b,color,width=1,dash=[]){
     g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineWidth=width;
@@ -63,8 +76,10 @@ const Space = (() => {
     // This neutral lattice is a viewer aid, never included in the point count.
     const base=f.center.slice(), step=10**Math.floor(Math.log10(f.extent/3));
     const spacing=step*(f.extent/step > 24?5:f.extent/step > 10?2:1);
-    base[1]+=f.extent*.36;
-    const p=(x,z)=>f.project([base[0]+x*spacing,base[1],base[2]+z*spacing]);
+    if(!f.basis)base[1]+=f.extent*.36;
+    const p=(x,z)=>f.project(f.basis?
+      base.map((a,i)=>a+(x*f.basis[0][i]+z*f.basis[2][i])*spacing+live.box.dims[2]*.5*f.basis[1][i]):
+      [base[0]+x*spacing,base[1],base[2]+z*spacing]);
     g.save();
     for(let i=-18;i<=18;i++){
       const fade=.22/(1+Math.abs(i)*.16);
@@ -77,6 +92,14 @@ const Space = (() => {
   }
   // Project the measured LEFT image onto only the simultaneously visible
   // faces. This is a separate layer, never a point in the native depth cloud.
+  // A nearly edge-on patch can consist of only one or two rows. A pair
+  // of disjoint bilinear footprints needs four source pixels across the face.
+  // This is a display rule only. It never edits Q6 or the fitted solid.
+  function narrowFace(p,a,b,c){
+    const [x,y]=p[a],ex=p[b][0]-x,ey=p[b][1]-y,hx=p[c][0]-x,hy=p[c][1]-y;
+    return Math.abs(ex*hy-ey*hx)<4*Math.max(Math.hypot(ex,ey),Math.hypot(hx,hy));
+  }
+  let thin=0;
   function photo(f){
     if(!live?.raw||!model()||model().method==='two_poses')return 0;
     const m=model(),p=m.corners,d=live.raw,cam=live.m.cam;
@@ -91,6 +114,10 @@ const Space = (() => {
       if(!live.box&&dot(outward,center)>0)outward=outward.map(x=>-x);
       // Both source camera and interactive view must see the outside.
       if(dot(outward,center)>=-1.||dot(outward,f.w)>-.025)continue;
+      if(live.box&&document.body.classList.contains('exhibit')&&narrowFace(m.left,a,b,c)){
+        thin++;
+        continue;
+      }
       const tint=.83+.17*Math.max(0,-dot(outward,f.w));
       const [o,bx,cy]=[origin,p[b],p[c]].map(pt=>f.project(pt).map(v=>v*S));
       const U=diff(bx,o),V=diff(cy,o),det=U[0]*V[1]-U[1]*V[0];
@@ -233,7 +260,17 @@ const Space = (() => {
       faces.sort((a,b)=>b.reduce((s,i)=>s+poly[i][2],0)-a.reduce((s,i)=>s+poly[i][2],0));
       for(let j=3;j<6;j++){
         g.beginPath();for(const i of faces[j])g.lineTo(poly[i][0],poly[i][1]);
-        g.closePath();g.fillStyle=['#28899926','#3575bb26','#39ceb32b'][j-3];g.fill();
+        g.closePath();
+        if(f.basis){
+          const root=faces[j][0],axis=[1,2,4].find(bit=>!faces[j].includes(root^bit));
+          const normal=norm(diff(m.corners[root],m.corners[root^axis]));
+          const top=Math.abs(dot(normal,f.basis[1]))>.75;
+          const shade=g.createLinearGradient(W*.32,H*.12,W*.60,H*.88);
+          const colors=top?['#62daccba','#307e94cb']:Math.abs(dot(normal,f.basis[0]))>.75?
+            ['#26659ecf','#163653f2']:['#1e9191cc','#124250ed'];
+          shade.addColorStop(0,colors[0]);shade.addColorStop(1,colors[1]);g.fillStyle=shade;
+        }else g.fillStyle=['#28899926','#3575bb26','#39ceb32b'][j-3];
+        g.fill();
       }
     }
     const center=f.project(m.xyz);
@@ -251,12 +288,13 @@ const Space = (() => {
           .every(k=>dot(diff(m.corners[i],m.corners[i^k]),f.w)>=0);
         line(a,b,hidden?'#95b4cd8c':col,hidden?1.05:1.85,hidden?[4,5]:[]);
         const len=Math.hypot(a[0]-b[0],a[1]-b[1]);
-        if(len<13||mode==='full')continue;
+        if(len<13||mode==='full'||(hidden&&f.basis))continue;
         const vx=(b[1]-a[1])/len,vy=(a[0]-b[0])/len;
         const v=vx*(mid[0]-center[0])+vy*(mid[1]-center[1]);
         const sign=v>=0?1:-1;
         const off=[vx*sign,vy*sign];
-        const proposed=[mid[0]+off[0]*26,mid[1]+off[1]*22];
+        const room=f.basis&&W>540;
+        const proposed=[mid[0]+off[0]*(room?56:26),mid[1]+off[1]*(room?34:22)];
         let score=Math.abs(v)-mid[2]*f.scale*.33;
         if(proposed[0]<54||proposed[0]>W-54||proposed[1]<18||proposed[1]>H-20)score-=120;
         if(proposed[0]<190&&proposed[1]<54)score-=200;
@@ -275,7 +313,11 @@ const Space = (() => {
     }
     for(const [x,y,col,str,mid] of labels){
       line(mid,[x,y],col,1,[2,2]);
-      g.fillStyle='#09141ef0';roundPanel(x-39,y-11,78,22,5);glyph(x,y+.5,str,col,W<500?11:13);
+      g.fillStyle='#09141ef0';
+      if(f.basis&&W>540){
+        roundPanel(x-46,y-14,92,28,6);g.strokeStyle=col+'66';g.lineWidth=1;g.stroke();
+        glyph(x,y+.5,str,col,15);
+      }else{roundPanel(x-39,y-11,78,22,5);glyph(x,y+.5,str,col,W<500?11:13)}
     }
   }
   function chipMark(f){
@@ -300,6 +342,7 @@ const Space = (() => {
       }
     }
     delete canvas.dataset.mark;
+    thin=0;
     g.setTransform(S,0,0,S,0,0);g.clearRect(0,0,W,H);
     if(!live||(mode==='xyz'?!live.xyz:!model()&&mode!=='full')){
       $('cloudLabel').textContent=live?'未取得完整几何证据':'暂无三维观测';
@@ -319,7 +362,8 @@ const Space = (() => {
       mode==='xyz'?
       '片上 XYZ · '+(chipAxes.checked?live.xyz.supported.toLocaleString('en-US')+' / ':'')+
       live.xyz.count.toLocaleString('en-US')+' 点 · 0.25 mm 编码':mode==='photo'?
-      (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面'):mode==='shape'?(live.box?'正交包围盒 · 背面为推断':'实测单面 · 不补厚度'):
+      (painted?'左目贴图 · '+painted+' 个可见面':'该视角无可贴图面')+
+      (thin?' · '+thin+' 面采样不足':''):mode==='shape'?(live.box?(f.basis?'三维尺寸图 · mm · 虚线为推断':'正交包围盒 · 背面为推断'):'实测单面 · 不补厚度'):
       ((mode==='full'?'全场采样':mode==='axis'?'双轴点云':'同帧点云')+' · '+count.toLocaleString('en-US')+' 点');
   }
   function resize(){
