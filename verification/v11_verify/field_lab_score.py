@@ -83,23 +83,30 @@ def render(report):
     return "\n".join(out)
 
 
-def verify(folder, prediction, audit, prior, earlier_prior):
+def verify(folder, prediction, audit, prior, earlier_prior, *, archived_e97=False):
     require(re.fullmatch(r"corridor_lab_\d{8}_\d{6}_\d{6}\.json", prediction), "bad file key")
     base = session(folder)
     path = local(base/"diagnostics"/prediction)
     run = get(path)
     digest = sha(path)
+    if archived_e97:
+        from e97_archive import same_core, same_lab
+        sources_ok = same_lab(run["sources"], lab.versions())
+    else:
+        sources_ok = run["sources"] == lab.versions()
     require(get(local(path.with_suffix(".seal.json"))) == dict(sha256=digest, methods=list(lab.METHODS))
-            and run["methods"] == list(lab.METHODS) and run["sources"] == lab.versions()
+            and run["methods"] == list(lab.METHODS) and sources_ok
             and run["development_only"] is True and not run["blind_opened"] and
             run["accuracy_verified"] is False, "incomplete seal or changed source")
-    prior_table, orig, empty, provenance = previous.verify(base, prior, audit)
+    prior_table, orig, empty, provenance = previous.verify(base, prior, audit, archived_e97=archived_e97)
     other = session(run["earlier"])
     require(re.fullmatch(r"transfer_\d{8}_\d{6}_\d{6}\.json", earlier_prior), "bad earlier id")
     p = local(other/"diagnostics"/earlier_prior)
     old = get(p)
+    versions = lab.first.versions()
+    earlier_ok = same_core(old["versions"], versions) if archived_e97 else old["versions"] == versions
     require(get(local(p.with_suffix(".seal.json"))) == dict(sha256=sha(p)) and
-            old["runner"] == sha(Path(field_transfer.__file__)) and old["versions"] == lab.first.versions()
+            old["runner"] == sha(Path(field_transfer.__file__)) and earlier_ok
             and old["range_scored"] is False, "changed earlier source")
     idx = local(other/"field_index.json")
     info = get(idx)

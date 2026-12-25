@@ -9,6 +9,11 @@ verification/v10_verify/** text eol=lf
 hardware/fpga_core/*_v10.v* text eol=lf
 hardware/fpga_core/v10_live/** text eol=lf
 software/host_pc/*_v10.* text eol=lf
+# Published E97 archive reader checks the exact Windows V9 source bytes.
+software/host_pc/udp_contest_v9.py text eol=crlf
+software/host_pc/tangent_cuboid_v9.py text eol=crlf
+# The native receiver cache key includes the C++ file's line endings.
+software/host_pc/osc9_rx_win.cpp text eol=crlf
 software/host_pc/geometry_v10/** text eol=lf
 software/host_pc/geometry_v10/*.cmd text eol=crlf
 hardware/pds_board_vga64/contest_v10/** text eol=lf

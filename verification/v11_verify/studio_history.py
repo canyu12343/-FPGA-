@@ -10,6 +10,7 @@ from dev_pixels import cv2, get, np, sha, require
 from field_receipts import local, session
 from studio_batch import load_packets
 from field_lab_score import verify
+from e97_archive import same_inputs
 from field_predict import data_hash
 from geometry_v11 import measure
 from udp_contest_v9 import reliable
@@ -30,9 +31,10 @@ def inputs():
     report = local(root/"diagnostics"/REPORT)
     require(sha(report) == SCORE_SHA, "unverified score")
     result = get(report)
-    _, items, _, _, _, empty, provenance = verify(SESSION, PREDICTIONS, AUDIT, PRIOR, TRANSFER)
+    _, items, _, _, _, empty, provenance = verify(
+        SESSION, PREDICTIONS, AUDIT, PRIOR, TRANSFER, archived_e97=True)
     require(result["blind_opened"] is False and result["development_only"] is True
-            and result["accuracy_verified"] is False and result["inputs"] == provenance,
+            and result["accuracy_verified"] is False and same_inputs(result["inputs"], provenance),
             "report mismatch")
     cases = {t["id"]: t for t in result["rows"]}
     require(len(cases) == 21 and len(empty) == 6 and set(cases) == set(items)-empty, "roster mismatch")

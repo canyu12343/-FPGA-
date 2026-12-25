@@ -10,7 +10,7 @@ from field_terminal_score import metric, LIMITS
 import field_terminal_score
 
 
-def verify(base, prediction, audit, *, conditions=METHODS, prefix="field_models"):
+def verify(base, prediction, audit, *, conditions=METHODS, prefix="field_models", archived_e97=False):
     require(re.fullmatch(re.escape(prefix)+r"_\d{8}_\d{6}_\d{6}\.json", prediction) and
             re.fullmatch(r"\d{8}_\d{6}_\d{6}", audit), "invalid report key")
     path = local(base/"diagnostics"/prediction)
@@ -18,7 +18,13 @@ def verify(base, prediction, audit, *, conditions=METHODS, prefix="field_models"
     seal = get(local(path.with_suffix(".seal.json")))
     require(seal == dict(sha256=digest, methods=list(conditions)), "unsealed predictions")
     run = get(path)
-    require(run["versions"] == versions() and run["methods"] == list(conditions) and
+    current = versions()
+    if archived_e97:
+        from e97_archive import same_core
+        source_ok = same_core(run["versions"], current)
+    else:
+        source_ok = run["versions"] == current
+    require(source_ok and run["methods"] == list(conditions) and
             run["development_only"] is True and run["blind_opened"] is False and
             run["accuracy_verified"] is False, "changed estimator or scope")
     index = local(base/"audit"/audit/"index.json")

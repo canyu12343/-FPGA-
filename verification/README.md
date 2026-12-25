@@ -17,6 +17,7 @@ python -s -B -X utf8 verification/v11_verify/test_station.py
 | 要验证的改动 | 运行命令或入口 | 通过时能说明什么 |
 |---|---|---|
 | 仓库结构和已发布校验 | [check_layout.py](check_layout.py) | 7 份板级清单可定位，E97 的 58 个输入、相机和采集包 14 个依赖一致 |
+| 旧回放来源 | `python -s -B -X utf8 verification/v11_verify/test_e97_archive.py` | 仅用公开源码，在内存中复原旧清单。前后任一清单增删或修改文件均拒绝。需 Python 3.9 及以上 |
 | 换机采集 | `python -s -B -X utf8 verification/v10_verify/test_rig_v10.py` | 在临时目录复制采集包，验证位流摘要、合成帧、错序、缺帧、错误标注和损坏文件处理 |
 | 自动建模和跟踪 | `python -s -B -X utf8 verification/v11_verify/test_automatic.py` 与 `python -s -B -X utf8 verification/v11_verify/test_studio_tracking.py` | 人工构造场景中的姿态、运动丢失、拒测和更新规则 |
 | 网口与图像配对 | `python -s -B -X utf8 verification/v9_verify/test_depth_queue.py` 与 `python -s -B -X utf8 verification/v9_verify/test_pair_boundary.py` | Icarus Verilog 短仿真中的配对、报文 CRC、错包及丢失处理 |
