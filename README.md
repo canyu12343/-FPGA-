@@ -1,6 +1,13 @@
 # OmniStereo-PG200 — 双目立体视觉与三维实时测量系统
 
-**同一套双摄换电脑采集**请从 main 打开[队友采集入口](teammate_field_kit/README.md)。沿用 [Issue #1](https://github.com/canyu12343/-FPGA-/issues/1)，直接使用仓库中的 01～05 入口和实测标定。采集使用 OSV8 双目 VGA 原图、UDP 52008。OSC9 的 52010 用于整机调试。
+## 当前入口 · 2026-12-25
+
+- **离线演示**　[Open_Corridor_Review.cmd](Open_Corridor_Review.cmd) 打开经过校验的走廊开发组。本机需有原始记录。公开仓库不含实拍、尺量表或本地报告图片。
+- **上板工作站**　[Open_Contest_Studio.cmd](Open_Contest_Studio.cmd) 使用千兆网接收。独立副屏接 FPGA 的 HDMI OUT。旧版入口与硬件配置见下文。
+- **工程验收**　[上一版工作站基线](docs/V18_STATION_REVIEW.md)和[本轮目标与目录](docs/V19_PROGRESS.md)。预览帧、原生深度帧和三边测量次数分别统计。
+- **采集协作**　[同一套双摄换电脑](teammate_field_kit/README.md)。OSV8 双目 VGA 原图走 UDP 52008，OSC9 整机调试走 52010。不要把正式采集和盲测放进版本库。
+
+### 已有工具与资料
 
 本机实物演示用 [Open_Metric_Station.cmd](Open_Metric_Station.cmd)。先看[现场操作与已验证范围](docs/V11_BOARD_AND_MEASUREMENT.md)、[整机启动与标定](docs/V11_LIVE_CHAIN.md)及[赛题与精度选型](docs/V11_CONTEST_ACCURACY.md)。演示需本机已校验的 SRAM 程序及接收配置。
 

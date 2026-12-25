@@ -58,3 +58,9 @@ Thumbs.db
 /docs/v10_verify/irq_compare.py
 /docs/v10_verify/receive_ring.ps1
 /board_test_kit/results_v11/
+
+# Generated handouts contain local imagery. Archive inventory stays local too.
+/output/pdf/
+/tmp/pdfs/
+/02_归档/local/
+/board_test_kit/results_v19/
