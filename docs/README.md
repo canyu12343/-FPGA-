@@ -1,6 +1,6 @@
 # OmniStereo 文档导航
 
-[仓库首页](../README.md) · [历史报告与旧文件名对照](reports/README.md) · [全部 Git 提交](https://github.com/canyu12343/-FPGA-/commits/main/)
+[仓库首页](../README.md) · [历史报告与旧文件名对照](reports/README.md) · [中文变更日志](../CHANGELOG.md) · [全部 Git 提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
 **第一次接手请按这个顺序读。** 先看 [V18 实际结果与局限](V18_STATION_REVIEW.md)，再读 [V19 本轮验收目标](V19_PROGRESS.md)。前者记录已有实验，后者给出下一轮门槛。目录中的 V 编号表示开发阶段，E97、E98、E99 区分数据和固件配置，不能只按数字大小选择镜像。
 
@@ -29,7 +29,7 @@
 
 | 范围 | 目录与说明 |
 |---|---|
-| 当前工作站与板级联调 | [V11 验证工具](v11_verify/) · [独立 HDMI 试验](v11_verify/hdmi_guard_notes.md) |
+| 当前工作站与板级联调 | [V11 验证工具](v11_verify/README.md) · [独立 HDMI 试验](v11_verify/hdmi_guard_notes.md) |
 | 标定和整机演化 | [V10](v10_verify/) · [V9](v9_verify/) · [V8](v8_verify/) · [V7](v7_verify/) |
 | 算法内核与旧版回归 | [V6.1](v61_verify/) · [V6](v6_verify/) · [V5 验证](v5_verify/) · [V5 复核](v5_audit/) · [V4](v4_audit/) |
 | 早期评审 | [原始评审](arch_review/FINAL_REVIEW.md) · [当时的证据目录](arch_review/) |
@@ -46,5 +46,22 @@
 - V9 硬件见 [内核](V9_SILICON_EVIDENCE.md)、[板级接口](V9_BOARD_IO_REVIEW.md)、[LIVE](V9_BOARD_LIVE.md)、[GbE](V9_BOARD_GBE.md)和[整机集成](V9_BOARD_INTEGRATION.md)。
 - V9 模式见 [OSV8 采图](V9_NATIVE_PREVIEW.md)、[OSV9 深度](V9_DEPTH_PIPELINE.md)和[OSC9 整机](V9_CONTEST_STATION.md)。
 - V9 实验见 [开发集](V9_DEVELOPMENT_BENCHMARK.md)、[几何迁移](V9_GEOMETRY_TRANSFER.md)、[支撑面](V9_SUPPORT_TRANSFER.md)和[跨环境复核](V9_DOT_RESULTS.md)。
+
+</details>
+
+<details>
+<summary>哪些旧证据需要原机才能查阅</summary>
+
+整理时按 Git 中的实际文件逐条检查。下表统计的是页面上指向本机材料的链接出现次数，同一文件可能出现多次。为保留旧版报告生成和内容校验行为，这些文件没有重写。若其他电脑打开下列链接出现 404，请核对原批次记录是否可用，不要补传原始数据或把缺失项计为通过。
+
+| 固定报告 | 引用次数 | 依赖的本机材料 |
+|---|---:|---|
+| [V7 外部与实拍评测](V7_EXTERNAL_AND_REAL_BENCHMARK.md) | 13 | `board_test_kit/results_v7/` 及当时的采集审核报告 |
+| [V9 板级整合](V9_BOARD_INTEGRATION.md) | 8 | `board_test_kit/results_v7/`、`.sim_out/v9/` |
+| [V9 深度](V9_DEPTH_PIPELINE.md) | 6 | `.sim_out/v9/` |
+| [V9 跨环境核对](V9_DOT_RESULTS.md) | 1 | `board_test_kit/results_v8/` |
+| [V9 几何迁移](V9_GEOMETRY_TRANSFER.md) | 1 | `.sim_out/v9/` |
+| [V9 双目预览](V9_NATIVE_PREVIEW.md) | 15 | `.sim_out/v9/` |
+| [V9 时序证据](V9_SILICON_EVIDENCE.md) | 3 | `.sim_out/pds_v9/`、`.sim_out/v9/` |
 
 </details>

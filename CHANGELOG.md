@@ -8,7 +8,8 @@
 
 | 提交 | 改动和原因 | 队友需要注意什么 |
 |---|---|---|
-| [提交档案的记录](https://github.com/canyu12343/-FPGA-/commits/main/docs/history/README.md) | 按实际提交顺序补写六个阶段的中文交接说明。逐一对应 131 个 Git 提交、时间、文件计数与当时快照。 | 点击短哈希看差异，右栏看当时的文件。复核建议与已验证结果分开。 |
+| [本次首页与协作说明](https://github.com/canyu12343/-FPGA-/commits/main/.github/CONTRIBUTING.md) | 重写首页，按用途分配入口。增加协作说明、团队任务与 PR 模板，并把近期变更与历史记录串起来。 | 以后在变更记录里写明验证条件及接手动作。已有 Issue 不用重发，本次未改软件或固件。 |
+| [`48de86e`](https://github.com/canyu12343/-FPGA-/commit/48de86e9441f27512707c488b07e626fd03a8907) | 按实际提交顺序补写六个阶段的中文交接说明。逐一对应 131 个 Git 提交、时间、文件计数与当时快照。 | 点击短哈希看差异，右栏看当时的文件。复核建议与已验证结果分开。 |
 | [`62d4933`](https://github.com/canyu12343/-FPGA-/commit/62d493328d52baf40defbfce2d61c4354663720f) | 增补八份模块导读。把当前 Q6、旧版 Q4、OSV8 采集和 OSC9 整机的使用条件分开。 | 调板先读[固件选择](pds_board_vga64/README.md)，改工作站先查[调用关系](host_pc/README.md)。 |
 | [`292b037`](https://github.com/canyu12343/-FPGA-/commit/292b03765c8d6005992fdc13350625a819246585) | 重建文档导航和旧文件名索引。将本机绝对链接改为仓库相对路径，把可修改文档中的本机证据标为本机文件。 | 一些固定报告由旧脚本校验，保留原文。其中 7 份仍有 47 个本机材料引用，详见[说明](docs/README.md#为什么还有报告留在顶层)。 |
 | [`78e5305`](https://github.com/canyu12343/-FPGA-/commit/78e5305fe80749cb881c874cd45e28d66597d49f) | 原样移动 98 份历史报告、6 张原有预览图和 2 份旧任务文本。Git 确认为 106 项完全相同的重命名。 | 部分旧 main 文档链接失效。到[对照表](docs/reports/README.md)搜文件名即可。请连同后续链接修复一起更新。 |
