@@ -40,3 +40,19 @@ git pull --ff-only origin main
 ## 旧脚本找不到文件时
 
 先看当前命令是否通过新入口启动。自写脚本或外部任务需要同步更新相对路径。确需复核旧版时，可在仓库根目录查看单个旧文件，例如 `git show c782354:Open_Contest_Studio.cmd`。不要在当前工作区覆盖新入口。
+
+## 换机复验记录
+
+2026-12-25 对[迁移提交 `188bc52`](https://github.com/canyu12343/-FPGA-/commit/188bc52d512a2e3fdcdec130b2cefd3c84cb91a6)做了两种隔离检查。第一种从 Git 索引只检出 1,845 个重建依赖，E97 在模拟接收地址下完成组装、校验、引脚激励准备和本机库加载。第二种在同一台 Windows 电脑的另一个空目录检出除只读基线外的 2,747 个文件，没有复制旧缓存，也没有导入实拍资料。
+
+| 复验 | 结果 | 覆盖 |
+|---|---|---|
+| 目录和启动 | 通过 | 从仓库外调用菜单，检查入口映射、14 个采集包依赖、58 个 E97 源输入和 7 份板级清单。输入未知动作会退出 |
+| 工作站与采集 | 5/5 | `test_camera_status.py`、`test_rig_v10.py`、`test_station.py`、`test_automatic.py`、`test_studio_tracking.py`。先执行 `prepare`，核对单面拒测、两眼几何、运动和故障恢复 |
+| 数字电路短测 | 4/4 | `test_detail_words.py`、`test_rank.py`、`test_pair_boundary.py`、`test_depth_queue.py`。另用 `test_grid_commit.py tb_udp_packet_framer` 核对参考报文和 LUT 应答 |
+| 界面与协议 | 7/7 | `test_caliper.cjs`、`test_cloud_luma.cjs`、`test_gauge.cjs`、`test_live_reader.cjs`、`test_metric_wire.cjs`、`test_packing.cjs`、`test_viewguide.cjs`。界面使用隔离的无头浏览器和模拟输入 |
+| 工程准备 | 通过 | V10 用 `-StageOnly` 对照 26 项输入、配置、时序约束和 Tcl。E97、E98、E99 均完成源码组装与校验 |
+
+旧版工作站曾复用已有的 `q6_regions` 和 `q6_witness` 动态库，空目录缺库时会在单面测试中拒绝处理。现在 `prepare` 负责构建并加载两项依赖。旧版核心工程也曾因 Windows 行尾转换与临时快照路径不同而校验失败，现在仍使用原配置的摘要核对。
+
+这些结果证明所列离线路径可复现。复验使用同一台开发电脑和已有工具链，未在第二种操作系统或另一台电脑实测。没有重新做 PDS 综合、布局布线、烧板、实拍或盲测。实际设备的帧率与尺寸精度继续以[实测报告](V18_STATION_REVIEW.md)为准。复现命令见[验证入口](../verification/README.md)。
