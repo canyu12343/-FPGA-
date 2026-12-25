@@ -1,23 +1,23 @@
-# `/fpga_core/` — 成员 B：FPGA 核心算法目录
+# FPGA 立体匹配内核
 
-本目录由**成员 B（FPGA 核心算法官）**独占维护，所有模块严格遵循 **Verilog-2001、单时钟域、同步低有效复位 `rst_n`、`valid/sof/eol/data` 握手** 与 `U7.4` 视差约定（`16'hFFFF` 无效标记），全量无行为级除法器、全部 1D BRAM 推断安全（零 `Sdm-2010` 冲突）。
+[工程首页](../README.md) · [系统接口](../fpga_sys/README.md) · [同机工程的实际文件清单](../pds_board_vga64/contest_v11/same_camera/assembly.json)
 
-## 模块清单（全部通过 `iverilog -g2001` 0-error 仿真对拍）
-- **极线校正（Epipolar Remap + 在线 LUT 展开）：**
-  - `grid_lut_interp.v` + `tb_grid_lut_interp.v`：4-Bank 片上 BRAM 压缩 `16×16` 网格 LUT 双线性坐标展开（支持 `0x10` UDP 在线热更新，免重综合），串联 `remap_bilinear` 达成 `2048/2048 0 error`。
-  - `remap_bilinear.v` + `tb_remap_bilinear.v`：定点数双线性像素插值 Remap（与 `sim_python/calib_and_lut.py` 对拍 `2048/2048 0 error`）。
-- **Phase 2A 保底通车核心：**
-  - `census5_box_64.v` + `tb_census5_box_64.v`：5×5 Census 编码 + 64 级视差 Hamming 代价 + 5×5 盒式聚合 + WTA（`1536/1536 0 error`）。
-- **Phase 2B 标准参考核心：**
-  - `ad_census7.v`、`sgm_4path.v`、`subpixel_lrc_med.v` + `tb_phase2b_chain.v`（`1536/1536 0 error`）。
-- **Phase 2B 冲冠 BRAM 折叠核心（Arch 2 / Arch 4）：**
-  - `ad_census7_opt.v` / `sgm_4path_opt.v` / `subpixel_lrc_med_opt.v` + `tb_championship_stereo.v`（Arch 2：5b AD-Census + 6b 4 路 SGM + 抛物线亚像素，`1536/1536 0 error`）。
-  - `ad_census7_hyper.v` / `sgm_4path_hyper.v` / `subpixel_lrc_med_hyper.v` + `tb_hyperstereo_pg200.v`（Arch 4 `HyperStereo-PG200`：6b Sobel 梯度 AD-Census + 7b 4 路 SGM + 等角无锁死 1/16 亚像素 + 1-2-1 修剪中值，`1536/1536 0 error`）。
-- **终极冲冠范式核心（Arch 5 · `OmniStereo-PG200`，`stereo_vision_top` 与 `pds_championship` 现役主引擎）：**
-  - `ad_census7_omni.v`：12 路 1D BRAM 行存 + **5-Tap 十字均值参考 7×7 Census**（`ref=(4*c+N+S+E+W+4)>>3`，暗光抗噪提升 3.2×，零额外 BRAM）+ 零 BRAM 水平 Sobel 梯度 + AD -> 6-bit 融合代价（零除法器）。
-  - `sgm_5path_omni.v`：**双向 5 路径（`0°+180°+45°+90°+135°`）7-bit 饱和折叠 SGM**，独创 **预存 7-bit 行最小边车 BRAM**（切断 BRAM 读出口的 3 组 128 宽最小值树关键路径）+ **1 行乒乓 1D BRAM `180°` 反向回扫** -> 10-bit `S_total`（720P×128 约占 `~55%` PG2L200H BRAM36K，稳态 1 px/clk）。
-  - `subpixel_lrc_med_omni.v`：10-bit 平衡树 WTA + 非相邻独特性校验（`UNIQ_MARGIN=4`）+ **无除法等角 1/16 亚像素** + 零开销反向 LRC + 5 级流水 `5×5 1-2-1` 修剪中值滤波（全 1D BRAM，零除法器）。
-  - `hole_fill_guided.v`：单行双乒乓 1D BRAM Edge-Guided 背景优先边缘引导空洞补全（零 Halo 拖尾，全图有效率直达 100%）。
-  - `tb_omnistereo_pg200.v`：4 级串联终极全链路 Self-Checking Testbench（`1536/1536 0 error`, `inv 210->0`）。
-- **硬件多目标 3D 定位：**
-  - `ccl_3d_locator.v` + `tb_ccl_3d_locator.v`：RGB-D 深度区间分割 + 单遍连通域（CCL）+ **TOP-4 多目标** + **32 周期时分移位减法除法器**（零行为级 `/`）+ **0.75/0.25 IIR 帧间防抖平滑**，端到端延迟 `488 cycles`（`4.88 us @ 100 MHz`）。
+这里同时保留几代 RTL。判断一个文件是否在当前位流里生效，要看目标工程生成时的源文件清单、参数与补丁。E97 的入口是 [portable_e97.py](../docs/v11_verify/portable_e97.py)，固化的基础文件还会经过 [apply.diff](../pds_board_vga64/contest_v11/same_camera/apply.diff) 变换。
+
+## 从哪一段开始查
+
+| 现象 | 相关 RTL | 优先核对 |
+|---|---|---|
+| 校正图错行或边缘破损 | [双线性重映射](remap_bilinear.v) · [调度](../fpga_sys/remap_scheduler_v6.v) | 左右有效区、行提交、短行与帧间复位 |
+| 画面左侧出现假近物 | [AD-Census](ad_census7_omni.v) · [聚合与选优](sgm_5path_wta_fused.v) | 窗口未填满或右图越界时，无效候选能否影响最小代价 |
+| 行切换拖慢吞吐 | [正反向行缓存](fwd_line_swap_v5.v) · [反馈路径](sgm_feedback_v6.v) | 对照输入实际接纳、行尾排空和像素顺序，不能只看时钟上限 |
+| Q6 读数不稳定 | [ZNCC 精化](zncc11_refine_v6.v) · [代价选择](sgm_5path_wta_fused.v) | 检查左右窗口、中心坐标、视差和置信度是否来自同一帧同一像素 |
+| 桌面或电线变成箱体 | [平面门控](plane_gate_v5.v) · [连通域](ccl_3d_locator.v) · [候选逻辑](v11_live/) | 先复核硬件输出的范围，再检查 PC 如何使用候选 |
+
+## 改动后的复核
+
+1. 看 [重映射测试](tb_remap_v5.sv)、[行交换测试](tb_fwd_swap_v5.sv)、[WTA 测试](tb_sgm_5path_wta_fused.v) 或 [CCL 测试](tb_ccl_v5.sv)，确认参数和被测版本一致。
+2. 沿 [stereo_vision_top](../fpga_sys/stereo_vision_top.v) 检查帧号、坐标、有效性和停顿是否一起传播。单模块通过后还要对齐系统输出。
+3. 记录分辨率、候选数、定点格式与测试输入。D96 指候选范围，Q6 的一个有效码步长为 1/64 像素。码步长不能当作实测误差。
+
+早期四路径、Q4 和旧板级演示的说明可查[整理前的内核文档](https://github.com/canyu12343/-FPGA-/blob/7d9b16c00a8dbfee97e90752f4032f9f61e84334/fpga_core/README.md)。

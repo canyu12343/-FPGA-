@@ -1,14 +1,21 @@
-# `pds_championship/` — PG2L200H 冲冠全链路 PDS 2025.2 综合评估工程
+# PDS 内核与历史板级配置
 
-本目录用于将已完成 `iverilog -g2001` **100% 0 误差仿真闭环**的 11 模块纯硬件冲冠系统 [stereo_vision_top.v](../fpga_sys/stereo_vision_top.v) 完整送入紫光同创 **PDS 2025.2**，生成 `PG2L200H-6 FBB676` 官方资源（LUT6 / FF / BRAM36K / APM）、时序（$F_{\max}$ / WNS）与功耗报告，直接用于赛题技术设计报告。
+[工程首页](../README.md) · [实板工程选择](../pds_board_vga64/README.md) · [历史报告](../docs/reports/README.md#早期方案与交接)
 
-## 一键综合命令（在 `D:\FPGA\pds_championship` 目录执行，或直接加 `-RunChampionshipSynth` 跑 `D:\FPGA\run_morning.ps1`）
-```powershell
-Set-Location D:\FPGA\pds_championship
-& "D:\PDS_2025.2\PDS_2025.2-ads\bin\pds_shell.exe" -file build_championship.tcl
-```
+这里保留 PDS 2025.2 的多代综合评估入口。先核实顶层、器件、时钟、分辨率、视差数、定点格式和功能开关。某一次内核通过时序，不能据此说明当前整机已通过传感器、网口和 HDMI 的板外时序。
 
-## 档位切换说明（[championship_synth_wrap.v](./championship_synth_wrap.v) 顶部参数）
-- **默认保底通车档**：`IMG_W=640, IMG_H=480, DMAX=64`（约束 `100 MHz`，快速综合评估）
-- **终极冲冠满血档（`OmniStereo-PG200`）**：改顶层参数为 `IMG_W=1280, IMG_H=720, DMAX=128`（双向 5 路径 7-bit SGM + 预存行最小边车 BRAM，约占 `~228 / 415` 块 36K BRAM ≈ 55%，全片零行为级除法器、零 2D BRAM 冲突）
-- 所有引脚约束均严格对齐已实测通过的 `01_code/pds/sCPU.fdc` 真实管脚（`clk=D18`, `rstn=C22`, `key=C23`, `uart_tx=C24`, `uart_rx=B24`, `led[0..7]`）。
+| 入口 | 用途 |
+|---|---|
+| [build_championship.tcl](build_championship.tcl) · [最初的评估壳](championship_synth_wrap.v) | 回看基础收敛方法 |
+| [build_v5.tcl](build_v5.tcl) · [V5 顶层](championship_v5_wrap.v) | 复现 V5 配置与资源记录 |
+| [build_v6.tcl](build_v6.tcl) · [V6 顶层](championship_v6_wrap.v) | 复现实验中的吞吐与时序对照 |
+| [build_v7.tcl](build_v7.tcl) | 通过 `V7_MODE` 选择 `720p96_ii2_v7`、`720p96_ii1_v7` 或 `720p96_board_v7` |
+| [同机 E97 重建](../docs/V11_SAME_CAMERA_BUILD.md) | 另走按同一组镜头和接收端生成的实板工程 |
+
+## 提交一次时序结果时
+
+1. 记录源码提交、脚本、模式、种子和时钟目标。为新结果选择独立运行目录。V7 提供 `V7_OUT_ROOT` 和 `V7_TAG`。
+2. 分开列出综合报告、布局布线资源、多角时序。说明 Setup、Hold、MPW、未覆盖的接口和例外约束。保留失败种子。
+3. 说明每帧周期数、实际接纳像素、丢帧、物理显示或接收时长。若只做了 PDS，帧率就写待实测。
+
+[旧版参数页](https://github.com/canyu12343/-FPGA-/blob/7d9b16c00a8dbfee97e90752f4032f9f61e84334/pds_championship/README.md)保留早期实验背景。其根目录脚本与历史运行路径可能已经归档。

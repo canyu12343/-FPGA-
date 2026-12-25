@@ -1,14 +1,34 @@
-# `/host_pc/` — 成员 C：PC 上位机与串口/UDP 可视化工具
+# PC 工作站与几何测量
 
-本目录存放 PC 端上位机工作站与 Phase 0 串口盲测解码脚本，仅依赖本机已安装的 `numpy` / `cv2` / `PIL` / `scipy` / `matplotlib` / `tkinter`（无 `open3d`/`pyserial` 依赖）。
+[工程首页](../README.md) · [操作手册](../docs/V11_CONTEST_STUDIO.md) · [实物结果](../docs/V18_STATION_REVIEW.md)
 
-## 工具清单
-- `uart_viewer.py`：解码 `capture_raw.ps1` 抓取的串口 `.bin`（提取 `THUMB-CAM1` / `THUMB-CAM2` / `THUMB-DISP`），输出对比 PNG 与零 `0xFF` 丢拍健康报告。
-- `uart_live_viewer.py`：基于 `tkinter + PIL.ImageTk` 的无 `cv2.highgui` 依赖实时串口看图 GUI（支持一键 `[R]` JTAG 触发重抓、`Auto Loop` 自动连拍与暗光自动增亮，兼容 `--self-test` 离线回放）。
-- `workstation_3d.py`：3D 实时测量与点云工作站：
-  - 契约 3 UDP 实时收包、CRC16 校验与帧同步对齐；
-  - 16-bit `U7.4` 深度图多套伪彩色切换、保边双边亚像素去阶梯与鼠标点选毫米深度读数；
-  - **双模式赛题演示切换**：物流精测 + 机械臂引导模式 / 具身 5 扇区极坐标雷达避障模式；
-  - **RANSAC 自动扣桌面平面 + 2D 惯量矩 PCA 定向包围盒（任意水平旋转角 L/W/H）+ 栅格高度积分估算异形件体积**；
-  - 一键在线棋盘格标定与 `0x10` 压缩 LUT 热更新 UDP 下发；
-  - 内置 `--self-test` 模式全自动校验旋转方盒、异形抛物面、UDP 帧重组与 `0x10` LUT 环回。
+## 选对入口
+
+| 要做的事 | 从仓库根目录运行 | 要求 |
+|---|---|---|
+| 查看真实在线数据 | [Open_Contest_Studio.cmd](../Open_Contest_Studio.cmd) | 本机已经完成标定与固件绑定，匹配的板端程序正在发送 OSC9，UDP 52010 可用。网页默认端口 18615 |
+| 回放走廊实拍 | [Open_Corridor_Review.cmd](../Open_Corridor_Review.cmd) | 本机保留相应 E97 开发数据及校验记录。仅回放，默认端口 18616，不占用采集 UDP |
+| 复现上一代工位 | [Open_Metric_Station.cmd](../Open_Metric_Station.cmd) · [说明](../docs/V11_LIVE_CHAIN.md) | 旧工作站默认端口 18613，与新工作站避免同时接收一条 OSC9 流 |
+| 仅采集给队友 | [teammate_field_kit](../teammate_field_kit/README.md) | 使用 OSV8 和 UDP 52008，按套件顺序操作 |
+
+网页按钮打开的第二个浏览器窗口由电脑渲染。直接接入 FPGA HDMI OUT 的副屏由板端单独生成。
+
+## 一帧数据经过哪些文件
+
+| 环节 | 文件 | 修改时关注 |
+|---|---|---|
+| 选择现场或离线模式 | [contest_studio.py](../docs/v11_verify/contest_studio.py) · [实时绑定](../docs/v11_verify/live_binding.py) | 接收器模式、标定和版本核验失败原因 |
+| UDP 与点云 | [OSC9 报文](udp_contest_v9.py) · [E99 解码](geometry_v11/quality/metric_wire.py) · [点云输入](geometry_v11/quality/cloud_input.py) | 帧头、序号、CRC、完整帧计数与 XYZ 同步 |
+| 几何量测 | [measure.py](geometry_v11/measure.py) · [双目光学](geometry_v11/optics/) · [联合拟合](geometry_v11/joint/) | 视差、支持面、轮廓和两眼重投影约束 |
+| 自动状态 | [automatic.py](geometry_v11/studio/automatic.py) · [tracking.py](geometry_v11/studio/tracking.py) · [时序](geometry_v11/studio/cadence.py) | 局部运动、过期读数、丢帧和重新测量 |
+| 流与页面 | [stream.py](geometry_v11/studio/stream.py) · [server.py](geometry_v11/studio/server.py) · [页面](geometry_v11/studio/index.html) · [三维视图](geometry_v11/studio/space.js) | 显示帧号、量测来源、拒测提示和首次载入 |
+| 走廊回放 | [数据核验](../docs/v11_verify/studio_archive.py) · [批处理](../docs/v11_verify/studio_batch.py) · [历史页数据](../docs/v11_verify/studio_history.py) | 保持开发组身份和数据摘要一致，缺少原始资料时停止回放 |
+
+## 提交前如何判断改动是否有效
+
+- **识别**记录有箱时发布完整模型的组数、空地误报、遮挡拒测和拿走物体后旧结果保留时间。
+- **精度**按距离分别统计三边、体积、中心距和拒测。显示的可见面中心与箱体中心要区分。
+- **性能**分别记录首次有效模型等待、整帧接收、页面呈现和独立重测次数。窗口持续刷新不能证明每次都算出了三边。
+- **旧接口**保留 [workstation_3d.py](workstation_3d.py) 和 [早期串口工具说明](https://github.com/canyu12343/-FPGA-/blob/7d9b16c00a8dbfee97e90752f4032f9f61e84334/host_pc/README.md)供版本复现。新增测量功能先查上表的实际调用路径。
+
+回归入口见[验证工具导读](../docs/v11_verify/README.md)。
