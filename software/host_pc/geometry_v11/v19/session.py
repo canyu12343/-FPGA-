@@ -1,0 +1,338 @@
+"""One-slot asynchronous discovery and fail-closed, current-frame release.
+
+This controller runs only on complete decoder output. Its worker can *nominate*
+a pose but can never publish to the UI. The worker has neither a socket nor a
+file path. A stalled worker cannot hold the receiver or a queue of old frames.
+"""
+from collections import Counter, defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+import time
+
+import numpy as np
+
+from .. import measure
+from ..optics import native
+from ..panels import need
+from ..quality.scoped_motion import Rays
+from ..studio import cadence, tracking
+from ..studio.stream import quantiles
+from . import acquire
+
+
+@dataclass(frozen=True)
+class Receipt:
+    session: tuple
+    number: int
+    tick: int
+    crc: int
+    eyes: tuple
+
+
+@dataclass(frozen=True)
+class Nomination:
+    serial: int
+    stamp: Receipt
+    start_time: float
+    submitted: float
+    crcs: frozenset
+    trace: dict
+
+
+class Automatic:
+    def __init__(self, geom, grid=None, *, refinement="seed", uprights=True, compact=False,
+                 temporal_guard=False):
+        need(native.connect(), "native_unavailable")
+        need(refinement in acquire.MODES, "unknown_review")
+        self.geom = geom
+        self.rate = cadence.speed(geom)
+        self.refinement, self.uprights = refinement, uprights
+        self.compact = compact
+        self.temporal_guard = temporal_guard or compact
+        self.rays = Rays(grid) if grid is not None else None
+        self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cuboid")
+        self.job = self.pending = None
+        self.serial = 0
+        self.stats = Counter()
+        self.elapsed = deque(maxlen=5000)
+        self.warmup = deque(maxlen=500)
+        self.delay = deque(maxlen=500)
+        self.shapes = deque(maxlen=5000)
+        self.stages = defaultdict(lambda: deque(maxlen=5000))
+        self.states = Counter()
+        self.reasons = Counter()
+        self.routes = Counter()
+        # A network retransmission is not a new observation, even if its
+        # embedded sequence ID was advanced. Keep active seed CRCs separately.
+        self.recent = deque(maxlen=64)
+        self.published_at = self.lost_at = None
+        self.run = 0
+        self.reset()
+
+    def reset(self):
+        if self.published_at is not None:
+            self.stats["reset_live"] += 1
+        self.published_at = self.lost_at = None
+        self.run = 0
+        self.serial += 1
+        self.live = self.stamp = self.thumbnail = None
+        self.anchors = frozenset()
+        self.rest_origin = None
+        self.after_motion = False
+        self.geometry = None
+        self.votes = self.failures = 0
+        self.launched = self.retry = 0.
+        self.reason = ""
+
+    def _advance(self, now):
+        if not self.job or not self.job.done():
+            return
+        candidate, reason, ms = self.job.result()
+        pending = self.pending
+        self.job = self.pending = None
+        self.warmup.append(ms)
+        self.stages["submit_to_worker_collection"].append((now-pending.submitted)*1000.)
+        for name, value in pending.trace.items():
+            if name.endswith("_ms"):
+                self.stages[name[:-3]].append(value)
+            elif name in ("source", "review", "method", "scope", "walls_error", "floor_error",
+                          "compact_error"):
+                self.routes[name+"_"+str(value)[:72]] += 1
+        if pending.serial != self.serial or now-pending.submitted > 2.0:
+            self.stats["orphaned"] += 1
+            self.reasons["expired_worker" if pending.serial == self.serial else "old_segment"] += 1
+            return
+        if candidate is None:
+            self.reason = reason
+            self.stats["rejected_"+reason] += 1
+            transient = reason in ("moved_surface", "broad_motion", "motion_at_object",
+                                   "global_lighting_change", "discontinuity")
+            if pending.trace.get("motion", 0.) > 1.:
+                # In a mixed empty/occupied burst the exclusion mask can
+                # remove the only subject. Wait for a clean 8-frame window
+                # instead of applying the timeout for an unchanged empty desk.
+                self.retry = pending.submitted+7./self.rate
+                self.stats["mixed_window"] += 1
+            else:
+                self.retry = now+(.08 if transient else .6)
+            return
+        self.live, self.stamp, self.initial_ms = candidate, pending.stamp, ms
+        self.anchors = pending.crcs
+        self.first_time = pending.start_time
+        self.ready_time = now
+        self.first_report = True
+        self.votes = self.failures = 0
+        self.geometry = None
+        self.rest_origin = None
+        self.after_motion = False
+        self.reason = ""
+        self.stats["seeds"] += 1
+
+    def _launch(self, ring, stamp, now, image):
+        if self.job or self.live or len(ring) != 8:
+            return
+        if now < self.retry:
+            if self.thumbnail is None or now-self.launched < .14:
+                return
+            diff = image[::5, ::5].astype("i2")-self.thumbnail
+            # A scene change wakes discovery immediately. It never counts
+            # as motion clearance; the worker still tests all 8 raw pairs.
+            if np.count_nonzero(abs(diff-np.median(diff)) > 16) < max(12, diff.size//400):
+                return
+        try:
+            # Keep immutable raw byte buffers, but do not share a mutable
+            # certificate or a frame header with an asynchronous worker.
+            ring = tuple(dict(f, certificate=dict(f["certificate"])) for f in ring)
+            cadence.order(ring, self.geom)
+            crcs = frozenset(f["crc32"] for f in ring)
+            need(len(crcs) == len(ring), "repeated_exposure")
+            retained = {r.crc: r for r in self.recent}
+            for f in ring:
+                if f["crc32"] in retained:
+                    seen = retained[f["crc32"]]
+                    need(seen.session == stamp.session, "cross_segment_window")
+                    need((seen.number, seen.tick) == (f["frame_id"], f["certificate"]["tick"]),
+                         "repeated_exposure")
+            need(0. <= stamp_time(ring) <= .5, "late_burst")
+            need(all(a["seconds"] <= b["seconds"] for a, b in zip(ring, ring[1:])),
+                 "nonmonotonic_arrival")
+        except measure.NUMERIC+(KeyError, TypeError, IndexError) as e:
+            self.reason = str(e)[:72]
+            self.stats["guard_"+self.reason] += 1
+            return
+        self.thumbnail = image[::5, ::5].astype("i2")
+        self.launched = now
+        self.pending = Nomination(self.serial, stamp, ring[0]["seconds"], now, crcs, {})
+        self.stages["accumulate"].append(1000.*stamp_time(ring))
+        self.job = self.pool.submit(acquire.initialize, self.geom, ring, self.rays,
+                                    trace=self.pending.trace, refinement=self.refinement,
+                                    uprights=self.uprights, compact=self.compact,
+                                    temporal_guard=self.temporal_guard)
+        self.stats["attempts"] += 1
+
+    def _check(self, frame, meta, data, now):
+        tracking.allowed(meta)
+        self.geom.identity(frame)
+        cert = frame["certificate"]
+        cadence.certify(cert, self.rate)
+        need(measure.identity(frame) == meta["frame"], "frame_mismatch")
+        need(cert["loc_ok"] and not cert["loc_error"], "unverified_locator")
+        need(abs(cert["skew_lines"]) <= 1. and meta["dt"] == cert["skew_lines"], "unsynchronized")
+        dark, dim, _, _, _ = measure.check_signal(frame["raw_left"], frame["raw_right"], False)
+        need(not (dark or dim), "poor_signal")
+        need(-.002 <= now-frame["seconds"] <= .25, "late_exposure")
+        key = Receipt(tracking.lineage(meta), frame["frame_id"],
+                      cert["tick"], frame["crc32"], acquire.eye_keys(frame))
+        need(not any(t.crc == key.crc for t in self.recent), "repeated_exposure")
+        need(not any(t.eyes[0] == key.eyes[0] or t.eyes[1] == key.eyes[1]
+                     for t in self.recent), "repeated_eye")
+        # The stream normally passes contiguous copies, not packet views.
+        # Ensure both eyes and the Q6/confidence pair really correspond to the
+        # certified frame. CRC32 over an unrelated packet cannot establish this.
+        if self.live or self.job:
+            need(len(data) == len(measure.PLANES) and
+                 all(isinstance(a, np.ndarray) and a.dtype == frame[k].dtype and
+                     not a.flags.writeable and np.array_equal(a, frame[k])
+                     for a, k in zip(data, measure.PLANES)), "detached_measurement")
+        if self.recent:
+            previous = self.recent[-1]
+            span = (key.number-previous.number) & 0xffffffff
+            elapsed = (key.tick-previous.tick) & 0xffffffffffffffff
+            if key.session == previous.session:
+                need(cadence.interval(elapsed, span, self.rate), "nonmonotonic_exposure")
+            if key.session != previous.session or span > 4:
+                self.reset()
+                self.stats["new_segment"] += 1
+            elif span != 1:
+                self.stats["gaps"] += 1
+                self.votes = 0
+                self.geometry = None
+                self.rest_origin = None
+        return key
+
+    def update(self, ring, meta, data):
+        now = time.perf_counter()
+        self.stats["iterations"] += 1
+        previously_live = self.published_at
+        result = self._process(ring, meta, data, now)
+        end = time.perf_counter()
+        state = result["state"]
+        self.states[state] += 1
+        self.stages["decision"].append(1000.*(end-now))
+        if state == "live":
+            self.run += 1
+            self.stats["longest_run"] = max(self.stats["longest_run"], self.run)
+            self.stages["receive_to_live"].append(1000.*(end-ring[-1]["seconds"]))
+            if self.lost_at is not None:
+                self.stats["reacquired"] += 1
+                self.stages["withdraw_to_live"].append(1000.*(end-self.lost_at))
+                self.lost_at = None
+            self.published_at = end
+        else:
+            if result.get("reason"):
+                self.reasons[result["reason"]] += 1
+            if previously_live is not None:
+                self.stats["withdrawn"] += 1
+                self.lost_at = end
+                self.stages["withdraw_decision"].append(1000.*(end-now))
+                self.stages["last_live_to_withdraw"].append(1000.*(end-previously_live))
+            self.run = 0
+            self.published_at = None
+        return result
+
+    def _process(self, ring, meta, data, now):
+        try:
+            need(bool(ring), "no_exposure")
+            stamp = self._check(ring[-1], meta, data, now)
+        except measure.NUMERIC+(KeyError, TypeError, AttributeError, IndexError) as e:
+            self.reset()
+            self.stats["guard_"+str(e)[:72]] += 1
+            return dict(state="unavailable", reason=str(e)[:72])
+        self.recent.append(stamp)
+        self.stats["accepted_exposures"] += 1
+        self._advance(time.perf_counter())
+        self._launch(ring, stamp, now, ring[-1]["left"])
+        if not self.live:
+            return dict(state="discovering" if self.job else "waiting", reason=self.reason)
+        start = time.perf_counter()
+        self.stats["challenged"] += 1
+        try:
+            count = (stamp.number-self.stamp.number) & 0xffffffff
+            ticks = (stamp.tick-self.stamp.tick) & 0xffffffffffffffff
+            need(stamp.session == self.stamp.session and stamp.crc not in self.anchors and
+                 cadence.interval(ticks, count, self.rate), "not_a_new_frame")
+            need(not any(a == stamp.eyes[0] or b == stamp.eyes[1]
+                         for a, b in self.live.eye_keys), "not_a_new_frame")
+            box = self.live.challenge(data, ring[-1])
+            need(box.get("fresh") and time.perf_counter()-ring[-1]["seconds"] <= .25,
+                 "stale_result")
+        except measure.NUMERIC as exc:
+            self.stats["lost"] += 1
+            self.reason = str(exc)[:72]
+            self.votes = 0
+            self.geometry = None
+            self.rest_origin = None
+            self.failures += 1
+            if self.failures >= 3 or self.reason in ("different_surface", "changed_surface",
+                    "motion_at_object", "broad_motion", "not_a_new_frame"):
+                self.live = self.thumbnail = None
+                self.retry = now+.10
+            return dict(state="lost", reason=self.reason)
+        finally:
+            self.stages["challenge"].append(1000.*(time.perf_counter()-start))
+        self.failures = 0
+        self.stats["effective_measurements"] += 1
+        uv = np.asarray((box["left"], box["right"]))
+        center = uv.mean(axis=1)
+        drift = 0.
+        if self.geometry is not None:
+            prev, size, previous_center = self.geometry
+            # The two-eye centroid is considerably less noisy than a single
+            # reconstructed corner. Check both fast changes and cumulative
+            # creep from the start of the current stationary interval.
+            drift = float(np.max(np.linalg.norm(center-previous_center, axis=1)))
+            creep = float(np.max(np.linalg.norm(center-self.rest_origin, axis=1)))
+            if (np.max(np.linalg.norm(uv-prev, axis=2)) > 1.5 or
+                    drift > .125 or creep > (.125 if self.after_motion else .25) or
+                    np.max(abs(np.log(np.asarray(box["dims"])/size))) > np.log(1.03)):
+                self.votes = 0
+                self.rest_origin = None
+                self.after_motion = True
+                self.stats["settling"] += 1
+        if self.rest_origin is None:
+            self.rest_origin = center
+        self.geometry = (uv, np.asarray(box["dims"]), center)
+        self.votes += 1
+        self.reason = ""
+        self.elapsed.append(1000.*(time.perf_counter()-now))
+        if self.votes < (3 if self.after_motion else 2):
+            return dict(state="checking", reason="confirming" if self.first_report else "settling")
+        self.after_motion = False
+        box["evidence"]["centroid_delta_px"] = drift
+        if self.first_report:
+            self.first_report = False
+            self.delay.append(1000.*(time.perf_counter()-self.first_time))
+            self.stages["confirmation"].append(1000.*(time.perf_counter()-self.ready_time))
+        if any(box["evidence"]["registration_px"]):
+            self.stats["registered"] += 1
+        self.stats["published"] += 1
+        self.shapes.append([*box["dims"], box["rig_range_mm"]])
+        return dict(state="live", frame=stamp.number, crc=stamp.crc, initial=self.stamp.number,
+                    box=box, seed_ms=self.initial_ms, live_ms=self.elapsed[-1], support=self.votes)
+
+    def report(self):
+        return dict(counts=dict(self.stats), update_ms=quantiles(tuple(self.elapsed)),
+                    initialize_ms=quantiles(tuple(self.warmup)), sides_range=quantiles(tuple(self.shapes)),
+                    acquisition_window_to_publish_ms=quantiles(tuple(self.delay)), algorithm="registered_v19",
+                    capture_class=self.rate, refinement=self.refinement, uprights=self.uprights,
+                    compact=self.compact, temporal_guard=self.temporal_guard,
+                    states=dict(self.states), reasons=dict(self.reasons), routes=dict(self.routes),
+                    stages_ms={k: quantiles(tuple(v)) for k, v in self.stages.copy().items()})
+
+    def close(self):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+        self.reset()
+
+
+def stamp_time(ring):
+    return ring[-1]["seconds"]-ring[0]["seconds"]
