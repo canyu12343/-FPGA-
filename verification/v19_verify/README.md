@@ -90,5 +90,6 @@ pwsh.exe -NoProfile -File verification/v19_verify/station.ps1 -Bench -Seconds 60
 ## 4　证据与交接
 
 * `.sim_out/v19/` 下的 `chain_*.json`、`wire_*.json`、`panel_*.json` 记录整机、网卡和串口。用 `link_diagnosis.py` 加本地 `chain_*.json` 文件名，分别检查发生驱动丢包、未发生丢包的采样段及 CPU 占用区间。
+* [停顿复核](cadence_audit.py)逐次核对新帧标识、64 位时标回绕与接收、分析、绘制数量，给出最长一次的跳帧阶段和三段耗时变化量。先跑 `python -s -B -X utf8 verification/v19_verify/test_cadence_audit.py`。指定链路记录后可离线重算，例如 `python -s -B -X utf8 verification/v19_verify/link_diagnosis.py chain_20261226_194224_271730.json`。需要同一台工位上原始摘要、跟踪和计数文件，缺失时停止。诊断只覆盖首尾绘制之间，正式达标判定仍看完整定时窗口。
 * `board_test_kit/results_v11/` 保存原工位记录、上板清单与测量摘要。工程绑定不能跨电脑复制后直接上板。不要提交实拍、可识别信息、板卡地址或私有凭证。
 * 交接记录包含提交号、协议和位流摘要、工作模式、采样时长、各环节平均值与最差窗口、失败原因、现场是否见到箱子以及下一步。新代码提交前在 [CHANGELOG](../../CHANGELOG.md) 写明影响、复验和限制。

@@ -13,6 +13,7 @@ from dev_roll import OUT, read, require, save
 from dev_pixels import get, RESULTS, sha
 from verify_chain import align
 from wire_watch import load
+from cadence_audit import explain
 
 
 def totals(intervals):
@@ -77,7 +78,13 @@ def report(name):
         print(name,v["view"],"interior samples only, s / rx fps / JS fps / discards per second")
         for key,item in result.items():
             print(key,item["seconds"],item["rx_hz"],item["client_hz"],item["driver_discards_s"])
-        out.append(dict(view=v["view"],counter_groups=result))
+        if len(draw)>=2:
+            cadence=explain(trace,v,draw,measured["anchor_uncertainty_ms"],measured.get("exposure_flow"))
+            print("Longest interior interval",cadence["worst"])
+            print("Intervals over 100 ms",cadence["stalls_over_100ms"])
+        else:
+            cadence=None
+        out.append(dict(view=v["view"],counter_groups=result,cadence=cadence))
     return dict(input_sha=sha(OUT/name),source=name,items=out)
 
 
