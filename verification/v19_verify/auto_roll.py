@@ -22,10 +22,12 @@ def sources(mode, archive=True):
     if archive:
         import studio_batch, portable_e97
         from geometry_v11 import turnaround, screen_profile, recovery_profile, highlight
-    from geometry_v11.v19 import discover_compact, discover_planes, discover_roof, session, tracked_kernel
+    from geometry_v11.v19 import cold_kernel, discover_compact, discover_planes, discover_roof, session, tracked_kernel
     if mode == "refine":
         from geometry_v11.v19 import refine
-    files = {Path(__file__), native.SOURCE, native.SO, tracked_kernel.SOURCE}
+    files = {Path(__file__), native.SOURCE, native.SO, native.TAG, tracked_kernel.SOURCE, cold_kernel.SOURCE}
+    if cold_kernel.library() is not None:
+        files.update(cold_kernel.paths())
     if tracked_kernel.library() is not None:
         files.add(tracked_kernel.MODULE)
     for module in tuple(sys.modules.values()):

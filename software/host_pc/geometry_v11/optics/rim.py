@@ -82,8 +82,9 @@ class Residual:
         return value,jac
 
 
-def fit(chart, eyes, seed, strips, first):
+def fit(chart, eyes, seed, strips, first, *, probes=None):
     """Fit vertical disparity, contact and level ratio with shared top shear."""
+    scan = rim if probes is None else probes
     x, depth = strips
     line = seed.plane
     initial = np.array([line.at(line.left), line.at(line.right),
@@ -104,8 +105,8 @@ def fit(chart, eyes, seed, strips, first):
     z = initial
     for turn in range(2):
         body = model(z)
-        observed = (list(first)+[rim.trace(chart, eyes, body, z[4], 2, z[5])] if turn==0 else
-                    [rim.trace(chart, eyes, body, lev, j, z[5]) for j, lev in enumerate(z[2:5])])
+        observed = (list(first)+[scan.trace(chart, eyes, body, z[4], 2, z[5])] if turn==0 else
+                    [scan.trace(chart, eyes, body, lev, j, z[5]) for j, lev in enumerate(z[2:5])])
         lin = Residual(chart, line, strips, observed, initial)
         solved = least_squares(lambda p: lin.value(p)[0].copy(), z,
                                jac=lambda p: lin.value(p)[1].copy(),
@@ -124,8 +125,14 @@ def fit(chart, eyes, seed, strips, first):
                       contact_delta_mm=float(chart.h-body.foot), fold_span_mm=float(z[5]))
 
 
-def hypotheses(chart, eyes, cloud, plane, borders, observation):
-    peaks = field_face.horizontals(chart, eyes, plane)
+def hypotheses(chart, eyes, cloud, plane, borders, observation, *, probes=None):
+    # The optional provider only collects the measured profiles. Keep the
+    # same hypotheses, fit, support checks and scoring for both paths.
+    face = field_face if probes is None else probes
+    front = lid if probes is None else probes
+    scan = rim if probes is None else probes
+    ends_probe = top if probes is None else probes
+    peaks = face.horizontals(chart, eyes, plane)
     h = plane.height
     contacts = [(v, s) for v, s in peaks if abs(v) < .09*h and s > 1.5]
     folds = [(v, s) for v, s in peaks if .75*h < v < 1.32*h and s > 1.5]
@@ -140,17 +147,17 @@ def hypotheses(chart, eyes, cloud, plane, borders, observation):
     base_model = lid.Model(plane, foot, front_edge, 0.)
     top.extent(chart, cloud, base_model)
     # A proposed rear edge cannot affect either contact or front evidence.
-    strips = lid.observations(chart, cloud, base_model)
-    first = [rim.trace(chart, eyes, base_model, y, j, 0.) for j,y in enumerate((foot,front_edge))]
+    strips = front.observations(chart, cloud, base_model)
+    first = [scan.trace(chart, eyes, base_model, y, j, 0.) for j,y in enumerate((foot,front_edge))]
     for rear, score in rim.rear_candidates(chart, eyes, plane, front_edge):
         try:
             seed = lid.Model(plane, foot, front_edge, rear)
-            candidate, proof = fit(chart, eyes, seed, strips, first)
+            candidate, proof = fit(chart, eyes, seed, strips, first, probes=probes)
             native = lid.support(chart, cloud, candidate)
             far = lid.overrun(chart, cloud, candidate)
             lateral = top.extent(chart, cloud, candidate)
             box = candidate.box(chart)
-            ends = top.terminated(chart, eyes, candidate)
+            ends = ends_probe.terminated(chart, eyes, candidate)
             rear_support = top.roof_patch(chart, observation, box)
         except measure.NUMERIC:
             continue

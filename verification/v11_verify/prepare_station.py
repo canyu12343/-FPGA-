@@ -4,7 +4,7 @@ from geometry_v10 import input_v10,box_native_v10,q6_regions,q6_witness
 from geometry_v11 import face_native,grid_cache,table_native,radiometry,parcel_native,crease_native,island_native,wall_native,support_vote,corner_native
 from geometry_v11 import surface_native,line_native
 import contest_native_v9
-import argparse,os,shutil
+import argparse,os,shutil,sys
 from pathlib import Path
 
 
@@ -50,6 +50,17 @@ def prepare(kernels_only=False, v19=False):
         tracked_kernel.build()
         fast_track.TOOLCHAIN=exe
         fast_track.build()
+        # Compile only during explicit preparation. Keep the live process
+        # free from both the toolchain and the development capture readers.
+        verify = Path(__file__).resolve().parents[1]/"v19_verify"
+        sys.path.insert(0, str(verify))
+        try:
+            import cold_build
+            if Path(cold_build.__file__).resolve() != verify/"cold_build.py":
+                raise RuntimeError("unexpected cold builder")
+            cold_build.build(exe.resolve(strict=True))
+        finally:
+            sys.path.remove(str(verify))
     if kernels_only:print("Local readers and geometry kernels ready. No camera or hardware claim.")
     else:print("Ready to receive the active optical profile. No test packets were sent.")
 

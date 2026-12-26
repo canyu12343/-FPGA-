@@ -39,12 +39,14 @@ def adjudicate(candidates, frames, cam):
                              witness_skipped=len(rows)-checked)
 
 
-def pairs(chart, ev, frames):
+def pairs(chart, ev, frames, *, probes=None):
     """Drop-in counterpart of optics.bootstrap.pairs for a measured floor."""
     q, valid = ev.observed
-    columns = uprights.accumulate(chart, q, valid)
+    scan = uprights if probes is None else probes
+    search = facets if probes is None else probes
+    columns = scan.accumulate(chart, q, valid)
     hits = []
-    for row in facets.hypotheses(chart, ev.eyes, columns):
+    for row in search.hypotheses(chart, ev.eyes, columns):
         try:
             hits.append(bootstrap.evaluate(chart, q, valid, ev.eyes, columns, row))
         except measure.NUMERIC:

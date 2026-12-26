@@ -9,6 +9,7 @@
 |安装和路径是否齐全|[检查](../check_layout.py)、[本机库](../v11_verify/prepare_station.py)|项目入口、相机绑定清单、可加载的本机计算库|
 |不接板能否跑完运动和静止|[运动回放](exercise_motion.py)、[软件链路](exercise_chain.py)|已知解析场景的首建、移动跟随、重测和撤销，不计入真板成绩|
 |开启加速会不会改变尺寸|[同一曝光两份结果](fast_track_compare.py)、[核对说明](../../docs/V19_TRACK_SPEED.md)|对照移动与停稳判断、单眼篡改、遮挡和已知开发帧，同时记录线程周期和尾延迟|
+|第一组静置能否更快出模型|[数值边界](cold_checks.py)、[逐组对照](cold_compare.py)、[首建报告](../../docs/V19_COLD.md)|独立加速两路候选，复核全部输出与拒绝原因。计时从八帧已收齐算起|
 |同样的纸箱是否量得更准|[预测](precision_benchmark.py) → [独立评分](precision_score.py) → [展示](select_review.py)|只读 E97 开发曝光，比较各方法。没有未知物体泛化结论|
 |板上电路送来的内容是否一致|[像素与点云](test_routed_rx.py)、[实板校验](prove_live.py)|前者送仿真包，后者逐帧核对专用网口和 COM9。两条链路要分开记录|
 |低光时危险票是否有几何支持|[独立仿真](light_guard_check.py)、[五区光度旁路](../../docs/V19_LIGHT_GUARD.md)|原始危险等级和观测未知可同时存在。新逻辑只在仿真中运行，原板上证书保持不变|

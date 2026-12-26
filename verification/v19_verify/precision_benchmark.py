@@ -22,7 +22,7 @@ from geometry_v11.joint import current, inference
 from geometry_v11.optics import bootstrap, native
 from geometry_v11.panels import need
 from geometry_v11.quality import solid_evidence, visibility
-from geometry_v11.v19 import acquire, refine
+from geometry_v11.v19 import acquire, cold_kernel, refine
 
 DIRECT = ("auto", "six", "refine")
 CONTROL = ("with_reference", "reference_refine")
@@ -136,7 +136,13 @@ def source():
                 if name.startswith(("geometry_v11.studio", "geometry_v11.v19"))
                 and getattr(module, "__file__", None)}
     d.require(Path(refine.__file__).resolve() in imported, "missing precision module")
-    files = d.version(Path(__file__), d.ROOT/"software/host_pc/udp_contest_v9.py")
+    # Loaded Python modules alone miss the native first-model search. Pin
+    # source plus the exact library and stamp in both prediction and grading.
+    imported.add(cold_kernel.SOURCE)
+    binaries = [native.SO, native.TAG]
+    if cold_kernel.library() is not None:
+        binaries.extend(cold_kernel.paths())
+    files = d.version(Path(__file__), d.ROOT/"software/host_pc/udp_contest_v9.py", *binaries)
     live = ("software/host_pc/geometry_v11/studio/", "software/host_pc/geometry_v11/v19/")
     return {key: value for key, value in files.items()
             if not key.startswith(live) or (d.ROOT/key) in imported}

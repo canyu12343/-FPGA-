@@ -98,6 +98,10 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 from geometry_v11.optics import native
                 require(native.connect(), "registered mode requires verified native optics")
                 extra.extend((ROOT/"software/host_pc/geometry_v11/v19").glob("*.py"))
+                from geometry_v11.v19 import cold_kernel
+                extra.append(cold_kernel.SOURCE)
+                if cold_kernel.library() is not None:
+                    extra.extend(cold_kernel.paths())
                 if refinement == "refine":
                     from geometry_v11.v19 import fast_track
                     extra.append(fast_track.SOURCE)

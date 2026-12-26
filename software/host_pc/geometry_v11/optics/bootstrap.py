@@ -86,13 +86,14 @@ def planes(chart, cloud):
     return solutions
 
 
-def proposals(chart, eyes, cloud):
+def proposals(chart, eyes, cloud, *, probes=None):
+    front = top if probes is None else probes
     candidates = []
     for initial in planes(chart, cloud):
         try:
-            for line, confidence in top.borders(chart, eyes, initial):
+            for line, confidence in front.borders(chart, eyes, initial):
                 try:
-                    wall = top.front(chart, cloud, line)
+                    wall = front.front(chart, cloud, line)
                 except measure.NUMERIC:
                     continue
                 duplicate = any(abs(w.left-wall.left)+abs(w.right-wall.right)
@@ -104,7 +105,7 @@ def proposals(chart, eyes, cloud):
             continue
 
 
-def lid(chart,ev):
+def lid(chart,ev,*,probes=None):
     q,valid = ev.observed
     v,u = np.nonzero(valid)
     need(len(u)>=64,"no_stable_samples")
@@ -112,9 +113,10 @@ def lid(chart,ev):
     rise = chart.h*a/chart.B-y
     cloud = field_corner.Cloud(x,y,a,rise).select((rise>7.)&(y>0.)&(a>0.))
     answers = []
-    for plane,signs in proposals(chart,ev.eyes,cloud):
+    for plane,signs in proposals(chart,ev.eyes,cloud,probes=probes):
         try:
-            answers.extend(rim.hypotheses(chart,ev.eyes,cloud,plane,signs,ev.observed))
+            answers.extend(rim.hypotheses(chart,ev.eyes,cloud,plane,signs,ev.observed,
+                                          probes=probes))
         except measure.NUMERIC:
             continue
     return field_lid.choose(answers)

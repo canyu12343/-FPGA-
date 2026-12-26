@@ -13,7 +13,7 @@ from ..optics import bootstrap, native, support
 from ..panels import need
 from ..quality import scoped_motion, slabs, solid_evidence, static_review, visibility
 from ..studio import cadence
-from . import track_seed
+from . import cold_seed, track_seed
 from .lock import Lock
 from .tracked_motion import Guard
 
@@ -103,8 +103,12 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
     trace["setup_ms"] = 1000.*(perf_counter()-before)
     if trace["floor_observed"]:
         trace["source"] = "measured_floor"
-        lid = solve.shot(lambda: bootstrap.lid(chart, ev))
-        sides = solve.shot(lambda: track_seed.pairs(chart, ev, frames))
+        # Share the accelerated nomination cache only for this measured floor.
+        # Compact proposals, refinement, release checks and tracking retain chart.
+        nominee = cold_seed.prepare(chart, ev.eyes)
+        lid_probes, side_probes = cold_seed.probes(nominee)
+        lid = solve.shot(lambda: bootstrap.lid(nominee, ev, probes=lid_probes))
+        sides = solve.shot(lambda: track_seed.pairs(nominee, ev, frames, probes=side_probes))
         for k, result in (("lid", lid), ("sides", sides)):
             trace[k] = result.get("reason", "ok")
             trace[k+"_ms"] = result["ms"]
