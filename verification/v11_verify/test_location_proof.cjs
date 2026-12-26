@@ -217,6 +217,11 @@ async function fixture(r){
    if(injection==='expired')m.age_ms=260;
    if(injection==='wait')m.held_ms=5000;
    if(injection==='night')Object.assign(m,{dark:true,dim:true,luma:[2,3],nearest:{z_mm:212}});
+   if(injection==='left-blocked'||injection==='right-blocked'){
+     const left=injection==='left-blocked';
+     Object.assign(m,{dark:false,dim:false,weak_eye:left?1:2,luma:left?[3,125]:[132,1],
+       nearest:{z_mm:195},surface:{available:false,elapsed_ms:.04,reason:'poor_signal'}});
+   }
    if(injection==='wrong-xyz')m.xyz8.frame--;
    if(poseCase)mockPose(m);
    const json=Buffer.from(JSON.stringify(m));
@@ -276,14 +281,23 @@ if(lead){
    injection='';
 }
 injection='night';
-await page.waitForFunction(()=>studioStatus().poorLight===true);
-assert.equal(await page.locator('#nearest').innerText(),'未知');
-assert.equal(await page.locator('#state').innerText(),'光照不足');
-assert.equal(await page.locator('#zones span').nth(2).getAttribute('data-level'),'2');
-assert.equal(await page.locator('#zones span').nth(1).getAttribute('data-level'),'1');
-assert.equal(await page.locator('#zones span').nth(0).getAttribute('data-level'),'3');
-assert.equal(await page.locator('#zones span').nth(0).getAttribute('data-raw'),'0');
-assert.equal((await page.evaluate(()=>studioStatus())).plane,false);
+// Read all five alerts in the same browser turn. Multiple CDP round trips
+// can straddle expiry and unintentionally inspect the disconnected UI.
+async function darkSample(side=''){
+ const handle=await page.waitForFunction(which=>{
+   const s=studioStatus(), read=id=>document.getElementById(id).textContent;
+   if(s.poorLight!==true||!s.source||(which&&!read('reason').startsWith(which+'目偏暗')))return false;
+   const zones=Array.from(document.querySelectorAll('#zones span'),z=>[z.dataset.raw,z.dataset.level]);
+   return {s,zones,nearest:read('nearest'),state:read('state')};
+ },side);
+ const row=await handle.jsonValue();
+ await handle.dispose();
+ assert.deepEqual(row.zones,[['0','3'],['1','1'],['2','2'],['2','2'],['0','3']]);
+ assert.equal(row.nearest,'未知');
+ assert.equal(row.state,'光照不足');
+ assert(row.s.poorLight&&!row.s.cube&&!row.s.plane&&!row.s.hasMetric);
+}
+await darkSample();
 await page.click('[data-view="raw"]');
 const sampleLuma=()=>page.evaluate(()=>{
  const ctx=document.querySelector('#sensorImage').getContext('2d');
@@ -311,6 +325,10 @@ assert(!await page.isVisible('#darkView'));
 await page.click('[data-view="left"]');
 await page.locator('#sensorImage').click();
 assert.equal((await page.evaluate(()=>studioStatus())).frozen,false);
+for(const [fault,which] of [['left-blocked','左'],['right-blocked','右']]){
+   injection=fault;
+   await darkSample(which);
+}
 injection='';
 await page.waitForFunction(()=>studioStatus().poorLight===false&&studioStatus().plane);
 assert(!await page.isVisible('#darkView'));

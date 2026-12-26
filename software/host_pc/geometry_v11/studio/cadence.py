@@ -4,9 +4,27 @@ Only the validated live station can select the faster class. Rate 30 is the
 original OSC9 contract. Its thresholds stay unchanged. High-rate sessions
 also require a matching HREF period on both cameras in each certificate.
 """
+import math
+
 from udp_contest_v9 import CLOCK
 from .. import measure, stationary, capture_scope
 from ..panels import need
+
+
+def weak_eye(left, right):
+    """Same raw centre samples as check_signal. Bit 0 left, bit 1 right.
+
+    The historical 'dark' bit tests max(left, right) for a shared preview
+    curve. One good camera is insufficient for binocular range. Test each
+    channel independently without changing any recorded raw light flags.
+    """
+    return (int(not (math.isfinite(left) and 33 <= left <= 255))
+            | (int(not (math.isfinite(right) and 33 <= right <= 255)) << 1))
+
+
+def binocular(desc):
+    return not (desc["dark"] or desc["dim"] or desc.get("weak_eye")
+                or ("luma" in desc and weak_eye(*desc["luma"])))
 
 
 def speed(geom):
@@ -79,7 +97,7 @@ def frames8(frames,geom):
         need(abs(c["skew_lines"])<=1.,"unsynchronized")
         need(c["loc_ok"] and not c["loc_error"],"unverified_locator")
         desc=measure.describe(f)
-        need(not desc["dark"] and not desc["dim"],"poor_signal")
+        need(binocular(desc),"poor_signal")
         raw.append(old.np.frombuffer(f["raw"],old.DTYPE).reshape(480,640))
     motion=old.burst.check([(r["raw_left"].copy(),r["raw_right"].copy()) for r in raw])
     need(motion<=1.,"moved_surface")

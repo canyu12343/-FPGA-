@@ -188,9 +188,9 @@ class Automatic:
         if self.kernels is not None and (self.live or self.job):
             inspection = self.kernels.scan(frame, data)
             self.stats["fast_inputs" if inspection is not None else "portable_inputs"] += 1
-        dark, dim, _, _, _ = (inspection.signal if inspection is not None else
-                              measure.check_signal(frame["raw_left"], frame["raw_right"], False))
-        need(not (dark or dim), "poor_signal")
+        dark, dim, _, luma_l, luma_r = (inspection.signal if inspection is not None else
+                                        measure.check_signal(frame["raw_left"], frame["raw_right"], False))
+        need(not (dark or dim or cadence.weak_eye(luma_l, luma_r)), "poor_signal")
         need(-.002 <= now-frame["seconds"] <= .25, "late_exposure")
         key = Receipt(tracking.lineage(meta), frame["frame_id"],
                       cert["tick"], frame["crc32"],

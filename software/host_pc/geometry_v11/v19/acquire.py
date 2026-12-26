@@ -239,7 +239,7 @@ def verified(geom, frames):
             need(abs(c["skew_lines"]) <= 1., "unsynchronized")
             need(c["loc_ok"] and not c["loc_error"], "unverified_locator")
             desc = measure.describe(f)
-            need(not desc["dark"] and not desc["dim"], "poor_signal")
+            need(cadence.binocular(desc), "poor_signal")
             raw.append(np.frombuffer(f["raw"], DTYPE).reshape(480, 640))
         need(all(len(set(k)) == 8 for k in zip(*keys)), "repeated_eye")
         return raw, tuple(keys)

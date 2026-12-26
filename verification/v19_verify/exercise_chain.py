@@ -15,6 +15,7 @@ from dev_roll import save, np, require, summary
 import test_auto_v19 as rays
 from test_compact import new, encode, w
 from geometry_v11.quality import cloud_input, cloud_profile
+from geometry_v11 import support_profile
 from geometry_v10 import metric_input_v10 as mi
 from geometry_v11.v19.throughput import Profile
 from geometry_v11.studio.stream import Stream
@@ -126,6 +127,11 @@ class Fixture:
             else:
                 raw[eye][:,:1] = 0
             raw[eye][-1,:] = 0
+        # The geometric ray generator deliberately has no sensor-specific
+        # flags. Compute the E98 bit at the wire boundary, before producing
+        # the CRC and the XYZ slots. Do not change a received observation.
+        raw["conf"] &= 254
+        raw["conf"] |= support_profile.reference(raw["disp_q"], raw["conf"]).astype("u1")
         pack, _, _ = encode(raw, self.grid, i, TICK*i, self.geom, only=self.mode)
         # Prepare the native socket records BEFORE the timed phase. Lighting
         # simulation and NumPy reference point generation are not camera work.

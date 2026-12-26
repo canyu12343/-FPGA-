@@ -210,11 +210,21 @@ class Stream:
                     meta["capture_class"] = 42
                 if self.geom.wire.epoch == 99:
                     meta["confidence_layout"] = "axes_r4_q6_v11"
-                meta.update(rx_generation=gen, origin="hardware", live=True)
+                meta.update(rx_generation=gen, origin="hardware", live=True,
+                            weak_eye=cadence.weak_eye(*meta["luma"]))
+                low = not cadence.binocular(meta)
+                if low:
+                    self.rates.totals["weak_eye_"+str(meta["weak_eye"])] += 1
                 if self.optical:
-                    meta["optical"] = self.optical.update(gen,f,meta)
+                    if low:
+                        self.optical.reset()
+                    else:
+                        meta["optical"] = self.optical.update(gen,f,meta)
                 before_planes = time.perf_counter()
-                planes = m.planes(f)
+                # Preserve the admission/reset calls on every exposure. Both
+                # reject low light before accessing the copied geometry planes.
+                # The immutable camera payload is still available to the UI.
+                planes = () if low else m.planes(f)
                 before_tracker = time.perf_counter()
                 outcome = self.tracker.update(meta, planes)
                 before_auto = time.perf_counter()
@@ -225,6 +235,8 @@ class Stream:
                 if outcome.get("stable") and outcome.get("plane") and not outcome.get("volume"):
                     outcome["view"] = assess_view(outcome["plane"], meta["cam"])
                 if self.marker:
+                    # Marker also applies tracking.allowed before data access,
+                    # resets its proposal history and timestamps the refusal.
                     meta["surface"] = self.marker.update(f, meta, outcome, planes)
                 now = time.perf_counter()
                 latency = (now-start)*1000.

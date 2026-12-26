@@ -7,6 +7,7 @@ from .. import panels as p, measure, visible
 from ..field_lab import panel
 from ..quality import extent
 from ..panels import need
+from . import cadence
 
 
 def refit(data, cam, anchor, seed):
@@ -92,7 +93,7 @@ def fit(data, cam, seed):
 
 def allowed(meta):
     need(meta.get("loc_ok") and not meta.get("loc_error"), "unverified_locator")
-    need(not (meta["dim"] or meta["dark"]), "poor_signal")
+    need(cadence.binocular(meta), "poor_signal")
     need(abs(meta["dt"]) <= 1., "unsynchronized")
 
 

@@ -34,7 +34,7 @@ window.XYZSlots=(()=>{
       return null;
     }
     const t=m.frame,w=p.record,id=w?.ordinal;
-    if(!m.loc_ok||m.loc_error||m.dark||m.dim||!(Math.abs(m.dt)<=1.)||
+    if(!m.loc_ok||m.loc_error||m.dark||m.dim||m.weak_eye||!(Math.abs(m.dt)<=1.)||
        m.confidence_layout!=='axes_r4_q6_v11'||p.cloud_crc!==m.xyz8.crc||
        ['id','crc','tick','cal','epoch','generation'].some(k=>t[k]===undefined||p.token?.[k]!==t[k])||
        !Number.isSafeInteger(id)||id<0||id>=count)fail();

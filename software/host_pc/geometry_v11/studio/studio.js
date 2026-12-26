@@ -451,7 +451,14 @@
    return half+(note[e.anchor_roof]||'未独立复核顶面')+'。';
  }
  function poorLight(m){
-   return !!(m?.live&&(m.dark||m.dim));
+   return !!(m?.live&&(m.dark||m.dim||m.weak_eye||
+     (Array.isArray(m.luma)&&m.luma.some(y=>!Number.isFinite(y)||y<33||y>255))));
+ }
+ function lightNote(m){
+   if(m?.weak_eye===1||m?.weak_eye===2){
+     return (m.weak_eye===1?'左':'右')+'目偏暗。请检查该镜头是否被挡住。暂停双目测距，保留片上预警。';
+   }
+   return '请照亮纸盒和桌面。保留片上预警，当前无法确认障碍距离。';
  }
  function geometry(m,box,plane,pose){
    const score=m?.compare?.[selected];
@@ -540,7 +547,7 @@
      if(archive&&score)k=score.reason;
      const empty=m?.sample?.partition==='empty'||m?.outcome==='reference';
      badge(poorLight(m)?'光照不足':!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
-     set('reason',poorLight(m)?'请照亮纸盒和桌面。保留片上预警，当前无法确认障碍距离。':
+     set('reason',poorLight(m)?lightNote(m):
           !m?'尚无当前帧。旧读数已清空。':empty?'当前没有可信的箱体三边。':
           (k&&k!=='ok'?why(k):'可见证据不足，请让双目同时看见完整箱体。'));
    }
