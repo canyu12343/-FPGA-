@@ -234,7 +234,22 @@ PDS 在 `sgm_feedback_v6.v` 的函数临时变量、`sgm_5path_wta_fused.v` 的�
 | `board19_osr2_wta_20261226_120843_417082_s1/mapped.json` | `bb206162aad9f5f7b964bd9b872cadf5db5d43e6f4b4114429be1df2bb69145b` |
 | `board19_osr2_wta_guard42_20261226_124022_957014_s1/mapped.json` | `8009f446e04addec9fa5a78176965d4d04e4334d148d1ad4430094e59a01f4b0` |
 
-另有逐拍测试台 `board19_sgm_post.sv`。它将厂商原语组成的前扫、反扫网表与 RTL 和独立整数递推对照，覆盖 768 拍中的复位、停顿和换行。证书部分按全零、有效位全一、512 个逐位激励检查装载和移位，掩码部分从 RTL 提取索引表达式检查 49,664 组输入。只有对应的 `post.json` 才能把该次原语仿真和资格回执关联。上表中的 WTA 回执不包含这项逐拍仿真。
+### Guard42 综合后逐拍仿真
+
+`board19_osr2_audit.py` 从本次 `.vm` 提取两个反馈模块和证书头部模块，使用本机厂商原语库和 Icarus 运行 `board19_sgm_post.sv`。测试台逐拍对照前扫、反扫、原 RTL 和独立整数递推。编译日志为空，以下三组均通过。
+
+| 路径 | 输入与检查 | 本次结果 |
+|---|---|---|
+| 综合后的前扫、反扫 | 768 拍，两个方向各 96 路，逐路检查 7 位输出和有效信号 | 147,456 次通道比对。720 个有效拍含 108 个行首，另有 45 个停顿拍和 3 个复位拍。1,099 次中间结果需进位，34,412 次 P2 限幅，最大输出 107 |
+| 综合后的证书装载和移位 | 全零、有效位全一、逐一激励 512 个比特位置。综合折叠的 28 位输入保持未知态 X | 514 组的装载与下一次移位均与预期相符，折叠位未向有效结果传播未知态 |
+| 从 RTL 提取的邻居索引 | 256 个赢家编号各配 194 种有效掩码，核对索引边界和插值条件 | 49,664 组中 8,930 组允许内插。综合网表的邻位选择另由上文 538 组检查覆盖 |
+
+单独运行只读复核后，两份摘要保持一致。`post.json` 通过 `mapped.json` 的摘要将仿真与上表的 Guard42 资格回执、综合网表和位流关联，复核程序输出 `bound_to_route=true`。本次没有回标布线延迟，`timing_simulation=false`、`full_chip_equivalence=false`、`external_pass=null`。这份逐拍回执只覆盖 Guard42。
+
+| 本地回执 | SHA-256 |
+|---|---|
+| `board19_osr2_post_guard42_20261226_124022_957014_s1/mapped.json` | `14b5d371798e7106c82bf4f107611f7bfab4146c79d7800f3d87f8d51ed8e56d` |
+| `board19_osr2_post_guard42_20261226_124022_957014_s1/post.json` | `2d1646f0a839433f0b8a4e77b5ed03ead931e12f38953a9ad8c3fd60655bd7c6` |
 
 ## 怎样从本机快照复现
 
@@ -302,6 +317,7 @@ $existing = "osr2_guard42_20261226_124022_957014_s1"
 python -s -B -X utf8 "$v/board19_osr2_guard_gate.py" $existing --inspect
 python -s -B -X utf8 "$v/board19_osr2_guard_boundary.py" $existing
 python -s -B -X utf8 "$v/board19_osr2_audit.py" $existing --logic
+python -s -B -X utf8 "$v/board19_osr2_audit.py" $existing
 python -s -B -X utf8 "$v/board19_osr2_wta.py" $existing
 python -s -B -X utf8 "$v/board19_osr2_fault_uart.py" $existing
 python -s -B -X utf8 "$v/board19_osr2_epoch.py" $existing
