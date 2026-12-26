@@ -122,9 +122,11 @@ class Rates:
 
 
 class Stream:
-    def __init__(self, rx, geom, observer=None, *, automatic=False, diagnostics=False, chart=False):
+    def __init__(self, rx, geom, observer=None, *, automatic=False, diagnostics=False, chart=False,
+                 registration_grid=None, refinement="seed", profiler=None):
         self.rx, self.geom = rx, geom
         self.observer = observer
+        self.profiler = profiler
         self.marker = None
         self.chart = chart and geom.wire.epoch == 99
         if self.chart:
@@ -138,8 +140,18 @@ class Stream:
                 self.marker = Marker()
         self.auto = None
         if automatic:
-            from .automatic import Automatic
-            self.auto = Automatic(geom)
+            if registration_grid is None:
+                from .automatic import Automatic
+                self.auto = Automatic(geom)
+            else:
+                if refinement == "refine":
+                    from ..v19.track_session import Automatic
+                else:
+                    from ..v19.session import Automatic
+                # Registered refined poses need independent support in each
+                # half of the burst. A single good half can hide a moving box.
+                self.auto = Automatic(geom, registration_grid, refinement=refinement,
+                                      temporal_guard=refinement == "refine")
         self.optical = None
         if diagnostics:
             from .rect_quality import Watch
@@ -159,9 +171,14 @@ class Stream:
 
     def run(self):
         prev = None
+        ready = getattr(self.rx, "frame_ready", None)
         try:
             while not self.stop.is_set() and not self.rx.closed:
-                self.rates.ingest(self.rx.drain()[0])
+                # Arm *before* taking the ring snapshot. An arrival during
+                # inspection will wake the next iteration immediately.
+                if ready is not None:
+                    ready.clear()
+                self.ingest()
                 gen, ring, rate, counts = self.rx.read(time.perf_counter())
                 if not ring:
                     if prev is not None:
@@ -174,12 +191,12 @@ class Stream:
                             self.optical.reset()
                         self.publish(None)
                         prev = None
-                    self.stop.wait(.003)
+                    (ready.wait(.025) if ready is not None else self.stop.wait(.003))
                     continue
                 f = ring[-1]
                 key = d.tag(f)
                 if prev == (gen, key):
-                    self.stop.wait(.0015)
+                    (ready.wait(.025) if ready is not None else self.stop.wait(.0015))
                     continue
                 prev = gen, key
                 start = time.perf_counter()
@@ -193,11 +210,15 @@ class Stream:
                 meta.update(rx_generation=gen, origin="hardware", live=True)
                 if self.optical:
                     meta["optical"] = self.optical.update(gen,f,meta)
+                before_planes = time.perf_counter()
                 planes = m.planes(f)
+                before_tracker = time.perf_counter()
                 outcome = self.tracker.update(meta, planes)
+                before_auto = time.perf_counter()
                 if self.auto:
                     meta["solid"] = self.auto.update(ring, meta, planes)
                     outcome["volume"] = meta["solid"]["state"] == "live"
+                before_surface = time.perf_counter()
                 if outcome.get("stable") and outcome.get("plane") and not outcome.get("volume"):
                     outcome["view"] = assess_view(outcome["plane"], meta["cam"])
                 if self.marker:
@@ -209,6 +230,9 @@ class Stream:
                 meta = dict(meta, tracking=outcome, rates=self.rates.rates(),
                             process_ms=latency, age_ms=age)
                 self.publish((gen, f, meta))
+                if self.profiler is not None:
+                    self.profiler.result(f, meta, (start, before_planes, before_tracker, before_auto,
+                                                   before_surface, now, time.perf_counter()))
                 if self.observer:
                     self.observer(gen, ring, meta)
         except Exception as exc:
@@ -218,8 +242,15 @@ class Stream:
         finally:
             self.publish(None)
 
+    def ingest(self):
+        rows = self.rx.drain()[0]
+        self.rates.ingest(rows)
+        if self.profiler is not None:
+            self.profiler.ingest(rows)
+
     def head(self, after="", timeout=.085, *, with_points=False):
-        end = time.perf_counter()+timeout
+        started = time.perf_counter()
+        end = started+timeout
         with self.ready:
             while self.output and self.output[2]["key"] == after:
                 remaining = end-time.perf_counter()
@@ -236,7 +267,10 @@ class Stream:
             return dict(live=False, origin="hardware", fault=False), None
         if meta["key"] == after:
             return None, None
-        info = dict(meta, age_ms=1000*(now-f["seconds"]))
+        # A long poll can start before this exposure even arrives. The
+        # browser subtracts ONLY the measured server wait, never the transfer,
+        # verification or paint time, when withdrawing an old observation.
+        info = dict(meta, age_ms=1000*(now-f["seconds"]), held_ms=1000*(now-started))
         if with_points and self.geom.wire.epoch == 99:
             if len(f["xyz8"]) != 1599*64 or f["cfg_epoch"] != 99:
                 raise ValueError("missing E99 payload")
@@ -260,6 +294,6 @@ class Stream:
             self.auto.close()
         if self.optical:
             self.optical.close()
-        self.rates.ingest(self.rx.drain()[0])
+        self.ingest()
         if not exc[0] and self.fault:
             raise RuntimeError(self.fault)

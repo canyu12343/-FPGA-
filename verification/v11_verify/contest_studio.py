@@ -28,16 +28,30 @@ def existing(port):
         con.close()
 
 
-def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False):
+def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False,
+          registered=False, trial19=None, refinement=None):
     from dev_pixels import ROOT, RESULTS, cv2, sha, stamp, store, require
     from geometry_v11.studio import exposure_trigger, server, stream, motion_trial
     from studio_live import sources
     cv2.setNumThreads(1)
+    profiler = None
+    if trial19:
+        require(not review and not history, "A trial requires --live-only")
+        sys.path.insert(0, str(ROOT/"verification/v19_verify"))
+        from geometry_v11.v19.throughput import Profile
+        profiler = Profile()
+        registered = True
+    refinement = refinement or ("refine" if trial19 else "seed")
+    if refinement != "seed" and (not registered or review):
+        raise ValueError("Select a registered live solver for refinement")
     if not 1024 <= port <= 65535 or seconds < 0:
         raise ValueError("Invalid port or duration")
-    suffix = "?review=1" if review else ""
+    # Use the same bounded single-frame lookahead as the V19 live bench.
+    # Archive and legacy URLs retain their original behaviour.
+    suffix = "?review=1" if review else ("?pipeline=1" if trial19 else "")
     prior = existing(port)
     if prior:
+        require(not trial19, "Port in use. Cannot attach a trial to another session")
         require((review and prior["catalog"]) or (not review and prior["physical"] and
                 (not history or prior["catalog"])), "Close the other station or select a different port")
         if show:
@@ -46,14 +60,24 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
         raise RuntimeError("Station already running")
     ledger = None
     if history or review:
-        from guide_history import Catalog
+        # A sealed comparison belongs exclusively to the development viewer.
+        # Missing immutable inputs fail closed inside the selected catalogue.
+        if review and (ROOT/".sim_out/v19/active_review.json").exists():
+            sys.path.insert(0, str(ROOT/"verification/v19_verify"))
+            from review_catalog import Catalog
+        else:
+            from guide_history import Catalog
         ledger = Catalog()
     pipe = desk = destination = receiver = trial = None
     with ExitStack() as stack:
         if not review:
             from live_binding import current
             from geometry_v11 import isolated_input
-            binding, geom, grid = current()
+            if trial19:
+                from prove_live import session
+                binding, geom, grid = session(trial19)
+            else:
+                binding, geom, grid = current()
             if geom.wire.epoch == 99:
                 from geometry_v11.quality import cloud_input as isolated_input
                 isolated_input.versions(reader)
@@ -70,6 +94,10 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             if prefer_reader:extra.append(Path(__file__).with_name("reader_budget.py"))
             extra.extend((ROOT/"software/host_pc/geometry_v11/joint").glob("*.py"))
             extra.extend((ROOT/"software/host_pc/geometry_v11/quality").glob("*.py"))
+            if registered:
+                from geometry_v11.optics import native
+                require(native.connect(), "registered mode requires verified native optics")
+                extra.extend((ROOT/"software/host_pc/geometry_v11/v19").glob("*.py"))
             if geom.wire.epoch == 99:
                 extra.append(ROOT/"software/host_pc/geometry_v11/quality/cloud_verify.cpp")
                 from geometry_v11.studio import cargo_points
@@ -80,16 +108,24 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             version = sources()
             version.update({p.relative_to(ROOT).as_posix(): sha(p) for p in extra})
             store(destination/"start.json", dict(binding=binding, files=version, reader=reader,
-                                                 seconds=seconds, history=history, chart=chart, prefer_reader=prefer_reader))
+                                                 seconds=seconds, history=history, chart=chart,
+                                                 registered=registered, prefer_reader=prefer_reader,
+                                                 trial19=trial19, refinement=refinement,
+                                                 temporal_guard=bool(registered and refinement == "refine")))
             print(destination.name, flush=True)
-            opened = isolated_input.live(geom, grid, reader=reader)
+            kw = dict(transport=binding["transport"]) if trial19 else {}
+            opened = isolated_input.live(geom, grid, reader=reader, **kw)
             if prefer_reader:
                 from reader_budget import preferred
                 opened=preferred(opened)
             receiver = stack.enter_context(opened)
+            if profiler:
+                profiler.begin = time.perf_counter()
             trial = motion_trial.MotionTrial()
             pipe = stack.enter_context(stream.Stream(receiver, geom, observer=trial.observe,
-                                                     automatic=True, diagnostics=True, chart=chart))
+                                                     automatic=True, diagnostics=True, chart=chart,
+                                                     registration_grid=grid if registered else None,
+                                                     refinement=refinement, profiler=profiler))
             desk = exposure_trigger.Trigger(pipe)
             stack.callback(desk.close)
         srv = stack.enter_context(server.Server(pipe, desk, ledger, port, trial=trial))
@@ -115,15 +151,19 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                           "reports", dict(desk.counts), flush=True)
         except KeyboardInterrupt:
             pass
+        if profiler:
+            profiler.end = time.perf_counter()
     if receiver:
-        pipe.rates.ingest(receiver.drain()[0])
+        pipe.ingest()
         data = pipe.rates.report()
+        digest = store(destination/"trace.json", profiler.scalar_trace()) if profiler else None
         store(destination/"summary.json", dict(data, wire=dict(receiver.dec.counts),
             receiver=receiver.details(), complete=receiver.dec.validated, replies=pipe.sent,
             solids=pipe.auto.report(), optical=dict(pipe.optical.stats), motion=trial.reports(),
             surface=pipe.marker.report() if pipe.marker else None,
             failure=receiver.failure or pipe.fault, observations=dict(desk.counts),
-            stored_images=False, accuracy_verified=False, chart=pipe.chart, prefer_reader=prefer_reader))
+            stored_images=False, accuracy_verified=False, chart=pipe.chart, prefer_reader=prefer_reader,
+            profile=profiler.report() if profiler else None, trace=digest))
         require(not receiver.failure and not pipe.fault, "verification stopped")
 
 
@@ -137,7 +177,12 @@ if __name__ == "__main__":
     p.add_argument("--reader", choices=("direct", "wide", "iocp"), default="direct")
     p.add_argument("--chart", action="store_true", help="E99 asynchronous surface discovery")
     p.add_argument("--prefer-reader", action="store_true", help="above normal for this Windows UDP child only")
+    p.add_argument("--registered", action="store_true", help="two-eye registration and current Q6 remeasurement")
+    p.add_argument("--trial19", help="Proof19 session bound to this receiver and loaded SRAM. Requires --live-only.")
+    p.add_argument("--refinement", choices=("seed", "six", "refine"), help="Initial fit in registered mode")
     opts = p.parse_args()
+    if opts.review and opts.registered:
+        p.error("Registered measurements require live exposures")
     if opts.review and not opts.history:
         p.error("Choose review or live-only")
     serve(**vars(opts))

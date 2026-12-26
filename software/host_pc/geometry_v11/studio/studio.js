@@ -7,7 +7,12 @@
  let index=null,subset=[],cursor=0,front=null;
  let repeatState=null,trialView=false;
  let generation=0,lastOK=0,lastOpen=0,lastFPS=0,accepted=0,seen=0,rendered=0;
- const visits=[], maxAge=400;
+ // A callback scheduled exactly at the certificate limit can run after
+ // the next display refresh. Reserve two 60 Hz scans for timer dispatch
+ // and the repaint. The independent 250 ms audit stays unchanged.
+ const visits=[], maxAge=250, withdrawAt=maxAge-2*1000/60;
+ let observedAt=null,expiryTimer=0,lastFrameTimes=null;
+ const age=()=>observedAt==null?Infinity:when()-observedAt;
  const when=()=>performance.now();
  const canvas=$('sensorImage'),g=canvas.getContext('2d',{alpha:false});
  const image=g.createImageData(640,480), rgba=new Uint32Array(image.data.buffer);
@@ -58,7 +63,7 @@
  const why=k=>explain[k]||('当前证据不足'+(k?' · '+k:''));
  const headers={'X-OmniStereo':'studio-v11'};
  const ctrl=new Map();
- async function request(path,opts={},timeout=3500){
+ async function request(path,opts={},timeout=3500,advance){
    const abort=new AbortController(),id=setTimeout(()=>abort.abort(),timeout);
    ctrl.set(abort,path);
    try{
@@ -66,7 +71,15 @@
      if(!r.ok)throw Error('HTTP '+r.status);
      if(r.status===204)return null;
      if(!r.headers.get('content-type').includes('octet-stream'))return {m:await r.json()};
-     return FramePacket.decode(await r.arrayBuffer());
+     const head=when(), bytes=await r.arrayBuffer(), ready=when();
+     try{
+       const packet=FramePacket.decode(bytes,advance);
+       if(packet.m.live)packet.perf=[head,ready,when()];
+       return packet;
+     }catch(error){
+       if(path.startsWith('/live?'))verifyFailures++;
+       throw error;
+     }
    }finally{clearTimeout(id);ctrl.delete(abort)}
  }
  const colors=[], gray=new Uint32Array(256);
@@ -141,10 +154,40 @@
    g.fillStyle='#07131cee';g.beginPath();g.roundRect(x-5,y-10,w+10,20,5);g.fill();
    g.fillStyle=c;g.fillText(s,x,y);
  }
+ // Pose-only packets can draw a wireframe for this exact exposure. They
+ // never qualify for dimensions, placement, packing or a static snapshot.
+ function currentPose(m){
+   const p=m.solid?.pose;
+   if(!m.live||m.solid?.state!=='checking'||!p||m.solid.box||m.box||
+      p.fresh!==true||p.metric_ready!==false||p.hidden_inferred!==true||
+      p.frame!==m.frame.id||p.measured_frame!==p.frame||p.crc!==m.frame.crc||
+      !Number.isInteger(p.key_frame)||p.key_frame===p.frame||
+      ['dims','volume_cm3','rig_range_mm'].some(k=>k in p))return null;
+   const e=p.evidence;
+   const vec=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
+   const rows=(a,n)=>Array.isArray(a)&&a.length===8&&a.every(b=>vec(b,n));
+   if(!e||!Array.isArray(e.measured)||!e.measured.every(n=>Number.isInteger(n)&&n>=0)||
+      e.measured.filter(n=>n>0).length<2||!Number.isInteger(e.lines)||e.lines<4||
+      ![e.native_px,e.contour_px,e.fold_gain_px].every(Number.isFinite)||
+      e.native_px<0||e.native_px>=.3||e.contour_px<0||e.contour_px>=.82||e.fold_gain_px<=2/64||
+      !vec(p.xyz,3)||!rows(p.corners,3)||!rows(p.left,2)||!rows(p.right,2))return null;
+   const c=m.cam;
+   const center=[0,0,0];
+   for(const [i,[x,y,z]] of p.corners.entries()){
+     if(z<=0)return null;
+     [x,y,z].forEach((v,j)=>center[j]+=v/8);
+     for(const eye of [0,1]){
+       const [u,v]=(eye?p.right:p.left)[i];
+       const px=c.cx-eye*c.d_cx+c.fx*(x-eye*c.baseline_mm)/z,py=c.cy+c.fy*y/z;
+       if(!(Math.hypot(px-u,py-v)<.1))return null;
+     }
+   }
+   return center.every((v,j)=>Math.abs(v-p.xyz[j])<.1)?p:null;
+ }
  function annotate(shot){
-   const obj=shot.box||shot.plane;
+   const obj=shot.box||shot.pose||shot.plane;
    if(!obj||!overlay||view==='raw')return;
-   const poly=obj[view==='right'?'right':'left'],closed=!!shot.box;
+   const poly=obj[view==='right'?'right':'left'],closed=!!(shot.box||shot.pose);
    const edges=closed?[1,2,4].flatMap(bit=>poly.map((_,i)=>[i,i^bit]).filter(([i,j])=>i<j)):
          [[0,1],[1,2],[2,3],[3,0]];
    let hidden=[];
@@ -157,7 +200,7 @@
    for(const [k,[i,j]] of edges.entries()){
      const a=poly[i],b=poly[j],pat=hidden[k]?[5,4]:[];
      line(a,b,'#03131ab0',3.2,pat);
-     line(a,b,hidden[k]?'#ffd38b':closed?'#55ffe5':(k%2?'#85c7ff':'#67ffe1'),1.65,pat);
+     line(a,b,shot.pose?'#ffc65b':hidden[k]?'#ffd38b':closed?'#55ffe5':(k%2?'#85c7ff':'#67ffe1'),1.65,pat);
    }
    const guide=shot.m.tracking?.view||shot.m.face?.view;
    if(!closed&&guide?.angle_deg&&shot.m.outcome!=='first'){
@@ -176,11 +219,11 @@
    const u=(p[0]-side*cam.baseline_mm)*cam.fx/p[2]+cam.cx-side*cam.d_cx,v=p[1]*cam.fy/p[2]+cam.cy;
    line([u-6,v],[u+6,v],'#fff',1.4);line([u,v-6],[u,v+6],'#fff',1.4);
    if(!exhibit||!canvas.style.transform)caption(x+4,y>54?y-14:Math.max(...poly.map(a=>a[1]))+16,
-       (closed?'箱心':'面心')+' Z '+fmt(p[2])+' mm',closed?'#65ffe3':'#e5f6ff');
+       shot.pose?'姿态跟随 · 等待静止':(closed?'箱心':'面心')+' Z '+fmt(p[2])+' mm',shot.pose?'#ffc65b':closed?'#65ffe3':'#e5f6ff');
  }
  function surfaceMark(shot){
    const p=shot.xyz?.surface;
-   if(!p||!overlay||view==='raw')return;
+   if(!p||shot.pose||!overlay||view==='raw')return;
    const [u,v]=view==='right'?p.right:p.uv,color='#e7acff';
    const rim=shot.m.surface?.rim;
    if(rim){
@@ -360,7 +403,14 @@
      return '地面依据不足。让箱底四周露出桌面，或点“分两次测”。';
    return '当前只量到一面。斜放露出相邻面，或选择“分两次测”。';
  }
- function geometry(m,box,plane){
+ function heightEvidence(e){
+   if(!e?.anchor_method)return '';
+   const note={native:'顶面有原生视差支持',line:'顶边由图像线段复核',
+     band:'顶边由双目窄带复核',unresolved:'顶面证据不足，高度和体积待复核'};
+   const half=e.temporal_faces?'前后各 4 帧核过 '+e.temporal_faces+' 个面。':'';
+   return half+(note[e.anchor_roof]||'未独立复核顶面')+'。';
+ }
+ function geometry(m,box,plane,pose){
    const score=m?.compare?.[selected];
    const distanceError=score?.rel_pct?.[4];
    $('rangeError').hidden=!(exhibit&&box&&Number.isFinite(distanceError));
@@ -370,7 +420,7 @@
      $('rangeError').classList.toggle('warn',distanceError>=goal);
    }
    const surface=m?.origin==='inspection'?m.face:null;
-   const point=m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
+   const point=!pose&&m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
    const xyz=box?.xyz||plane?.xyz||point?.xyz_mm;
    let range;
    if(box){
@@ -380,12 +430,20 @@
        const lim=m.sample?.tier?({500:1,1000:1.5,2000:2,3000:3}[m.sample.tier]):0;
        row(i,label,number(values[i],i===3?2:1),err==null?'':'误差 '+fmt(err,2)+'%',err>=lim);
      });
-     badge(routes[box.method]||'箱体候选');set('modelTitle',m.live&&box.fresh?'同帧量测':'箱体估计');
+     const e=archive?(selected==='v19'?m.v19_evidence:null):m.live&&box.fresh?box.evidence:null;
+     const tentative=e?.anchor_method&&(!e.anchor_roof||e.anchor_roof==='unresolved');
+     badge(tentative?'高度待复核':(routes[e?.anchor_method||box.method]||'箱体候选'),tentative?'wait':'');
+     set('modelTitle',m.live&&box.fresh?(tentative?'同帧估计':'同帧量测'):'箱体估计');
      set('rangeCaption','箱心距');set('pointCaption','箱心 XYZ');range=box.rig_range_mm;
      set('reason',m.mode==='adjacent'?'两个独立姿态，按同底面和公共高度配准。':
-       m.live&&box.fresh?'初始帧 #'+m.solid.initial+' · 本帧核对 '+box.evidence.lines+' 条边、'+box.evidence.measured.reduce((a,b)=>a+b,0)+' 个深度点。虚线为推断边。':
+       m.live&&box.fresh?'初始帧 #'+m.solid.initial+' · '+heightEvidence(e)+'本帧核对 '+box.evidence.lines+' 条边、'+box.evidence.measured.reduce((a,b)=>a+b,0)+' 个深度点。虚线为推断边。':
        '箱心距以双目中点为原点。虚线表示由正交约束推断的遮挡边。');
-     if(archive&&selected==='registered'&&m.registered_check){
+     if(archive&&selected==='v19'){
+       const err=score?.rel_pct?.[4];
+       set('modelTitle','V19 · 8 帧自动建模');
+       set('reason',(err==null?'本组无独立尺量中心距。':'箱心距误差 '+fmt(err,2)+'%。')+
+          heightEvidence(e)+'仅使用这组双目图和原生视差。虚线为推断边。');
+     }else if(archive&&selected==='registered'&&m.registered_check){
        const r=m.registered_check;
        set('modelTitle',r.applied?'空场校边':'沿用六面复核');
        set('reason',r.applied?'两眼确认 '+r.boundaries+' 条边从前景过渡到原空场。当前是校边对照解。':
@@ -407,6 +465,11 @@
          set('reason','复核未通过，保留原有三边。'+(m.boundary.reason==='few_supported_planes'?'深度支持面不足。':'修正证据不足。'));
        }
      }
+   }else if(pose){
+     ['长 L','宽 W','高 H','体积 / L'].forEach((s,i)=>row(i,s,'—'));
+     set('modelTitle','姿态跟随');badge('等待静止','wait');
+     set('pointCaption','箱心 XYZ');set('rangeCaption','箱心距');
+     set('reason','第 '+pose.frame+' 帧双目核对 '+pose.evidence.lines+' 条边。金色线框表示当前位置，静止确认后再显示尺寸。');
    }else if(plane){
      const ext=surface?.observed_median_mm||plane.observed;
      row(0,'横向 A',number(ext[0]));row(1,'纵向 B',number(ext[1]));row(2,'厚度','—');row(3,'体积 / L','—');
@@ -458,8 +521,10 @@
      set('checkContact',trialView?'返回主解':m.contact?.kind==='contact'?'接地对照':'双立面对照');
      active('checkContact',trialView);
    }
-   const plane=box?null:m.tracking?.plane||m.face?.plane;
-   shown={...pkt,box,plane};$('emptyView').hidden=true;
+   const pose=box||archive||snapshot?null:currentPose(m);
+   const plane=box||pose||m.solid?.pose?null:m.tracking?.plane||m.face?.plane;
+   shown={...pkt,box,plane,pose};$('emptyView').hidden=true;
+   canvas.classList.remove('past');
    $('groundProof').hidden=!(m.ground&&!m.live);
    if(m.ground){
      $('groundProof').dataset.found=m.ground.accepted?'yes':'no';
@@ -492,29 +557,34 @@
      set('caseStatus',verdict);
    }
    set('invalid',nicePercent(m.invalid,2));set('trusted',nicePercent(m.trusted,2));
-   stats(m);geometry(m,box,plane);draw();Space.show(shown);
+   stats(m);geometry(m,box,plane,pose);draw();Space.show(shown);
    rendered++;document.body.dataset.source=m.origin;
    document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
  }
- function clear(msg){
+ function clear(msg,retain=false){
    heightView=false;above=null;heatLock=null;$('heatBar').hidden=true;
    shown=null;pin=null;clearProbe();$('groundProof').hidden=true;
    if(exhibit){frameBox();set('methodNote','')}
-   g.fillStyle='#070d12';g.fillRect(0,0,640,480);
+   canvas.classList.toggle('past',retain);
+   // Retain just the last unannotated pixels across a short gap. No target,
+   // geometry, or selectable measurement survives the withdrawn exposure.
+   if(retain)g.putImageData(image,0,0);
+   else{g.fillStyle='#070d12';g.fillRect(0,0,640,480)}
    $('emptyView').hidden=false;set('emptyView',msg);
    set('exposure','—');set('stamp','—');set('invalid','—');set('trusted','—');
    geometry(null);Space.show(null);stats(null);
    document.body.dataset.source='';document.body.dataset.frame='';
  }
- function offline(){
+ function offline(gap=false){
    if(!archive&&!snapshot&&!frozen){
      if(lastOK||shown)newContext();
-     if(shown)clear('未收到新帧，已撤下读数');
-     else set('emptyView','等待完整双目帧');
+     if(shown)clear(gap?'上一帧 · 已停更，读数已撤下':'未收到新帧，已撤下读数',gap&&!cloud);
+     else if(!canvas.classList.contains('past'))set('emptyView','等待完整双目帧');
      status('等待硬件','wait');last='';visits.length=0;lastFPS=0;lastOK=0;
    }
  }
  const threaded=config.get('verify')==='worker'&&typeof Worker==='function';
+ const prefetch=!threaded&&config.get('pipeline')==='1';
  let verifier=null,ticket=null,token=0,verifyFailures=0;
  function stopReader(fault){
    const prev=ticket;
@@ -555,6 +625,7 @@
  }
  function newContext(){
    stopReader();
+   clearTimeout(expiryTimer);observedAt=null;lastFrameTimes=null;
    generation++;last='';lastOK=0;lastOpen=when();lastFPS=0;visits.length=0;
    for(const [abort,path] of ctrl)if(path.startsWith('/live')||path.startsWith('/sample'))abort.abort();
  }
@@ -589,43 +660,65 @@
  function currentLive(){
    return !$('ruler').open&&!archive&&!frozen&&!snapshot&&client?.physical&&!document.hidden;
  }
- function readOne(){
-   const after=last,start=when(),owner=generation;
+ function readOne(after=last,armed=true){
+   const start=when(),owner=generation;
    // Only one outstanding GET. The socket may receive the next measured
    // exposure while the two canvases paint the fully verified current one.
    if(threaded)return {after,start,owner,answer:offThread(after)};
-   const answer=request('/live?after='+encodeURIComponent(after),{},700)
+   const read={after,start,owner,armed};
+   // At most one speculative GET. No speculative packet is painted or
+   // used by a tool until its complete CRC and XYZ checks have finished.
+   const advance=prefetch?m=>{
+     if(read.armed&&m.live&&m.key!==after&&m.key.length<=80&&currentLive()&&
+         owner===generation&&after===last)read.next=readOne(m.key,false);
+   }:undefined;
+   read.answer=request('/live?after='+encodeURIComponent(after),{},700,advance)
       .then(packet=>({packet}),error=>({error}));
-   return {after,start,owner,answer};
+   return read;
+ }
+ function expire(){
+   if(!currentLive()||observedAt==null)return;
+   const left=withdrawAt-age();
+   if(left>0)expiryTimer=setTimeout(expire,left);
+   else offline(true);
  }
  async function tick(pending){
    if(!currentLive())return setTimeout(tick,120);
    let interval=0;
    try{
      const read=pending||readOne();
+     read.armed=true;
      const {packet,error,start=read.start}=await read.answer;
      if(read.owner!==generation||read.after!==last||!currentLive())return setTimeout(tick,5);
      if(error)throw error;
-     if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&
-        start<=when()+1&&packet.m.age_ms+when()-start<maxAge&&packet.m.key!==last){
+     const entered=when(), held=packet?.m.held_ms??0;
+     const origin=start+Math.min(held,entered-start)-packet?.m.age_ms;
+     if(packet?.raw&&packet.m.live&&packet.m.origin==='hardware'&&Number.isFinite(held)&&
+        held>=0&&held<=entered-start+2&&start<=entered+1&&entered-origin<withdrawAt&&packet.m.key!==last){
+       observedAt=origin;
        last=packet.m.key;lastOK=when();visits.push(lastOK);
        while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
        if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
-       const next=readOne();
+       const next=read.next||readOne();
+       next.armed=true;
        try{
          show(packet);seen++;accepted+=Number(packet.m.tracking.stable);
+         lastFrameTimes=packet.perf?[packet.m.age_ms,packet.perf[1]-packet.perf[0],
+           packet.perf[2]-packet.perf[1],entered-packet.perf[2],when()-entered]:null;
+         clearTimeout(expiryTimer);expire();
        }catch(e){
+         verifyFailures++;
          newContext();offline();throw e;
        }
        // The next fetch is already issued. No queue of older frames.
-       setTimeout(tick,0,next);
+       if(prefetch)void tick(next);else setTimeout(tick,0,next);
        return;
      }else if(packet&&!packet.m.live){
-       if(shown && lastOK && when()-lastOK<maxAge){
+       if(shown && lastOK && age()<maxAge){
          status('等待新帧','wait');
          set('exposure','上一帧 #'+shown.m.frame.id);
          set('display','—');
-       }else offline();
+       }else offline(true);
        interval=12;
      }
    }catch(e){if(e.name!=='AbortError')interval=85}
@@ -633,7 +726,9 @@
  }
  setInterval(()=>{
    if($('ruler').open)return;
-   if(!archive&&!frozen&&!snapshot&&when()-(lastOK||lastOpen)>maxAge)offline();
+   if(!archive&&!frozen&&!snapshot&&lastOK&&age()>=maxAge)offline(true);
+   else if(!archive&&!frozen&&!snapshot&&!lastOK&&when()-lastOpen>1500&&canvas.classList.contains('past'))clear('等待完整双目帧');
+   else if(!archive&&!frozen&&!snapshot&&!lastOK&&when()-lastOpen>maxAge)offline();
    else if(!archive&&!frozen&&!snapshot&&shown&&lastOK&&when()-lastOK>180){
      status('等待新帧','wait');set('exposure','上一帧 #'+shown.m.frame.id);set('display','—');
    }
@@ -712,7 +807,7 @@
    }
  }
  async function beginTrial(){
-   if(trial||!currentLive()||!shown?.m.live||busy||when()-lastOK>maxAge||!client?.motion){
+   if(trial||!currentLive()||!shown?.m.live||busy||age()>=maxAge||!client?.motion){
      write('等待稳定的真板实时数据后再试');return;
    }
    const t={owner:generation,id:0};
@@ -728,7 +823,7 @@
        await request('/motion/stop/'+t.id,{method:'POST'},850);return;
      }
      while(r.state==='active'&&trial===t){
-       if(!currentLive()||generation!==t.owner||!lastOK||when()-lastOK>maxAge){
+      if(!currentLive()||generation!==t.owner||!lastOK||age()>=maxAge){
          await stopTrial(t,'实时提示中断，本轮终止');return;
        }
        set('cueName',steps[r.phase][0]);set('cueNote',steps[r.phase][1]);
@@ -763,7 +858,7 @@
  $('pack').onclick=()=>{
    if(tour)exitTour();
    const item=shown;
-   const stale=busy||(item?.m.live&&!frozen&&(!lastOK||when()-lastOK>maxAge));
+   const stale=busy||(item?.m.live&&!frozen&&(!lastOK||age()>=maxAge));
    const data=item&&!stale?PackBench.read(item.m,item.box,item.plane):null;
    const sample=PackBench.panel(data);
    dialog('装箱试算 · 单次读数',[sample]);
@@ -820,7 +915,7 @@
    }else parts.push(q?'可用纹理分布不足，暂不报告误差。':'暂无近期样本。');
    parts.push('这是点击时的快照。仅在片上可信点附近做双向匹配检查，可能低估大错位。结果仅帮助检查相机，不能代替棋盘标定，也不参与深度计算。');
    const buttons=busy||frozen||snapshot?[]:[['棋盘核验与在线标定',()=>{
-     TargetGauge.open(dialog,request,()=>currentLive()&&lastOK&&when()-lastOK<maxAge?shown:null);
+   TargetGauge.open(dialog,request,()=>currentLive()&&lastOK&&age()<maxAge?shown:null);
    }]];
    dialog('双目自检',parts,buttons);
  };
@@ -1003,7 +1098,7 @@
    set('tour','▶  四档巡览');document.body.classList.remove('touring');
  };
  function chapter(t,phase){
-   const fit=phase>=2&&index.static_digest?'review':'auto';
+   const fit=phase>=2?(index.v19_digest?'v19':index.static_digest?'review':'auto'):'auto';
    if(selected!==fit)choose(fit);
    const good=Boolean(shown.box);
    const names=['双目输入','片上视差',good?'三边重建':'几何核查',good?'可见面贴图':'保留全场'];
@@ -1014,6 +1109,7 @@
    if(good&&phase===2&&selected==='review'){
      note[phase]=shown.m.boundary?.applied?'六面复核，虚线表示推断边':'支持不足，保留初始测量';
    }
+   if(good&&phase===2&&selected==='v19')note[phase]='V19 自动建模 · 虚线为推断边';
    set('tourNote',note[phase]);
    const viewName=['raw','disp','left','left'][phase];
    const spaceName=good?['full','focus','shape','photo'][phase]:'full';
@@ -1101,6 +1197,7 @@
      if(generation!==my)return;
      $('sixFit').hidden=!index.static_digest;$('extraFit').hidden=!index.check_digest;
      $('registeredFit').hidden=!index.registered_digest;
+     $('v19Fit').hidden=!index.v19_digest;
      const roster=$('roster');roster.replaceChildren();
      for(const k of [500,1000,2000,3000,0]){
        const b=document.createElement('button');
@@ -1109,6 +1206,8 @@
      }
      $('compare').disabled=false;
      const choice=index.items.find(x=>x.index===n)||index.items[0];
+     if(!client.physical&&index.v19_digest)selected='v19';
+     if(!client.physical&&config.get('fit')==='auto')selected='auto';
      if(!client.physical&&!cloud&&config.get('fit')==='review'&&index.static_digest)selected='review';
      await select(choice.tier,choice.index);
      if(!client.physical&&!cloud&&config.get('demo')==='1'&&shown?.m.origin==='development'&&shown.m.sample.index===choice.index)layout(true);
@@ -1188,8 +1287,13 @@
      rows.push([name,a[k].candidates+'/'+a[k].total,b[k].candidates+'/'+b[k].total,a[k].false+'/'+a[k].empty,
        a[k].pass_sides+'/'+a[k].total,nicePercent(a[k]?.median_pct?.[3],2)]);
    }
+   if(index.v19_digest){
+     rows.splice(1,0,['V19 自动建模',a.v19.candidates+'/'+a.v19.total,b.v19.candidates+'/'+b.v19.total,
+        a.v19.false+'/'+a.v19.empty,a.v19.pass_sides+'/'+a.v19.total,nicePercent(a.v19.median_pct?.[3],2)]);
+   }
    const ranges=[['距离档','初始输出','初始达标','最大误差']];
    if(index.static_digest)ranges[0].push('复核达标','复核最大误差');
+   if(index.v19_digest)ranges[0].push('V19 达标','V19 最大误差');
    for(const k of [500,1000,2000,3000]){
      const group=index.items.filter(t=>t.tier===k);
      const valid=group.filter(t=>t.worst!==null);
@@ -1200,10 +1304,16 @@
        ranges[ranges.length-1].push(group.filter(t=>t.review_pass).length+'/'+group.length,
             after.length?nicePercent(Math.max(...after.map(t=>t.review_worst)),2):'—');
      }
+     if(index.v19_digest){
+       const fitted=group.filter(t=>t.v19_worst!=null);
+       ranges.at(-1).push(group.filter(t=>t.v19_pass).length+'/'+group.length,
+            fitted.length?nicePercent(Math.max(...fitted.map(t=>t.v19_worst)),2):'—');
+     }
    }
    dialog('走廊实拍 · 21 组实物与 6 组空场',[
      '#同组输入，多种几何路线',table(rows),
      '¹ 只统计 10 组尺量数据。误差中位数只包含有输出的样本。无输出计为未通过。空场为同一批 6 组。',
+     ...(index.v19_digest?['V19 三边、体积和箱心距五项同时达标 '+a.v19.pass_all+'/'+a.v19.total+'。开发组静置回放，未验证现场精度。预测 '+index.v19_digest+'，评分 '+index.v19_score+'。']:[]),
      '#四档距离，合并两批开发实物',table(ranges),
      '长、宽、高均严格低于各档内部目标才算达标，分别为 1%、1.5%、2%、3%。两批有重复实物，早期缺少尺量中心距。私有盲测未使用。',
      '回放组签名 '+index.digest+'。无空场行是自动模式的 8 帧初始解，后续每帧另行验证。联合精修行允许同机位空场，两个结果相互冲突时拒测。',
@@ -1215,7 +1325,7 @@
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
-   threaded,verifyFailures,
+   threaded,verifyFailures,prefetch,lastFrameTimes,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
    hasMetric:!!shown?.xyz?.surface,metricSource:shown?.m.surface?.source,metricRim:shown?.m.surface?.rim?.edge,
@@ -1225,7 +1335,8 @@
    repeatCount:repeatState?.total||0,hasExtra:!!shown?.m.contact?.applied,trialView,
    hasGround:!!shown?.m.ground,groundPoint:!!shown?.m.ground?.accepted,registeredFit:!!shown?.m.registered_check?.applied,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
-   hidden:document.hidden,age:when()-lastOK,view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});
+   pose:shown?.pose?.frame,poseCRC:shown?.pose?.crc,
+   hidden:document.hidden,age:age(),view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});
  async function init(){
    document.body.classList.toggle('cloud',cloud);active('layers',true);
    clearProbe();lastOpen=when();

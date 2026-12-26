@@ -1,0 +1,75 @@
+# Reuse an explicitly selected proof, for this PC only. No adapter or flash writes.
+[CmdletBinding()]
+param([switch]$CheckOnly, [switch]$Program, [switch]$IsolatedCable, [switch]$Recheck,
+      [switch]$Bench, [ValidateSet(60,600)][int]$Seconds=60)
+$ErrorActionPreference="Stop"
+Set-StrictMode -Version Latest
+if($Program -ne $IsolatedCable -or ($Program -and $CheckOnly)){throw "Specify -Program -IsolatedCable together for SRAM"}
+if($Recheck -and ($CheckOnly -or $Program -or $Bench -or $IsolatedCable)){
+    throw 'Use -Recheck alone. This mode cannot program SRAM.'
+}
+if(($Bench -and ($CheckOnly -or $Program)) -or (!$Bench -and $PSBoundParameters.ContainsKey('Seconds'))){
+    throw 'Use -Bench [-Seconds 60|600] alone. This mode cannot program SRAM.'
+}
+$root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
+$cards=@(Get-NetAdapter -Physical | Where-Object {
+    $_.Status -eq 'Up' -and $_.FullDuplex -and $_.LinkSpeed -eq '1 Gbps' -and $_.MediaType -eq '802.3' -and
+    !(Get-NetRoute -InterfaceIndex $_.ifIndex -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)
+})
+if($cards.Count -ne 1){throw 'Expected one isolated 1GbE physical port'}
+$card=$cards[0]
+$ip=@(Get-NetIPAddress -InterfaceIndex $card.ifIndex -AddressFamily IPv4 | Where-Object AddressState -eq 'Preferred')
+if($ip.Count -ne 1){throw "Expected one local IPv4 on the dedicated cable"}
+$env:PG200_LOCAL_IP=$ip[0].IPAddress
+$env:PG200_LOCAL_MAC=$card.MacAddress
+$env:PG200_ADAPTER=$card.Name
+if($Recheck){
+    if(Get-NetUDPEndpoint -LocalPort 52010 -ErrorAction SilentlyContinue){throw 'Close the active receiver first'}
+    & python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --recheck
+    exit $LASTEXITCODE
+}
+if($Bench){
+    if(Get-NetUDPEndpoint -LocalPort 52010 -ErrorAction SilentlyContinue){throw 'Close the active receiver first'}
+    # Only the independent display check needs Node, Playwright and Edge.
+    $modules=Join-Path $HOME '.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules'
+    if(!$env:NODE_PATH -and (Test-Path -LiteralPath "$modules\playwright\package.json" -PathType Leaf)){
+        $env:NODE_PATH=$modules
+    }
+    & python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --bench $Seconds
+    exit $LASTEXITCODE
+}
+if(!$Program -and !$CheckOnly){
+    & python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --live
+    exit $LASTEXITCODE
+}
+$run=& python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --inspect
+if($LASTEXITCODE -or @($run).Count -ne 1 -or $run -notmatch '^(guard42|osr[12]|osr2_guard42)_\d{8}_\d{6}_\d{6}_s[123]$'){
+    throw 'Unverified station selection. No fallback.'
+}
+$load=@('-NoProfile','-NonInteractive','-File',"$PSScriptRoot/load_candidate.ps1",
+        '-Interface',$card.ifIndex,'-LocalAddress',$env:PG200_LOCAL_IP,'-Run',$run)
+if($CheckOnly){
+    & pwsh.exe @load
+    exit $LASTEXITCODE
+}
+if(Get-NetUDPEndpoint -LocalPort 52010 -ErrorAction SilentlyContinue){throw 'Close the active receiver first'}
+Write-Host "Qualifying and loading selected local SRAM. Do not disconnect the PG200."
+$output=@(& pwsh.exe @load -IsolatedCable -Program)
+if($LASTEXITCODE -or $output.Count -ne 4 -or !$output[-1].EndsWith(" $run DONE=1")){
+    throw 'SRAM load did not complete'
+}
+$folder=(Resolve-Path -LiteralPath $output[0]).Path
+$wired=Split-Path -Path $folder -Leaf
+if($wired -notmatch '^trial19_\d{8}_\d{6}_\d{3}$' -or $folder -ne (Join-Path $root "board_test_kit\results_v11\$wired")){
+    throw 'Missing local result'
+}
+Write-Host "SRAM loaded. Verifying the live network and C1/D1 on COM9."
+$log=@(& python -s -B -X utf8 -u "$PSScriptRoot/prove_live.py" $wired --seconds 20 --reader iocp)
+$log|ForEach-Object {Write-Host $_}
+if($LASTEXITCODE -or $log.Count -lt 1 -or $log[0] -notmatch '^(proof19_\d{8}_\d{6}_\d{6}) '){
+    throw "No matching C1/D1 proof. Selection unchanged."
+}
+$proof=($log[0] -split ' ')[0]
+& python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --select $proof
+if($LASTEXITCODE){throw 'Proof failed to qualify for live use'}
+Write-Host "Verified. Run OmniStereo.cmd live."

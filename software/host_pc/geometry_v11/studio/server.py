@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import socket
 import struct
+import time
 from urllib.parse import urlsplit, parse_qs
 from ..dashboard import Handler as Base, encode
 from . import gauge,guide_session
@@ -58,6 +59,8 @@ class Web(Base):
         if path.path == "/about":
             return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
                                   catalog=history is not None, motion=self.server.trial is not None))
+        if path.path == "/bench-clock" and stream and getattr(stream, "profiler", None) is not None:
+            return self.send(dict(qpc=time.perf_counter(), session=stream.profiler.begin))
         if path.path == "/live" and stream:
             meta, raw = stream.head(params.get("after", [""])[0], with_points=True)
             self.send(meta, raw)

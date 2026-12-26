@@ -156,11 +156,14 @@ def run(wired, seconds):
     from live_binding import RESULTS, decode, stamp, store
     from hdmi_uart_win import open_port
     if not 10<=seconds<=1200:raise ValueError("duration must be 10..1200 seconds")
+    if wired.startswith("trial19_"):
+        sys.path.insert(0, str(ROOT/"verification/v19_verify"))
+        from qualification import decode
     info,_,_=decode(wired)
     name=info["run"]
-    if not name.startswith(("guard30_","guard42_")):
+    if not name.startswith(("guard30_","guard42_","osr1_","osr2_")):
         raise ValueError("paired guard build required")
-    target=42 if name.startswith("guard42_") else 30
+    target=30 if name.startswith("guard30_") else 42
     out=RESULTS/("raster_"+stamp())
     out.mkdir(exist_ok=False)
     rows=[]

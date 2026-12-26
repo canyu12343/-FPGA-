@@ -12,6 +12,8 @@ MENU = {
     "metric":  ("启动经典计量工作站，和 live 二选一", "Open_Metric_Station.cmd"),
     "eyes":    ("双目取景，需要先启动 metric", "Open_Stereo_Eyes.cmd"),
     "model":   ("箱体模型，需要先启动 metric", "Open_Parcel_View.cmd"),
+    "bench":   ("实板链路测速 60 秒，须先退出接收程序", "verification/v19_verify/station.ps1"),
+    "confirm": ("仅复核当前板卡与接收程序，须先退出接收程序", "verification/v19_verify/station.ps1"),
     "restore": ("恢复本机已核验的板上 SRAM，另需确认", "Restore_PG200_SRAM.cmd"),
 }
 
@@ -31,11 +33,15 @@ def commands(key):
     if target.endswith(".cmd"):
         script = Path("software", "launchers", target)
         command = ["cmd.exe", "/d", "/c", str(script)]
+    elif target.endswith(".ps1"):
+        script = Path(target)
+        command = ["pwsh.exe", "-NoProfile", "-NonInteractive", "-File", str(script),
+                   "-Recheck" if key == "confirm" else "-Bench"]
     else:
         script = Path(target)
         command = [sys.executable, "-s", "-B", "-X", "utf8", "-u", str(script)]
         if key == "prepare":
-            command.append("--kernels-only")
+            command.extend(("--kernels-only","--v19"))
     if not (ROOT / script).is_file():
         raise SystemExit(f"缺少 {script}，请确认工程已完整检出。")
     return command
@@ -55,12 +61,12 @@ def main(argv):
     if interactive:
         show()
         try:
-            key = input("输入编号 1–7 或名称，回车退出 > ").strip().lower()
+            key = input("输入编号 1–9 或名称，回车退出 > ").strip().lower()
         except EOFError:
             return 0
         if not key:
             return 0
-        if key in tuple("1234567"):
+        if key in tuple("123456789"):
             key = list(MENU)[int(key)-1]
     else:
         key = argv[0].lower()
@@ -69,7 +75,7 @@ def main(argv):
     if key not in MENU:
         raise SystemExit("未识别的操作。运行 OmniStereo.cmd --help 查看入口。")
     code = subprocess.call(commands(key), cwd=ROOT)
-    if interactive and code == 0 and key in {"check", "prepare"}:
+    if interactive and (key in {"bench","confirm"} or code == 0 and key in {"check", "prepare"}):
         input("按回车键关闭窗口。")
     return code
 

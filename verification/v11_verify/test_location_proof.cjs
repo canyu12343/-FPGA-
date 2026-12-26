@@ -10,7 +10,25 @@ const ctx=await b.newContext({viewport:{width:1440,height:900}});
 const h=path.resolve(__dirname,'../../software/host_pc/geometry_v11/studio');
 const cam={fx:600,fy:600,cx:320,cy:240,baseline_mm:30,d_cx:0};
 let suspended=false;
+const pipeline=process.argv.includes('--pipeline');
+let injection='';
 let frame=200;const useXYZ=process.argv.includes('--xyz');
+let poseCase='';
+function mockPose(m){
+ const {corners,left,right,xyz}=mockReport().box;
+ const p={corners,left,right,xyz,frame:m.frame.id,crc,measured_frame:m.frame.id,
+   initial:12,key_frame:51,metric_ready:false,fresh:true,hidden_inferred:true,
+   evidence:{measured:[65,52,0],lines:5,native_px:.07,contour_px:.22,fold_gain_px:.32}};
+ m.solid={pose:p,state:'checking'};
+ if(poseCase==='stale')p.frame--;
+ if(poseCase==='crc')p.crc++;
+ if(poseCase==='old')p.fresh=false;
+ if(poseCase==='illegal')p.dims=[290,80,178];
+ if(poseCase==='eye')p.right[2][0]+=8;
+ if(poseCase==='weak')p.evidence.measured=[30,0,0];
+ if(poseCase==='flat')p.evidence.fold_gain_px=0;
+ if(poseCase==='center')p.xyz[1]+=11;
+}
 const raw=Buffer.alloc(640*480*7);
 for(let j=0;j<480;j++)for(let i=0;i<640;i++){
  const k=(j*640+i)*7;
@@ -164,12 +182,16 @@ await ctx.route('**/*',async r=>{
    await new Promise(x=>setTimeout(x,40));
    if(suspended)return r.fulfill({status:204});
    let m={frame:{id:frame++,epoch:98,crc},key:'k'+frame,tracking:{plane,stable:true},location_ms:33.52,loc_ok:true,loc_error:false,hw,confidence_layout:'axes_r4_q6_v11',
-     accuracy_verified:false,cam,origin:'hardware',age_ms:31,live:true,invalid:10.3,trusted:64.52,alert_ms:31,dt:.13,
+     accuracy_verified:false,cam,origin:'hardware',age_ms:31,held_ms:40,live:true,invalid:10.3,trusted:64.52,alert_ms:31,dt:.13,
      rates:{sensor:30,processed:30,faces:29,intact:30,counts:{missing:2}},sectors:[0,1,2,2,0]};
    if(useXYZ){
      m.frame.epoch=99;
      m.xyz8={version:1,slots:12792,valid:12792,crc:crc32(pts),raw_crc:crc,frame:m.frame.id};
    }
+   if(injection==='expired')m.age_ms=260;
+   if(injection==='wait')m.held_ms=5000;
+   if(injection==='wrong-xyz')m.xyz8.frame--;
+   if(poseCase)mockPose(m);
    const json=Buffer.from(JSON.stringify(m));
    const len=Buffer.alloc(4);len.writeUInt32LE(json.length);
    return r.fulfill({body:Buffer.concat(useXYZ?[len,json,raw,pts]:[len,json,raw]),contentType:'application/octet-stream'});
@@ -181,10 +203,36 @@ await ctx.route('**/*',async r=>{
 const page=await ctx.newPage();
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:18900/');
+await page.goto('http://127.0.0.1:18900/?pipeline='+(pipeline?'1':'0'));
 await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:16500});
+assert.equal((await page.evaluate(()=>studioStatus())).prefetch,pipeline);
 if(bench)await repeatButtons(page);
 if(trial)await movement(page);
+if(process.argv.includes('--pose')){
+   poseCase='valid';
+   await page.waitForFunction(()=>Number.isInteger(studioStatus().pose));
+   for(const mode of ['focus','full','axis','photo','shape',...(useXYZ?['xyz']:[])]){
+     await page.click('[data-scene="'+mode+'"]');
+     const record=await page.evaluate(()=>{
+       const s=studioStatus();
+       return [s.mode,s.pose===s.id&&s.poseCRC===s.crc&&!s.cube&&!s.plane,
+         ...['modelTitle','va','vb','vc','vd','range','position'].map(x=>document.getElementById(x).textContent)];
+     });
+     assert.deepEqual(record,[mode,true,'姿态跟随','—','—','—','—','—','—']);
+   }
+   for(const mode of ['stale','crc','old','illegal','eye','weak','flat','center']){
+     const base=frame;
+     poseCase=mode;
+     await page.waitForFunction(v=>studioStatus().id>v,base);
+     const v=await page.evaluate(()=>studioStatus());
+     assert(!v.cube&&!v.plane&&v.pose===undefined,mode);
+   }
+   poseCase='valid';
+   await page.waitForFunction(()=>Number.isInteger(studioStatus().pose));
+   poseCase='';
+   await page.waitForFunction(()=>studioStatus().plane&&studioStatus().pose===undefined);
+   console.log('PASS pose-only overlay, no metric values, 8 invalid poses and recovery');
+}
 if(useXYZ){
  await page.click('[data-scene="xyz"]');
  const s=await page.evaluate(()=>studioStatus());
@@ -214,6 +262,19 @@ if(useXYZ){
    if(mode==='xyz')assert(recovered.chipFilter&&recovered.points===s.points);
  }
  await restore('xyz');
+ if(pipeline){
+   for(const problem of ['wrong-xyz','expired','wait']){
+     const prior=await page.evaluate(()=>studioStatus());
+     injection=problem;
+     await page.waitForFunction(()=>!studioStatus().source,null,{timeout:4500});
+     const gone=await page.evaluate(()=>studioStatus());
+     assert(!gone.id&&!gone.chipFrame&&!gone.cube&&gone.points===0);
+     if(problem==='wrong-xyz')assert(gone.verifyFailures>prior.verifyFailures);
+     injection='';
+     await page.waitForFunction(i=>studioStatus().id>i,prior.id,{timeout:4500});
+   }
+   console.log('PASS no stale or mismatched frame in prefetch');
+ }
  await page.click('[data-scene="axis"]');
  await restore('axis');
  await page.click('[data-scene="xyz"]');

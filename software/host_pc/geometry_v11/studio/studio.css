@@ -59,6 +59,7 @@ h2 svg{color:#83b6df}
 #sensorImage,#space{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 #sensorImage{object-fit:contain;cursor:crosshair}
 #sensorImage.nativeQ{image-rendering:pixelated}
+#sensorImage.past{opacity:.42;cursor:default}
 .vision{container:observation / inline-size}
 #heatBar:not([hidden]){display:flex;align-items:center;gap:10px;min-height:39px;padding:6px 12px;background:#0d151f;border-top:1px solid #253441;flex-wrap:wrap}
 #heatScale{display:flex;align-items:center;gap:8px;flex:1 1 140px;min-width:0;color:#deebfa}

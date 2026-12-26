@@ -76,6 +76,7 @@ class Profile:
         self.rx = deque(maxlen=40000)
         self.pc = deque(maxlen=40000)
         self.cube = deque(maxlen=40000)
+        self.pose = deque(maxlen=40000)
         self.ms = deque(maxlen=40000)
         self.identity = deque(maxlen=40000)
         self.begin = self.end = None
@@ -89,13 +90,22 @@ class Profile:
     def scalar_trace(self):
         return dict(begin=self.begin, end=self.end, frequency_hz=27000000,
                     rx=[[*r,*identity] for r,identity in zip(self.rx,self.identity,strict=True)],
-                    analysed=list(self.pc), cuboid=list(self.cube))
+                    analysed=list(self.pc), cuboid=list(self.cube), pose=list(self.pose))
 
     def result(self, f, meta, marks):
         pair = (marks[-1], f["frame_id"])
         self.pc.append(pair)
-        if meta.get("solid", {}).get("state") == "live":
+        solid = meta.get("solid", {})
+        if solid.get("state") == "live":
             self.cube.append(pair)
+        if solid.get("pose") is not None:
+            p = solid["pose"]
+            if (solid.get("state") != "checking" or solid.get("box") is not None
+                    or p.get("fresh") is not True or p.get("metric_ready") is not False
+                    or p.get("frame") != p.get("measured_frame") or p.get("frame") != pair[1]
+                    or p.get("crc") != f["crc32"]):
+                raise ValueError("invalid pose identity")
+            self.pose.append(pair)
         self.ms.append(tuple((b-a)*1000. for a,b in zip((f["seconds"],)+marks[:-1], marks)))
 
     def report(self):
@@ -118,4 +128,4 @@ class Profile:
                     first_analysis_ms=round((self.pc[0][0]-self.begin)*1000.,3),
                     max_samples=self.pc.maxlen, stage_ms_p50_p95_p99_max=stages,
                     **{k: distinct(v,start,self.end) for k,v in
-                       (("rx",self.rx),("pc",self.pc),("live_cuboid",self.cube))})
+                       (("rx",self.rx),("pc",self.pc),("live_cuboid",self.cube),("live_pose",self.pose))})

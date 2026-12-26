@@ -16,7 +16,7 @@ const Space = (() => {
   const mix = (a,b,t) => a.map((v,i)=>v*(1-t)+b[i]*t);
   const norm = a => a.map(v=>v/(mag(a)||1));
   const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
-  const model = () => live && (live.box||live.plane);
+  const model = () => live && (live.box||live.pose||live.plane);
   const axes3 = ['X','Y','Z'];
   const palette = new Uint32Array(256*16);
   for(let k=0;k<256;k++) for(let h=0;h<16;h++){
@@ -101,7 +101,7 @@ const Space = (() => {
   }
   let thin=0;
   function photo(f){
-    if(!live?.raw||!model()||model().method==='two_poses')return 0;
+    if(!live?.raw||live.pose||!model()||model().method==='two_poses')return 0;
     const m=model(),p=m.corners,d=live.raw,cam=live.m.cam;
     const pix=new Uint32Array(dots.data.buffer),fw=layer.width,fh=layer.height;
     pix.fill(0);
@@ -164,10 +164,10 @@ const Space = (() => {
     const U=!all?roi.corners[0]:null;
     let axes,half;
     if(!all){
-      axes=(live.box?[1,2,4]:[1,3]).map(i=>diff(roi.corners[i],U));
+      axes=(live.box||live.pose?[1,2,4]:[1,3]).map(i=>diff(roi.corners[i],U));
       half=axes.map(a=>mag(a)/2);
       axes=axes.map(norm);
-      if(!live.box){axes.push(roi.normal);half.push(0)}
+      if(!live.box&&!live.pose){axes.push(roi.normal);half.push(0)}
     }
     let count=0;
     for(let j=t;j<b;j+=stride){
@@ -254,6 +254,10 @@ const Space = (() => {
     const m=model();
     if(!m)return;
     const poly=m.corners.map(f.project), closed=!!live.box;
+    if(live.pose){
+      for(const k of [1,2,4])for(let i=0;i<8;i++)if(!(i&k))line(poly[i],poly[i|k],'#ffc65b',1.7);
+      return;
+    }
     const corners=poly.length, labels=[];
     if(closed){
       const faces=[ [0,2,6,4], [1,3,7,5], [0,1,3,2], [4,5,7,6], [0,1,5,4], [2,3,7,6] ];
@@ -357,7 +361,7 @@ const Space = (() => {
     if(mode!=='xyz')shapes(f);else chipMark(f);
     gridAxes(f,n);
     canvas.dataset.points=String(count);
-    $('cloudLabel').textContent=closeup?
+    $('cloudLabel').textContent=live.pose&&mode!=='xyz'?'同帧姿态 · 静止后测量':closeup?
       '片上 XYZ · 半径 '+Math.round(closeup.radius)+' mm · 投影 '+count.toLocaleString('en-US')+' 点':
       mode==='xyz'?
       '片上 XYZ · '+(chipAxes.checked?live.xyz.supported.toLocaleString('en-US')+' / ':'')+

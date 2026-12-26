@@ -1,0 +1,76 @@
+# Explicit SRAM-only local bench. No flash, server, adapter or Windows changes.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidatePattern('^(guard42|osr[12]|osr2_guard42)_\d{8}_\d{6}_\d{6}_s[123]$')][string]$Run,
+    [Parameter(Mandatory)][int]$Interface,
+    [Parameter(Mandatory)][string]$LocalAddress,
+    [switch]$IsolatedCable,
+    [switch]$Scan,
+    [switch]$Program
+)
+$ErrorActionPreference='Stop'
+# The unguarded OSR2 image is a timing/control experiment only. Its old
+# intermediate OV5640 clock sequence was superseded before board testing.
+if ($Program -and $Run -match '^osr2_\d') {
+    throw 'OSR2 control is offline-only. Use a qualified osr2_guard42 candidate.'
+}
+$root=(Resolve-Path "$PSScriptRoot/../..").Path
+function Confirm-DirectPort {
+    $port=Get-NetAdapter -InterfaceIndex $Interface
+    if ($port.Status -ne 'Up' -or $port.LinkSpeed -ne '1 Gbps' -or !$port.FullDuplex -or
+        (Get-NetIPAddress -InterfaceIndex $Interface -AddressFamily IPv4).IPAddress -notcontains $LocalAddress -or
+        (Get-NetRoute -InterfaceIndex $Interface -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)) {
+        throw 'Expected one dedicated, directly connected full-duplex 1GbE port'
+    }
+    return $port.MacAddress
+}
+$env:PG200_LOCAL_MAC=Confirm-DirectPort
+$env:PG200_LOCAL_IP=$LocalAddress
+$row=python -s -B -X utf8 "$PSScriptRoot/qualification.py" $Run
+if($LASTEXITCODE){throw 'Build or receiver qualification failed'}
+$data=$row|ConvertFrom-Json
+if(!$data.receipt -or $data.epoch -ne 99 -or $data.sensor_class -ne 42 -or
+   $data.measurement_verified -ne $false -or !$data.pass_internal -or !$data.private -or
+   $data.mode -ne 'sram_only' -or $data.port -ne 52010 -or $data.run -ne $Run -or
+   $data.transport -ne $(if ($Run.StartsWith('osr')){$Run.Substring(0,4).ToUpperInvariant()}else{'OSC9'})){throw 'Unqualified image'}
+$bit=(Resolve-Path -LiteralPath $data.file).Path.Replace('\','/')
+if ($bit -match '[^\x20-\x7e]|[{}]' -or !$bit.EndsWith('/contest_board_v9.sbit') -or
+    (Get-FileHash -LiteralPath $bit).Hash -ne $data.sha){throw 'Unexpected image path or hash'}
+if(!$Program -and !$Scan){"Verified $Run $($data.transport) $($data.sha)";exit 0}
+if($Program -and (!$IsolatedCable -or $Scan)){throw 'Use -IsolatedCable -Program without -Scan for SRAM'}
+$bin=if($env:PG200_PDS){$env:PG200_PDS}else{'D:/PDS_2025.2/PDS_2025.2-ads/bin'}
+if(!(Test-Path -LiteralPath "$bin/cdt_cfg_shell.exe" -PathType Leaf)){throw 'Missing PDS configurator'}
+$bench="$root/board_test_kit/results_v11/trial19_$(Get-Date -Format yyyyMMdd_HHmmss_fff)"
+New-Item -ItemType Directory $bench | Out-Null
+Write-Output $bench
+Push-Location -LiteralPath $bench
+try {
+    $row|Set-Content -LiteralPath verified.json -Encoding utf8
+    foreach($name in 'scan','load') {
+        $cmd=@('cfg_scan_chain')
+        if($name -eq 'load') {
+            if(!$Program){break}
+            if((Confirm-DirectPort) -ne $env:PG200_LOCAL_MAC -or
+                (Get-NetUDPEndpoint -LocalPort 52010 -ErrorAction SilentlyContinue) -or
+                (Get-FileHash -LiteralPath $bit).Hash -ne $data.sha){throw 'NIC/bit changed or receiver active'}
+            $cmd+=@("cfg_assign_file -file {$bit}",'cfg_program')
+        }
+        $cmd+='exit'
+        $cmd | Set-Content -LiteralPath "$bench/$name.tcl" -Encoding ascii
+        $tcl=("$bench/$name.tcl").Replace('\','/')
+        & "$bin/cdt_cfg_shell.exe" -ip 127.0.0.1 -port 65510 -file $tcl *> "$name.log"
+        $rc=$LASTEXITCODE
+        $out=Get-Content -LiteralPath "$name.log" -Raw
+        if($rc -ne 0 -or $out -match '(?m)^E:' -or $out -notmatch 'cfg_scan_chain successfully' -or
+           [regex]::Matches($out,'(?m)^Cable index ').Count -ne 1 -or
+           [regex]::Matches($out,'(?m)^PG2L200H\s*$').Count -ne 1 -or
+           [regex]::Matches($out,'This device configure situation').Count -ne 1){throw 'Wrong cable or device'}
+        if($name -eq 'load' -and ($out -notmatch 'cfg_program successfully' -or $out -notmatch 'The done bit is 1')){
+            throw 'SRAM not confirmed'
+        }
+        Write-Output "PG2L200H $name OK"
+    }
+    if($Program){"$(Get-Date -Format o) $Run DONE=1" | Tee-Object -FilePath result.txt}
+} finally {
+    Pop-Location
+}

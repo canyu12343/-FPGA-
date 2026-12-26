@@ -1,0 +1,146 @@
+// Local, headless client. Count unique verified wire exposures sampled at
+// animation frames. No desktop automation, local storage, video or screenshots.
+'use strict';
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const port = Number(process.argv[2]), seconds = Number(process.argv[3]);
+const args = process.argv.slice(4);
+const worker = args[0] === '--worker';
+const pipeline = args[0] === '--pipeline';
+const views = worker || pipeline ? args.slice(1) : args;
+const base = 'http://127.0.0.1:' + port;
+assert(Number.isInteger(port) && port >= 1024 && port < 65536);
+assert(Number.isInteger(seconds) && seconds >= 10 && seconds <= 900);
+assert(views.length && views.every(v => ['left','right','depth','disp','raw'].includes(v)));
+const directory = path.resolve(__dirname, '../../.sim_out/v19');
+const file = 'browser_' + new Date().toISOString().replace(/[-.:TZ]/g,'')+'.json';
+
+function describe(trace) {
+  let min=Infinity, gap=0, skips=0, bursts=0, dup=0, start=0;
+  const { times, ids, duration } = trace;
+  const set=new Set();
+  for (let i=0; i<times.length; i++) {
+    gap=Math.max(gap,times[i]-(times[i-1]||0));
+    if (set.has(ids[i])) dup++;
+    set.add(ids[i]);
+    if (i) {
+      const step=(ids[i]-ids[i-1])>>>0;
+      if(step>1 && step<0x80000000) skips+=step-1;
+      else if(step!==1) bursts++;
+    }
+  }
+  gap=Math.max(gap,duration-(times.at(-1)||0));
+  // Every complete half-open window. Losses at either edge count.
+  const ns=times.map(v=>Math.round(1e6*v)), width=10000000000;
+  while(start<ns.length && ns[start]<width)start++;
+  min=start;
+  for(let i=0;i<ns.length && ns[i]+width<duration*1e6;i++){
+    while(start<ns.length && ns[start]<=ns[i]+width)start++;
+    min=Math.min(min,start-i-1);
+  }
+  return {view:trace.view, fps:+(set.size*1000/duration).toFixed(3), frames:set.size,
+    min10:min, skips, gap_ms:+gap.toFixed(1), dup, reversed:bursts,
+    refresh_hz:+(trace.raf*1000/duration).toFixed(2), received:trace.decoded,
+    client_draws:trace.draws, stale:trace.stale, thread:trace.thread,
+    mismatched:trace.mismatched, verify_errors:trace.errors};
+}
+
+(async()=>{
+  const browser=await chromium.launch({channel:'msedge',headless:true,
+    args:['--disable-background-networking','--disable-component-update','--no-first-run']});
+  const report={mode:'isolated-headless-animation-frame',images:false,views:[],scriptErrors:0};
+  try{
+    const page=await browser.newPage({viewport:{width:1536,height:900},deviceScaleFactor:1,locale:'zh-CN'});
+    page.on('pageerror',e=>{report.scriptErrors++;console.error(e.name,e.message.slice(0,95))});
+    const deadline=Date.now()+70000;
+    for(;;){
+      try {
+        const r=await page.request.get(base+'/about',{headers:{'X-OmniStereo':'studio-v11'},timeout:800});
+        const d=await r.json();
+        assert(d.name==='OmniStereo-Studio' && d.physical && !d.catalog);
+        break;
+      } catch(e) {
+        if(Date.now()>deadline)throw e;
+        await new Promise(done=>setTimeout(done,350));
+      }
+    }
+    await page.goto(base+(worker?'/?verify=worker':pipeline?'/?pipeline=1':'/?pipeline=0'),
+      {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.studioStatus?.().source==='hardware',null,{timeout:18000});
+    for(const view of views) {
+      await page.locator('[data-view="'+view+'"]').click();
+      const sample=await page.evaluate(async([duration,view])=>{
+        const next=()=>new Promise(done=>requestAnimationFrame(()=>done(performance.now())));
+        async function sync(){
+          const rows=[];
+          for(let i=0;i<8;i++){
+            const a=performance.now();
+            const r=await fetch('/bench-clock',{cache:'no-store',headers:{'X-OmniStereo':'studio-v11'}});
+            if(!r.ok)throw Error('missing trial clock');
+            const {qpc,session}=await r.json();
+            rows.push([a,performance.now(),qpc,session]);
+          }
+          return rows;
+        }
+        const before=await sync();
+        const ready=performance.now();
+        let t=await next();
+        while(t-ready<1200)t=await next();
+        let first=window.studioStatus(), last=first.id, current=first;
+        const out={view,duration,raf:0,ids:[],models:[],poses:[],times:[],keys:[],stale:0,mismatched:0,
+          thread:first.threaded,pipeline:first.prefetch,client:[],start:t,before};
+        const start=t;
+        let lastHealthy=t;
+        while((t=await next())-start<duration){
+          out.raf++;
+          current=window.studioStatus();
+          if(t-lastHealthy>2000){
+            // A quiet camera may recover. A gone server cannot. Do not spend
+            // the rest of a ten minute test polling a process that exited.
+            const pulse=await fetch('/bench-clock',{cache:'no-store',
+              headers:{'X-OmniStereo':'studio-v11'},signal:AbortSignal.timeout(3000)});
+            if(!pulse.ok||(await pulse.json()).session!==before[0][3])throw Error('lost server');
+            lastHealthy=t;
+            continue;
+          }
+          if(current.source!=='hardware'||current.view!==view||current.frozen||current.snapshot||
+             current.archive||current.hidden||current.age>=250||!Number.isInteger(current.id)){
+            out.stale++;continue;
+          }
+          if (current.chipFrame!==current.id||current.epoch!==99||
+              parseInt(current.keys.slice(0,8),16)!==current.id) {
+            out.mismatched++;continue;
+          }
+          if(last===current.id)continue;
+          lastHealthy=t;
+          if(!current.threaded)out.client.push(current.lastFrameTimes);
+          if(current.cube)out.models.push(current.id);
+          if(current.pose!==undefined){
+            if(current.pose!==current.id||current.poseCRC!==current.crc||current.cube||current.plane)
+              out.mismatched++;
+            out.poses.push(current.id);
+          }
+          out.times.push(t-start); out.ids.push(current.id); out.keys.push(current.keys);last=current.id;
+        }
+        out.decoded=current.seen-first.seen;
+        out.draws=current.rendered-first.rendered;
+        out.errors=current.verifyFailures-first.verifyFailures;
+        out.after=await sync();
+        return out;
+      },[seconds*1000,view]);
+      const summary=describe(sample);
+      assert.equal(summary.thread, worker);
+      assert.equal(sample.pipeline,pipeline);
+      console.log(JSON.stringify(summary));
+      report.views.push({summary,trace:sample});
+    }
+  } finally {
+    await browser.close();
+    fs.mkdirSync(directory,{recursive:true});
+    fs.writeFileSync(path.join(directory,file),JSON.stringify(report),{flag:'wx'});
+    console.log(file);
+  }
+  assert(report.scriptErrors===0 && report.views.every(({summary:s})=>
+    s.frames>0&&!s.dup&&!s.reversed&&!s.mismatched&&!s.verify_errors));
+})().catch(e=>{console.error(e.message.slice(0,340));process.exitCode=1});
