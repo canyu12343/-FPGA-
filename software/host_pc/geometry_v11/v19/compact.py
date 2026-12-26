@@ -9,6 +9,7 @@ import ctypes as ct
 import math
 import time
 import zlib
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,34 @@ N = 640*480
 MODES = {"OSR1": (b"OSR1", 5, 3), "OSC9": (b"OSC9", 7, 2), "OSR2": (b"OSR2", 5, 4)}
 if (mi.STRIDE, mi.BATCH, wire.HEADER, wire.PIXELS, SIZE) != (1456, 256, 96, 192, (COUNT-1)*64):
     raise RuntimeError("unsupported frame layout")
+
+
+class FragmentGaps:
+    """Small fixed-size diagnostic on discarded exposures only, never reconstruct data."""
+    def __init__(self):
+        self.totals = Counter()
+
+    def observe(self, bitmap, remaining, interior):
+        c = self.totals
+        c["rollovers"] += 1
+        if not interior:
+            c["boundary"] += 1
+            return
+        have = np.frombuffer(bitmap, dtype="u1")
+        absent = np.flatnonzero(have == 0)
+        if len(absent) != remaining or not 0 < remaining < len(have):
+            raise RuntimeError("inconsistent fragment map")
+        c["interior"] += 1
+        c["missing_packets"] += remaining
+        c["missing_tail"] += int(not have[-1])
+        upper = next(x for x in (1,4,16,32,64,80,128,256,512,len(have)) if remaining<=x)
+        c[f"bucket_{upper}"] += 1
+        c["bursts"] += 1+int(np.count_nonzero(np.diff(absent) > 1))
+        # Counterfactual only: all parity would arrive, one erasure per
+        # residue, increased packet rate has no effect. Never credit as RX.
+        for stripes in (40,80,160,256):
+            if remaining<=stripes and np.max(np.bincount(absent % stripes))==1:
+                c[f"ideal_{stripes}"] += 1
 
 
 class Decoder(mi.MetricDecoder):
@@ -59,8 +88,12 @@ class Decoder(mi.MetricDecoder):
         self.next_index = 0
         self.valid_ms = []
         self.bad_packets = 0
+        self.gaps = FragmentGaps()
+        self.interior = False
+        self._interrupted = False
 
     def _start(self, seq, skew, now):
+        delta = 0
         if self.last is not None:
             delta = (seq-self.last) & 0xffffffff
             if not 0 < delta < 0x80000000:
@@ -70,8 +103,11 @@ class Decoder(mi.MetricDecoder):
                 self.counts["missing"] += delta-1
                 self.generation += 1
         if self.current is not None:
+            self.gaps.observe(self.filled, self.remaining, self.interior and delta==1)
             self.bad_packets += self.remaining
             self._reject("incomplete")
+        self.interior = delta==1 and not self._interrupted
+        self._interrupted = False
         self.current = self.last = seq
         self.t0 = self.last_time = now
         self.skew = skew
@@ -83,6 +119,11 @@ class Decoder(mi.MetricDecoder):
         ct.memset(self.filled, 0, self.blocks)
         self.expected = wire.HEAD.pack(self.common[0], seq, 0, *self.common[1:], skew, 0, *self.tail[0])
         return True
+
+    def _reject(self, key):
+        if key != "incomplete":
+            self._interrupted = True
+        super()._reject(key)
 
     def push(self, packet, addr, now=None):
         if now is None:
@@ -232,6 +273,7 @@ class Publisher(old.Publish):
         times = self.dec.valid_ms
         return dict(super().details(), format=self.protocol, bytes_per_packet=self.dec.length,
                     holes_at_rollover=self.dec.bad_packets,
+                    fragment_gaps=dict(self.dec.gaps.totals),
                     validate_ms_p50_p95_max=(np.percentile(times,[50,95,100]).round(4).tolist()
                                             if times else []))
 

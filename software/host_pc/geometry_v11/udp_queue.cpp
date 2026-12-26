@@ -21,6 +21,21 @@ struct Packet {
     uint32_t size,peer;
     char data[PAYLOAD];
 };
+// A wake hint only. The consumer still receives the original datagram and
+// verifies every field, the completed frame and XYZ before publication.
+inline bool terminal_hint(const Packet& p){
+    if(!p.peer || p.size<32)return false;
+    const auto* h=reinterpret_cast<const unsigned char*>(p.data);
+    if(!(h[28]&1u) || h[29]!=6)return false;
+    const unsigned index=(unsigned(h[8])<<8)|h[9];
+    const unsigned count=(unsigned(h[10])<<8)|h[11];
+    if(index+1!=count)return false;
+    if(p.size==PAYLOAD && h[30]==7 && h[31]==2)return !std::memcmp(h,"OSC9",4);
+    if(h[30]!=5)return false;
+    if(p.size==1056 && count==1600 && h[31]==3)return !std::memcmp(h,"OSR1",4);
+    if(p.size==1312 && count==1280 && h[31]==4)return !std::memcmp(h,"OSR2",4);
+    return false;
+}
 struct Ticket {
     OVERLAPPED ov;
     WSABUF buf;
@@ -136,7 +151,7 @@ unsigned __stdcall pump(void* ptr){
             p.seconds=seconds;
             p.peer=(t.from.sin_family==AF_INET && t.from.sin_addr.s_addr==r.ip && t.from.sin_port==r.port);
             if(p.size<PAYLOAD)std::memset(p.data+p.size,0,PAYLOAD-p.size);
-            end|=(p.size==PAYLOAD&&(p.data[28]&1));
+            end|=terminal_hint(p);
             r.q[out&(r.cap-1)]=p;
             ++out;
             ++packets;

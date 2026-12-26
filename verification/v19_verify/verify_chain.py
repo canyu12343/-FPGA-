@@ -177,6 +177,9 @@ def run(station, browser, wire=None, panel=None):
     rec=report["receiver"]
     health={k:rec.get(k,0) for k in ("late","recoveries","rebinds","max_lag_ms")}
     health.update(omitted=rec.get("relay",{}).get("omitted",0),missing=report["totals"].get("missing",0))
+    if "fragment_gaps" in rec:
+        health["fragment_gaps"]=rec["fragment_gaps"]
+        health["wire_events"]=report["wire"]
     print("Entire receiver session, including warm-up",health)
     return save("chain", dict(station=station,browser=browser,health=health,
                              tool=sha(Path(__file__)),source=sha(f),
