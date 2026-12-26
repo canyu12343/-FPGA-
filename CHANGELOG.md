@@ -2,6 +2,15 @@
 
 [仓库首页](README.md) · [131 次历史提交逐条查](docs/history/README.md) · [查技术报告](docs/README.md) · [GitHub 最新提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
+## 2026-12-26 · 自动建模、量测与整机验证
+
+### 第 141 次 · 复核原工位 E97 联合评分与 E98 行偏差实验
+
+- **原因**　目录迁移后，旧的联合预测回执与三条仿真输入路径仍记录着原目录，导致新工位无法复核旧结果。
+- **处理**　[联合评分](verification/v11_verify/joint_score.py)只给指定 E97 开发档案提供显式兼容开关，校验预测、原始评分、驱动、引擎及前序输入。默认评分继续要求现行源码完全一致。[行偏差测试](verification/v11_verify/test_row_error.py)只对已知 E98 锁文件映射三个路径，仍逐项检查每个文件的 SHA-256。
+- **复验**　原始档案工位运行 `python -B verification/v11_verify/test_e97_archive.py` 通过 3 个测试。再运行 `python -B verification/v11_verify/test_row_error.py metric_20261223_025546_003880`，垂直注入 ±0.45 行，最大绝对误差 0.02092 行。完整开发集重新评分的摘要与首次结果相同。
+- **边界**　未改写历史清单或原始曝光。仓库不携带个人开发档案，缺少该批原始文件时只能运行独立测试。
+
 ## 2026-12-25 · 工程目录迁移
 
 **已有副本先保存本地改动，再快进主线。** 详见[迁移表](docs/REPOSITORY_LAYOUT.md)。根目录只保留一个启动器。所有编号均按 `main` 的提交顺序计数。

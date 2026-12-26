@@ -7,8 +7,35 @@ import argparse
 from pathlib import Path
 from dev_pixels import cv2,np,require,get,store,stamp,RESULTS,sha
 import metric_pair_check as refs
-from metric_trial import trial_path,verify,CODE
+import metric_trial
+from metric_trial import trial_path,CODE
 from geometry_v11.quality import row_error as probe
+
+
+def verify(build):
+    """Resolve exactly three relocated inputs of the original E98 phase test.
+
+    The metric driver is itself pinned. Do not edit the file or lock manifest,
+    or substitute paths for any other run. Verify every input before and after.
+    """
+    digest = sha(build/"lock.json")
+    if digest != "57c071d3d448c0b28268423dd52701b4c38ff795229c37e4a1424747cdb9916d":
+        return metric_trial.verify(build)
+    here = Path(metric_trial.__file__).resolve().parent
+    root = metric_trial.ROOT
+    moves = {Path("docs/v11_verify")/name: here/name
+             for name in ("tb_metric_core.sv","metric_core.cpp","build_metric.ps1")}
+    relocated = set()
+    for row in get(build/"lock.json")["entries"]:
+        key = Path(row["file"])
+        path = moves.get(key,root/key)
+        require(path.resolve()==path and path.is_relative_to(root) and path.is_file()
+                and sha(path)==row["sha"].lower(),"changed "+path.name)
+        if key in moves:
+            relocated.add(key)
+    require(relocated==set(moves) and sha(build/"lock.json")==digest,"unexpected E98 lock")
+    return dict(inputs=digest,driver=sha(Path(metric_trial.__file__)),
+                renderer=sha(here/"bench_off_floor.py"),exposure=sha(here/"test_automatic.py"))
 
 
 def artificial():
