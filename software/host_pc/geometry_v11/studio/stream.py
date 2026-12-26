@@ -144,14 +144,17 @@ class Stream:
                 from .automatic import Automatic
                 self.auto = Automatic(geom)
             else:
+                kernels = None
                 if refinement == "refine":
                     from ..v19.track_session import Automatic
+                    from ..v19 import fast_track
+                    kernels = fast_track.connect()
                 else:
                     from ..v19.session import Automatic
                 # Registered refined poses need independent support in each
                 # half of the burst. A single good half can hide a moving box.
                 self.auto = Automatic(geom, registration_grid, refinement=refinement,
-                                      temporal_guard=refinement == "refine")
+                                      temporal_guard=refinement == "refine", kernels=kernels)
         self.optical = None
         if diagnostics:
             from .rect_quality import Watch

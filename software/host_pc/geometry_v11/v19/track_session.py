@@ -204,4 +204,5 @@ class Automatic(session.Automatic):
     def report(self):
         result = super().report()
         result["algorithm"] = "registered_v19_with_motion_pose"
+        result["accelerated"] = self.kernels is not None
         return result

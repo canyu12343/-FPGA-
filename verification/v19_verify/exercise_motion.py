@@ -203,6 +203,9 @@ def trial():
     require(engine.view.dec.validated==len(steps)==len(profile.rx)
             and engine.rx.delivery.relay_loss==0,"receiver did not validate all generated exposures")
     record=reconcile(pipe,profile,state,events,steps)
+    record.update(accelerated=pipe.auto.kernels is not None,
+                  kernel_counts={name:pipe.auto.stats[name] for name in
+                                 ("fast_inputs","fast_patches","portable_inputs","portable_patches")})
     record.update(type="generated_headless_motion",protocol="OSR2",board=False,blind=False,images=False,
                   measured_screen=False,accuracy_verified=False,
                   emulated_hz=round((len(events)-1)/(events[len(events)]-events[1]),3),

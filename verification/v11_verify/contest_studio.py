@@ -98,6 +98,11 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 from geometry_v11.optics import native
                 require(native.connect(), "registered mode requires verified native optics")
                 extra.extend((ROOT/"software/host_pc/geometry_v11/v19").glob("*.py"))
+                if refinement == "refine":
+                    from geometry_v11.v19 import fast_track
+                    extra.append(fast_track.SOURCE)
+                    if fast_track.connect() is not None:
+                        extra.extend((fast_track.MODULE, fast_track.STAMP))
             if geom.wire.epoch == 99:
                 extra.append(ROOT/"software/host_pc/geometry_v11/quality/cloud_verify.cpp")
                 from geometry_v11.studio import cargo_points

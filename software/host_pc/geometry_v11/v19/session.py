@@ -41,11 +41,12 @@ class Nomination:
 
 class Automatic:
     def __init__(self, geom, grid=None, *, refinement="seed", uprights=True, compact=False,
-                 temporal_guard=False):
+                 temporal_guard=False, kernels=None):
         need(native.connect(), "native_unavailable")
         need(refinement in acquire.MODES, "unknown_review")
         self.geom = geom
         self.rate = cadence.speed(geom)
+        self.kernels = kernels
         self.refinement, self.uprights = refinement, uprights
         self.compact = compact
         self.temporal_guard = temporal_guard or compact
@@ -117,6 +118,11 @@ class Automatic:
                 self.retry = now+(.08 if transient else .6)
             return
         self.live, self.stamp, self.initial_ms = candidate, pending.stamp, ms
+        if self.kernels is not None:
+            # Only change the verified anchor owned by this session. Other
+            # workstations and sealed optical experiments keep their backend.
+            from .probe_backend import install
+            install(self.live.lock.engine, self.kernels, self.stats)
         self.anchors = pending.crcs
         self.first_time = pending.start_time
         self.ready_time = now
@@ -178,18 +184,26 @@ class Automatic:
         need(measure.identity(frame) == meta["frame"], "frame_mismatch")
         need(cert["loc_ok"] and not cert["loc_error"], "unverified_locator")
         need(abs(cert["skew_lines"]) <= 1. and meta["dt"] == cert["skew_lines"], "unsynchronized")
-        dark, dim, _, _, _ = measure.check_signal(frame["raw_left"], frame["raw_right"], False)
+        inspection = None
+        if self.kernels is not None and (self.live or self.job):
+            inspection = self.kernels.scan(frame, data)
+            self.stats["fast_inputs" if inspection is not None else "portable_inputs"] += 1
+        dark, dim, _, _, _ = (inspection.signal if inspection is not None else
+                              measure.check_signal(frame["raw_left"], frame["raw_right"], False))
         need(not (dark or dim), "poor_signal")
         need(-.002 <= now-frame["seconds"] <= .25, "late_exposure")
         key = Receipt(tracking.lineage(meta), frame["frame_id"],
-                      cert["tick"], frame["crc32"], acquire.eye_keys(frame))
+                      cert["tick"], frame["crc32"],
+                      inspection.eyes if inspection is not None else acquire.eye_keys(frame))
         need(not any(t.crc == key.crc for t in self.recent), "repeated_exposure")
         need(not any(t.eyes[0] == key.eyes[0] or t.eyes[1] == key.eyes[1]
                      for t in self.recent), "repeated_eye")
         # The stream normally passes contiguous copies, not packet views.
         # Ensure both eyes and the Q6/confidence pair really correspond to the
         # certified frame. CRC32 over an unrelated packet cannot establish this.
-        if self.live or self.job:
+        if inspection is not None:
+            need(inspection.attached, "detached_measurement")
+        elif self.live or self.job:
             need(len(data) == len(measure.PLANES) and
                  all(isinstance(a, np.ndarray) and a.dtype == frame[k].dtype and
                      not a.flags.writeable and np.array_equal(a, frame[k])

@@ -37,7 +37,7 @@ def prepare(kernels_only=False, v19=False):
         from geometry_v11.optics import native
         from geometry_v11.quality import metric_wire
         from geometry_v11.studio import cargo_points
-        from geometry_v11.v19 import gather, tracked_kernel
+        from geometry_v11.v19 import gather, tracked_kernel, fast_track
         os.environ["PG200_MINGW"]=str(exe.parent)
         native.build()
         metric_wire.build()
@@ -48,6 +48,8 @@ def prepare(kernels_only=False, v19=False):
         gather.build()
         tracked_kernel.TOOLCHAIN=exe
         tracked_kernel.build()
+        fast_track.TOOLCHAIN=exe
+        fast_track.build()
     if kernels_only:print("Local readers and geometry kernels ready. No camera or hardware claim.")
     else:print("Ready to receive the active optical profile. No test packets were sent.")
 
