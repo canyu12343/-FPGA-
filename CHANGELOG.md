@@ -4,6 +4,12 @@
 
 ## 2026-12-26 · 自动建模、量测与整机验证
 
+### 第 146 次 · 移动中只跟踪当前轮廓，静止后重测三边
+
+- **接手位置**　[姿态会话](software/host_pc/geometry_v11/v19/track_session.py)接在原首建流程之后。只有两个后续曝光独立通过才安装参考。运动期间利用[两眼配准](software/host_pc/geometry_v11/v19/track_rigid.py)提出位置，再用[本帧的原生视差与边缘](software/host_pc/geometry_v11/v19/track_remeasure.py)重测。只传有效期内的姿态，长宽高和体积保持空白。
+- **故障与退化**　同一移动路径在 E97 和 E99 各 44 个解析曝光中都跟住 44 个，27 个首帧故障均撤下。另测了单眼重放、平面贴图、近物遮挡与曝光积压。机器忙时仍会错过单帧计算期限，不能把逐帧功能通过率折换成真机 FPS。
+- **复验**　先看[自动建模时序](docs/V19_AUTOMATIC.md)、[运动与停稳验收](docs/V19_TRACK.md)和[实拍精度对照](docs/V19_PRECISION.md)。运行 `verification/v19_verify/test_track_motion.py`、`test_track_geometry.py` 和 `track_paced.py`。封存开发组没有同姿态的新曝光，只能评估可观测性。
+
 ### 第 145 次 · 为双目还原减一次全幅遍历，避免候选重复复核
 
 - **接收端**　[原生内核](software/host_pc/geometry_v11/v19/collect.cpp)直接从只读五字节内容读取左右校正插值，同时归约非法码、有效数、可信数和首个最大视差位置。逐帧 7 字节 CRC 与 12,792 个 XYZ 槽照常校验。[独立核验](verification/v19_verify/test_envelope.py)以旧版 Python 为对照，通过 1,062 项字段试验和所有 Q6 码覆盖。该次交替对照里，单帧还原加 CRC 和终包校验的中位数由 7.46 降至 5.07 ms，不含网卡、点云核对、传输或绘制。
