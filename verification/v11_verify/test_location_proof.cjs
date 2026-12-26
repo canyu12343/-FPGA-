@@ -202,6 +202,7 @@ await ctx.route('**/*',async r=>{
    }
    if(injection==='expired')m.age_ms=260;
    if(injection==='wait')m.held_ms=5000;
+   if(injection==='night')Object.assign(m,{dark:true,dim:true,luma:[2,3],nearest:{z_mm:212}});
    if(injection==='wrong-xyz')m.xyz8.frame--;
    if(poseCase)mockPose(m);
    const json=Buffer.from(JSON.stringify(m));
@@ -218,6 +219,17 @@ page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://127.0.0.1:18900/?pipeline='+(pipeline?'1':'0'));
 await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:16500});
 assert.equal((await page.evaluate(()=>studioStatus())).prefetch,pipeline);
+injection='night';
+await page.waitForFunction(()=>studioStatus().poorLight===true);
+assert.equal(await page.locator('#nearest').innerText(),'未知');
+assert.equal(await page.locator('#state').innerText(),'光照不足');
+assert.equal(await page.locator('#zones span').nth(2).getAttribute('data-level'),'2');
+assert.equal((await page.evaluate(()=>studioStatus())).plane,false);
+await page.locator('#sensorImage').click();
+assert.equal((await page.evaluate(()=>studioStatus())).frozen,false);
+injection='';
+await page.waitForFunction(()=>studioStatus().poorLight===false&&studioStatus().plane);
+console.log('PASS dark frame with live warning, no point readout, automatic recovery');
 if(bench)await repeatButtons(page);
 if(trial)await movement(page);
 if(process.argv.includes('--pose')){

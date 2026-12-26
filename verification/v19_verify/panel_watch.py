@@ -4,6 +4,7 @@ The only output is a set of scalar counters and exposure IDs, not an image.
 Counters reflect the FPGA raster generator, not the portable display.
 """
 from collections import Counter
+from statistics import median
 from secrets import randbelow
 from threading import Event, Thread
 import time
@@ -14,11 +15,33 @@ from dev_pixels import RESULTS, sha
 import raster_meter as meter
 
 
+def settings(rows, identities):
+    """Summarize validated C1 commits, including IDs not received via UDP."""
+    require(rows and len(rows)==len(identities), "C1 illumination records missing")
+    for r,i in zip(rows,identities):
+        require(len(r)==6 and all(type(n) is int for n in r) and r[0]==i and
+                0<=r[1]<=255*192 and 0<=r[2]<=255*192 and 16<=r[3]<=15680 and
+                16<=r[4]<=248 and 0<=r[5]<256, "invalid C1 illumination record")
+    def scale(k):
+        v=[r[k] for r in rows]
+        return [round(x/192.,3) for x in (min(v),median(v),max(v))]
+    return dict(commits=len(rows), left_min_median_max=scale(1), right_min_median_max=scale(2),
+                exposure_q4_min_max=[min(r[3] for r in rows),max(r[3] for r in rows)],
+                gain_min_max=[min(r[4] for r in rows),max(r[4] for r in rows)],
+                dark=sum(bool(r[5]&16) for r in rows),
+                dark_at_ceiling=sum(r[5]&20==20 for r in rows))
+
+
 class Watch:
     def __init__(self):
-        self.bus, self.rows = meter.Bus(), []
+        self.optics = []
+        self.bus, self.rows = meter.Bus(self.observe), []
         self.stop, self.ready = Event(), Event()
         self.failure = None
+
+    def observe(self, r):
+        self.optics.append([r["pair"],round(192*r["y_l"]),round(192*r["y_r"]),
+                            r["exposure_q4"],r["gain_code"],r["decision"]])
 
     def _loop(self):
         from hdmi_uart_win import open_port
@@ -59,7 +82,7 @@ class Watch:
     def seal(self, station, browser):
         return save("panel", dict(station=station, browser=browser, start=sha(RESULTS/station/"start.json"),
                     samples=self.rows, c1=self.bus.c1, d1=self.bus.d1, counts=dict(self.bus.cnt),
-                    images=False, verified_monitor=False))
+                    illumination=self.optics, images=False, verified_monitor=False))
 
 
 def load(name, station, browser):
@@ -69,6 +92,8 @@ def load(name, station, browser):
             and not item["verified_monitor"], "raster session mismatch")
     bus = SimpleNamespace(c1=item["c1"],d1=item["d1"],cnt=Counter(item["counts"]))
     counters = meter.summarize(item["samples"], bus, 42)
+    if "illumination" in item:
+        counters["illumination"]=settings(item["illumination"], bus.c1)
     both = set(bus.c1) & set(bus.d1)
     return (item["samples"], counters, both)
 
@@ -84,6 +109,7 @@ def compare(witness, start, end, received, painted):
     return dict(seconds=result["host_elapsed_s"], scan_hz=result["raster_hz_host"],
                 preview_hz=result["preview_hz_host"], counts=result["deltas"],
                 internal_ok=result["internal_ok"], issues=result["errors"],
+                illumination=result.get("illumination"), identifiers_match=not missing,
                 c1_d1=len(both), browser_matches=len(set(painted)&both), rx_matches=len(rx&both),
                 missing=len(missing), all_match=result["internal_ok"] and not missing,
                 screen_verified=False)

@@ -62,6 +62,30 @@ def choose(name):
     print("Selected",entry["proof"],entry["transport"],"for this receiver only.",flush=True)
 
 
+def bench_failures(row, health):
+    """Keep every original failure gate, reporting simultaneous causes independently."""
+    panel, flow = row["panel"], row["exposure_flow"]
+    problems = []
+    if panel["missing"] or not flow["uart_all"]:
+        problems.append("网口或绘制的曝光编号缺少串口见证")
+    issues = panel["issues"]
+    if issues.get("dark_scan"):
+        problems.append("板内有扫描未检测到两侧同时有非背景画面，需结合光照检查")
+    if set(issues)-{"dark_scan"} or (not panel["internal_ok"] and not issues):
+        problems.append("板内扫描或状态校验异常 "+str(issues))
+    if not panel["all_match"] and not problems:
+        problems.append("板内与串口综合检查未通过")
+    if any(health[field] for field in ("recoveries","rebinds","omitted")):
+        problems.append("接收期间出现重连、缓冲恢复或进程间丢帧")
+    if row["stream_floor_count_10s"]<300:
+        problems.append("接收、分析或浏览器绘制的连续十秒新帧不足 300")
+    if row.get("cloud") and (row["stages"]["browser_cloud"]["min_count"] or 0)<300:
+        problems.append("非空点云连续十秒不足 300 次")
+    if not row["min_300"] and not problems:
+        problems.append("连续十秒的速率检查未通过")
+    return problems
+
+
 def bench(entry, seconds, view="depth"):
     """Validate the selected receiver against the wire, COM9 and one isolated client."""
     from run_view import run
@@ -86,12 +110,15 @@ def bench(entry, seconds, view="depth"):
     flow=row["exposure_flow"]
     print("首尾显示帧之间，未完整接收",flow["missing_before_accept"],"，未进入分析",flow["skipped_analysis"],
           "，分析后未呈现",flow["skipped_render"],"。串口双方共同见证",flow["uart_common"],"/",flow["span"])
-    if not row["panel"]["all_match"] or not flow["uart_all"]:
-        raise SystemExit("未通过，串口或显示计数与网口接收帧不一致。")
-    if any(evidence["health"][field] for field in ("recoveries","rebinds","omitted")):
-        raise SystemExit("接收期间发生过重连、缓冲恢复或进程间丢帧，不能算整段稳定运行。")
-    if not row["min_300"]:
-        raise SystemExit("未通过，至少一个 10 秒窗口不足 300 个完整新帧。")
+    print("单看传输、分析和浏览器新帧，任意十秒至少",row["stream_floor_count_10s"],"帧。")
+    optics=row["panel"].get("illumination")
+    if optics:
+        print("串口全程左右平均亮度的中位数",optics["left_min_median_max"][1],"/",
+              optics["right_min_median_max"][1],"，已到曝光增益上限且仍暗的曝光",
+              optics["dark_at_ceiling"],"/",optics["commits"])
+    problems=bench_failures(row,evidence["health"])
+    if problems:
+        raise SystemExit("综合检查未通过。"+"。".join(problems)+"。")
     print(("十分钟" if row["nominal_10min"] else "一分钟短测")+"通过 30 FPS 速度门槛，"+
           ("也达到 40 FPS 挑战线。" if row["min_400"] else "未达到 40 FPS 挑战线。"))
 

@@ -366,7 +366,8 @@ const Space = (() => {
     if(mode==='full'||mode==='xyz'){
       projection={id:live.m.frame.id,crc:live.m.frame.crc,mode};
     }
-    $('cloudLabel').textContent=live.pose&&mode!=='xyz'?'同帧姿态 · 静止后测量':closeup?
+    $('cloudLabel').textContent=live.poorLight?'低光诊断 · 投影 '+count.toLocaleString('en-US')+' 点 · 距离未知':
+      live.pose&&mode!=='xyz'?'同帧姿态 · 静止后测量':closeup?
       '片上 XYZ · 半径 '+Math.round(closeup.radius)+' mm · 投影 '+count.toLocaleString('en-US')+' 点':
       mode==='xyz'?
       '片上 XYZ · '+(chipAxes.checked?live.xyz.supported.toLocaleString('en-US')+' / ':'')+

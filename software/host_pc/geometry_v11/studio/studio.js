@@ -324,6 +324,9 @@
  }
  canvas.onclick=e=>{
    if(!shown||view==='right'||view==='raw')return;
+   if(shown.poorLight){
+     set('probe','当前画面过暗，暂停像素测距。请补光后再选点。');return;
+   }
    const rect=canvas.getBoundingClientRect(),s=Math.min(rect.width/640,rect.height/480);
    const x=Math.floor((e.clientX-rect.left-rect.width/2)/s+320);
    const y=Math.floor((e.clientY-rect.top-rect.height/2)/s+240);
@@ -378,7 +381,7 @@
    set('skew',m?fmt(m.dt,3)+' 行':'—');
    set('alert',m?fmt(m.alert_ms,2)+' ms':'—');
    set('loc',m?fmt(m.location_ms,2)+' ms':'—');
-   set('nearest',m?.nearest?fmt(m.nearest.z_mm,0)+' mm':'—');
+   set('nearest',poorLight(m)?'未知':m?.nearest?fmt(m.nearest.z_mm,0)+' mm':'—');
    for(const [i,el] of [...$('zones').querySelectorAll('span')].entries()){
      el.dataset.level=String(m?.sectors?.[i]??3);
    }
@@ -410,6 +413,9 @@
    const half=e.temporal_faces?'前后各 4 帧核过 '+e.temporal_faces+' 个面。':'';
    return half+(note[e.anchor_roof]||'未独立复核顶面')+'。';
  }
+ function poorLight(m){
+   return !!(m?.live&&(m.dark||m.dim));
+ }
  function geometry(m,box,plane,pose){
    const score=m?.compare?.[selected];
    const distanceError=score?.rel_pct?.[4];
@@ -420,7 +426,7 @@
      $('rangeError').classList.toggle('warn',distanceError>=goal);
    }
    const surface=m?.origin==='inspection'?m.face:null;
-   const point=!pose&&m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
+   const point=!poorLight(m)&&!pose&&m?.live&&['standing','patch'].includes(m.surface?.source)?shown?.xyz?.surface:null;
    const xyz=box?.xyz||plane?.xyz||point?.xyz_mm;
    let range;
    if(box){
@@ -496,8 +502,9 @@
      let k=archive?m?.evidence?.[selected]:m?.solid?.state==='discovering'?'discovering':blocked(m)||m?.tracking?.reason||m?.evidence?.combined;
      if(archive&&score)k=score.reason;
      const empty=m?.sample?.partition==='empty'||m?.outcome==='reference';
-     badge(!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
-     set('reason',!m?'尚无当前帧。旧读数已清空。':empty?'当前没有可信的箱体三边。':
+     badge(poorLight(m)?'光照不足':!m?'等待观测':empty?'空场':archive?'本组拒测':snapshot?'未解出箱体':'寻找边界',empty?'info':'wait');
+     set('reason',poorLight(m)?'请照亮纸盒和桌面。保留片上预警，当前无法确认障碍距离。':
+          !m?'尚无当前帧。旧读数已清空。':empty?'当前没有可信的箱体三边。':
           (k&&k!=='ok'?why(k):'可见证据不足，请让双目同时看见完整箱体。'));
    }
    if(point&&!box&&!plane)set('uv','u '+point.uv[0]+'  v '+point.uv[1]);
@@ -515,15 +522,21 @@
    if(now&&(!m.solid.box?.fresh||m.frame.id!==m.solid.frame||m.frame.crc!==m.solid.crc))
      throw Error('实时量测与当前帧不一致');
    const support=archive?selected==='support':snapshot&&trialView;
-   const box=support?m.contact?.model:archive?m[selected==='combined'?'box':selected]:now?m.solid.box:m.box;
+   const low=poorLight(m);
+   const box=low?null:support?m.contact?.model:archive?m[selected==='combined'?'box':selected]:now?m.solid.box:m.box;
    if(snapshot){
      $('checkContact').hidden=!(m.contact?.applied&&m.contact.model&&m.box);
      set('checkContact',trialView?'返回主解':m.contact?.kind==='contact'?'接地对照':'双立面对照');
      active('checkContact',trialView);
    }
-   const pose=box||archive||snapshot?null:currentPose(m);
-   const plane=box||pose||m.solid?.pose?null:m.tracking?.plane||m.face?.plane;
-   shown={...pkt,box,plane,pose};$('emptyView').hidden=true;
+   const pose=low||box||archive||snapshot?null:currentPose(m);
+   const plane=low||box||pose||m.solid?.pose?null:m.tracking?.plane||m.face?.plane;
+   const restored=shown?.poorLight&&!low;
+   shown={...pkt,box,plane,pose,poorLight:low};$('emptyView').hidden=true;
+   if(low){
+     pin=null;$('clearProbe').hidden=true;
+     set('probe','光照不足 · 暂停测距，保留原始图像与硬件预警');
+   }else if(restored)clearProbe();
    canvas.classList.remove('past');
    $('groundProof').hidden=!(m.ground&&!m.live);
    if(m.ground){
@@ -532,7 +545,8 @@
    }
    if(!archive){
      status(snapshot?'静置原帧':frozen?'定格中':'真板在线',snapshot||frozen?'info':'');
-     set('exposure',(snapshot?'静置末帧':frozen?'定格':'实时')+'  #'+m.frame.id);
+     const light=low&&m.luma?'  ·  亮度 '+m.luma.map(v=>fmt(v,0)).join(' / '):'';
+     set('exposure',(snapshot?'静置末帧':frozen?'定格':'实时')+'  #'+m.frame.id+light);
      set('stamp','CRC '+Number(m.frame.crc).toString(16).padStart(8,'0').toUpperCase());
    }else{
      set('exposure','开发实拍 · '+m.sample.ref);
@@ -872,6 +886,7 @@
    }catch(e){dialog('原始观测不一致',['本次核对未通过，无法展示定位点。请重新载入对应的观测。'])}
  };
  $('chipCompare').onclick=()=>{
+   if(shown?.poorLight){write('光照不足，当前不提供片上目标距离。');return}
    const s=shown;
    if(archive||s?.m.origin!=='hardware'||!s.m.live){
      dialog('片上定位',['回到实时测量，收到一帧后再查看。']);return;
@@ -1328,7 +1343,7 @@
    threaded,verifyFailures,prefetch,lastFrameTimes,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
-   hasMetric:!!shown?.xyz?.surface,metricSource:shown?.m.surface?.source,metricRim:shown?.m.surface?.rim?.edge,
+   poorLight:shown?.poorLight,hasMetric:!!shown?.xyz?.surface&&!shown?.poorLight,metricSource:shown?.m.surface?.source,metricRim:shown?.m.surface?.rim?.edge,
    metricFrame:shown?.m.surface?.token?.id,metricOrdinal:shown?.xyz?.surface?.ordinal,
    metricClip:Space.near(),chipCount:shown?.xyz?.count,chipMax:shown?.xyz?.worst,chipCRC:shown?.xyz?.crc,chipFrame:shown?.xyz?.frame,
    source:shown?.m.origin,caseIndex:shown?.m.sample?.index,keys:shown?.m.key,plane:!!shown?.plane,

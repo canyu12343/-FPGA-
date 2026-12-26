@@ -117,6 +117,7 @@ def score(item, trace, counters=None, panel=None):
     rate = trace["frequency_hz"]*((ticks[-1][1]-ticks[0][1])&0xffffffff)/elapsed
     scene=cloud_rate(v,rows,metric)
     required=["rx","analysis","browser"]
+    stream_floor=min(metric[k]["min_count"] or 0 for k in required)
     if scene:
         required.append("browser_cloud")
     limit = min(metric[k]["min_count"] or 0 for k in required)
@@ -131,6 +132,7 @@ def score(item, trace, counters=None, panel=None):
     return dict(view=v["view"], worker=v["thread"], pipeline=v.get("pipeline", False), client_ms=client,
                 exposure_flow=funnel,
                 stages=metric, sensor_hz=round(rate,5),cloud=scene,
+                stream_floor_count_10s=stream_floor,
                 nic=wire_watch.inside(counters,a,b,trace["rx"]) if counters else None,
                 panel=panel_watch.compare(panel,a,b,trace["rx"],seen) if panel else None,
                 rx_to_animation_ms=quantile(latency), server_to_animation_ms=quantile(handoff),

@@ -20,7 +20,8 @@ from geometry_v10.region_status import decode as regions
 
 class Bus:
     """Split complete packets before looking for op=0 replies inside the stream."""
-    def __init__(self):
+    def __init__(self, on_commit=None):
+        self.on_commit=on_commit
         self.buf=bytearray()
         self.cnt=Counter()
         self.c1=[]
@@ -57,6 +58,8 @@ class Bus:
                     r=camera(raw)
                     if r["kind"]=="commit":
                         self.c1.append(r["pair"])
+                        if self.on_commit is not None:
+                            self.on_commit(r)
                         if r["loc_errors"]:self.cnt["loc_error"]+=1
                     else:
                         self.cnt["waiting"]+=1

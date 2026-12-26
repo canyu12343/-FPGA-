@@ -1,9 +1,12 @@
 """Wire/COM9 accounting oracles using only synthetic timestamps and counters."""
 from copy import deepcopy
+import binascii
+import struct
 
 from dev_roll import require
 import panel_watch
 import wire_watch
+from selection import bench_failures
 
 
 def reject(fn, *args):
@@ -57,7 +60,50 @@ def test_panel():
     reject(panel_watch.compare,(packets,counts,ids),1,14.5,frames,shown)
 
 
+def test_illumination():
+    def packet(seq, left, right, decision):
+        head=struct.pack("<BBIIHHBB",0xa5,0x4d,seq,15680+(248<<20)+(3<<30),
+                         left*192,right*192,0,0)+bytes([0,0,0,1,decision,0xc1])
+        return head+struct.pack("<H",binascii.crc_hqx(head,0xffff))
+    watch=panel_watch.Watch()
+    one,two=packet(0xffffffff,1,2,0x95),packet(0,123,124,0x81)
+    watch.bus.push(one[:4])
+    watch.bus.push(one[4:]+two)
+    assert watch.bus.c1==[0xffffffff,0]
+    data=panel_watch.settings(watch.optics,watch.bus.c1)
+    assert data["dark"]==data["dark_at_ceiling"]==1
+    assert data["left_min_median_max"]==[1,62,123]
+    assert data["right_min_median_max"]==[2,63,124]
+    assert data["exposure_q4_min_max"]==[15680,15680] and data["gain_min_max"]==[248,248]
+    watch.bus.push(two[:-1]+bytes([two[-1]^4]))
+    assert watch.bus.cnt["bad_crc"]==1 and len(watch.optics)==2
+    reject(panel_watch.settings,watch.optics,[0,0xffffffff])
+    reject(panel_watch.settings,watch.optics,[0xffffffff])
+    for col,value in enumerate([1,49000,-1,15681,249,256]):
+        corrupt=deepcopy(watch.optics)
+        corrupt[0][col]=value
+        reject(panel_watch.settings,corrupt,watch.bus.c1)
+
+
+def test_speeds():
+    stats=dict(recoveries=0,rebinds=0,omitted=0)
+    base=dict(panel=dict(missing=0,internal_ok=True,issues={},all_match=True),
+              exposure_flow=dict(uart_all=True),min_300=True,stream_floor_count_10s=414,
+              cloud=dict(empty=0),stages=dict(browser_cloud=dict(min_count=413)))
+    assert not bench_failures(base,stats)
+    base["panel"].update(issues=dict(dark_scan=51),internal_ok=False,all_match=False)
+    base["stages"]["browser_cloud"]["min_count"]=32
+    base["min_300"]=False
+    two=bench_failures(base,stats)
+    assert len(two)==2 and "扫描" in two[0] and "点云" in two[1]
+    base["exposure_flow"]["uart_all"]=False
+    base["stream_floor_count_10s"]=299
+    assert len(bench_failures(base,dict(stats,omitted=1)))==5
+
+
 if __name__=="__main__":
     test_wire()
     test_panel()
-    print("PASS interior NIC, load, legacy counters, resets, UART coverage and missing display IDs")
+    test_illumination()
+    test_speeds()
+    print("PASS NIC, resets, UART coverage, CRC, light, mixed cloud and display failures")
