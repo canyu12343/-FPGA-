@@ -4,6 +4,12 @@
 
 ## 2026-12-26 · 自动建模、量测与整机验证
 
+### 第 143 次 · 减少网口负荷，接收缓冲耗尽时重开独立会话
+
+- **协议**　[紧凑接收](software/host_pc/geometry_v11/v19/compact.py)复用板载校正网格，从左右原图、Q6 和质量位重建逐像素 7 字节，复核原生校验和及 12,792 个三维采样槽。缺少最新绑定、丢包或校验不一致时不能发布。OSR1 每帧 1,600 包，OSR2 每帧 1,280 包。
+- **修复**　[接收控制](software/host_pc/geometry_v11/v19/queue_epoch.py)区分原生队列满和系统缓冲不足，丢弃未完成曝光并更换套接字。其他错误立即停止。在下一版本的长测中发生过恢复也会单列，本轮不能据此声称连续稳定。
+- **复验**　先执行 `python -s -B verification/v11_verify/prepare_station.py --kernels-only --v19`。再运行 [紧凑协议](verification/v19_verify/test_compact.py)和[原生重开](verification/v19_verify/test_receiver_restart.py)两项检查，后一项使用本机回环网口。两种协议各测原生队列饱和和模拟系统缓冲不足。只收到完整帧 20、22，故障两侧的半帧 21 均被拒收。
+
 ### 第 142 次 · 自动建模与双目几何精化，保留全部失败样本
 
 - **自动建模**　[首建](software/host_pc/geometry_v11/v19/acquire.py)同时检查地面、两个相交立面或立面加顶面。将每组 8 帧拆成前后两段交叉核验，证据冲突就停止发布。仅在最新双眼观测和原生视差都通过时，[会话控制器](software/host_pc/geometry_v11/v19/session.py)才输出当前尺寸。

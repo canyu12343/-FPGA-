@@ -8,7 +8,7 @@ import argparse,os,shutil
 from pathlib import Path
 
 
-def prepare(kernels_only=False):
+def prepare(kernels_only=False, v19=False):
     if not kernels_only:current()
     # Build absent modules. Existing binaries must match their saved file
     # digests. A present but damaged module is an error, never overwritten.
@@ -32,6 +32,22 @@ def prepare(kernels_only=False):
     if not all(part.attach() for part in (grid_cache,table_native,box_native_v10,face_native,radiometry,parcel_native,crease_native,island_native,wall_native,support_vote,corner_native,
                                              surface_native,line_native)):
         raise RuntimeError("Missing geometry kernels")
+    if v19:
+        from geometry_v11 import queued_reader
+        from geometry_v11.optics import native
+        from geometry_v11.quality import metric_wire
+        from geometry_v11.studio import cargo_points
+        from geometry_v11.v19 import gather, tracked_kernel
+        os.environ["PG200_MINGW"]=str(exe.parent)
+        native.build()
+        metric_wire.build()
+        cargo_points.build()
+        for mode in ("wide","iocp"):
+            queued_reader.build(mode)
+            queued_reader.version(mode)
+        gather.build()
+        tracked_kernel.TOOLCHAIN=exe
+        tracked_kernel.build()
     if kernels_only:print("Local readers and geometry kernels ready. No camera or hardware claim.")
     else:print("Ready to receive the active optical profile. No test packets were sent.")
 
@@ -39,4 +55,5 @@ def prepare(kernels_only=False):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--kernels-only",action="store_true",help="Prepare before the first download")
-    prepare(parser.parse_args().kernels_only)
+    parser.add_argument("--v19",action="store_true",help="Include registered optics and all E99 readers")
+    prepare(**vars(parser.parse_args()))

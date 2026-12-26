@@ -74,6 +74,14 @@ class View(old.View):
     def __init__(self,geom,memory):
         super().__init__(geom,memory)
         self.binding=Binding(geom)
+        self.on_frame=None
+        self.frame_ready=threading.Event()
+
+    def change(self,epoch):
+        changed=self.epoch!=epoch
+        super().change(epoch)
+        if changed:
+            self.frame_ready.set()
 
     def ingest_frame(self,msg,link):
         _,_,_,slot,token,_,_=msg
@@ -84,6 +92,11 @@ class View(old.View):
         self.binding.pending=(token,tag,points)
         super().ingest_frame(msg,link)
         if self.binding.pending is not None:raise ValueError("unverified XYZ8 slot")
+        # Only the reader thread can add/clear a slot. Tap the exact admission,
+        # never an earlier entry in the ring if this one missed its deadline.
+        if self.on_frame is not None and self.previous is msg[5]:
+            self.on_frame(self.ring[-1])
+        self.frame_ready.set()
 
 
 def versions(reader="direct"):
@@ -107,18 +120,29 @@ def publisher(spec,grid,key,reader):
     return source
 
 
-def collect(link,memory,stop,spec,grid,reader):
+def _proof(reader, transport):
+    if transport is None:
+        return versions(reader)
+    from ..v19 import compact
+    return compact.versions(reader, transport)
+
+
+def collect(link,memory,stop,spec,grid,reader,transport=None):
     try:
         key=hashlib.sha256(grid).hexdigest()
-        rx=publisher(spec,grid,key,reader)
+        if transport is None:
+            rx=publisher(spec,grid,key,reader)
+            plan=grid_cache.Plan(grid)
+            if plan.digest!=key:raise ValueError("grid changed")
+            rx.dec.rows=plan.check
+        else:
+            from ..v19 import compact
+            rx=compact.publisher(spec,grid,key,reader,transport)
         rx.delivery=Delivery(memory,link)
-        plan=grid_cache.Plan(grid)
-        if plan.digest!=key:raise ValueError("grid changed")
-        rx.dec.rows=plan.check
-        rebinds=old.pump(rx,stop,old.bound_socket,lambda:link.send(("bound",key,versions(reader))))
+        rebinds=old.pump(rx,stop,old.bound_socket,lambda:link.send(("bound",key,_proof(reader,transport))))
         if rx.dec.validated!=rx.delivery.total:raise ValueError("missing validated input")
         details=dict(rx.details(),relay=rx.delivery.detail(),max_lag_ms=rx.max_delay*1e3)
-        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=versions(reader))
+        details.update(rebinds=rebinds,kernel_loss_known=(rx.epochs==0),readers=_proof(reader,transport))
         if rx.epochs:details["discarded_kernel"]=None
         link.send(("end",dict(rx.dec.counts),rx.dec.validated,rx.high_water,details,rx.failure,{}))
         while link.poll(1.):
@@ -131,23 +155,24 @@ def collect(link,memory,stop,spec,grid,reader):
 
 
 @contextmanager
-def live(geom,grid,*,reader="direct"):
+def live(geom,grid,*,reader="direct",transport=None,on_frame=None):
     if not isinstance(geom.wire,CloudWire):
         raise ValueError("E99 needs its bound XYZ8 reader")
-    proof=versions(reader)
+    proof=_proof(reader,transport)
     ctx=get_context("spawn")
     memory=ctx.RawArray("B",LENGTH)
     link,writer=ctx.Pipe()
     stop=ctx.Event()
     rx=View(geom,memory)
-    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid,reader),daemon=True)
+    rx.on_frame=on_frame
+    proc=ctx.Process(target=collect,args=(writer,memory,stop,geom.wire,grid,reader,transport),daemon=True)
     bridge=threading.Thread(target=rx.receive,args=(link,),daemon=True)
     proc.start()
     writer.close()
     try:
         if not link.poll(25.):raise TimeoutError("XYZ8 reader init")
         status=link.recv()
-        if status!=("bound",hashlib.sha256(grid).hexdigest(),proof) or proof!=versions(reader):
+        if status!=("bound",hashlib.sha256(grid).hexdigest(),proof) or proof!=_proof(reader,transport):
             raise RuntimeError("XYZ8 reader init "+str(status[:3]))
         bridge.start()
         yield rx
