@@ -29,7 +29,9 @@ Push-Location -LiteralPath $d
 try {
     "$(Get-Date -Format o) START $Run" | Tee-Object -FilePath status.log
     $process = Start-Process -FilePath $exe -WorkingDirectory $d -ArgumentList '-file',('"'+$d.Replace('\','/')+'/panel_implementation/run.tcl"') -WindowStyle Hidden -PassThru -RedirectStandardOutput "$d/build.log" -RedirectStandardError "$d/compiler.err"
-    $process.PriorityClass = 'BelowNormal'
+    # Use the normal process class. Lower classes were starved for minutes
+    # during co-resident CPU work on this machine.
+    $process.PriorityClass = 'Normal'
     $process.WaitForExit()
     if ($process.ExitCode -ne 0 -or !(Select-String -Quiet -Pattern '^GBE_V9_COMPLETE' -LiteralPath build.log)) {
         "$(Get-Date -Format o) FAILED $Run" | Tee-Object -FilePath status.log -Append
