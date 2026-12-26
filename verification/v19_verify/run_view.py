@@ -98,5 +98,6 @@ if __name__=="__main__":
     p.add_argument("--nic",action="store_true",help="Sample isolated port from PG200_ADAPTER")
     p.add_argument("--query-com9",action="store_true",help="Include C1/D1 and read-only HDMI op=0 probes")
     p.add_argument("--legacy-surface",action="store_true")
-    p.add_argument("--views",nargs="+",choices=("depth","left","right","raw","disp"),default=["depth"])
+    p.add_argument("--views",nargs="+",choices=("depth","left","right","raw","disp","depth-xyz",
+                   "depth-full","xyz","full"),default=["depth"])
     run(**vars(p.parse_args()))

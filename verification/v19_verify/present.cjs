@@ -12,7 +12,9 @@ const views = worker || pipeline ? args.slice(1) : args;
 const base = 'http://127.0.0.1:' + port;
 assert(Number.isInteger(port) && port >= 1024 && port < 65536);
 assert(Number.isInteger(seconds) && seconds >= 10 && seconds <= 900);
-assert(views.length && views.every(v => ['left','right','depth','disp','raw'].includes(v)));
+const scenes=['xyz','full'];
+assert(views.length && views.every(v => ['left','right','depth','disp','raw',...scenes,
+  'depth-xyz','depth-full'].includes(v)));
 const directory = path.resolve(__dirname, '../../.sim_out/v19');
 const file = 'browser_' + new Date().toISOString().replace(/[-.:TZ]/g,'')+'.json';
 
@@ -65,12 +67,19 @@ function describe(trace) {
         await new Promise(done=>setTimeout(done,350));
       }
     }
-    await page.goto(base+(worker?'/?verify=worker':pipeline?'/?pipeline=1':'/?pipeline=0'),
-      {waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.studioStatus?.().source==='hardware',null,{timeout:18000});
+    let activeLayout=null;
     for(const view of views) {
-      await page.locator('[data-view="'+view+'"]').click();
-      const sample=await page.evaluate(async([duration,view])=>{
+      const standalone=scenes.includes(view), image=view.startsWith('depth-')?'depth':view;
+      const scene=standalone?view:view.startsWith('depth-')?view.slice(6):'focus';
+      if(activeLayout!==standalone){
+        const setting=worker?'verify=worker':pipeline?'pipeline=1':'pipeline=0';
+        await page.goto(base+'/?'+setting+(standalone?'&cloud=1':''),{waitUntil:'domcontentloaded'});
+        await page.waitForFunction(()=>window.studioStatus?.().source==='hardware',null,{timeout:18000});
+        activeLayout=standalone;
+      }
+      if(!standalone)await page.locator('[data-view="'+image+'"]').click();
+      await page.locator('[data-scene="'+scene+'"]').click();
+      const sample=await page.evaluate(async([duration,view,standalone,image,scene])=>{
         const next=()=>new Promise(done=>requestAnimationFrame(()=>done(performance.now())));
         async function sync(){
           const rows=[];
@@ -91,6 +100,7 @@ function describe(trace) {
         const out={view,duration,raf:0,ids:[],models:[],poses:[],times:[],keys:[],stale:0,mismatched:0,
           thread:first.threaded,pipeline:first.prefetch,client:[],start:t,before};
         const start=t;
+        if(scene!=='focus')out.cloud={scene,standalone,draws:[]};
         let lastHealthy=t;
         while((t=await next())-start<duration){
           out.raf++;
@@ -104,7 +114,7 @@ function describe(trace) {
             lastHealthy=t;
             continue;
           }
-          if(current.source!=='hardware'||current.view!==view||current.frozen||current.snapshot||
+          if(current.source!=='hardware'||(!standalone&&current.view!==image)||current.frozen||current.snapshot||
              current.archive||current.hidden||current.age>=250||!Number.isInteger(current.id)){
             out.stale++;continue;
           }
@@ -113,6 +123,15 @@ function describe(trace) {
             out.mismatched++;continue;
           }
           if(last===current.id)continue;
+          if(out.cloud){
+            if(current.mode!==scene||current.cloudOnly!==standalone||
+               current.renderID!==current.id||current.renderCRC!==current.crc||
+               !Number.isInteger(current.points)||current.points<0||
+               (scene==='xyz'&&(!current.chipFilter||current.points>current.chipSupport))){
+              out.mismatched++;continue;
+            }
+            out.cloud.draws.push([current.id,current.points,scene==='xyz'?current.chipSupport:null]);
+          }
           lastHealthy=t;
           if(!current.threaded)out.client.push(current.lastFrameTimes);
           if(current.cube)out.models.push(current.id);
@@ -128,7 +147,7 @@ function describe(trace) {
         out.errors=current.verifyFailures-first.verifyFailures;
         out.after=await sync();
         return out;
-      },[seconds*1000,view]);
+      },[seconds*1000,view,standalone,image,scene]);
       const summary=describe(sample);
       assert.equal(summary.thread, worker);
       assert.equal(sample.pipeline,pipeline);

@@ -62,11 +62,11 @@ def choose(name):
     print("Selected",entry["proof"],entry["transport"],"for this receiver only.",flush=True)
 
 
-def bench(entry, seconds):
+def bench(entry, seconds, view="depth"):
     """Validate the selected receiver against the wire, COM9 and one isolated client."""
     from run_view import run
     print("本机链路检查，独占读取网口和 COM9，持续",seconds,"秒。不会写入板卡或保存图像。",flush=True)
-    report = run(entry["proof"],seconds,["depth"],False,"iocp",18719,
+    report = run(entry["proof"],seconds,[view],False,"iocp",18719,
                  pipeline=True,nic=True,query_com9=True)
     evidence = read(report)
     row, = evidence["measured"]
@@ -78,8 +78,15 @@ def bench(entry, seconds):
         print(title, "%.3f FPS"%m["average_hz"], "任意 10 秒最少",m["min_count"],"帧")
     print("内部分屏更新 %.2f Hz"%row["panel"]["preview_hz"],"驱动丢包",row["nic"]["driver_discards"],
           "接收至绘制回调 P95",row["rx_to_animation_ms"][1],"ms")
+    if row.get("cloud"):
+        rate = row["stages"]["browser_cloud"]
+        print("本帧非空点云 %.3f FPS"%rate["average_hz"],"任意 10 秒最少",rate["min_count"],
+              "帧，空帧",row["cloud"]["empty"])
     print("这是实板到本机浏览器的速率检查。屏幕是否可见、箱体尺寸及运动需单独验收。")
-    if not row["panel"]["all_match"]:
+    flow=row["exposure_flow"]
+    print("首尾显示帧之间，未完整接收",flow["missing_before_accept"],"，未进入分析",flow["skipped_analysis"],
+          "，分析后未呈现",flow["skipped_render"],"。串口双方共同见证",flow["uart_common"],"/",flow["span"])
+    if not row["panel"]["all_match"] or not flow["uart_all"]:
         raise SystemExit("未通过，串口或显示计数与网口接收帧不一致。")
     if any(evidence["health"][field] for field in ("recoveries","rebinds","omitted")):
         raise SystemExit("接收期间发生过重连、缓冲恢复或进程间丢帧，不能算整段稳定运行。")
@@ -109,7 +116,10 @@ if __name__ == "__main__":
     action.add_argument("--live",action="store_true")
     action.add_argument("--recheck",action="store_true")
     action.add_argument("--bench",type=int,choices=(60,600))
+    parser.add_argument("--view",choices=("depth","depth-xyz","depth-full","xyz","full"))
     args=parser.parse_args()
+    if args.view and not args.bench:
+        parser.error("--view requires --bench")
     if args.select:
         choose(args.select)
     else:
@@ -120,7 +130,7 @@ if __name__ == "__main__":
             refresh(entry)
         elif args.bench:
             current_trial(entry)
-            bench(entry, args.bench)
+            bench(entry, args.bench, args.view or "depth")
         else:
             current_trial(entry)
             from contest_studio import serve

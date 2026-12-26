@@ -1,14 +1,16 @@
 # Reuse an explicitly selected proof, for this PC only. No adapter or flash writes.
 [CmdletBinding()]
 param([switch]$CheckOnly, [switch]$Program, [switch]$IsolatedCable, [switch]$Recheck,
-      [switch]$Bench, [ValidateSet(60,600)][int]$Seconds=60)
+      [switch]$Bench, [ValidateSet(60,600)][int]$Seconds=60,
+      [ValidateSet('depth','depth-xyz','depth-full','xyz','full')][string]$View='depth')
 $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 if($Program -ne $IsolatedCable -or ($Program -and $CheckOnly)){throw "Specify -Program -IsolatedCable together for SRAM"}
 if($Recheck -and ($CheckOnly -or $Program -or $Bench -or $IsolatedCable)){
     throw 'Use -Recheck alone. This mode cannot program SRAM.'
 }
-if(($Bench -and ($CheckOnly -or $Program)) -or (!$Bench -and $PSBoundParameters.ContainsKey('Seconds'))){
+if(($Bench -and ($CheckOnly -or $Program)) -or
+    (!$Bench -and ($PSBoundParameters.ContainsKey('Seconds') -or $PSBoundParameters.ContainsKey('View')))){
     throw 'Use -Bench [-Seconds 60|600] alone. This mode cannot program SRAM.'
 }
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -35,7 +37,7 @@ if($Bench){
     if(!$env:NODE_PATH -and (Test-Path -LiteralPath "$modules\playwright\package.json" -PathType Leaf)){
         $env:NODE_PATH=$modules
     }
-    & python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --bench $Seconds
+    & python -s -B -X utf8 -u "$PSScriptRoot/selection.py" --bench $Seconds --view $View
     exit $LASTEXITCODE
 }
 if(!$Program -and !$CheckOnly){

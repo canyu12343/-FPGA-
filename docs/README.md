@@ -4,7 +4,13 @@
 
 更新工程时先查[旧目录和启动器对照](REPOSITORY_LAYOUT.md)。模块入口按[硬件](../hardware/README.md)、[软件](../software/README.md)、[验证](../verification/README.md)分组。
 
-**第一次接手请按这个顺序读。** 先看 [V18 实际结果与局限](V18_STATION_REVIEW.md)，再读 [V19 本轮验收目标](V19_PROGRESS.md)。前者记录已有实验，后者给出下一轮门槛。目录中的 V 编号表示开发阶段，E97、E98、E99 区分数据和固件配置，不能只按数字大小选择镜像。
+**第一次接手请按这个顺序读。** 先看 [V19 进度与门槛](V19_PROGRESS.md)，再读 [现场链路与速率](V19_CHAIN.md)、[实拍尺量结果](V19_PRECISION.md)和[复验步骤](../verification/v19_verify/README.md)。历史对照见 [V18](V18_STATION_REVIEW.md)。V 编号表示开发阶段，E97、E98、E99 区分数据和固件配置，选择镜像前务必核对本机记录。
+
+### V19 分工
+
+* 硬件同学核对[双目启动、时钟与紧凑传输](V19_SILICON.md)，区分内部收敛、外部时序和屏幕实测。
+* 算法同学先读[首建与拒测](V19_AUTOMATIC.md)和[运动姿态](V19_TRACK.md)，再看[开发组逐项误差](V19_PRECISION.md)。
+* 演示同学用[一键入口](../software/README.md)，按[测量记录](V19_CHAIN.md)区分现场、历史回放和合成压力测试。
 
 ## 现在要做什么
 

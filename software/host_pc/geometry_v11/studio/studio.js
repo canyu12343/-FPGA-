@@ -1336,6 +1336,7 @@
    hasGround:!!shown?.m.ground,groundPoint:!!shown?.m.ground?.accepted,registeredFit:!!shown?.m.registered_check?.applied,
    method:archive?selected:undefined,cube:!!shown?.box,points:Number($('space').dataset.points),type:shown?.m.outcome,
    pose:shown?.pose?.frame,poseCRC:shown?.pose?.crc,
+   cloudOnly:cloud,renderID:Space.projection()?.id,renderCRC:Space.projection()?.crc,
    hidden:document.hidden,age:age(),view,tour:tour?[tour.position,tour.phase,tour.queue.length]:null});
  async function init(){
    document.body.classList.toggle('cloud',cloud);active('layers',true);

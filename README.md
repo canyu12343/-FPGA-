@@ -4,7 +4,7 @@
 
 第十一届全国大学生集成电路创新创业大赛 · 紫光同创杯 · 方向一
 
-[**最近改了什么**](CHANGELOG.md)　·　[逐条查提交](docs/history/README.md)　·　[文档导航](docs/README.md)　·　[队友协作](.github/CONTRIBUTING.md)　·　[实测结果](docs/V18_STATION_REVIEW.md)
+[**最近改了什么**](CHANGELOG.md)　·　[逐条查提交](docs/history/README.md)　·　[文档导航](docs/README.md)　·　[队友协作](.github/CONTRIBUTING.md)　·　[整机实测](docs/V19_CHAIN.md)　·　[精度对照](docs/V19_PRECISION.md)
 
 两只 OV5640 同步观察桌面或地面的纸箱。盘古 200 在板上校正双目图像、计算视差和可信度。上位机把同一帧里的观测投影到三维空间，估计位置、长宽高与体积。看不清厚度时，可单独核对可见面与像素距离。
 
@@ -35,7 +35,9 @@ cd OmniStereo
 
 | 目标 | 在仓库根目录运行 | 运行前确认 |
 |---|---|---|
-| [现场工作站](docs/V11_CONTEST_STUDIO.md) | `.\OmniStereo.cmd live` | 已绑定本机网卡、相机和固件。OSC9 独占 UDP 52010，默认网页端口 18615 |
+| [现场工作站](verification/v19_verify/README.md) | `.\OmniStereo.cmd live` | 已绑定本机网卡、相机和固件。按已选协议独占 UDP 52010，默认网页端口 18615 |
+| [整机测速](docs/V19_CHAIN.md) | `.\OmniStereo.cmd bench` | 先退出工作站和串口工具。约一分钟，核对每个新曝光和最差连续十秒 |
+| [当前固件复核](verification/v19_verify/station.ps1) | `.\OmniStereo.cmd confirm` | 沿用最近一次有效上板记录，重新核对当前接收程序，无需下载 |
 | [走廊回放](docs/V17_WORKSTATION_AND_MOTION.md) | `.\OmniStereo.cmd review` | 仅限留有 E97 开发组及核验记录的电脑，网页端口 18616 |
 | [经典工位与双窗口](docs/V11_FIELD_PARCEL.md) | `.\OmniStereo.cmd metric`，再选 `eyes` 或 `model` | 与 `live` 共用接收端口。两种接收器一次只开一个 |
 | [采集同伴](verification/teammate_field_kit/README.md) | 进入采集工具目录，按 01～05 顺序使用 | OSV8 原图走 UDP 52008。先读已有 Issue 的分工与数据边界 |
@@ -57,8 +59,9 @@ cd OmniStereo
 | 已有记录 | 结果 | 结论适用范围 |
 |---|---|---|
 | [副屏彩色双目](docs/V16_DIRECT_PANEL.md) | 每眼约 **42.03 FPS**，扫描 60 Hz | 实屏稳定的独立取景版关闭了完整深度和网口输出 |
-| [整机深度接收](docs/V18_STATION_REVIEW.md) | E97 在 120 秒窗口实收 **29.933 FPS**。另一次高帧率深度版约 **16.34 FPS** | 两次试验配置不同，尚未证明完整深度、测量、直连副屏能同时持续达到 30 FPS |
-| [走廊实拍开发组](docs/V17_MODEL_AND_MOVEMENT.md) | 有箱 **19/21** 输出模型，空地 **0/6** 误报 | 10 组有完整尺量，三边同时过线 **2/10**，再含体积和中心距为 **0/10**。有重复摆位 |
+| [整机深度接收](docs/V19_CHAIN.md) | OSR1 相机 **42.02 Hz**，两次一分钟短测的网页新帧平均 **30.67 / 39.03 FPS** | 最差十秒分别 **186 / 364 帧**。第一轮未达标。现场偏暗，无三边速率结论 |
+| [走廊实拍开发组](docs/V19_PRECISION.md) | 有箱 **19/21** 输出模型，空地 **0/6** 误报 | 10 组有完整尺量，三边过线 **2 → 5 组**，再含体积和中心距为 **0 → 2 组**。远距样本少且高度仍待复核 |
+| [运动与静止](docs/V19_TRACK.md) | 双目移动时显示当前帧线框，停稳再给尺寸 | 491 帧合成链路已验证。仍需实物移动、遮挡和静止重测 |
 | [下一轮验收](docs/V19_PROGRESS.md) | 关注自动建模等待、移箱撤销、分距离精度和连续整帧 | 团队目标与实测结果分开，未见集和正式盲测不能用于调参 |
 
 ## 参与协作

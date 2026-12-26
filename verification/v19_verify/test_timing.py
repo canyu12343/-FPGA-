@@ -54,6 +54,46 @@ def identity():
             result["stages"]["live_pose"]["count"]==34,"pose draw count")
     require(result["rx_to_animation_ms"]==[15.]*4 and result["server_to_animation_ms"]==[5.]*4,
             "bad clock attribution")
+    for name in ("xyz","depth-xyz","full","depth-full"):
+        cloud = deepcopy(item)
+        cloud["trace"]["view"] = cloud["summary"]["view"] = name
+        scene=name.split("-")[-1]
+        draws=[[i,3050,3400 if scene=="xyz" else None] for i in ids]
+        cloud["trace"]["cloud"]=dict(scene=scene,standalone="-" not in name,draws=draws)
+        report=score(cloud,trace)
+        require(report["stages"]["browser_cloud"]["count"]==504 and report["min_400"],
+                "failed to count distinct nonempty clouds")
+        for r in draws[90:270]:
+            r[1]=0
+        report=score(cloud,trace)
+        require(report["stages"]["browser"]["count"]==504 and report["cloud"]["empty"]==180
+                and report["stages"]["browser_cloud"]["count"]==324 and not report["min_300"],
+                "empty cloud inflated frame rate")
+        for fault in ("repeat","invent","layout","missing","untracked","mode","over","negative"):
+            bad=deepcopy(cloud)
+            v=bad["trace"]["cloud"]
+            if fault=="repeat":
+                v["draws"][19][0]-=1
+            elif fault=="invent":
+                v["draws"][19][1]=3401 if scene=="xyz" else 76801
+            elif fault=="layout":
+                v["standalone"]=not v["standalone"]
+            elif fault=="missing":
+                v["draws"].pop()
+            elif fault=="untracked":
+                del bad["trace"]["cloud"]
+            elif fault=="mode":
+                v["scene"]="invalid"
+            elif fault=="over":
+                v["draws"][19][2]=12793
+            else:
+                v["draws"][19][1]=-1
+            try:
+                score(bad,trace)
+            except ValueError:
+                continue
+            raise AssertionError(name+" "+fault)
+    print("PASS 4 cloud views, 180 blank frames not credited, 32 bad projections rejected")
     for key in ("mix","clock","repeat","late","foreign","unknown","false_count",
                 "no_draw","invent","model_mismatch","hw_clock","bad_pose","ghost_pose",
                 "both","lost_pose","instrumentation"):

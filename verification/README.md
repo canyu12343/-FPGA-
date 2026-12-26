@@ -47,6 +47,7 @@ python -s -B -X utf8 verification/v10_verify/qualified_core.py $run
 | 版本 | 主要内容 |
 |---|---|
 | [v11](v11_verify/) | 当前工作站、协议、建模和后续显示验证共用的入口 |
+| [v19](v19_verify/README.md) | 运动姿态、静止精度、整机测速和原工位凭证。按无板、开发回放和实板三种条件选试验 |
 | [v10](v10_verify/) · [v9](v9_verify/) | 物理配置、采集包、核心组装、帧配对与网口 |
 | [v8](v8_verify/) · [v7](v7_verify/) | 早期实拍与纯几何验证 |
 | [v6.1](v61_verify/) · [v6](v6_verify/) · [v5](v5_verify/) | 早期吞吐、帧契约和控制回归 |

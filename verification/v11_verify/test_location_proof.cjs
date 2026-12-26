@@ -150,11 +150,23 @@ function traceFixture(r,a){
 async function movement(page){
  const start=page.locator('#startMotion');
  const before=await page.evaluate(()=>studioStatus().id);
+ // Observe inside the renderer. Polling from the driver can miss short
+ // prompts while a verification build is using the other CPU cores.
+ await page.evaluate(()=>{
+   const node=document.getElementById('cueName'), seen=[];
+   const monitor=new MutationObserver(()=>{
+     const text=node.textContent;
+     if(!document.getElementById('motionCue').hidden && text!=='准备' &&
+        text!==seen.at(-1))seen.push(text);
+   });
+   monitor.observe(node,{childList:true,subtree:true,characterData:true});
+   window.finishCues=()=>{monitor.disconnect();return seen;};
+ });
  await start.click();await page.locator('#dialogActions button').first().click();
  await page.waitForSelector('#motionCue:not([hidden])',{timeout:4500});
- for(const text of ['静置','横移','再静置','取走','空场']){
-   await page.waitForFunction(t=>document.getElementById('cueName').textContent===t,text,{timeout:3800});
- }
+ await page.waitForFunction(()=>document.getElementById('motionTable') ||
+      document.getElementById('motionCue').hidden,null,{timeout:6500});
+ assert.deepEqual(await page.evaluate(()=>window.finishCues()),['静置','横移','再静置','取走','空场']);
  await page.waitForSelector('#motionTable',{timeout:3500});
  const output=await page.locator('#sheetText').innerText();
  assert(output.includes('0.50 秒')&&output.includes('0.74 秒')&&output.includes('0 / 100')&&output.includes('地面'));
@@ -237,6 +249,7 @@ if(useXYZ){
  await page.click('[data-scene="xyz"]');
  const s=await page.evaluate(()=>studioStatus());
  assert(s.mode==='xyz'&&s.chipFrame===s.id&&s.chipCount===12792&&s.chipMax<=.126&&s.points>4000);
+ assert(s.renderID===s.id&&s.renderCRC===s.crc&&!s.cloudOnly);
  assert(s.chipFilter&&s.chipSupport===9592&&s.points<=9592);
  await page.uncheck('#chipAxes');
  const all=await page.evaluate(()=>studioStatus());
@@ -252,7 +265,8 @@ if(useXYZ){
    suspended=true;
    await page.waitForFunction(()=>!studioStatus().source,{},{timeout:7500});
    const gone=await page.evaluate(()=>studioStatus());
-   assert(!gone.chipFrame&&!gone.chipCount&&!gone.id&&gone.points===0);
+   assert(!gone.chipFrame&&!gone.chipCount&&!gone.id&&gone.points===0&&
+          gone.renderID===undefined&&gone.renderCRC===undefined);
    suspended=false;
    await page.waitForFunction(id=>studioStatus().id>id,id,{timeout:7500});
    const recovered=await page.evaluate(()=>studioStatus());
@@ -262,6 +276,10 @@ if(useXYZ){
    if(mode==='xyz')assert(recovered.chipFilter&&recovered.points===s.points);
  }
  await restore('xyz');
+ await page.click('[data-scene="full"]');
+ const full=await page.evaluate(()=>studioStatus());
+ assert(full.mode==='full'&&full.renderID===full.id&&full.renderCRC===full.crc&&full.points>0);
+ await page.click('[data-scene="xyz"]');
  if(pipeline){
    for(const problem of ['wrong-xyz','expired','wait']){
      const prior=await page.evaluate(()=>studioStatus());

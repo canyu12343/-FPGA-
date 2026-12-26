@@ -8,6 +8,7 @@ from dev_pixels import RESULTS, get, sha
 from geometry_v11.v19.throughput import distinct
 import wire_watch
 import panel_watch
+from flow_account import account
 
 
 def align(series, start):
@@ -17,6 +18,32 @@ def align(series, start):
             "different station clock")
     a, b, q, _ = min(series, key=lambda r:r[1]-r[0])
     return .0005*(a+b), q, .0005*(b-a)
+
+
+def cloud_rate(v, rows, metric):
+    """Count only distinct exposures whose chosen cloud contained projected samples."""
+    modes={"depth-xyz":("xyz",False),"depth-full":("full",False),
+           "xyz":("xyz",True),"full":("full",True)}
+    cloud=v.get("cloud")
+    if v["view"] not in modes:
+        require(cloud is None, "unexpected cloud source")
+        return None
+    scene,side = modes[v["view"]]
+    require(cloud and cloud["scene"]==scene and cloud["standalone"] is side, "cloud layout mismatch")
+    populated, points = [], []
+    for (t,i), (frame,n,support) in zip(rows,cloud["draws"],strict=True):
+        require(type(n) is int and frame==i and n>=0, "wrong frame or sample count")
+        if scene=="xyz":
+            require(type(support) is int and n<=support<=12792,"invalid chip support")
+        else:
+            require(support is None and n<=320*240,"unexpected source for full scene")
+        if n:
+            populated.append((t,i))
+        points.append(n)
+    metric["browser_cloud"]=distinct(populated,0.,v["duration"]/1000.)
+    return dict(source={"full":"Q6_stride2","xyz":"FPGA_XYZ_dual_axis"}[scene],
+                standalone=side, empty=len(rows)-len(populated),
+                projected_samples_p0_p50_p95_max=np.percentile(points,[0,50,95,100]).tolist())
 
 
 def score(item, trace, counters=None, panel=None):
@@ -88,7 +115,11 @@ def score(item, trace, counters=None, panel=None):
     elapsed = (ticks[-1][2]-ticks[0][2])&0xffffffffffffffff
     require(0<elapsed<1<<63 and trace["frequency_hz"]==27000000,"invalid clock")
     rate = trace["frequency_hz"]*((ticks[-1][1]-ticks[0][1])&0xffffffff)/elapsed
-    limit = min(metric[k]["min_count"] or 0 for k in ("rx","analysis","browser"))
+    scene=cloud_rate(v,rows,metric)
+    required=["rx","analysis","browser"]
+    if scene:
+        required.append("browser_cloud")
+    limit = min(metric[k]["min_count"] or 0 for k in required)
     client = {}
     if v.get("client"):
         samples = np.asarray(v["client"], dtype="f8")
@@ -96,8 +127,10 @@ def score(item, trace, counters=None, panel=None):
                 np.min(samples) >= -.01, "bad client phase timing")
         client = dict(zip(("host_age", "read_body", "verify", "wait_paint", "paint"),
                           np.percentile(samples, [50,95,99,100], axis=0).T.round(3).tolist()))
+    funnel=account(received,updates,[i for _,i in rows],panel[2] if panel else None)
     return dict(view=v["view"], worker=v["thread"], pipeline=v.get("pipeline", False), client_ms=client,
-                stages=metric, sensor_hz=round(rate,5),
+                exposure_flow=funnel,
+                stages=metric, sensor_hz=round(rate,5),cloud=scene,
                 nic=wire_watch.inside(counters,a,b,trace["rx"]) if counters else None,
                 panel=panel_watch.compare(panel,a,b,trace["rx"],seen) if panel else None,
                 rx_to_animation_ms=quantile(latency), server_to_animation_ms=quantile(handoff),
@@ -134,6 +167,9 @@ def run(station, browser, wire=None, panel=None):
               *[f'{k} {val["average_hz"]}/{val["min_count"]}' for k,val in v["stages"].items()],
               "last UDP -> browser callback ms P50 P95 P99 max",v["rx_to_animation_ms"],
               "clock ±",v["anchor_uncertainty_ms"])
+        if v["cloud"]:
+            print("Projected samples", v["cloud"])
+        print("Frame ID accounting between the first and last draw",v["exposure_flow"])
         if v["nic"]:
             print("NIC interior",v["nic"])
         if v["panel"]:

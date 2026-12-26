@@ -16,7 +16,9 @@ Windows 下双击根目录的 [OmniStereo.cmd](../OmniStereo.cmd)，或者在仓
 | 命令参数 | 实际入口 | 使用条件 |
 |---|---|---|
 | `review` | [走廊开发组回放](launchers/Open_Corridor_Review.cmd) | 本机保存了授权的开发素材、对应标定和接收证据，默认网页端口 18616 |
-| `live` | [现场工作站](launchers/Open_Contest_Studio.cmd) | 本机已绑定板卡，整机 OSC9 占用 UDP 52010，默认网页端口 18615 |
+| `live` | [现场工作站](launchers/Open_Contest_Studio.cmd) | 本机已绑定板卡。OSC9、OSR1、OSR2 共用 UDP 52010，默认网页端口 18615 |
+| `bench` | [端到端实测](../verification/v19_verify/README.md) | 单独运行一分钟。须退出接收程序，COM9 空闲。额外依赖 Node、Playwright 和 Edge |
+| `confirm` | [只读复核](../verification/v19_verify/selection.py) | 原工位更新接收程序后核查当前链路。不会改变板上程序 |
 | `metric` | [经典计量工作站](launchers/Open_Metric_Station.cmd) | 与 `live` 共用接收端口。先退出另一个接收器，再开启本模式 |
 | `eyes`、`model` | [双目取景](launchers/Open_Stereo_Eyes.cmd) 和 [包裹模型](launchers/Open_Parcel_View.cmd) | 先开 `metric`。两窗口复用已运行的经典工作站 |
 | `restore` | [SRAM 恢复](launchers/Restore_PG200_SRAM.cmd) | 仅供已有核验记录的匹配工位。手动输入命令并确认才会写入，会中断板端现有输出 |

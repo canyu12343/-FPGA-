@@ -334,7 +334,9 @@ const Space = (() => {
     for(let i=0;i<4;i++)line(path[i],path[(i+1)%4],'#e7acff',2.5);
     canvas.dataset.mark=String(live.xyz.frame);
   }
+  let projection=null;
   function render(){
+    projection=null;
     const hide=!(mode==='xyz'&&live?.xyz);
     if(chipFilter.hidden!==hide)chipFilter.hidden=hide;
     if(chipFocus){
@@ -361,6 +363,9 @@ const Space = (() => {
     if(mode!=='xyz')shapes(f);else chipMark(f);
     gridAxes(f,n);
     canvas.dataset.points=String(count);
+    if(mode==='full'||mode==='xyz'){
+      projection={id:live.m.frame.id,crc:live.m.frame.crc,mode};
+    }
     $('cloudLabel').textContent=live.pose&&mode!=='xyz'?'同帧姿态 · 静止后测量':closeup?
       '片上 XYZ · 半径 '+Math.round(closeup.radius)+' mm · 投影 '+count.toLocaleString('en-US')+' 点':
       mode==='xyz'?
@@ -439,7 +444,7 @@ const Space = (() => {
       for(const b of $('spaceButtons').querySelectorAll('button'))b.classList.toggle('active',b.dataset.scene===mode);
     }
     render();
-  }, mode(){return mode}, near(){return !!closeup}, resize, inspect(fraction){
+  }, mode(){return mode}, projection(){return projection}, near(){return !!closeup}, resize, inspect(fraction){
     if(drag||!live||live.m.origin!=='development')return;
     // Camera orbit only, with actual calibrated points or the fitted pose.
     const broad=mode==='full';
