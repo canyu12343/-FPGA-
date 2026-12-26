@@ -13,10 +13,11 @@ from itertools import combinations
 import cv2
 import numpy as np
 
-from .. import field_solve, measure, panels
+from .. import measure, panels
 from ..joint import facets, lines, uprights
 from ..optics import native, bootstrap
 from ..panels import need
+from . import track_seed
 
 
 @dataclass(frozen=True)
@@ -221,15 +222,14 @@ def find(ev, cam, frames):
             association(row[2], a, b, cam)
             fitted += 1
             box, info = bootstrap.evaluate(chart, q, mask, ev.eyes, columns, row)
-            witness = field_solve.witness(box["corners"], frames, cam)
         except measure.NUMERIC:
             continue
-        hits.append((box, dict(info, observations=witness)))
-    model, proof = facets.choose(sorted(hits, key=lambda r: -r[1]["score"]))
+        hits.append((box, info))
+    model, proof, work = track_seed.adjudicate(hits, frames, cam)
     association(model, a, b, cam)
     return chart, dict(model, method="facets"), dict(
         source="walls_only", support_counts=[len(a.xyz), len(b.xyz)],
-        candidates=len(proposals), fitted=fitted, witnessed=len(hits),
+        candidates=len(proposals), fitted=fitted, **work,
         flat_gain_px=proof["flat_test"]["gain_px"], normal=chart.n.tolist(),
         height_mm=chart.h, floor_observed=False)
 

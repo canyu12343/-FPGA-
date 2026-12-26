@@ -18,7 +18,7 @@ import udp_contest_v9 as wire
 from .. import grid_cache, isolated_input as old, queued_reader
 from ..quality import cloud_input as cloud, metric_wire
 from ..quality.cloud_profile import CloudWire, SIZE
-from . import gather, queue_epoch
+from . import envelope, gather, queue_epoch
 
 
 COUNT = 1600
@@ -52,6 +52,7 @@ class Decoder(mi.MetricDecoder):
         self.packed = (ct.c_uint8*(N*self.stride))()
         self.points = (ct.c_uint8*SIZE)()
         self.filled = (ct.c_uint8*self.blocks)()
+        self.reduction = (ct.c_uint32*6)()
         self.out = (ct.c_uint8*(N*7))() if self.stride == 5 else self.packed
         self.remaining = 0
         self.expected = None
@@ -157,8 +158,8 @@ class Decoder(mi.MetricDecoder):
             raise RuntimeError("gather accounting error")
         if self.stride == 5:
             plan = self.mapping.plan
-            if self.fast.pg_restore(self.packed, len(self.packed), plan.ctypes.data, plan.size,
-                                    self.out, len(self.out)):
+            if self.fast.pg_restore_summary(self.packed, len(self.packed), plan.ctypes.data, plan.size,
+                                            self.out, len(self.out), self.reduction, len(self.reduction)):
                 raise ValueError("invalid rectification geometry")
         blob = bytes(self.out)
         if zlib.crc32(blob) != self.crc:
@@ -169,7 +170,9 @@ class Decoder(mi.MetricDecoder):
             return
         raw = np.frombuffer(blob, dtype=wire.DTYPE).reshape(480, 640)
         try:
-            cert = wire.certificate(self.terminal, raw, self.profile.calib_id, self.skew)
+            cert = (envelope.decode(self.terminal, self.reduction, self.profile.calib_id, self.skew)
+                    if self.stride == 5 else
+                    wire.certificate(self.terminal, raw, self.profile.calib_id, self.skew))
         except ValueError as e:
             self._reject(str(e))
             return
@@ -257,4 +260,5 @@ def versions(reader, mode):
     if mode not in MODES:
         raise ValueError("unknown wire format")
     return dict(cloud.versions(reader), transport=mode, native_gather=gather.version(),
-                assembly=gather.digest(Path(__file__)),queue_epoch=gather.digest(Path(queue_epoch.__file__)))
+                assembly=gather.digest(Path(__file__)), envelope=gather.digest(Path(envelope.__file__)),
+                queue_epoch=gather.digest(Path(queue_epoch.__file__)))

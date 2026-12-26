@@ -32,6 +32,8 @@ def connect():
     p, n = c.c_void_p, c.c_uint
     lib.pg_restore.argtypes = [p, n]*3
     lib.pg_restore.restype = c.c_int
+    lib.pg_restore_summary.argtypes = [p, n]*4
+    lib.pg_restore_summary.restype = c.c_int
     lib.pg_span.argtypes = [p, n, c.c_char_p, n, c.c_double, c.c_double]+[p, n]*3
     lib.pg_span.restype = n
     return lib

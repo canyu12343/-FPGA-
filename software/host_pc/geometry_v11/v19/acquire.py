@@ -13,6 +13,7 @@ from ..optics import bootstrap, native, support
 from ..panels import need
 from ..quality import scoped_motion, slabs, solid_evidence, static_review, visibility
 from ..studio import cadence
+from . import track_seed
 from .lock import Lock
 from .tracked_motion import Guard
 
@@ -103,7 +104,7 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
     if trace["floor_observed"]:
         trace["source"] = "measured_floor"
         lid = solve.shot(lambda: bootstrap.lid(chart, ev))
-        sides = solve.shot(lambda: bootstrap.pairs(chart, ev, frames))
+        sides = solve.shot(lambda: track_seed.pairs(chart, ev, frames))
         for k, result in (("lid", lid), ("sides", sides)):
             trace[k] = result.get("reason", "ok")
             trace[k+"_ms"] = result["ms"]
