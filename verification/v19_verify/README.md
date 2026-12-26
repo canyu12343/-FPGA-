@@ -11,6 +11,7 @@
 |开启加速会不会改变尺寸|[同一曝光两份结果](fast_track_compare.py)、[核对说明](../../docs/V19_TRACK_SPEED.md)|对照移动与停稳判断、单眼篡改、遮挡和已知开发帧，同时记录线程周期和尾延迟|
 |同样的纸箱是否量得更准|[预测](precision_benchmark.py) → [独立评分](precision_score.py) → [展示](select_review.py)|只读 E97 开发曝光，比较各方法。没有未知物体泛化结论|
 |板上电路送来的内容是否一致|[像素与点云](test_routed_rx.py)、[实板校验](prove_live.py)|前者送仿真包，后者逐帧核对专用网口和 COM9。两条链路要分开记录|
+|低光时危险票是否有几何支持|[独立仿真](light_guard_check.py)、[五区光度旁路](../../docs/V19_LIGHT_GUARD.md)|原始危险等级和观测未知可同时存在。新逻辑只在仿真中运行，原板上证书保持不变|
 |网页实际每秒出现多少个新帧|[独立客户端](present.cjs)、[对账](verify_chain.py)|按相机帧号、FPGA 时标和 CRC 去重，报最差连续十秒、停顿、板端计数与网卡统计|
 
 ## 1　换机与无板自测
@@ -27,6 +28,7 @@ python -s -B -X utf8 "$v/test_timing.py"
 python -s -B -X utf8 "$v/test_wire_watch.py"
 python -s -B -X utf8 "$v/test_terminal_wake.py"
 python -s -B -X utf8 "$v/test_fragment_gaps.py"
+python -s -B -X utf8 "$v/light_guard_check.py"
 python -s -B -X utf8 "$v/test_compact.py"
 python -s -B -X utf8 "$v/test_envelope.py"
 python -s -B -X utf8 "$v/test_receiver_restart.py"

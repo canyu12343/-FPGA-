@@ -1,0 +1,1691 @@
+{
+  "aggregate_only": {
+    "OSR1": {
+      "accuracy_verified": false,
+      "axes_pct": {
+        "max": 0.842773,
+        "p50": 0.640625,
+        "p95": 0.734538
+      },
+      "bounds": {
+        "axis_points_upper": {
+          "max": 2589,
+          "p95": 2256
+        },
+        "below_24_axes_pairs_min": 0,
+        "below_4096_axes_pairs_min": 876,
+        "dark_and_below_24_axes_pairs_min": 0,
+        "host_dark_pairs_min": 0,
+        "per_eye_count_min": 832,
+        "subset_mean_upper": [
+          255.0,
+          255.0
+        ]
+      },
+      "continuous": false,
+      "exposure": [
+        {
+          "e_q4": 15680,
+          "gain": 248,
+          "n": 876
+        }
+      ],
+      "found": 520,
+      "matched": 876,
+      "meter": {
+        "at_ceiling": 876,
+        "dark": 876,
+        "requested": 0
+      },
+      "severity": {
+        "2": 876
+      },
+      "trusted_pct_median": 28.943034,
+      "y_median": [
+        16.609375,
+        17.822917
+      ],
+      "y_p95": [
+        16.880208,
+        18.166667
+      ]
+    },
+    "OSR2_Guard42": {
+      "accuracy_verified": false,
+      "axes_pct": {
+        "max": 0.130208,
+        "p50": 0.0,
+        "p95": 0.001953
+      },
+      "bounds": {
+        "axis_points_upper": {
+          "max": 400,
+          "p95": 6
+        },
+        "below_24_axes_pairs_min": 953,
+        "below_4096_axes_pairs_min": 1004,
+        "dark_and_below_24_axes_pairs_min": 851,
+        "host_dark_pairs_min": 902,
+        "per_eye_count_min": 953,
+        "subset_mean_upper": [
+          29.584,
+          32.821
+        ]
+      },
+      "continuous": false,
+      "exposure": [
+        {
+          "e_q4": 15680,
+          "gain": 248,
+          "n": 1004
+        }
+      ],
+      "found": 0,
+      "matched": 1004,
+      "meter": {
+        "at_ceiling": 1004,
+        "dark": 1004,
+        "requested": 0
+      },
+      "severity": {
+        "2": 1004
+      },
+      "trusted_pct_median": 25.91276,
+      "y_median": [
+        1.776042,
+        1.885417
+      ],
+      "y_p95": [
+        1.84375,
+        2.046094
+      ]
+    },
+    "station_pressure": {
+      "accuracy_verified": false,
+      "analysis": {
+        "analysed": 23429,
+        "face_hz": 0.0,
+        "poor_signal": 23429,
+        "solid_hz": 0.0,
+        "unavailable": 23429
+      },
+      "expected": 25510,
+      "hardware_hz": 42.02252481790945,
+      "missing": 2061,
+      "reception": {
+        "abs_skew_lines_median": 0.2120980091883614,
+        "ccl_candidates": 11370,
+        "complete": 23449,
+        "late_alerts": 0,
+        "loc_errors": 0,
+        "trusted_pct_median": 27.905436197916664
+      },
+      "rx_hz": 38.62803906054066,
+      "seconds": 607.0202000999998,
+      "valid_interval": true
+    }
+  },
+  "regression": {
+    "connected_to_product": false,
+    "physical_verification": false,
+    "rejected_scenarios": 35,
+    "sources": {
+      "axial_support_v11.v": "be44db652527202be915d71c94de7954808ee0fd17836982ab840e1269dff477",
+      "light_guard_check.py": "8cfa706aaeeb09bcfa4f56557f0df570ce7e90f09cea5a11c438adc5700304b7",
+      "light_guard_tb.sv": "5d7b223384f6867c2efba95ff6a5a3f1a30f702f37ec103436b540cb07cd662f",
+      "osr2_light_guard_v19.v": "a5602d0027b81954c03f2d43f258988f7d50c4688de3bd1587a05e58536b41a5"
+    },
+    "successful_reports": 31,
+    "synthetic": true,
+    "tests": [
+      {
+        "cycles": 229580,
+        "height": 60,
+        "rejections": {
+          "backwards_clock": 4,
+          "cancel_at_last": 1,
+          "double_launch": 2,
+          "duplicate_pair": 4,
+          "early_eol": 6,
+          "extra_pixel": 6,
+          "filled_support": 7,
+          "future_capture": 4,
+          "inverted_threshold": 3,
+          "late_commit": 4,
+          "launch_pixel_collision": 2,
+          "missing_end_timeout": 4,
+          "missing_eol": 6,
+          "missing_first": 6,
+          "missing_q_support": 7,
+          "no_alarm": 9,
+          "old_launch": 4,
+          "orphan_commit": 10,
+          "orphan_pixel": 10,
+          "pixel_pair_mix": 5,
+          "pixel_stamp_mix": 5,
+          "prior_capture": 4,
+          "producer_cancel": 1,
+          "reserved_q": 7,
+          "reserved_threshold": 3,
+          "reset_mid_frame": 10,
+          "second_first": 6,
+          "short_commit": 8,
+          "stale_alarm_pair": 9,
+          "stale_alarm_time": 9,
+          "stalled_clock": 4,
+          "weak_support": 7,
+          "zero_q_support": 7,
+          "zero_threshold": 3
+        },
+        "reports": {
+          "after_abort": {
+            "age": 6000,
+            "axes": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "axis_total": 0,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 0,
+            "meter_r": 0,
+            "observable": 0,
+            "pair": 56,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 0,
+            "sum_r": 0,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "black": {
+            "age": 6000,
+            "axes": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "axis_total": 0,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 0,
+            "meter_r": 0,
+            "observable": 0,
+            "pair": 2,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 0,
+            "sum_r": 0,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "clear": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 0,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 16,
+            "sectors": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 0,
+            "unknown": 0,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "clock_wrap": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 4294967295,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "contradicted_clear": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 31,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 0,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 23,
+            "sectors": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "coverage_4095": {
+            "age": 6000,
+            "axes": [
+              820,
+              820,
+              820,
+              820,
+              815
+            ],
+            "axis_total": 4095,
+            "danger": [
+              820,
+              820,
+              820,
+              820,
+              815
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 15,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              820,
+              820,
+              820,
+              820,
+              815
+            ]
+          },
+          "coverage_4096": {
+            "age": 6000,
+            "axes": [
+              820,
+              820,
+              820,
+              820,
+              816
+            ],
+            "axis_total": 4096,
+            "danger": [
+              820,
+              820,
+              820,
+              820,
+              816
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 14,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              820,
+              820,
+              820,
+              820,
+              816
+            ]
+          },
+          "dark_dense": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 3,
+            "meter_r": 7,
+            "observable": 0,
+            "pair": 3,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 240,
+            "sum_r": 480,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "dim_above_65": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 41,
+            "meter_r": 41,
+            "observable": 0,
+            "pair": 9,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 2656,
+            "sum_r": 2656,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "dim_at_65": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 42,
+            "meter_r": 42,
+            "observable": 0,
+            "pair": 8,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 2688,
+            "sum_r": 2688,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "e98_blank": {
+            "age": 6408,
+            "axes": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "axis_total": 0,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 3,
+            "meter_dark": 1,
+            "meter_l": 7,
+            "meter_r": 3,
+            "observable": 0,
+            "pair": 58,
+            "sectors": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stereo_light": 0,
+            "sum_l": 480,
+            "sum_r": 240,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "e98_flat": {
+            "age": 6408,
+            "axes": [
+              832,
+              1040,
+              1040,
+              1040,
+              832
+            ],
+            "axis_total": 4784,
+            "danger": [
+              832,
+              1040,
+              1040,
+              1040,
+              832
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 57,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              832,
+              1040,
+              1040,
+              1040,
+              832
+            ]
+          },
+          "e98_seam": {
+            "age": 6408,
+            "axes": [
+              624,
+              832,
+              1040,
+              1040,
+              832
+            ],
+            "axis_total": 4368,
+            "danger": [
+              0,
+              832,
+              1040,
+              1040,
+              832
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 60,
+            "sectors": [
+              1,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              624,
+              832,
+              1040,
+              1040,
+              832
+            ]
+          },
+          "exact_deadline": {
+            "age": 1350000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 18,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "glare_at": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 1,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 133,
+            "meter_r": 127,
+            "observable": 0,
+            "pair": 7,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 14580,
+            "sum_r": 8160,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "glare_below": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 133,
+            "meter_r": 127,
+            "observable": 31,
+            "pair": 6,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 14366,
+            "sum_r": 8160,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "host_at_22": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 0,
+            "meter_dark": 1,
+            "meter_l": 82,
+            "meter_r": 82,
+            "observable": 0,
+            "pair": 19,
+            "sectors": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stereo_light": 0,
+            "sum_l": 5280,
+            "sum_r": 5280,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "host_below_22": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 0,
+            "meter_dark": 1,
+            "meter_l": 81,
+            "meter_r": 81,
+            "observable": 0,
+            "pair": 20,
+            "sectors": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stereo_light": 0,
+            "sum_l": 5200,
+            "sum_r": 5200,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "host_below_33": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 120,
+            "meter_r": 120,
+            "observable": 0,
+            "pair": 10,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 7680,
+            "sum_r": 7680,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "meter_at_60": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 221,
+            "meter_r": 225,
+            "observable": 31,
+            "pair": 5,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 14160,
+            "sum_r": 14400,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "meter_clip_at": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 36,
+            "meter_r": 7,
+            "observable": 0,
+            "pair": 13,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 5400,
+            "sum_r": 480,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "meter_clip_below": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 1,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 36,
+            "meter_r": 7,
+            "observable": 0,
+            "pair": 12,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 5400,
+            "sum_r": 480,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "no_axis": {
+            "age": 6000,
+            "axes": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "axis_total": 0,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 0,
+            "pair": 11,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "one_eye": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 7,
+            "meter_r": 375,
+            "observable": 0,
+            "pair": 4,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 480,
+            "sum_r": 24000,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "pair_wrap": {
+            "age": 6003,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              23,
+              0,
+              0,
+              0,
+              24
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 123,
+            "meter_r": 123,
+            "observable": 31,
+            "pair": 0,
+            "sectors": [
+              2,
+              1,
+              0,
+              1,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 7920,
+            "sum_r": 7920,
+            "supported": 18,
+            "unknown": 9,
+            "warning": [
+              1200,
+              24,
+              0,
+              23,
+              24
+            ]
+          },
+          "right_glare": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 1,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 450,
+            "meter_r": 956,
+            "observable": 0,
+            "pair": 25,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 28800,
+            "sum_r": 61200,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "sparse_23_24": {
+            "age": 6000,
+            "axes": [
+              23,
+              24,
+              23,
+              24,
+              23
+            ],
+            "axis_total": 117,
+            "danger": [
+              23,
+              24,
+              23,
+              24,
+              23
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 10,
+            "pair": 22,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 10,
+            "unknown": 21,
+            "warning": [
+              23,
+              24,
+              23,
+              24,
+              23
+            ]
+          },
+          "unknown_raw": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 3,
+            "meter_dark": 0,
+            "meter_l": 300,
+            "meter_r": 337,
+            "observable": 31,
+            "pair": 17,
+            "sectors": [
+              3,
+              3,
+              3,
+              3,
+              3
+            ],
+            "stereo_light": 1,
+            "sum_l": 19200,
+            "sum_r": 21600,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          "unobserved_alarm": {
+            "age": 6000,
+            "axes": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "axis_total": 0,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 1,
+            "dim": 1,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 0,
+            "global": 2,
+            "meter_dark": 1,
+            "meter_l": 0,
+            "meter_r": 0,
+            "observable": 0,
+            "pair": 24,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 0,
+            "sum_r": 0,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "warning_at_64": {
+            "age": 6000,
+            "axes": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ],
+            "axis_total": 6000,
+            "danger": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 0,
+            "glare": 0,
+            "global": 1,
+            "meter_dark": 1,
+            "meter_l": 221,
+            "meter_r": 221,
+            "observable": 31,
+            "pair": 21,
+            "sectors": [
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "stereo_light": 1,
+            "sum_l": 14160,
+            "sum_r": 14160,
+            "supported": 31,
+            "unknown": 0,
+            "warning": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          }
+        },
+        "width": 100
+      },
+      {
+        "cycles": 307203,
+        "height": 480,
+        "rejections": {},
+        "reports": {
+          "vga_extreme": {
+            "age": 307200,
+            "axes": [
+              61440,
+              61440,
+              61440,
+              61440,
+              61440
+            ],
+            "axis_total": 307200,
+            "danger": [
+              61440,
+              61440,
+              61440,
+              61440,
+              61440
+            ],
+            "dark": 0,
+            "dim": 0,
+            "disagreement": 0,
+            "frame_unknown": 1,
+            "glare": 1,
+            "global": 2,
+            "meter_dark": 0,
+            "meter_l": 48960,
+            "meter_r": 48960,
+            "observable": 0,
+            "pair": 1,
+            "sectors": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ],
+            "stereo_light": 0,
+            "sum_l": 3133440,
+            "sum_r": 3133440,
+            "supported": 0,
+            "unknown": 31,
+            "warning": [
+              61440,
+              61440,
+              61440,
+              61440,
+              61440
+            ]
+          }
+        },
+        "width": 640
+      },
+      {
+        "cycles": 3,
+        "height": 59,
+        "rejections": {
+          "invalid_geometry": 3
+        },
+        "reports": {},
+        "width": 120
+      }
+    ]
+  }
+}
