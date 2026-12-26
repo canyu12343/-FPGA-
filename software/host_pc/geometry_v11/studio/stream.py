@@ -279,6 +279,10 @@ class Stream:
                 raise ValueError("missing E99 payload")
             info["xyz8"] = dict(slots=1599*8, valid=f["xyz_count"], crc=f["xyz_crc"],
                                 version=1, frame=f["frame_id"], raw_crc=f["crc32"])
+            if with_points == "split":
+                # Both immutable buffers belong to this exact published frame.
+                # The socket can write them in sequence without another 2.25 MB copy.
+                return info, (f["raw"], f["xyz8"])
             return info, f["raw"]+f["xyz8"]
         return info, f["raw"]
 

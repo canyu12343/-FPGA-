@@ -43,6 +43,33 @@ class Web(Base):
             return self.reply(200, "application/json", blob)
         self.reply(200, "application/octet-stream", struct.pack("<I", len(blob))+blob, raw)
 
+    def send_split(self, meta, pair):
+        """Expose a scheduling hint, never a replacement for body verification."""
+        key = meta.get("key", "")
+        raw, xyz = pair
+        if (not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{16}-[0-9a-f]{8}", key)
+                or not meta.get("live") or meta.get("frame", {}).get("epoch") != 99
+                or len(raw) != 640*480*7 or len(xyz) != 1599*64):
+            return self.reply(500, "text/plain")
+        blob = encode(meta)
+        header = struct.pack("<I", len(blob))+blob
+        self.send_response(200)
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(header)+len(raw)+len(xyz)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("X-OmniStereo-Frame", key)
+        self.end_headers()
+        self.wfile.write(header)
+        self.wfile.write(raw)
+        self.wfile.write(xyz)
+        return True
+
     def do_GET(self):
         if not self.same_origin():
             return self.reply(403, "text/plain")
@@ -62,8 +89,13 @@ class Web(Base):
         if path.path == "/bench-clock" and stream and getattr(stream, "profiler", None) is not None:
             return self.send(dict(qpc=time.perf_counter(), session=stream.profiler.begin))
         if path.path == "/live" and stream:
-            meta, raw = stream.head(params.get("after", [""])[0], with_points=True)
-            self.send(meta, raw)
+            split = params.get("lead") == ["1"]
+            meta, raw = stream.head(params.get("after", [""])[0], with_points="split" if split else True)
+            if split and isinstance(raw, tuple):
+                if not self.send_split(meta, raw):
+                    return
+            else:
+                self.send(meta, raw)
             if raw:
                 stream.sent += 1
             return

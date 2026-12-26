@@ -7,7 +7,8 @@ const fs = require('node:fs'), path = require('node:path');
 const port = Number(process.argv[2]), seconds = Number(process.argv[3]);
 const args = process.argv.slice(4);
 const worker = args[0] === '--worker';
-const pipeline = args[0] === '--pipeline';
+const lead = args[0] === '--lead';
+const pipeline = args[0] === '--pipeline'||lead;
 const views = worker || pipeline ? args.slice(1) : args;
 const base = 'http://127.0.0.1:' + port;
 assert(Number.isInteger(port) && port >= 1024 && port < 65536);
@@ -49,11 +50,16 @@ function describe(trace) {
 }
 
 (async()=>{
+  const entered=performance.now();
+  const step=name=>console.log('client-step',name,Math.round(performance.now()-entered));
+  step('start');
   const browser=await chromium.launch({channel:'msedge',headless:true,
     args:['--disable-background-networking','--disable-component-update','--no-first-run']});
   const report={mode:'isolated-headless-animation-frame',images:false,views:[],scriptErrors:0};
+  let page;
   try{
-    const page=await browser.newPage({viewport:{width:1536,height:900},deviceScaleFactor:1,locale:'zh-CN'});
+    page=await browser.newPage({viewport:{width:1536,height:900},deviceScaleFactor:1,locale:'zh-CN'});
+    step('launched');
     page.on('pageerror',e=>{report.scriptErrors++;console.error(e.name,e.message.slice(0,95))});
     const deadline=Date.now()+70000;
     for(;;){
@@ -67,18 +73,21 @@ function describe(trace) {
         await new Promise(done=>setTimeout(done,350));
       }
     }
+    step('connected');
     let activeLayout=null;
     for(const view of views) {
       const standalone=scenes.includes(view), image=view.startsWith('depth-')?'depth':view;
       const scene=standalone?view:view.startsWith('depth-')?view.slice(6):'focus';
       if(activeLayout!==standalone){
-        const setting=worker?'verify=worker':pipeline?'pipeline=1':'pipeline=0';
+        const setting=worker?'verify=worker':pipeline?'pipeline=1&lead='+Number(lead):'pipeline=0';
         await page.goto(base+'/?'+setting+(standalone?'&cloud=1':''),{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>window.studioStatus?.().source==='hardware',null,{timeout:18000});
+        step('first');
         activeLayout=standalone;
       }
       if(!standalone)await page.locator('[data-view="'+image+'"]').click();
       await page.locator('[data-scene="'+scene+'"]').click();
+      step('measuring');
       const sample=await page.evaluate(async([duration,view,standalone,image,scene])=>{
         const next=()=>new Promise(done=>requestAnimationFrame(()=>done(performance.now())));
         async function sync(){
@@ -98,7 +107,7 @@ function describe(trace) {
         while(t-ready<1200)t=await next();
         let first=window.studioStatus(), last=first.id, current=first;
         const out={view,duration,raf:0,ids:[],models:[],poses:[],times:[],keys:[],stale:0,mismatched:0,
-          thread:first.threaded,pipeline:first.prefetch,client:[],start:t,before};
+          thread:first.threaded,pipeline:first.prefetch,lead:first.lead,client:[],start:t,before};
         const start=t;
         if(scene!=='focus')out.cloud={scene,standalone,draws:[]};
         let lastHealthy=t;
@@ -144,18 +153,29 @@ function describe(trace) {
         }
         out.decoded=current.seen-first.seen;
         out.draws=current.rendered-first.rendered;
+        out.headerReads=current.headerReads-first.headerReads;
         out.errors=current.verifyFailures-first.verifyFailures;
         out.after=await sync();
         return out;
       },[seconds*1000,view,standalone,image,scene]);
       const summary=describe(sample);
+      step('finished');
       assert.equal(summary.thread, worker);
       assert.equal(sample.pipeline,pipeline);
+      assert.equal(sample.lead,lead);
+      assert(lead?sample.headerReads>0:sample.headerReads===0);
       console.log(JSON.stringify(summary));
       report.views.push({summary,trace:sample});
     }
   } finally {
-    await browser.close();
+    step('closing');
+    try{
+      if(page&&!page.isClosed())await page.close({runBeforeUnload:false});
+      step('detached');
+    }finally{
+      await browser.close();
+    }
+    step('closed');
     fs.mkdirSync(directory,{recursive:true});
     fs.writeFileSync(path.join(directory,file),JSON.stringify(report),{flag:'wx'});
     console.log(file);

@@ -79,6 +79,7 @@
         <div class="tag" id="exposure">—</div>
         <div id="tourText" hidden><b id="chapter"></b><span id="tourNote"></span><i id="tourProgress"></i></div>
         <div class="floatTools">
+          <button id="darkView" hidden aria-pressed="false" title="两眼使用同一条固定亮度曲线。只改变取景显示，保留原始图像、视差与校验值。">暗场提亮</button>
           <button id="region" hidden aria-pressed="false">箱体近景</button>
           <button id="palette" hidden>换配色</button><button id="layers" title="显示或隐藏测量线">测量线</button>
           <button id="hold" class="liveOnly">定格</button>
@@ -176,7 +177,7 @@
     <span id="caseStatus"></span>
   </section>
   <footer>
-    <div id="zones" class="liveOnly"><b>片上预警</b><span>左</span><span>左前</span><span>中</span><span>右前</span><span>右</span></div>
+    <div id="zones" class="liveOnly"><b id="zoneTitle">片上预警</b><span>左</span><span>左前</span><span>中</span><span>右前</span><span>右</span></div>
     <span class="liveOnly">最近点 <em id="nearest">—</em></span>
     <button class="liveOnly" id="alignment" title="时间偏差和校正后像素残差">同步 <em id="skew">—</em> <span>校正与标定 ↗</span></button>
     <span class="liveOnly">深度至预警 <em id="alert">—</em></span>

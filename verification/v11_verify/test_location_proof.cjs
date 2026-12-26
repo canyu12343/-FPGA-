@@ -1,16 +1,20 @@
-// Every input in this fixture is synthetic. No actual browser connection.
+// Every input is synthetic. Optional loopback serves the same fixture to
+// exercise header arrival without passing 2.25 MB per reply through CDP.
 'use strict';
 const assert = require('node:assert/strict');
 const {crc32}=require('node:zlib');
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 (async()=>{
 const b=await chromium.launch({channel:'msedge',headless:true});
+let loopback=null;
 try{
 const ctx=await b.newContext({viewport:{width:1440,height:900}});
 const h=path.resolve(__dirname,'../../software/host_pc/geometry_v11/studio');
 const cam={fx:600,fy:600,cx:320,cy:240,baseline_mm:30,d_cx:0};
 let suspended=false;
 const pipeline=process.argv.includes('--pipeline');
+const lead=process.argv.includes('--lead');
+if(lead)assert(pipeline&&process.argv.includes('--xyz'));
 let injection='';
 let frame=200;const useXYZ=process.argv.includes('--xyz');
 let poseCase='';
@@ -182,9 +186,10 @@ async function movement(page){
  assert.equal(await page.isVisible('#motionCue'),false);
  console.log('PASS five synthetic movement cues, results, continuing frames and cancellation');
 }
-await ctx.route('**/*',async r=>{
+let host='127.0.0.1:18900';
+async function fixture(r){
  const url=new URL(r.request().url()),a=url.pathname;
- if(url.host!=='127.0.0.1:18900')return r.abort();
+ if(url.host!==host)return r.abort();
  if(['/','/studio.css','/space.js','/studio.js','/location-proof.js','/xyz.js','/packing.js','/gauge.js',
      '/frame-packet.js','/ruler.css','/ruler.js','/q6-heat.js'].includes(a))
    return r.fulfill({body:fs.readFileSync(path.join(h,a==='/'?'index.html':a.slice(1))),contentType:a.endsWith('js')?'text/javascript':a==='/'?'text/html':'text/css'});
@@ -200,6 +205,15 @@ await ctx.route('**/*',async r=>{
      m.frame.epoch=99;
      m.xyz8={version:1,slots:12792,valid:12792,crc:crc32(pts),raw_crc:crc,frame:m.frame.id};
    }
+   let headers={};
+   if(lead){
+     assert.equal(url.searchParams.get('lead'),'1');
+     const id=m.frame.id.toString(16).padStart(8,'0');
+     m.key=id+'-'+id.padEnd(16,'0')+'-'+crc.toString(16).padStart(8,'0');
+     const hinted=injection==='bad-hint'?'not-a-frame':injection==='other-hint'?
+        m.key.replace(/-.{16}-/,'-ffffffffffffffff-'):m.key;
+     if(injection!=='no-hint')headers={'X-OmniStereo-Frame':hinted};
+   }
    if(injection==='expired')m.age_ms=260;
    if(injection==='wait')m.held_ms=5000;
    if(injection==='night')Object.assign(m,{dark:true,dim:true,luma:[2,3],nearest:{z_mm:212}});
@@ -207,28 +221,100 @@ await ctx.route('**/*',async r=>{
    if(poseCase)mockPose(m);
    const json=Buffer.from(JSON.stringify(m));
    const len=Buffer.alloc(4);len.writeUInt32LE(json.length);
-   return r.fulfill({body:Buffer.concat(useXYZ?[len,json,raw,pts]:[len,json,raw]),contentType:'application/octet-stream'});
+   return r.fulfill({body:Buffer.concat(useXYZ?[len,json,raw,pts]:[len,json,raw]),headers,contentType:'application/octet-stream'});
  }
  if(bench)return benchMock(r,a);
  return r.fulfill({status:204});
-});
+}
+
+const errors=[];
+// Sending 2.25 MB per tick via Playwright request interception also sends
+// a base64 copy through CDP. Use genuine loopback HTTP for motion trials,
+// which deliberately cancel on expiry. Leave interception as a stress test.
+assert(!(process.argv.includes('--intercept')&&process.argv.includes('--loopback')));
+if(process.argv.includes('--loopback')||(trial&&!process.argv.includes('--intercept'))){
+ const token=require('node:crypto').randomBytes(24).toString('hex');
+ await ctx.setExtraHTTPHeaders({'X-Generated-Only':token});
+ loopback=require('node:http').createServer((req,res)=>{
+   if(req.headers.host!==host||req.headers['x-generated-only']!==token||
+       !req.url.startsWith('/')||req.headers['transfer-encoding']||
+       Number(req.headers['content-length']||0)!==0){
+     res.writeHead(403);res.end();return;
+   }
+   const request={url:()=>'http://'+host+req.url,method:()=>req.method,
+     headers:()=>req.headers,postData:()=>null};
+   const fulfill=({body,contentType,status=200,headers={},json})=>{
+     if(res.destroyed)return;
+     const value=json===undefined?(body||Buffer.alloc(0)):Buffer.from(JSON.stringify(json));
+     res.writeHead(status,{'Cache-Control':'no-store','Content-Length':value.length,
+       'Content-Type':contentType||(json===undefined?'text/plain':'application/json'),
+       'Cross-Origin-Resource-Policy':'same-origin',...headers});
+     res.end(value);
+   };
+   fixture({request:()=>request,fulfill,abort:()=>res.destroy()}).catch(e=>{
+     errors.push(e.message);res.destroy();
+   });
+ });
+ await new Promise((resolve,reject)=>{
+   loopback.once('error',reject);
+   loopback.listen(0,'127.0.0.1',resolve);
+ });
+ host='127.0.0.1:'+loopback.address().port;
+ await ctx.route(url=>url.host!==host,r=>r.abort());
+}else await ctx.route('**/*',fixture);
 
 const page=await ctx.newPage();
-const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://127.0.0.1:18900/?pipeline='+(pipeline?'1':'0'));
+await page.goto('http://'+host+'/?pipeline='+(pipeline?'1':'0')+'&lead='+Number(lead));
 await page.waitForFunction(()=>window.studioStatus?.().seen>0,{},{timeout:16500});
 assert.equal((await page.evaluate(()=>studioStatus())).prefetch,pipeline);
+assert.equal((await page.evaluate(()=>studioStatus())).lead,lead);
+if(lead){
+   assert((await page.evaluate(()=>studioStatus())).headerReads>0);
+   injection='no-hint';
+   await page.waitForFunction(n=>studioStatus().seen>=n+4,(await page.evaluate(()=>studioStatus())).seen);
+   injection='';
+}
 injection='night';
 await page.waitForFunction(()=>studioStatus().poorLight===true);
 assert.equal(await page.locator('#nearest').innerText(),'未知');
 assert.equal(await page.locator('#state').innerText(),'光照不足');
 assert.equal(await page.locator('#zones span').nth(2).getAttribute('data-level'),'2');
+assert.equal(await page.locator('#zones span').nth(1).getAttribute('data-level'),'1');
+assert.equal(await page.locator('#zones span').nth(0).getAttribute('data-level'),'3');
+assert.equal(await page.locator('#zones span').nth(0).getAttribute('data-raw'),'0');
 assert.equal((await page.evaluate(()=>studioStatus())).plane,false);
+await page.click('[data-view="raw"]');
+const sampleLuma=()=>page.evaluate(()=>{
+ const ctx=document.querySelector('#sensorImage').getContext('2d');
+ return [[80,84],[400,84],[80,324],[400,324]].map(([x,y])=>ctx.getImageData(x,y,1,1).data[0]);
+});
+const natural=await sampleLuma();
+assert.deepEqual(natural,[0,1,2,3].map(i=>raw[(168*640+160)*7+i]));
+await page.click('#darkView');
+assert.deepEqual(await sampleLuma(),natural.map(y=>Math.round(Math.sqrt(255*y))));
+assert.equal((await page.evaluate(()=>studioStatus())).crc,crc);
+assert.equal(await page.locator('#nearest').innerText(),'未知');
+if(loopback){
+   suspended=true;
+   await page.waitForFunction(()=>!studioStatus().source&&
+      document.querySelector('#sensorImage').classList.contains('past'),null,{timeout:4500});
+   assert.deepEqual(await sampleLuma(),natural);
+   assert(!await page.isVisible('#darkView'));
+   suspended=false;
+   await page.waitForFunction(()=>studioStatus().poorLight&&studioStatus().source==='hardware');
+   assert.equal(await page.locator('#darkView').getAttribute('aria-pressed'),'false');
+   await page.click('#darkView');
+}
+await page.click('[data-view="depth"]');
+assert(!await page.isVisible('#darkView'));
+await page.click('[data-view="left"]');
 await page.locator('#sensorImage').click();
 assert.equal((await page.evaluate(()=>studioStatus())).frozen,false);
 injection='';
 await page.waitForFunction(()=>studioStatus().poorLight===false&&studioStatus().plane);
+assert(!await page.isVisible('#darkView'));
+assert.equal(await page.locator('#zones span').nth(0).getAttribute('data-level'),'0');
 console.log('PASS dark frame with live warning, no point readout, automatic recovery');
 if(bench)await repeatButtons(page);
 if(trial)await movement(page);
@@ -293,13 +379,13 @@ if(useXYZ){
  assert(full.mode==='full'&&full.renderID===full.id&&full.renderCRC===full.crc&&full.points>0);
  await page.click('[data-scene="xyz"]');
  if(pipeline){
-   for(const problem of ['wrong-xyz','expired','wait']){
+   for(const problem of ['wrong-xyz','expired','wait',...(lead?['other-hint','bad-hint']:[])]){
      const prior=await page.evaluate(()=>studioStatus());
      injection=problem;
      await page.waitForFunction(()=>!studioStatus().source,null,{timeout:4500});
      const gone=await page.evaluate(()=>studioStatus());
      assert(!gone.id&&!gone.chipFrame&&!gone.cube&&gone.points===0);
-     if(problem==='wrong-xyz')assert(gone.verifyFailures>prior.verifyFailures);
+     if(problem==='wrong-xyz'||problem.endsWith('-hint'))assert(gone.verifyFailures>prior.verifyFailures);
      injection='';
      await page.waitForFunction(i=>studioStatus().id>i,prior.id,{timeout:4500});
    }
@@ -415,5 +501,8 @@ for(const [width,height] of [[1440,900],[1280,720],[1024,768],[390,844]]){
 }
 assert.deepEqual(errors,[]);
 console.log('PASS projection, missing observations, CRC and four window sizes');
-}finally{await b.close()}
+}finally{
+ if(loopback){loopback.close();loopback.closeAllConnections()}
+ await b.close();
+}
 })().catch(e=>{console.error(e);process.exitCode=1});

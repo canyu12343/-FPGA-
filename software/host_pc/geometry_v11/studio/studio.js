@@ -63,27 +63,48 @@
  const why=k=>explain[k]||('当前证据不足'+(k?' · '+k:''));
  const headers={'X-OmniStereo':'studio-v11'};
  const ctrl=new Map();
- async function request(path,opts={},timeout=3500,advance){
+ async function request(path,opts={},timeout=3500,advance,reader){
    const abort=new AbortController(),id=setTimeout(()=>abort.abort(),timeout);
    ctrl.set(abort,path);
+   if(reader)reader.cancel=()=>abort.abort();
    try{
      const r=await fetch(path,{...opts,cache:'no-store',headers:{...headers,...opts.headers},signal:abort.signal});
      if(!r.ok)throw Error('HTTP '+r.status);
      if(r.status===204)return null;
      if(!r.headers.get('content-type').includes('octet-stream'))return {m:await r.json()};
-     const head=when(), bytes=await r.arrayBuffer(), ready=when();
+     const head=when(),hint=reader?r.headers.get('X-OmniStereo-Frame'):null;
+     if(hint!==null){
+       if(!/^[0-9a-f]{8}-[0-9a-f]{16}-[0-9a-f]{8}$/.test(hint)){
+         verifyFailures++;abort.abort();throw Error('无效的预读标识');
+       }
+       // Issue at most one successor while the payload is copied by fetch.
+       // This header never updates last, timing, pose, measurements or pixels.
+       advance({live:true,key:hint},true);
+     }
+     const bytes=await r.arrayBuffer(), ready=when();
      try{
        const packet=FramePacket.decode(bytes,advance);
+       if(hint!==null&&(packet.m.key!==hint||packet.m.frame.epoch!==99||
+           packet.m.frame.id!==parseInt(hint.slice(0,8),16)||
+           packet.m.frame.crc!==parseInt(hint.slice(-8),16)))throw Error('预读标识与校验帧不符');
        if(packet.m.live)packet.perf=[head,ready,when()];
        return packet;
      }catch(error){
        if(path.startsWith('/live?'))verifyFailures++;
        throw error;
      }
-   }finally{clearTimeout(id);ctrl.delete(abort)}
+   }finally{clearTimeout(id);ctrl.delete(abort);if(reader)reader.cancel=null}
  }
  const colors=[], gray=new Uint32Array(256);
  for(let j=0;j<256;j++)gray[j]=(255<<24)|(j<<16)|(j<<8)|j;
+ // A single, fixed display transfer for both eyes. No per-frame normalization,
+ // raw-pixel writes or feedback to the matching and measurement paths.
+ const darkGray=gray.map((_,code)=>gray[Math.round(Math.sqrt(255*code))]);
+ let darkView=false;
+ $('darkView').onclick=()=>{
+   if(!shown?.poorLight||!['raw','left','right'].includes(view))return;
+   darkView=!darkView;draw();
+ };
  for(const stops of [
    [[30,23,75],[38,73,172],[26,163,212],[41,216,161],[213,236,72],[255,163,41],[204,41,31]],
    [[14,17,39],[34,41,84],[36,99,150],[42,172,191],[97,226,211],[222,250,185]],
@@ -288,6 +309,11 @@
    if(!shown||cloud)return;
    if(exhibit)frameBox();
    const {raw:d,m}=shown,depth=view==='depth'||view==='disp';
+   const assist=shown.poorLight&&!depth;
+   const lut=assist&&darkView?darkGray:gray;
+   $('darkView').hidden=!assist;
+   $('darkView').setAttribute('aria-pressed',String(assist&&darkView));
+   set('darkView',assist&&darkView?'恢复原亮度':'暗场提亮');
    canvas.classList.toggle('nativeQ',depth);
    $('heatBar').hidden=!depth;
    if(depth){
@@ -296,12 +322,12 @@
      for(let y=0;y<240;y++){
        for(let x=0;x<320;x++){
          const k=(y*1280+2*x)*7,b=y*640+x;
-         rgba[b]=gray[d[k]];rgba[b+320]=gray[d[k+1]];
-         rgba[b+153600]=gray[d[k+2]];rgba[b+153920]=gray[d[k+3]];
+         rgba[b]=lut[d[k]];rgba[b+320]=lut[d[k+1]];
+         rgba[b+153600]=lut[d[k+2]];rgba[b+153920]=lut[d[k+3]];
        }
      }
    }else{
-     for(let i=0,k=offset[view];i<rgba.length;i++,k+=7)rgba[i]=gray[d[k]];
+     for(let i=0,k=offset[view];i<rgba.length;i++,k+=7)rgba[i]=lut[d[k]];
    }
    g.putImageData(image,0,0);
    if(view==='raw'){
@@ -309,6 +335,7 @@
      line([320,0],[320,480],'#112030');line([0,240],[640,240],'#112030');
    }
    annotate(shown);surfaceMark(shown);
+   if(assist&&darkView)caption(15,53,'提亮预览 · 测距暂停','#ffcf82');
    if(pin&&['left','depth','disp'].includes(view)){
      for(const [i,p] of pin.entries()){
        const [x,y]=p.uv;
@@ -381,9 +408,19 @@
    set('skew',m?fmt(m.dt,3)+' 行':'—');
    set('alert',m?fmt(m.alert_ms,2)+' ms':'—');
    set('loc',m?fmt(m.location_ms,2)+' ms':'—');
-   set('nearest',poorLight(m)?'未知':m?.nearest?fmt(m.nearest.z_mm,0)+' mm':'—');
+   const low=poorLight(m);
+   set('nearest',low?'未知':m?.nearest?fmt(m.nearest.z_mm,0)+' mm':'—');
+   set('zoneTitle',low?'低光预警':'片上预警');
+   const levels=['未报警','预警','危险','未知'];
    for(const [i,el] of [...$('zones').querySelectorAll('span')].entries()){
-     el.dataset.level=String(m?.sectors?.[i]??3);
+     const raw=m?.sectors?.[i]??3;
+     // Keep red and yellow hardware alarms. A dark, silent sector cannot
+     // be presented as clear. Expose the original vote in the tooltip.
+     const level=low&&raw===0?3:raw;
+     if(el.dataset.raw!==String(raw)||el.dataset.level!==String(level)||el.dataset.low!==String(low)){
+       el.dataset.raw=String(raw);el.dataset.level=String(level);el.dataset.low=String(low);
+       el.title='硬件'+(levels[raw]||'未知')+(low?' · 光照不足，距离未知':'');
+     }
    }
  }
  const number=(x,n=1)=>x==null?'—':fmt(x,n);
@@ -532,6 +569,7 @@
    const pose=low||box||archive||snapshot?null:currentPose(m);
    const plane=low||box||pose||m.solid?.pose?null:m.tracking?.plane||m.face?.plane;
    const restored=shown?.poorLight&&!low;
+   if(!low)darkView=false;
    shown={...pkt,box,plane,pose,poorLight:low};$('emptyView').hidden=true;
    if(low){
      pin=null;$('clearProbe').hidden=true;
@@ -576,6 +614,12 @@
    document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
  }
  function clear(msg,retain=false){
+   // The brightness aid belongs to one exposure. A retained background
+   // must not show transformed pixels after their caption has disappeared.
+   if(retain&&shown?.poorLight&&darkView&&['raw','left','right'].includes(view)){
+     darkView=false;draw();
+   }
+   darkView=false;$('darkView').hidden=true;
    heightView=false;above=null;heatLock=null;$('heatBar').hidden=true;
    shown=null;pin=null;clearProbe();$('groundProof').hidden=true;
    if(exhibit){frameBox();set('methodNote','')}
@@ -599,6 +643,8 @@
  }
  const threaded=config.get('verify')==='worker'&&typeof Worker==='function';
  const prefetch=!threaded&&config.get('pipeline')==='1';
+ const lead=prefetch&&config.get('lead')==='1';
+ let headerReads=0;
  let verifier=null,ticket=null,token=0,verifyFailures=0;
  function stopReader(fault){
    const prev=ticket;
@@ -676,17 +722,19 @@
  }
  function readOne(after=last,armed=true){
    const start=when(),owner=generation;
-   // Only one outstanding GET. The socket may receive the next measured
-   // exposure while the two canvases paint the fully verified current one.
+   // At most one successor. Never arm it until this response is accepted.
    if(threaded)return {after,start,owner,answer:offThread(after)};
    const read={after,start,owner,armed};
    // At most one speculative GET. No speculative packet is painted or
    // used by a tool until its complete CRC and XYZ checks have finished.
-   const advance=prefetch?m=>{
-     if(read.armed&&m.live&&m.key!==after&&m.key.length<=80&&currentLive()&&
-         owner===generation&&after===last)read.next=readOne(m.key,false);
+   const advance=prefetch?(m,fromHeader=false)=>{
+     if(read.armed&&!read.next&&m.live&&m.key!==after&&m.key.length<=80&&currentLive()&&
+         owner===generation&&after===last){
+       if(fromHeader)headerReads++;
+       read.next=readOne(m.key,false);
+     }
    }:undefined;
-   read.answer=request('/live?after='+encodeURIComponent(after),{},700,advance)
+   read.answer=request('/live?after='+encodeURIComponent(after)+(lead?'&lead=1':''),{},700,advance,lead?read:null)
       .then(packet=>({packet}),error=>({error}));
    return read;
  }
@@ -698,9 +746,9 @@
  }
  async function tick(pending){
    if(!currentLive())return setTimeout(tick,120);
-   let interval=0;
+   let interval=0,read;
    try{
-     const read=pending||readOne();
+     read=pending||readOne();
      read.armed=true;
      const {packet,error,start=read.start}=await read.answer;
      if(read.owner!==generation||read.after!==last||!currentLive())return setTimeout(tick,5);
@@ -714,6 +762,7 @@
        while(visits.length>2&&visits[1]<lastOK-2000)visits.shift();
        if(visits.length>1)lastFPS=1000*(visits.length-1)/(lastOK-visits[0]);
        const next=read.next||readOne();
+       read.next=null;
        next.armed=true;
        try{
          show(packet);seen++;accepted+=Number(packet.m.tracking.stable);
@@ -736,6 +785,11 @@
        interval=12;
      }
    }catch(e){if(e.name!=='AbortError')interval=85}
+   finally{
+     // A successor of a bad, expired or invalidated frame must never be
+     // promoted into a subsequent request chain.
+     if(read?.next){read.next.armed=false;read.next.cancel?.()}
+   }
    setTimeout(tick,interval);
  }
  setInterval(()=>{
@@ -1340,7 +1394,7 @@
  };
  // The diagnostic probe exposes counts and identifiers, never an unbounded frame history.
  window.studioStatus=()=>({archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
-   threaded,verifyFailures,prefetch,lastFrameTimes,
+   threaded,verifyFailures,prefetch,lead,headerReads,lastFrameTimes,
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    chipSupport:shown?.xyz?.supported,chipFilter:!$('chipFilter').hidden?$('chipAxes').checked:undefined,
    poorLight:shown?.poorLight,hasMetric:!!shown?.xyz?.surface&&!shown?.poorLight,metricSource:shown?.m.surface?.source,metricRim:shown?.m.surface?.rim?.edge,

@@ -129,7 +129,12 @@ def score(item, trace, counters=None, panel=None):
         client = dict(zip(("host_age", "read_body", "verify", "wait_paint", "paint"),
                           np.percentile(samples, [50,95,99,100], axis=0).T.round(3).tolist()))
     funnel=account(received,updates,[i for _,i in rows],panel[2] if panel else None)
+    lead, headers = v.get("lead", False), v.get("headerReads", 0)
+    require(type(lead) is bool and type(headers) is int and
+            (v.get("pipeline") and not v["thread"] and headers > 0 if lead else headers == 0),
+            "inconsistent browser header trace")
     return dict(view=v["view"], worker=v["thread"], pipeline=v.get("pipeline", False), client_ms=client,
+                lead=lead, header_schedules=headers,
                 exposure_flow=funnel,
                 stages=metric, sensor_hz=round(rate,5),cloud=scene,
                 stream_floor_count_10s=stream_floor,

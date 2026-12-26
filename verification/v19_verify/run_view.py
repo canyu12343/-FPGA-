@@ -19,7 +19,7 @@ from panel_watch import Watch as PanelWatch
 
 
 def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipeline=False,
-        nic=False, query_com9=False):
+        nic=False, query_com9=False, lead=False):
     require(re.fullmatch(r"proof19_\d{8}_\d{6}_\d{6}", proof), "qualification name")
     require(12 <= seconds <= 840 and len(views)*seconds <= 840, "trace limited to 840 seconds")
     require(1024 <= port <= 65535, "invalid port")
@@ -35,8 +35,9 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
         command.append("--chart")
     test = [node,str(DRIVER/"present.cjs"),str(port),str(seconds)]
     require(not (worker and pipeline), "choose one client")
+    require(not lead or pipeline, "--lead requires --pipeline")
     if pipeline:
-        test.append("--pipeline")
+        test.append("--lead" if lead else "--pipeline")
     if worker:
         test.append("--worker")
     test.extend(views)
@@ -62,8 +63,21 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
             print("station",station,"local only",flush=True)
             with (PanelWatch() if query_com9 else nullcontext()) as panel, \
                     (Watch() if nic else nullcontext()) as counters:
-                cp = sp.run(test, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
-                            timeout=maximum, creationflags=flags)
+                try:
+                    cp = sp.run(test, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
+                                timeout=maximum, creationflags=flags)
+                except sp.TimeoutExpired as exc:
+                    # Keep only allow-listed client progress events. An incomplete
+                    # run is never submitted for verification as a shorter pass.
+                    output = exc.stdout or b""
+                    if isinstance(output, bytes):
+                        output = output.decode("utf-8", "replace")
+                    steps = re.findall(r"^client-step ([a-z]+) (\d+)\s*$", output, re.M)
+                    save("aborted_view",dict(station=station,proof=proof,qualified=False,
+                         reason="client_timeout", requested_seconds=seconds, client_steps=steps,
+                         views=views, lead=lead, wire=counters.samples[:] if nic else None,
+                         panel_snapshots=len(panel.rows) if query_com9 else 0, images=False))
+                    raise RuntimeError("client timeout "+str(steps)) from exc
             print(cp.stdout.strip(),flush=True)
             if cp.returncode:
                 save("aborted_view",dict(station=station,proof=proof,qualified=False,
@@ -95,6 +109,7 @@ if __name__=="__main__":
     p.add_argument("--reader",choices=("direct","iocp","wide"),default="iocp")
     p.add_argument("--worker",action="store_true")
     p.add_argument("--pipeline",action="store_true")
+    p.add_argument("--lead",action="store_true",help="Overlap one GET from the current frame header")
     p.add_argument("--nic",action="store_true",help="Sample isolated port from PG200_ADAPTER")
     p.add_argument("--query-com9",action="store_true",help="Include C1/D1 and read-only HDMI op=0 probes")
     p.add_argument("--legacy-surface",action="store_true")
