@@ -287,7 +287,8 @@ class Automatic:
             elif name in ("source", "review", "method", "scope", "walls_error", "floor_error",
                           "compact_error", "facets_error", "motion_backend",
                           "evidence_backend", "witness_backend", "probe_layout", "paired_probes",
-                          "support_policy", "texture_probes", "light_reference", "nomination_backend",
+                          "support_policy", "texture_probes", "isolated_probes",
+                          "light_reference", "nomination_backend",
                           "ground_backend"):
                 self.routes[name+"_"+str(value)[:72]] += 1
         if pending.serial != self.serial or now-pending.submitted > 2.0 or stop.requested is not None:

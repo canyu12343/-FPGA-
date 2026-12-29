@@ -77,6 +77,47 @@ def patterned(baseline, eyes, q, valid):
     return chosen
 
 
+def _walls_only(initial, selected, voted):
+    """Texture on observed walls, without changing the roof denominator.
+
+    The original mask includes negative evidence. Removing it on a different
+    plane can promote an unsupported roof. Change only previously accepted
+    wall sites, rebuild, and verify the entire ordered address list.
+    """
+    ev, original = initial.evidence, initial.engine
+    p = original.patch
+    q, observed = ev.observed
+    if (initial.proposal.get("method") != "facets" or q.shape != (480, 640)
+            or p.supported != [1, 2]):
+        return original
+    keep = observed.copy()
+    changed = False
+    for face in p.by_face:
+        if 48 <= len(face) < 600:
+            y, x = p.y[face], p.x[face]
+            if np.any(selected[y, x] & ~voted[y, x]):
+                return original
+            if np.any(voted[y, x] & ~selected[y, x]):
+                keep[y, x] &= selected[y, x]
+                changed = True
+    if not changed or not distributed(p, keep):
+        return original
+    try:
+        refit = current.Refit(initial.chart, ev.eyes, q, keep, initial.proposal)
+    except ValueError:
+        return original
+    after = refit.patch
+    if after.supported != p.supported or len(after.by_face) != len(p.by_face):
+        return original
+    for src, dst in zip(p.by_face, after.by_face, strict=True):
+        expected = src[keep[p.y[src], p.x[src]]]
+        if (not np.array_equal(after.x[dst], p.x[expected]) or
+                not np.array_equal(after.y[dst], p.y[expected])):
+            return original
+    initial.trace["isolated_probes"] = initial.trace["texture_probes"] = True
+    return refit
+
+
 def prospective(initial):
     """Pick the mask once for this anchor. No second try on a failed frame."""
     need(initial.trace.get("local_certified") is True, "uncertified_tracking")
@@ -88,6 +129,7 @@ def prospective(initial):
     # A subset can change which *other* plane passes Patches' minimum
     # coverage. Require the same support set, or retain the old plan.
     # All choices are made before any future exposure is accessible.
+    promoted = 0
     for keep in ((selected, voted) if selected is not voted else (voted,)):
         if not distributed(original.patch, keep):
             continue
@@ -98,4 +140,8 @@ def prospective(initial):
         if candidate.patch.supported == original.patch.supported:
             initial.trace["texture_probes"] = keep is not voted
             return candidate
+        if candidate.patch.supported == [0, 1, 2]:
+            promoted += 1
+    if promoted == 2:
+        return _walls_only(initial, selected, voted)
     return original
