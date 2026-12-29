@@ -46,3 +46,19 @@ python -B -X utf8 "$experiment/score_height.py" 01 $seal
 ```
 
 仅当可用物理内存超过 2.5 GiB、可用提交量超过 9 GiB 且磁盘可容纳余下文件时分配新任务。遇到 `postpone_low_ram` 先释放运行进程，资源恢复后重用同一实验编号和同一条生成命令。已封存的场景在汇总前统一验签。若是摘要错误或不完整写入，需先定位原因，不能删除失败项再统计。
+
+## 版本一致性
+
+此前的 A 已把 229 份源码的内容摘要写入预测回执。重建这份快照时，有 5 份文件需要从单独指定的历史提交读取。直接在新代码上评分会混用版本。复核时用[冻结求解器](../verification/v20_verify/frozen_solver/README.md)，在独立目录重建 A 的源码版本，不切换队友当前的分支。命令如下。
+
+```powershell
+$t = 'verification/v20_verify/frozen_solver/frozen.py'
+python -I -B -X utf8 $t 01 --check
+python -I -B -X utf8 $t 01 --prepare
+# B 的 28 个槽全部完成、打印 ALL 以后执行
+python -I -B -X utf8 $t 01 --predict $all
+# 用上述预测的 verified prediction 摘要在另一个进程评分
+python -I -B -X utf8 $t 01 --grade $seal
+```
+
+准备阶段检查 229 份原源码及配套，独立目录共核对 282 份，再核对评分所需的 14 项依赖。大文件使用同卷只读用途的硬链接，不能向链接指向的已有文件写入。预测时不提供场景答案，只有七份结果及对应摘要全部复核后才允许独立评分进程接触本次合成计划。以上命令和旧版本的直接评分二选一，只有同一份 A 的方法可用于这次配对。
