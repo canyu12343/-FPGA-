@@ -2,6 +2,9 @@
 from copy import deepcopy
 import binascii
 import struct
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from dev_roll import require
 import panel_watch
@@ -34,6 +37,172 @@ def test_wire():
         trial[5][col] = bad
         reject(wire_watch.inside, trial, .1,11.6,rx)
     reject(wire_watch.inside, rows, .1, 1.5, rx)
+
+
+def windows_error(code):
+    error = OSError("private error text")
+    error.winerror = code
+    return error
+
+
+def test_identity_binding():
+    # Exercise both Win32 output buffers without loading a DLL or looking up a NIC.
+    import ctypes as ct
+    def resolve(name, token):
+        assert name == "private alias"
+        ct.cast(token, ct.POINTER(ct.c_uint64))[0] = (1 << 55) + 7
+        return 0
+
+    def identify(token, stable):
+        assert ct.cast(token, ct.POINTER(ct.c_uint64))[0] == (1 << 55) + 7
+        ct.cast(stable, ct.POINTER(ct.c_ubyte))[15] = 9
+        return 0
+
+    api = SimpleNamespace(ConvertInterfaceAliasToLuid=resolve, ConvertInterfaceLuidToGuid=identify)
+    with patch.object(ct, "WinDLL", create=True, return_value=api), \
+            patch.object(wire_watch, "os", SimpleNamespace(name="nt")):
+        reader = wire_watch._identity_reader.__wrapped__()
+        assert reader("private alias") == ((1 << 55) + 7, bytes(15) + b"\x09")
+
+
+def simulate(script, *, stage=None, change=0, busy=False, body=None, env=True):
+    """Run the actual watch loop inline, with no threads, devices or I/O."""
+    alias = "private adapter"
+    selection = {"PG200_ADAPTER":alias} if env else {}
+    state = SimpleNamespace(now=0., calls=0, identities=0, stopped=False)
+
+    def identify(name):
+        assert name == alias
+        state.identities += 1
+        if stage == "identity":
+            raise windows_error(122)
+        return ("private identity", state.identities == change)
+
+    def cards(*, pernic, nowrap):
+        assert pernic is True and nowrap is False
+        step = script[state.calls]
+        state.calls += 1
+        delay, value = step if isinstance(step, tuple) else (.01, step)
+        state.now += delay
+        if isinstance(value, BaseException):
+            raise value
+        if value is None:
+            return {}
+        if stage == "switch":
+            selection["PG200_ADAPTER"] = "another adapter"
+        return {alias:SimpleNamespace(bytes_recv=value*100, packets_recv=value,
+                                      dropin=value, errin=value)}
+
+    def cpu(interval):
+        assert interval is None
+        if stage == "cpu":
+            raise windows_error(111)
+        return 20.
+
+    def memory():
+        if stage == "memory":
+            raise windows_error(234)
+        return SimpleNamespace(available=1048576)
+
+    def wait(period):
+        assert period == .25
+        state.now += period
+        state.stopped = state.calls == len(script)
+
+    def thread(*, target, **kwargs):
+        return SimpleNamespace(start=target, join=lambda timeout:None, is_alive=lambda:busy)
+
+    watch = wire_watch.Watch(identify=identify)
+    watch.stop = SimpleNamespace(wait=wait, is_set=lambda:state.stopped,
+                                 set=lambda:setattr(state,"stopped",True))
+    fake = SimpleNamespace(net_io_counters=cards, cpu_percent=cpu, virtual_memory=memory)
+    def unexpected_io(*args):
+        raise AssertionError("unexpected receipt I/O")
+
+    with patch.dict(sys.modules, {"psutil":fake}), patch.multiple(wire_watch,
+            os=SimpleNamespace(environ=selection), time=SimpleNamespace(perf_counter=lambda:state.now),
+            Thread=thread, sha=unexpected_io, read=unexpected_io, save=unexpected_io):
+        try:
+            with watch:
+                if body:
+                    raise body
+        except ValueError as exc:
+            assert watch.failed and not watch.checked and body is None
+            assert "private" not in str(exc) and "sample=" in str(exc) and "stage=" in str(exc)
+            assert "private" not in repr((watch.failure, watch.retries))
+            reject(watch.seal, "station", "browser")
+        else:
+            assert watch.checked and not watch.failed and watch.failure is None
+    return watch, state.calls
+
+
+def test_retries():
+    for code in (111,122,234):
+        w, calls = simulate([1, windows_error(code), 4, 6])
+        assert not w.failed and calls == 4 and [s[3] for s in w.samples] == [1,4,6]
+        assert w.retries == [dict(sample=2, stage="enumeration", error="OSError", winerror=code)]
+        r = wire_watch.inside(w.samples, 0., 1., [])
+        assert r["intervals"] == 2 and r["packets_received"] == 5 and r["max_sample_ms"] == 20.
+        # A boundary inside the first attempt must exclude the entire snapshot.
+        reject(wire_watch.inside, w.samples, .265, 1., [])
+    w, calls = simulate([windows_error(111),1,2,windows_error(122),3])
+    assert calls == 5 and len(w.samples) == 3
+    with patch.multiple(wire_watch, sha=lambda path:"hash", save=lambda stem,record:record):
+        doc = w.seal("station","browser","cpu")
+        assert doc["retry_count"] == 2 and [e["sample"] for e in doc["retries"]] == [1,3]
+        assert "private" not in repr(doc) and doc["processors"] == "cpu"
+        with patch.object(wire_watch, "read", lambda name:doc):
+            args = "receipt", "station", "browser"
+            assert wire_watch.load(*args) == w.samples
+            doc["retries"].reverse()
+            reject(wire_watch.load,*args)
+            doc["retries"].reverse()
+            doc["samples"][0][1] = .25
+            reject(wire_watch.load,*args)
+            doc.pop("retries")
+            reject(wire_watch.load,*args)
+            doc.pop("retry_count")
+            assert wire_watch.load(*args) == w.samples  # Legacy receipt.
+
+
+def test_failures():
+    retry = windows_error(122)
+    def check(script, why, n, **kwargs):
+        w, calls = simulate(script, **kwargs)
+        assert w.failed and w.failure["stage"] == why and calls == n, (w.failure, calls)
+        assert w.failure["sample"] == len(w.samples)+1
+        return w
+    check([1,2,3], "configuration", 0, env=False)
+    check([1,2], "insufficient_samples", 2)
+    check([1,2,3], "join_timeout", 3, busy=True)
+    check([1,2,3], "identity", 0, stage="identity")
+    check([1,2,3], "identity_changed", 1, change=2)
+    check([1,2,3], "selection_changed", 1, stage="switch")
+    check([1,2,3], "cpu", 1, stage="cpu")
+    check([1,2,3], "memory", 1, stage="memory")
+    check([1,2,3,None,4], "adapter_missing", 4)
+    check([1,2,3,1,4], "counter_reset", 4)
+    check([1,2,3,retry,0,4], "counter_reset", 5)
+    check([1,2,3,retry,None,4], "adapter_missing", 5)
+    check([1,2,3,retry,4], "identity_changed", 4, change=8)
+    check([1,2,3,(.25,retry),4], "retry_expired", 4)
+    check([1,2,3,retry,(.26,4)], "retry_overrun", 5)
+    w = check([1,2,3,retry,windows_error(111),4], "enumeration", 5)
+    assert len(w.samples) == 3 and len(w.retries) == 1
+    assert w.failure["winerror"] == 111 and w.failure["first_winerror"] == 122
+    for exc in (OSError(122,"private text"), windows_error(5), KeyError("private adapter"),
+                ValueError("private text"), RuntimeError("private text")):
+        w = check([1,2,3,exc,4], "enumeration", 4)
+        assert not w.retries and w.failure["error"] == type(exc).__name__
+    original = RuntimeError("body failed")
+    try:
+        simulate([None], body=original)
+    except RuntimeError as exc:
+        assert exc is original
+        if hasattr(exc, "add_note"):
+            assert "adapter_missing" in exc.__notes__[0] and "private" not in exc.__notes__[0]
+    else:
+        raise AssertionError("primary exception suppressed")
 
 
 def test_panel():
@@ -103,7 +272,10 @@ def test_speeds():
 
 if __name__=="__main__":
     test_wire()
+    test_identity_binding()
+    test_retries()
+    test_failures()
     test_panel()
     test_illumination()
     test_speeds()
-    print("PASS NIC, resets, UART coverage, CRC, light, mixed cloud and display failures")
+    print("PASS NIC retries, identity, deadlines, resets, privacy, UART coverage, CRC, light, mixed cloud and display failures")
