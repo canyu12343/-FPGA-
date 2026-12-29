@@ -27,14 +27,24 @@ class SlotTests(TestCase):
 
     def obtain(self, isolated=True):
         trace = {}
-        candidate, reason, _ = ac.initialize(
-            self.rx.geom, self.frames, self.rays, refinement="refine", uprights=False,
-            temporal_guard=True, facet_slot=[], paired_floor=True, trace=trace,
-            slot=self.box if isolated else None)
+        with patch.object(ac, "Confirm", wraps=ac.Confirm) as confirm:
+            candidate, reason, _ = ac.initialize(
+                self.rx.geom, self.frames, self.rays, refinement="refine", uprights=False,
+                temporal_guard=True, facet_slot=[], paired_floor=True, trace=trace,
+                slot=self.box if isolated else None)
         self.assertIsNotNone(candidate, reason)
         self.assertEqual(candidate.eye_keys, self.keys)
         self.assertTrue(trace["local_certified"])
         self.assertEqual("process_fit_ms" in trace, isolated)
+        # Only the child can opt in. Its immutable nomination must never
+        # install local native methods on the continuing tracker's chart.
+        from geometry_v11.v19 import cold_kernel
+        from geometry_v11.v20.reentry import cold_math
+        active = isolated and cold_kernel.library() is not None and cold_math.load() is not None
+        self.assertEqual(trace.get("nomination_backend"), "native" if active else None)
+        chart = confirm.call_args.args[0].chart
+        self.assertFalse(hasattr(chart, "nomination_linearizer"))
+        self.assertFalse(hasattr(chart, "nomination_strip"))
         return candidate
 
     def test_release_inputs_are_identical(self):

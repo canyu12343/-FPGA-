@@ -39,11 +39,12 @@ def _guard(frames, expected):
         raise RuntimeError("discovery_slot_changed")
 
 
-def _solve(frames, rays, cam, trace, checkpoint):
+def _solve(frames, rays, cam, trace, checkpoint, *, kernels=None):
     """Same nomination, independent halves, competition and motion vetoes."""
     from . import local
     first = acquire.cold(frames, cam, rays=rays, trace=trace, uprights=False,
-                         temporal_guard=True, checkpoint=checkpoint, facet_slot=[], local=local)
+                         temporal_guard=True, checkpoint=checkpoint, facet_slot=[], local=local,
+                         nomination_math=kernels)
     checkpoint("nomination")
     final = acquire.reviewed(first, frames, "refine")
     local.certify(first, final)
@@ -66,6 +67,8 @@ def _child(pipe, buffer, stop, grid):
         calibration_only.prepare(rays)
         need(native.connect(), "native_unavailable")
         burst_fast.connect()
+        from . import cold_math
+        kernels = cold_math.load()
         images = _views(buffer)
         images.flags.writeable = False
         pipe.send(("ready", rays.signature, BYTES))
@@ -81,7 +84,7 @@ def _child(pipe, buffer, stop, grid):
             reason = ""
             try:
                 checkpoint("slot")
-                answer = _solve(tuple(images), rays, cam, trace, checkpoint)
+                answer = _solve(tuple(images), rays, cam, trace, checkpoint, kernels=kernels)
             except Retired:
                 reason = "withdrawn"
             except measure.NUMERIC as exc:

@@ -76,7 +76,8 @@ def half_check(trace, ev, engine, *, review=False):
 
 
 def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
-         temporal_guard=False, checkpoint=uninterrupted, facet_slot=None, local=None):
+         temporal_guard=False, checkpoint=uninterrupted, facet_slot=None, local=None,
+         nomination_math=None):
     """The input is exclusively 8 unaltered stereo exposures and the calibration."""
     need(len(frames) == 8 and all(not f.flags.writeable and f.dtype == DTYPE and
          f.shape == (480, 640) for f in frames), "read_only_burst")
@@ -136,6 +137,12 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
         # Share the accelerated nomination cache only for this measured floor.
         # Compact proposals, refinement, release checks and tracking retain chart.
         nominee = cold_seed.prepare(chart, ev.eyes)
+        if nomination_math is not None:
+            from ..v20.reentry import cold_math
+            need(local is not None and facet_slot is not None and temporal_guard and not uprights,
+                 "invalid_nomination_scope")
+            if cold_math.attach(nominee, nomination_math):
+                trace["nomination_backend"] = "native"
         # The E99 open-face slot is possible only after header verification.
         # Only change how the measured-floor search batches identical votes.
         if facet_slot is None:
@@ -408,6 +415,12 @@ def initialize(geom, frames, rays=None, *, trace=None, refinement="seed", uprigh
         checkpoint("reviewed")
         trace["method"] = fitted.proposal.get("method", "unknown")
         result = Confirm(fitted, raw[-1], rays)
+        if paired_floor and fitted.zones is not None and trace.get("local_certified"):
+            from ..v20.reentry import exposure_reference
+            started = perf_counter()
+            result.guard, trace["light_reference"] = exposure_reference.select(
+                result.guard, raw, rays, fitted.proposal, fitted.zones)
+            trace["light_reference_ms"] = 1000.*(perf_counter()-started)
         result.eye_keys = tuple(keys)
         checkpoint("confirmed")
     except Retired:

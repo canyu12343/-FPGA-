@@ -64,6 +64,11 @@ def transitions(chart, eyes, columns, mode):
 
 
 def boundary(chart, eyes, profile, height, upper):
+    scan = getattr(chart, "nomination_strip", reference_boundary)
+    return scan(chart, eyes, profile, height, upper)
+
+
+def reference_boundary(chart, eyes, profile, height, upper):
     x = np.linspace(profile.left, profile.right, 62)[3:-3]
     scale = chart.B/profile.peak
     level = chart.h-(height if upper else 0.)

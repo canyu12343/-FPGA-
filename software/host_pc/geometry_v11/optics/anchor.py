@@ -57,7 +57,10 @@ class Linearization:
 
 def adjust(chart,eyes,q,mask,box,*,require_two_walls=False):
     start = np.asarray(box["corners"])
-    op = Linearization(chart,eyes,q,mask,start)
+    # Only the private cold two-wall chart can supply a local implementation.
+    # Reviews, the ordinary camera chart and all live updates remain independent.
+    rows = getattr(chart, "nomination_linearizer", Linearization) if require_two_walls else Linearization
+    op = rows(chart,eyes,q,mask,start)
     # bootstrap.evaluate requires both vertical faces. These counts are
     # fixed at the original rays and returned unchanged as metrics["tiles"].
     if require_two_walls:
