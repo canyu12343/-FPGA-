@@ -17,7 +17,7 @@ from ..panels import need
 from ..quality.scoped_motion import Rays
 from ..studio import cadence, tracking
 from ..studio.stream import quantiles
-from . import acquire, renewal
+from . import acquire, fresh_window, renewal
 from .work_cut import StopWork
 
 
@@ -41,6 +41,7 @@ class Nomination:
     stop: StopWork = field(default_factory=StopWork, compare=False, repr=False)
     facets: list = field(default_factory=list, compare=False, repr=False)
     continuity: int = 0
+    burst_eyes: tuple = field(default=(), compare=False, repr=False)
 
 
 class Automatic:
@@ -68,6 +69,8 @@ class Automatic:
         # Never let a fresh automatic attempt consume such a frame.
         self.hold_search = False
         self.clean_head = None
+        # A UI skip can reset a worker without flushing the receive ring.
+        self.restart = None
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cuboid")
         self.job = self.pending = None
         self.serial = 0
@@ -245,6 +248,14 @@ class Automatic:
         finally:
             self.stages["facet_challenge"].append(1000.*(time.perf_counter()-start))
 
+    def _withdraw(self, stamp, now):
+        if self.auto_scope:
+            self.restart = fresh_window.Boundary(stamp, self.anchors | {stamp.crc},
+                                                 (*self.live.eye_keys, stamp.eyes))
+            self.stats["restart_after_challenge"] += 1
+        self.live = self.thumbnail = None
+        self.retry = now+.10
+
     def _advance(self, now):
         if not self.job:
             return
@@ -304,6 +315,19 @@ class Automatic:
                 self.retry = (pending.submitted+7./self.rate if reason=="replayed_burst_eye"
                               else 0.)
                 return
+            # Allow one expedited disjoint retry for E99 floor disagreement.
+            # A mixed burst already has a shorter delay.
+            mix = pending.trace.get("motion", 0.) > 1.
+            floor = (reason == "inconsistent_floor" and not self.preview
+                     and pending.trace.get("support_policy") in ("whole_frame", "two_walls"))
+            if self.auto_scope and pending.burst_eyes and (mix or floor):
+                self.restart = fresh_window.Boundary(pending.stamp, pending.crcs,
+                                                     pending.burst_eyes)
+                self.stats["restart_after_search"] += 1
+                if floor and not mix and self.retries == 0:
+                    self.revisit = renewal.Revisit(pending.stamp, pending.crcs,
+                                                   pending.serial, pending.continuity)
+                    self.stats["floor_revisit_offered"] += 1
             # After a geometrically inconclusive search, try up to two new
             # eight-exposure windows before the normal empty-scene cooldown.
             # A scheduler hint never changes a nomination or its evidence.
@@ -319,7 +343,7 @@ class Automatic:
                 return
             transient = reason in ("moved_surface", "broad_motion", "motion_at_object",
                                    "global_lighting_change", "discontinuity")
-            if pending.trace.get("motion", 0.) > 1.:
+            if mix:
                 # In a mixed empty/occupied burst the exclusion mask can
                 # remove the only subject. Wait for a clean 8-frame window
                 # instead of applying the timeout for an unchanged empty desk.
@@ -355,6 +379,9 @@ class Automatic:
     def _launch(self, ring, stamp, now, image):
         if self.job or self.live or len(ring) != 8:
             return
+        if self.restart and not self.restart.later(stamp, self.rate):
+            self.stats["restart_drain"] += 1
+            return
         early = (now < self.retry and self.revisit is not None and
                  self.revisit.ready(stamp, ring, self.serial, self.continuity, self.rate))
         wake = now < self.retry and not early
@@ -389,6 +416,11 @@ class Automatic:
             need(0. <= stamp_time(ring) <= .5, "late_burst")
             need(all(a["seconds"] <= b["seconds"] for a, b in zip(ring, ring[1:])),
                  "nonmonotonic_arrival")
+            eyes = ()
+            if self.auto_scope:
+                eyes = fresh_window.identities(ring, retained, stamp, acquire.eye_keys)
+                if self.restart:
+                    self.restart.check(stamp, ring, eyes, self.rate)
         except measure.NUMERIC+(KeyError, TypeError, IndexError) as e:
             self.reason = str(e)[:72]
             self.stats["guard_"+self.reason] += 1
@@ -403,7 +435,10 @@ class Automatic:
         self.thumbnail = image[::5, ::5].astype("i2")
         self.launched = now
         self.pending = Nomination(self.serial, stamp, ring[0]["seconds"], now, crcs, {},
-                                  continuity=self.continuity)
+                                  continuity=self.continuity, burst_eyes=eyes)
+        if self.restart:
+            self.stats["restart_submitted"] += 1
+            self.restart = None
         kwargs = (dict(facet_slot=self.pending.facets, retained=tuple(self.recent))
                   if self.open_faces else {})
         if self.paired_floor and self.open_faces and not self.compact:
@@ -647,8 +682,7 @@ class Automatic:
                 self.after_motion = True
             if self.failures >= 3 or self.reason in ("different_surface", "changed_surface",
                     "motion_at_object", "broad_motion", "not_a_new_frame"):
-                self.live = self.thumbnail = None
-                self.retry = now+.10
+                self._withdraw(stamp, now)
             return dict(state="lost", reason=self.reason)
         finally:
             self.stages["challenge"].append(1000.*(time.perf_counter()-start))

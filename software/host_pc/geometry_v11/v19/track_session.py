@@ -200,8 +200,7 @@ class Automatic(session.Automatic):
                 self.votes = 0
                 self.after_motion = True
                 self.geometry = self.rest_origin = None
-                self.live = self.thumbnail = None
-                self.retry = now+.10
+                self._withdraw(self.recent[-1], now)
                 self.reason = why
                 return dict(state="lost", reason=why)
             finally:
