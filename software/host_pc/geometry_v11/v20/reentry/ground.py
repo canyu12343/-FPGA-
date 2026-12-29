@@ -42,7 +42,7 @@ def sample(evidence, slot, cam):
     return vote(x), vote(y), vote(d), np.random.default_rng(44013)
 
 
-def fit(evidence, cam, motion):
+def fit(evidence, cam, motion, *, numeric=None):
     """Independent time halves propose a plane. Full-burst points challenge it.
 
     The 8-frame mask is much sparser than either 4-frame mask. Drawing a
@@ -55,7 +55,7 @@ def fit(evidence, cam, motion):
     from ...optics import native, support
 
     need(0. <= motion <= 1., "moved_surface")
-    provider = sys.modules[__name__]
+    provider = sys.modules[__name__] if numeric is None else numeric
     halves = [support.dense(evidence, i, cam, numeric=provider) for i in (1, 2)]
     plane = (halves[0][0] + halves[1][0]) * .5
     fb = cam["fx"] * cam["baseline_mm"]
@@ -86,7 +86,7 @@ def fit(evidence, cam, motion):
     need(cells >= 50 and np.ptp(x[good]) > w*.42 and np.ptp(y[good]) > h*.19
          and len(np.unique(tile[good & (y > h*.55)])) >= 30, "partial_floor")
     need((np.histogram(x[good], 6, (0, w))[0] >= 4).sum() >= 4, "no_horizontal_span")
-    u, v, d, _ = sample(evidence, 0, cam)
+    u, v, d, _ = provider.sample(evidence, 0, cam)
     prediction = panels.rays(np.column_stack((u, v)), cam) @ plane
     eligible = field_support.measurable(prediction, fb)
     supported = eligible & (abs(d-prediction) < np.clip(.013*d, .12, .50))

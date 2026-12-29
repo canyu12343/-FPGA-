@@ -25,6 +25,8 @@ def load():
     lib.point_rows.restype = ct.c_int
     lib.strip_boundary.argtypes = [ptr]*8 + [ct.c_int, ct.c_int, ct.c_double, ct.POINTER(ct.c_double)]
     lib.strip_boundary.restype = ct.c_int
+    lib.tile_votes.argtypes = [ptr, ct.c_size_t]*4 + [ct.POINTER(ct.c_int)]
+    lib.tile_votes.restype = ct.c_int
     return lib
 
 

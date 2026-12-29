@@ -234,13 +234,17 @@ class Slot:
             trace["slot_copy_ms"] = 1000.*(perf_counter()-begin)
             checkpoint("slot_submit")
             try:
+                begin = perf_counter()
                 report, reason, result = self._request(cam, checks, checkpoint)
+                trace["slot_wait_ms"] = 1000.*(perf_counter()-begin)
             except BaseException:
                 self._abort()
                 raise
         finally:
             if not self._closed:
+                begin = perf_counter()
                 self._pixels.view("u1").fill(0)
+                trace["slot_clear_ms"] = 1000.*(perf_counter()-begin)
             self._busy.release()
         checkpoint("slot_return")
         if self._stop.is_set() or reason == "withdrawn":

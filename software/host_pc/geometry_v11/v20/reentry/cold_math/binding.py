@@ -12,9 +12,10 @@ OUTPUT = ROOT/".sim_out/v20/nomination_native"
 COMPILER = Path("D:/computer/mingw64/bin/g++.exe")
 FLAGS = ("-std=c++17", "-O3", "-Wall", "-Wextra", "-Werror", "-static", "-shared",
          "-fno-fast-math", "-ffp-contract=off", "-Wl,--no-insert-timestamp")
-SOURCES = (HERE/"point_rows.cpp", HERE/"strip_rows.cpp")
+SOURCES = (HERE/"point_rows.cpp", HERE/"strip_rows.cpp", HERE/"tile_votes.cpp")
 MATCH = (BASE/"v19/cold_scan.cpp", BASE/"v19/cold_sides.py", BASE/"optics/anchor.py",
-         BASE/"optics/projective.py", HERE/"adapters.py", HERE/"binding.py", HERE/"__init__.py")
+         BASE/"optics/projective.py", HERE/"adapters.py", HERE/"binding.py", HERE/"__init__.py",
+         HERE/"tiles.py", HERE.parent/"ground.py", BASE/"field_support.py")
 
 
 def digest(path):

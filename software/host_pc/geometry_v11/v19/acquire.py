@@ -122,6 +122,12 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
         stable = moving if zones is None else zones.retained
         if local is None:
             chart, plane = support.fit(ev, cam, stable, **floor_args)
+        elif parallel is not None and nomination_math is not None:
+            from ..v20.reentry.cold_math.tiles import Sampler
+            need(facet_slot is not None and temporal_guard and not uprights,
+                 "invalid_parallel_scope")
+            provider = Sampler(nomination_math.tile_votes, trace)
+            chart, plane = local.ground.fit(ev, cam, stable, numeric=provider)
         else:
             chart, plane = local.ground.fit(ev, cam, stable)
         trace.update(floor=plane, floor_observed=True)
@@ -389,7 +395,9 @@ def initialize(geom, frames, rays=None, *, trace=None, refinement="seed", uprigh
                  and geom.wire.epoch == 99 and type(rays) is scoped_motion.Rays,
                  "invalid_auto_scope")
             # Commit to one route before either solver sees the object.
+            start = perf_counter()
             paired_floor = stationary.measure_scope(raw) > 1.
+            trace["scope_ms"] = 1000.*(perf_counter()-start)
             trace["support_policy"] = "two_walls" if paired_floor else "whole_frame"
             if not paired_floor:
                 slot = None
@@ -420,7 +428,9 @@ def initialize(geom, frames, rays=None, *, trace=None, refinement="seed", uprigh
                 trace["local_certified"] = True
         checkpoint("reviewed")
         trace["method"] = fitted.proposal.get("method", "unknown")
+        start = perf_counter()
         result = Confirm(fitted, raw[-1], rays)
+        trace["tracker_ms"] = 1000.*(perf_counter()-start)
         if paired_floor and fitted.zones is not None and trace.get("local_certified"):
             from ..v20.reentry import exposure_reference
             started = perf_counter()
