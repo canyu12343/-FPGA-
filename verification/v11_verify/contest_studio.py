@@ -29,7 +29,8 @@ def existing(port):
 
 
 def serve(port=18615, seconds=0, review=False, history=True, reader="direct", show=False, chart=False, prefer_reader=False,
-          registered=False, trial19=None, refinement=None, split_surface=False, lead=False):
+          registered=False, trial19=None, refinement=None, split_surface=False, lead=False,
+          parallel_cold=False):
     from dev_pixels import ROOT, RESULTS, cv2, sha, stamp, store, require
     from geometry_v11.studio import exposure_trigger, server, stream, motion_trial
     from studio_live import sources
@@ -44,6 +45,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
     refinement = refinement or ("refine" if trial19 else "seed")
     if split_surface:
         require(trial19 and chart and refinement=="refine","split surface needs a live registered E99 trial")
+    require(not parallel_cold or lead, "parallel cold search requires enhanced station")
     if lead:
         require(split_surface and reader == "iocp" and not prefer_reader,
                 "--lead requires --split-surface --chart --trial19 --live-only --reader iocp")
@@ -158,24 +160,26 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 for component in ("turn_compare", "face_information", "triad", "registration", "reentry"):
                     extra.extend((server.HERE.parent/"v20"/component).glob("*.py"))
             extra += [server.HERE/name for name, _ in server.ASSETS.values()]
+            paired_floor = bool(trial19 and split_surface and binding["transport"] == "OSR3"
+                                and (mixed or (lead and binding["run"].startswith("osr3_guard42_"))))
+            require(not parallel_cold or paired_floor, "parallel cold search needs OSR3 paired floor")
             version = sources()
             version.update({p.relative_to(ROOT).as_posix(): sha(p) for p in extra})
             store(destination/"start.json", dict(binding=binding, files=version, reader=reader,
                                                  seconds=seconds, history=history, chart=chart, split_surface=split_surface,
                                                  registered=registered, prefer_reader=prefer_reader,
+                                                 parallel_cold=parallel_cold,
                                                  trial19=trial19, refinement=refinement,
                                                  temporal_guard=bool(registered and refinement == "refine")))
             print(destination.name, flush=True)
             # Bind the live admission rule before starting the worker. Manual
             # inspection and compact/turn requests never seed this tracker.
-            paired_floor = bool(trial19 and split_surface and binding["transport"] == "OSR3"
-                                and (mixed or (lead and binding["run"].startswith("osr3_guard42_"))))
             discovery = None
             if paired_floor:
                 # Create before joining the receiver. On exit the live worker
                 # drains before its anonymous slot is torn down.
                 from geometry_v11.v20.reentry.cold_slot import Slot
-                discovery = stack.enter_context(Slot(grid))
+                discovery = stack.enter_context(Slot(grid, parallel=parallel_cold))
             kw = dict(transport=binding["transport"]) if trial19 else {}
             opened = isolated_input.live(geom, grid, reader=reader, **kw)
             if prefer_reader:
@@ -249,6 +253,7 @@ if __name__ == "__main__":
     p.add_argument("--reader", choices=("direct", "wide", "iocp"), default="direct")
     p.add_argument("--chart", action="store_true", help="E99 asynchronous surface discovery")
     p.add_argument("--split-surface", action="store_true", help="Separate E99 auxiliary surface work from automatic boxes")
+    p.add_argument("--parallel-cold", action="store_true", help="Split the OSR3 box search over three workers")
     p.add_argument("--lead", action="store_true", help="Open the verified E99/42 depth and FPGA XYZ view with one header-led GET")
     p.add_argument("--prefer-reader", action="store_true", help="above normal for this Windows UDP child only")
     p.add_argument("--registered", action="store_true", help="two-eye registration and current Q6 remeasurement")

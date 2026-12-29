@@ -110,6 +110,23 @@ class Profiles(unittest.TestCase):
                         station_entry=enabled)
                     self.assertEqual(before, self.active.read_bytes())
 
+    def test_parallel_is_explicit_and_paired_only(self):
+        self.select("osr2_guard42")
+        with self.assertRaises(SystemExit):
+            station.launch(enhanced=True, parallel_cold=True)
+        self.select("osr3_guard42")
+        with self.assertRaises(SystemExit):
+            station.launch(60, enhanced=False, parallel_cold=True)
+        self.run.assert_not_called()
+        self.serve.assert_not_called()
+        self.read.return_value = evidence(True, "depth-xyz")
+        station.launch(enhanced=True, parallel_cold=True)
+        station.launch(60, enhanced=True, parallel_cold=True)
+        for call in (self.serve.call_args, self.run.call_args):
+            self.assertIs(call.kwargs["split_surface"], True)
+            self.assertIs(call.kwargs["parallel_cold"], True)
+            self.assertIs(call.kwargs["lead"], True)
+
     def test_default_uses_the_verified_direct_entry(self):
         for family in FAMILIES:
             self.select(family)

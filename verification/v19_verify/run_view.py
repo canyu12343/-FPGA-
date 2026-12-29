@@ -262,7 +262,8 @@ def check_client(code, issue, output, seconds, views, worker, pipeline, lead, *,
 
 def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipeline=False,
         nic=False, query_com9=False, lead=False, cores=False, split_surface=False,
-        station_entry=False):
+        station_entry=False, parallel_cold=False):
+    require(not parallel_cold or station_entry, "parallel cold search needs the direct station")
     require(not cores or nic, "processor sampling requires NIC counters")
     require(not split_surface or not legacy_surface, "split surface needs the chart")
     require(re.fullmatch(r"proof19_\d{8}_\d{6}_\d{6}", proof), "qualification name")
@@ -289,6 +290,8 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
         # Use exactly the selected user's live entry path, including the
         # authorisation check in contest_studio and no navigation clicks.
         command.append("--lead")
+        if parallel_cold:
+            command.append("--parallel-cold")
         test.append("--station-depth-xyz")
     elif pipeline:
         test.append("--lead" if lead else "--pipeline")
@@ -317,6 +320,7 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
             start = get(folder/"start.json")
             require(start["trial19"]==proof and start["registered"] and not start["history"], "trial mismatch")
             require(start.get("split_surface",False)==split_surface, "surface mode")
+            require(start.get("parallel_cold", False) is parallel_cold, "discovery mode")
             if station_entry:
                 from station_profile import Profile
                 target = "http://127.0.0.1:"+str(port)+"/"+Profile(True).suffix

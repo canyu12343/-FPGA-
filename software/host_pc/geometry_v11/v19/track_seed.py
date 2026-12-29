@@ -50,6 +50,18 @@ def adjudicate(candidates, frames, cam, *, checkpoint=uninterrupted, full_face=N
                              witness_skipped=len(rows)-checked)
 
 
+def fit_rows(chart, q, valid, eyes, columns, candidates, checkpoint):
+    """Keep candidate evaluation, refusal policy and order shared by both scans."""
+    hits = []
+    for row in candidates:
+        checkpoint("side_fit")
+        try:
+            hits.append(bootstrap.evaluate(chart, q, valid, eyes, columns, row))
+        except measure.NUMERIC:
+            continue
+    return hits
+
+
 def pairs(chart, ev, frames, *, probes=None, checkpoint=uninterrupted,
           partition=None, extra=None, full_face=None):
     """Drop-in counterpart of optics.bootstrap.pairs for a measured floor."""
@@ -58,19 +70,13 @@ def pairs(chart, ev, frames, *, probes=None, checkpoint=uninterrupted,
     search = facets if probes is None else probes
     columns = scan.accumulate(chart, q, valid)
     checkpoint("columns")
-    hits = []
     candidates = search.hypotheses(chart, ev.eyes, columns)
     if extra is not None:
         # Keep the ordinary nominees in contention, including any veto
         # arising from a different solid or a flat printed wall.
         from itertools import chain
         candidates = chain(candidates, extra(chart, ev.eyes, columns))
-    for row in candidates:
-        checkpoint("side_fit")
-        try:
-            hits.append(bootstrap.evaluate(chart, q, valid, ev.eyes, columns, row))
-        except measure.NUMERIC:
-            continue
+    hits = fit_rows(chart, q, valid, ev.eyes, columns, candidates, checkpoint)
     if partition is not None:
         hits = partition(hits)
     model, info, _ = adjudicate(hits, frames, chart.cam, checkpoint=checkpoint, full_face=full_face)

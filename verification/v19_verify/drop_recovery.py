@@ -105,6 +105,42 @@ def transport(view):
         result["session_"+k]=round(b[k],3)
     return result
 
+def occupancy(drawn, evidence, duration, flow):
+    """Account for *visible* cuboids after score() has verified the stamps.
+
+    A WebGL overlay must be attested on non-empty current points. Missing
+    spatial instrumentation stays unknown, including on older 2-D clients.
+    Repeated, stale and hidden boxes must not fill a gap in this count.
+    """
+    if "spatial" not in evidence or "models" not in evidence:
+        return None
+    require(duration > 0 and drawn and all(0 <= t < duration for t, _ in drawn),
+            "bad display interval")
+    ids = [i for _, i in drawn]
+    models = set(evidence["models"])
+    boxes = [row[0] for row in evidence["spatial"] if row[1] == "cuboid"]
+    visible = set(boxes)
+    require(len(ids) == len(set(ids)) and visible <= models <= set(ids)
+            and evidence["models"] == [i for i in ids if i in models]
+            and boxes == [i for i in ids if i in visible], "overlay ordering")
+    span = ((ids[-1]-ids[0]) & MASK)+1
+    layers = {k:flow[k] for k in ("rx_missing", "analysis_skip", "render_skip")}
+    layers.update(no_cuboid=len(ids)-len(models), withheld_3d=len(models)-len(boxes),
+                  drawn_3d=len(boxes))
+    require(sum(layers.values()) == span and min(layers.values()) >= 0, "observation ledger")
+    times = [t for t, i in drawn if i in visible]
+    intervals = [window(times, 0., duration, width) for width in (1., 5., 10.)]
+    # Distinguish an initial search and a withdrawal at shutdown from an
+    # interruption between two visible boxes. Do not infer why a box left.
+    return dict(exposures=span, layers=layers,
+                lowest_counts={str(int(r["width_s"])):r["min_count"] for r in intervals},
+                gap_max_ms=intervals[0]["gap_max_ms"],
+                leading_ms=round(1000.*times[0], 3) if times else None,
+                trailing_ms=round(1000.*(duration-times[-1]), 3) if times else None,
+                internal_max_ms=round(1000.*max(b-a for a, b in zip(times, times[1:])), 3)
+                if len(times) >= 2 else None)
+
+
 def breakdown(trace, item, original):
     check = verify_chain.score(item, trace)
     require(check["stages"] == original["stages"] and check["sensor_hz"] == original["sensor_hz"],
@@ -139,8 +175,13 @@ def breakdown(trace, item, original):
                 analysis_gap=after_breaks(work,state,begin,end),
                 display_gap=after_breaks(drawn,shown,0.,duration),
                 displayed=len(shown), total=len(drawn))
+    overlays = occupancy(drawn,v,duration,flow)
+    if overlays is not None:
+        actual = check["stages"]["xyz_cuboid"]
+        require(actual["count"] == overlays["layers"]["drawn_3d"] and
+                actual["min_count"] == overlays["lowest_counts"]["10"], "XYZ count mismatch")
     return dict(view=v["view"], seconds=duration, worst_second=worst,
-                between_draws=flow, recovery=classes, transport=transport(v))
+                between_draws=flow, recovery=classes, visible_cuboid=overlays, transport=transport(v))
 
 
 def examine(name):

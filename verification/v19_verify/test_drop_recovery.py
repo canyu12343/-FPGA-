@@ -1,7 +1,7 @@
 """Small independent reference for time-to-return, loss attribution and wrap."""
 import unittest
 
-from drop_recovery import after_breaks, skipped, transport, MASK
+from drop_recovery import after_breaks, occupancy, skipped, transport, MASK
 
 
 def rows(keys, offset=0):
@@ -38,6 +38,30 @@ class Recovery(unittest.TestCase):
             with self.assertRaises((ValueError,RuntimeError,AssertionError)):
                 skipped(base,base,values)
         self.assertIsNone(transport({}))
+
+    def test_cuboid_ledger_includes_each_id_once(self):
+        draw = [(0., MASK-1), (.2, 2), (.7, 3), (1., 4)]
+        view = dict(models=[MASK-1, 2, 4],
+                    spatial=[[MASK-1, "cuboid"], [3, "facets"], [4, "cuboid"]])
+        miss = dict(rx_missing=1, analysis_skip=1, render_skip=1)
+        r = occupancy(draw, view, 2., miss)
+        self.assertEqual(r["layers"], dict(miss, no_cuboid=1, withheld_3d=1, drawn_3d=2))
+        self.assertEqual(r["exposures"], 7)
+        self.assertEqual(r["lowest_counts"], {"1": 1, "5": None, "10": None})
+        self.assertEqual(r["internal_max_ms"], 1000.)
+        self.assertIsNone(occupancy(draw, {"models": []}, 2., miss))
+
+    def test_no_visible_box_or_wrong_overlay(self):
+        draw = rows(range(100))
+        miss = dict(rx_missing=0, analysis_skip=0, render_skip=0)
+        r = occupancy(draw, dict(models=[1], spatial=[]), 10., miss)
+        self.assertEqual(r["layers"]["withheld_3d"], 1)
+        self.assertEqual(r["lowest_counts"]["10"], 0)
+        self.assertEqual(r["gap_max_ms"], 10000.)
+        self.assertIsNone(r["internal_max_ms"])
+        for ids in ([1, 1], [2, 1], [3]):
+            with self.assertRaises((ValueError,RuntimeError,AssertionError)):
+                occupancy(draw, dict(models=[1, 2], spatial=[[k, "cuboid"] for k in ids]), 10., miss)
 
     def test_boundary(self):
         r=rows([0,2,3,4,6,7])

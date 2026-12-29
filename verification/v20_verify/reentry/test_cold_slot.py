@@ -11,6 +11,8 @@ np, ac = live.np, live.acquire
 
 
 class SlotTests(TestCase):
+    parallel = False
+
     @classmethod
     def setUpClass(cls):
         cls.range_grid = live.grid()
@@ -22,7 +24,7 @@ class SlotTests(TestCase):
         cls.frames = tuple(cls.rx.ring)
         assert len(cls.frames) == 8
         cls.raw, cls.keys = ac.verified(cls.rx.geom, cls.frames)
-        cls.box = cold_slot.Slot(cls.range_grid)
+        cls.box = cold_slot.Slot(cls.range_grid, parallel=cls.parallel)
         cls.addClassCleanup(cls.box.close)
 
     def obtain(self, isolated=True):

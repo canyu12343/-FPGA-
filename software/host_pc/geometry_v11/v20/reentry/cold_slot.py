@@ -39,12 +39,12 @@ def _guard(frames, expected):
         raise RuntimeError("discovery_slot_changed")
 
 
-def _solve(frames, rays, cam, trace, checkpoint, *, kernels=None):
+def _solve(frames, rays, cam, trace, checkpoint, *, kernels=None, parallel=None):
     """Same nomination, independent halves, competition and motion vetoes."""
     from . import local
     first = acquire.cold(frames, cam, rays=rays, trace=trace, uprights=False,
                          temporal_guard=True, checkpoint=checkpoint, facet_slot=[], local=local,
-                         nomination_math=kernels)
+                         nomination_math=kernels, parallel=parallel)
     checkpoint("nomination")
     final = acquire.reviewed(first, frames, "refine")
     local.certify(first, final)
@@ -55,7 +55,7 @@ def _solve(frames, rays, cam, trace, checkpoint, *, kernels=None):
     return final.proposal, footprint
 
 
-def _child(pipe, buffer, stop, grid):
+def _child(pipe, buffer, stop, grid, parallel=None):
     cv2.setNumThreads(1)
 
     def checkpoint(stage):
@@ -84,7 +84,8 @@ def _child(pipe, buffer, stop, grid):
             reason = ""
             try:
                 checkpoint("slot")
-                answer = _solve(tuple(images), rays, cam, trace, checkpoint, kernels=kernels)
+                answer = _solve(tuple(images), rays, cam, trace, checkpoint, kernels=kernels,
+                                parallel=parallel)
             except Retired:
                 reason = "withdrawn"
             except measure.NUMERIC as exc:
@@ -98,6 +99,8 @@ def _child(pipe, buffer, stop, grid):
     except Exception as exc:
         pipe.send(("fatal", type(exc).__name__, str(exc)[:80]))
     finally:
+        if parallel is not None:
+            parallel.close()
         pipe.close()
 
 
@@ -123,7 +126,7 @@ def _restore(raw, cam, trace, result):
 
 class Slot:
     """Owned by the station. Calls originate on its single executor."""
-    def __init__(self, grid):
+    def __init__(self, grid, *, parallel=False):
         self._busy = Lock()
         self._closed = False
         self._seq = 0
@@ -132,11 +135,21 @@ class Slot:
         self._pixels = _views(self._buffer)
         self._stop = ctx.Event()
         self._pipe, remote = ctx.Pipe()
-        self._worker = ctx.Process(target=_child, args=(remote, self._buffer, self._stop, grid),
-                                   name="OSR3-cold", daemon=True)
-        self._worker.start()
-        remote.close()
+        self._helpers = self._worker = None
         try:
+            channel = None
+            if parallel:
+                from .parallel_nomination import Helpers
+                self._helpers = Helpers(ctx, self._stop)
+                channel = self._helpers.channel
+            worker = ctx.Process(target=_child, args=(remote, self._buffer, self._stop, grid, channel),
+                                 name="OSR3-cold", daemon=True)
+            worker.start()
+            self._worker = worker
+            remote.close()
+            if channel is not None:
+                # The solver now owns the only open copies of these endpoints.
+                channel.close()
             if not self._pipe.poll(12.):
                 raise RuntimeError("discovery_start_timeout")
             reply = self._pipe.recv()
@@ -144,6 +157,7 @@ class Slot:
                 raise RuntimeError("discovery_start_failed", reply[:3])
             self.signature = reply[1]
         except BaseException:
+            remote.close()
             self._abort()
             raise
 
@@ -153,10 +167,13 @@ class Slot:
             return
         self._closed = True
         self._pipe.close()
-        if self._worker.is_alive():
-            self._worker.terminate()
-        self._worker.join()
-        self._worker.close()
+        if self._worker is not None:
+            if self._worker.is_alive():
+                self._worker.terminate()
+            self._worker.join()
+            self._worker.close()
+        if self._helpers is not None:
+            self._helpers.close()
         self._pixels.view("u1").fill(0)
         self._pixels = self._buffer = None
 

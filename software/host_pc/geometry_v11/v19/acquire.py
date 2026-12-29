@@ -77,7 +77,7 @@ def half_check(trace, ev, engine, *, review=False):
 
 def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
          temporal_guard=False, checkpoint=uninterrupted, facet_slot=None, local=None,
-         nomination_math=None):
+         nomination_math=None, parallel=None):
     """The input is exclusively 8 unaltered stereo exposures and the calibration."""
     need(len(frames) == 8 and all(not f.flags.writeable and f.dtype == DTYPE and
          f.shape == (480, 640) for f in frames), "read_only_burst")
@@ -149,8 +149,6 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
             lid_probes, side_probes = cold_seed.probes(nominee)
         else:
             lid_probes, side_probes = cold_seed.probes(nominee, grouped=True)
-        lid = solve.shot(lambda: bootstrap.lid(nominee, ev, probes=lid_probes))
-        checkpoint("lid")
         options = {}
         if local is not None:
             from functools import partial
@@ -158,8 +156,16 @@ def cold(frames, cam, *, rays=None, trace=None, uprights=False, compact=False,
             options["full_face"] = lambda box: local.fold.confirm(box, cam, ev)
             if zones is not None:
                 options["partition"] = lambda hits: local.isolation.stationary_hits(hits, zones, trace)
-        sides = solve.shot(lambda: track_seed.pairs(nominee, ev, frames, probes=side_probes,
-                                                    checkpoint=checkpoint, **options))
+        if parallel is not None and side_probes is not None:
+            need(local is not None and facet_slot is not None and temporal_guard and not uprights,
+                 "invalid_parallel_scope")
+            lid, sides = parallel.search(chart, nominee, ev, frames, side_probes, options,
+                                         checkpoint, trace)
+        else:
+            lid = solve.shot(lambda: bootstrap.lid(nominee, ev, probes=lid_probes))
+            checkpoint("lid")
+            sides = solve.shot(lambda: track_seed.pairs(nominee, ev, frames, probes=side_probes,
+                                                        checkpoint=checkpoint, **options))
         checkpoint("sides")
         if local is not None and "dims" in sides:
             lid = local.inspect_lid(lid, chart, ev, frames)

@@ -117,14 +117,17 @@ def profile_for(entry, enhanced=None):
     return profile
 
 
-def bench(entry, seconds, view=None, *, enhanced=None, receipt=None):
+def bench(entry, seconds, view=None, *, enhanced=None, receipt=None, parallel_cold=False):
     """Validate the selected receiver against the wire, COM9 and one isolated client."""
     profile = profile_for(entry, enhanced)
     view = view or profile.view
     from run_view import run
     print("本机链路检查，独占读取网口和 COM9，持续",seconds,"秒。不会写入板卡或保存图像。",flush=True)
     print("测试视图",view,"  增强模式",profile.enhanced,flush=True)
-    report = run(entry["proof"],seconds,[view],**profile.bench(),
+    options = profile.bench()
+    if parallel_cold:
+        options["parallel_cold"] = True
+    report = run(entry["proof"],seconds,[view],**options,
                  station_entry=profile.enhanced and view == profile.view)
     evidence = read(report)
     if receipt is not None:
@@ -170,14 +173,18 @@ def bench(entry, seconds, view=None, *, enhanced=None, receipt=None):
            "达到 40 FPS，仍有窗口未超过 40。" if row["min_400"] else "未达到 40 FPS 挑战线。"))
 
 
-def launch(seconds=None, view=None, enhanced=None, *, worker_cores=None):
+def launch(seconds=None, view=None, enhanced=None, *, worker_cores=None, parallel_cold=False):
     if not ACTIVE.is_file():
         raise SystemExit("未找到已选工作站。请先用本机实板凭证执行 selection.py --select <proof19_...>，不会自动使用旧版。")
     try:
         entry = selected()
         # Explicit per-process scope. Never change the existing desktop browser,
         # NIC interrupt routing, system power plan, or the parent shell.
-        receipt = dict(proof=entry["proof"], bench_seconds=seconds, completed=False)
+        receipt = dict(proof=entry["proof"], bench_seconds=seconds, completed=False, parallel_cold=parallel_cold)
+        if parallel_cold:
+            require(entry["transport"] == "OSR3" and profile_for(entry, enhanced).enhanced,
+                    "并行搜索仅用于已登记的 OSR3 增强模式")
+            print("启用并行找箱。原有交叉复核和撤回条件不变。", flush=True)
         placement = None
         try:
             with station_cores.scope(worker_cores) as placement:
@@ -186,12 +193,15 @@ def launch(seconds=None, view=None, enhanced=None, *, worker_cores=None):
                     print("本次工作站进程可用的逻辑核", placement["effective"],
                           "。其他程序和网卡设置不变。", flush=True)
                 if seconds is not None:
-                    bench(entry, seconds, view, enhanced=enhanced,
+                    bench(entry, seconds, view, enhanced=enhanced, parallel_cold=parallel_cold,
                           receipt=receipt if placement is not None else None)
                 else:
                     profile = profile_for(entry, enhanced)
                     from contest_studio import serve
-                    serve(trial19=entry["proof"], **profile.live())
+                    options = profile.live()
+                    if parallel_cold:
+                        options["parallel_cold"] = True
+                    serve(trial19=entry["proof"], **options)
                 receipt["completed"] = True
         finally:
             if placement is not None:
@@ -231,8 +241,11 @@ if __name__ == "__main__":
     display.add_argument("--basic",dest="enhanced",action="store_false",
                          help="Use the original depth view and single-lane presentation")
     parser.set_defaults(enhanced=None)
+    parser.add_argument("--parallel-cold", action="store_true", help="Use two extra workers for enhanced discovery")
     parser.add_argument("--worker-cores", help="Logical CPUs for this process only, e.g. 1-7")
     args=parser.parse_args()
+    if args.parallel_cold and not (args.live or args.bench):
+        parser.error("--parallel-cold requires --live or --bench")
     if args.worker_cores is not None and not (args.live or args.bench):
         parser.error("--worker-cores requires --live or --bench")
     if args.view and not args.bench:
@@ -242,7 +255,8 @@ if __name__ == "__main__":
     if args.select:
         choose(args.select)
     elif args.live or args.bench:
-        launch(args.bench, args.view, args.enhanced, worker_cores=args.worker_cores)
+        launch(args.bench, args.view, args.enhanced, worker_cores=args.worker_cores,
+               parallel_cold=args.parallel_cold)
     else:
         entry = selected()
         if args.inspect:
