@@ -8,7 +8,7 @@ Only counters, timing, reason strings and identifiers leave the process.
 """
 import argparse
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import ctypes as ct
 from hashlib import sha256
 from multiprocessing import get_context
@@ -166,7 +166,8 @@ def delta(seq, start):
 
 
 class Campaign:
-    def __init__(self, command, sizes, spacing, *, require_origin=False):
+    def __init__(self, command, sizes, spacing, *, require_origin=False, full_only=False):
+        self.full_only = full_only
         self.provenance = first_release.FirstRelease() if require_origin else None
         require(1 <= len(sizes) <= MAX_TRIALS and all(n in SIZES for n in sizes), "bad sizes")
         require(4 <= spacing <= 80, "spacing")
@@ -211,6 +212,9 @@ class Campaign:
                 self.active, self.streak = None, 0
                 if len(self.events) == len(self.sizes):
                     self.done.set()
+            return
+        # Do not let an isolated face stand in for a complete model.
+        if self.full_only and state != "live":
             return
         if state not in STABLE or self.streak < self.spacing:
             return
@@ -311,6 +315,8 @@ class Campaign:
                 require(t >= t0 and count >= 10 and votes[-1][0]==count, "bad recovery time")
                 if self.provenance is not None:
                     record["origin"] = self.provenance.verify(gen,state,start,last)
+                    record["recovery_ms"] = recovery_times(record["origin"], self.frames,
+                                                           self.decisions, start, last)
                 record.update(status="confirmed", recovered=True, result=state,
                               first_rx_to_decision_ms=round((t-t0)*1000.,3),
                               previous_rx_to_decision_ms=round((t-tb)*1000.,3))
@@ -338,9 +344,38 @@ class Campaign:
                     trials=rows, summary=summary)
 
 
-def exercise(proof, sizes, repeats, spacing, limit):
+def recovery_times(origin, frames, decisions, start, last):
+    """First RX to release. Expose retries, waiting for 8 and both fresh votes."""
+    seed, finish = origin["first"], origin["seed_end"]
+    a, b = origin["challenges"]
+    require(delta(finish, seed)==7 and b==last and delta(b, a)==1 and
+            0 <= delta(seed, start) < delta(finish, start) < delta(a, start),
+            "bad recovery sequence")
+    stamps = [frames[start][1], frames[seed][1], frames[finish][1],
+              decisions[a][1], decisions[b][1]]
+    require(all(x <= y for x, y in zip(stamps, stamps[1:])) and np.isfinite(stamps).all(),
+            "bad recovery clock")
+    return dict(zip(("before_seed","eight_receipts","seed_to_first_vote","confirmation"),
+                    np.round(np.diff(stamps)*1000., 3).tolist(), strict=True))
+
+
+def selected_enhanced(proof, binding, geom):
+    """Same proof, current selection and scope as the OSR3 enhanced station."""
+    from selection import profile_for, selected
+    entry = selected()
+    require(entry["proof"] == proof and entry["summary"] == binding["receive_proof"]
+            and entry["run"] == binding["run"]
+            and entry["transport"] == binding["transport"] == "OSR3"
+            and binding["run"].startswith(("mix42_", "osr3_guard42_"))
+            and geom.wire.epoch == 99 and geom.capture_class == 42
+            and profile_for(entry, True).enhanced, "selected enhanced E99/42 required")
+    return entry
+
+
+def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores=None):
     from selection import data, current_trial
     from prove_live import session
+    import station_cores
     from geometry_v11.studio import cadence, stream
     from geometry_v11.v19 import cold_extra, burst_fast
     import inject_recovery
@@ -349,15 +384,27 @@ def exercise(proof, sizes, repeats, spacing, limit):
     binding, geom, grid = session(proof)
     mode = binding["transport"]
     require(cadence.speed(geom)==42 and mode in ("OSR2","OSR3"), "unsupported timing")
+    selection = selected_enhanced(proof, binding, geom) if enhanced else None
     def sources():
-        return version(Path(__file__),Path(inject_recovery.__file__),Path(first_release.__file__))
+        return version(Path(__file__),Path(inject_recovery.__file__),Path(first_release.__file__),
+                       Path(station_cores.__file__))
     fast_burst = burst_fast.connect()
     start = sources()
     ctx = get_context("spawn")
-    campaign = Campaign(ctx.Value("Q",0), tuple(sizes)*repeats, spacing, require_origin=True)
-    with impaired(geom, grid, mode, campaign, ctx) as view:
+    campaign = Campaign(ctx.Value("Q",0), tuple(sizes)*repeats, spacing, require_origin=True,
+                        full_only=enhanced)
+    with ExitStack() as stack:
+        placement = stack.enter_context(station_cores.scope(worker_cores))
+        if enhanced:
+            from geometry_v11.v20.reentry.cold_slot import Slot
+            discovery = stack.enter_context(Slot(grid))
+        view = stack.enter_context(impaired(geom, grid, mode, campaign, ctx))
         service = stream.Stream(view, geom, campaign.observe, automatic=True, chart=True,
                                 registration_grid=grid, refinement="refine", split_surface=True)
+        if enhanced:
+            service.auto.paired_floor = True
+            service.auto.auto_scope = True
+            service.auto.discovery = discovery
         campaign.provenance.auto = service.auto
         with service:
             until = time.perf_counter()+limit
@@ -367,6 +414,9 @@ def exercise(proof, sizes, repeats, spacing, limit):
             require(not view.closed and not service.fault, "trial interrupted")
         report = service.auto.report()
     current_trial(data(proof))
+    if enhanced:
+        require(selection == selected_enhanced(proof, binding, geom)
+                and report["auto_scope"] and report["paired_floor"], "station changed")
     require(start == sources(), "diagnostic source changed")
     require(not view.failure, "receiver failure " + str(view.failure)[:90])
     require(view.closed and not service.fault, "station close " + str(service.fault)[:90])
@@ -377,6 +427,7 @@ def exercise(proof, sizes, repeats, spacing, limit):
     fast = cold_extra.connect()
     save("impaired_wire",dict(type="intentional_preassembly_omission", proof=proof, transport=mode,
          receiver=binding["receive_proof"], sources=start, ordinal=ORDINAL, numeric_only=True,
+         enhanced=enhanced, full_only=enhanced, placement=placement, browser=False,
          injection_site="host_IOCP_before_assembly", simulated_hardware=False, real_camera=True, natural=False,
          qualifies_rate=False, metric_accuracy=False, release_check="8+2/v1", decoder=dict(view.dec.counts),
          rebinds=info["rebinds"], relay_omitted=info["relay"]["omitted"],
@@ -393,4 +444,7 @@ if __name__ == "__main__":
     p.add_argument("--sizes", nargs="+", type=int, choices=SIZES, default=SIZES)
     p.add_argument("--spacing", type=int, default=12)
     p.add_argument("--limit", type=int, default=60)
+    p.add_argument("--enhanced", action="store_true",
+                   help="selected E99 OSR3 station, arm only on a complete fresh box")
+    p.add_argument("--worker-cores", help="optional local CPU set as in station.ps1")
     exercise(**vars(p.parse_args()))

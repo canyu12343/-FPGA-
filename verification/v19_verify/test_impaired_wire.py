@@ -240,6 +240,34 @@ class Cases(unittest.TestCase):
         self.assertEqual(r["status"],"non_increasing_receive_clock")
         self.assertFalse(r["recovered"])
 
+    def test_complete_box_experiment_does_not_arm_on_facets(self):
+        c = experiment.Campaign(SimpleNamespace(value=0), (1,), 4, full_only=True)
+        for k in range(15):
+            c.record(0, k, "facets", 1.)
+        self.assertEqual(c.command.value, 0)
+        for k in range(15, 19):
+            c.record(0, k, "live", 2.)
+        self.assertEqual(c.command.value, experiment.plan_word(1, 23, 1))
+        self.assertEqual(c.events[0]["kind"], "live")
+        c.record(1, 24, "facets", 3.)
+        self.assertFalse(c.done.is_set())
+        c.record(1, 36, "live", 4.)
+        self.assertTrue(c.done.is_set())
+
+    def test_split_recovery_clock_wrap_and_late_origin(self):
+        first = experiment.MASK-6
+        frames = {first-2: (30, .125), first: (30, .375), 0: (30, .500)}
+        decisions = {28: (30, 1.250), 29: (30, 1.375)}
+        origin = dict(first=first, seed_end=0, challenges=[28, 29])
+        self.assertEqual(experiment.recovery_times(origin, frames, decisions, first-2, 29),
+                         dict(before_seed=250., eight_receipts=125.,
+                              seed_to_first_vote=750., confirmation=125.))
+        with self.assertRaisesRegex(ValueError, "bad recovery sequence"):
+            experiment.recovery_times(origin, frames, decisions, 0, 29)
+        decisions[28] = (30, .450)
+        with self.assertRaisesRegex(ValueError, "bad recovery clock"):
+            experiment.recovery_times(origin, frames, decisions, first-2, 29)
+
     def test_no_stable_observation_no_request(self):
         c = experiment.Campaign(SimpleNamespace(value=0), (1,2), 4)
         for k in range(100):
