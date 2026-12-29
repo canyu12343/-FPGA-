@@ -111,3 +111,20 @@ python -B -X utf8 verification/v20_verify/analytic_walk/walk.py --mode turn
 [额外实验](../verification/v20_verify/planar_boundary/README.md)改用同一面上各列的预测视差，让双眼观察相同的物理位置。只在缺一个外沿时，找贯穿不同高度、两眼方向和位置一致的光学变化。再到原生视差里查里面像箱面、外面在后方。前后半窗分开查亮度与视差，不能让一条印刷线或单眼阴影补出箱宽。
 
 已核验第 39～46 帧组成的单停和第 47～49 帧的后续观测。新左端约 −157.42 px，前四帧与后四帧差 0.026 px，另一端未改。候选在三张新曝光中逐张通过稀疏取点、整窗和外沿检查。差异表示位置重复性，没有尺量含义。原始回放记录保持拒绝，实时可显示帧数没有增加。不能用这个已查过的停点代替外部验证。
+
+## 连续转箱的预先约定
+
+在 `movie_a` 的完整候选和评分产生前，登记[额外的双眼平面外沿对照](../verification/v20_verify/planar_boundary/sequence.py)。第一个停点的局部样本已检查过，整段仅算开发，不算未见验证。其余停点不手选帧。先完成一次原版 SCAN 与 FIT，再从同一份 FIT 的自动停点、请求序列和转动证据生成新预测。两个候选都封存后才允许评分。
+
+- 仅当原始独立拟合原因是 `no_supported_transition` 时，另作双眼面内搜索和两个半窗检查。额外拟合不成功则保留原失败。其他独立观测记录逐项相等，不能替换有解但不够准的姿态。
+- 三次各前八张出联合候选，仍用原 Q6 稀疏点、整窗、外沿、印刷交接、身份和时间一致性检查。后续三帧不参与拟合。没有三次完整停靠就记录缺失。
+- 独立[对照评分](../verification/v20_verify/planar_boundary/sequence_score.py)先重放连续转动的同一份输入，检查曝光和选帧，重算两套后续判定及新增前八张拟合。再读合成真值。对比三停五项同时低于 1.5%、原始与联合复核、连续性和是否符合显示条件。任何一项失败都保留，离线多解不改变实时播放的许可次数。
+
+```powershell
+# 根目录运行。$fit 和 $sig 是原 predict.py 输出 FIT 后的两个字段
+$p = 'verification/v20_verify/planar_boundary'
+python -B -X utf8 "$p/test_sequence.py"
+python -B -X utf8 "$p/sequence.py" $fit $sig planar_own
+# $hash 必须来自上述 PLANAR 的最终 SHA-256
+python -B -X utf8 "$p/sequence_score.py" planar_own $hash
+```
