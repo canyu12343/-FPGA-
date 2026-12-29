@@ -75,6 +75,15 @@
 - 箱底两条对角线的交点是地面标记。可用 [10_Reference.html](../verification/teammate_field_kit/v20/10_Reference.html) 复核两条独立尺量。页面仅在本机计算。三次转面保留箱底中心和同一底面，尺量单独记录，拟合不读这些值。 [三停中心复核](../verification/teammate_field_kit/v20/11_Placement.html)可检查半径相同但横向移位的情况。
 - 远距复核先看[水平偏差](V20_RANGE_AUDIT.md)和[远距平面靶](V20_FAR_CHECK.md)的适用条件。保持盲测隔离，GitHub 只回报完成组数、通过情况和故障类别，原图、逐组尺量和站点信息留在本机。
 
+## 哪些改动已经排除
+
+| 设想 | 实测对照 | 本轮决定 |
+|---|---|---|
+| 估计一项全局视差修正 | [印刷面消失线](../verification/v20_verify/vanishing_transfer/README.md)只得到一个连通分量，条件不确定度大于远距预算 | 保留原校正，独立核对相机 |
+| 加满 720p 面内采样 | [全地址复算](../verification/v20_verify/hd_witness_check/README.md)未解决任何一次实际冲突 | 继续核验不同机位的可见范围 |
+| 固定地面拟合样本 | [同窗初模](../verification/v20_verify/floor_stability/README.md)从 22/32 降至 9/32，[独立光度](../verification/v20_verify/ground_check/README.md)在整幅与箱底附近的支持方向不一致 | 保留原地面拟合 |
+| 快速取点和缩小掩膜 | [实机分支](../verification/v20_verify/nomination_speed/README.md)只缩短约 8 ms，[局部距离变换](../verification/v20_verify/search_cost/README.md)不减少等待曝光时间 | 先改并行工作中最慢的一支 |
+
 ## 下次决定是否换算法
 
 [同一印刷图案的 14 组三视角轮换](V20_MULTIVIEW.md#三次都能认出同一套图案合成一只箱子会不会更准)有 42 次相关比较，复用 11 个摆位。逐边中位数通过复核才采用时，三边与体积过线从原单次的 9 次增至 15 次。按现场要求，13 组转角差不足、1 组形状不符，合格连续实拍依然为 0。工作站保持原有角度门槛。
