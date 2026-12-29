@@ -28,7 +28,25 @@ def block_medians(words):
     return result
 
 
-def select(original, raw, rays, proposal, zones):
+class Prepared:
+    """One-shot reduction. The endpoint, masks and all 8 tests remain live."""
+    def __init__(self, raw):
+        need(len(raw) == 8 and all(not f.flags.writeable for f in raw), "reference_burst")
+        self.frames = tuple(raw)
+        blocks = [tracked_kernel.Threshold(f).baseline for f in self.frames]
+        self.endpoint = blocks[-1]
+        self.middle = block_medians(blocks)
+        self.middle.flags.writeable = self.endpoint.flags.writeable = False
+
+    def take(self, raw, last):
+        need(len(self.frames) == len(raw) == 8 and
+             all(a is b for a, b in zip(raw, self.frames, strict=True)) and
+             np.array_equal(self.endpoint, last), "different_light_burst")
+        self.frames = ()
+        return self.middle
+
+
+def select(original, raw, rays, proposal, zones, *, prepared=None):
     """No search or adaptation on a new frame. Validate all eight now."""
     if type(original) is not Guard or original.packed is None:
         return original, "unchanged"
@@ -38,8 +56,13 @@ def select(original, raw, rays, proposal, zones):
         return original, "unchanged"
     need(np.array_equal(alternate.packed.baseline, original.packed.baseline),
          "reference_endpoint")
-    words = [tracked_kernel.Threshold(f).baseline for f in raw[:-1]]
-    alternate.packed.baseline[:] = block_medians([*words, original.packed.baseline])
+    if prepared is None:
+        words = [tracked_kernel.Threshold(f).baseline for f in raw[:-1]]
+        middle = block_medians([*words, original.packed.baseline])
+    else:
+        need(type(prepared) is Prepared, "different_light_burst")
+        middle = prepared.take(raw, original.packed.baseline)
+    alternate.packed.baseline[:] = middle
     alternate.packed.baseline.flags.writeable = False
     # Original cold path checked every pair against the actual last one.
     # Any additional protected zones become permanent for this reference.

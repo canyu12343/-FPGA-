@@ -104,7 +104,7 @@ def _child(pipe, buffer, stop, grid, parallel=None):
         pipe.close()
 
 
-def _restore(raw, cam, trace, result):
+def _restore(raw, cam, trace, result, *, prepared=None):
     """Build a fresh tracker locally, on the receiver's immutable original."""
     need(trace.get("local_certified") is True and trace.get("floor_observed") is True
          and trace.get("refinement") == "refine", "missing_discovery_receipt")
@@ -119,9 +119,12 @@ def _restore(raw, cam, trace, result):
     need((trace["motion"] > 1.) == (zones is not None), "missing_exclusion")
     plane = trace["floor"]
     chart = native.Chart((plane["normal"], plane["height_mm"]), cam)
-    ev = burst_fast.evidence(raw, zones)
+    ev = burst_fast.evidence(raw, zones) if prepared is None else prepared.consume(raw, zones)
     engine = current.Refit(chart, ev.eyes, *ev.observed, proposal)
-    return acquire.Initial(chart, ev, proposal, engine, trace, zones)
+    initial = acquire.Initial(chart, ev, proposal, engine, trace, zones)
+    if prepared is not None and zones is not None:
+        initial.prepared_light = prepared.light
+    return initial
 
 
 class Slot:
@@ -196,11 +199,18 @@ class Slot:
     def __exit__(self, *exc):
         self.close()
 
-    def _request(self, cam, check, checkpoint):
+    def _request(self, cam, check, checkpoint, prepared=None):
         self._seq += 1
         self._stop.clear()
         self._pipe.send((self._seq, check, cam))
         start = perf_counter()
+        if prepared is not None:
+            try:
+                prepared.run(checkpoint)
+            except Retired:
+                # The receiver may have crossed a gap during the reduction.
+                # Keep ownership and drain the outstanding reply as usual.
+                self._stop.set()
         while not self._pipe.poll(.015):
             if not self._stop.is_set():
                 try:
@@ -226,6 +236,10 @@ class Slot:
         try:
             if self._closed:
                 raise RuntimeError("discovery_closed")
+            prepared = None
+            if self._helpers is not None:
+                from .prepare_burst import Prepare
+                prepared = Prepare(raw, trace)
             checkpoint("slot_copy")
             begin = perf_counter()
             checks = _fingerprint(raw)
@@ -235,7 +249,7 @@ class Slot:
             checkpoint("slot_submit")
             try:
                 begin = perf_counter()
-                report, reason, result = self._request(cam, checks, checkpoint)
+                report, reason, result = self._request(cam, checks, checkpoint, prepared)
                 trace["slot_wait_ms"] = 1000.*(perf_counter()-begin)
             except BaseException:
                 self._abort()
@@ -255,6 +269,6 @@ class Slot:
         t = perf_counter()
         if _fingerprint(raw) != checks:
             raise RuntimeError("discovery_source_changed")
-        fitted = _restore(raw, cam, trace, result)
+        fitted = _restore(raw, cam, trace, result, prepared=prepared)
         trace["slot_restore_ms"] = 1000.*(perf_counter()-t)
         return fitted

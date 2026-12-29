@@ -111,11 +111,15 @@ def evidence(frames, zones=None, *, trace=None):
     need(native.connect(), "native_unavailable")
     ev = kernel.votes(frames)
     if zones is not None:
-        mask = zones.excluded
-        ev.pairs[:, mask] = False
-        ev.pool[:, mask] = 0
-        ev.observed[1][mask] = False
+        exclude(ev, zones.excluded)
     return ev
+
+
+def exclude(ev, mask):
+    """Apply the same protection to both independent halves and the full vote."""
+    ev.pairs[:, mask] = False
+    ev.pool[:, mask] = 0
+    ev.observed[1][mask] = False
 
 
 def witness(corners, frames, cam, faces=("left", "right"), *, trace=None):

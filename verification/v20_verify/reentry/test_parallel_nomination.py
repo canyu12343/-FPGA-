@@ -10,6 +10,39 @@ from geometry_v11.v19 import cold_kernel
 class SplitSlot(original.SlotTests):
     parallel = True
 
+    def test_cancel_during_local_preparation_and_reuse(self):
+        for when in ("prepare_votes", "prepare_light", "prepared"):
+            with self.subTest(stage=when):
+                def cancel(stage):
+                    if stage == when:
+                        raise original.work_cut.Retired(when)
+                with self.assertRaises(original.work_cut.Retired):
+                    self.box.fit(self.raw, original.live.CAM, self.rays, {}, cancel)
+                self.assertFalse(self.box._pixels.view("u1").any())
+        self.obtain()
+
+    def test_deferred_exclusion_is_exact_and_single_use(self):
+        from geometry_v11.v20.reentry.prepare_burst import Prepare
+        from geometry_v11.v19 import burst_fast
+        from geometry_v11.quality.scoped_motion import Zones
+        np = original.np
+        mask = np.zeros((480, 640), bool)
+        mask[12:350:2, 31::3] = True
+        zones = Zones(1.8, .45, mask)
+        expected = burst_fast.evidence(self.raw, zones)
+        prep = Prepare(self.raw, {})
+        prep.run(lambda _: None)
+        with self.assertRaisesRegex(RuntimeError, "different_prepared_exposure"):
+            prep.consume(self.raw[::-1], zones)
+        actual = prep.consume(self.raw, zones)
+        for attr in ("med", "pairs", "pool", "eyes"):
+            np.testing.assert_array_equal(getattr(expected, attr), getattr(actual, attr))
+        for a, b in zip(expected.observed, actual.observed, strict=True):
+            np.testing.assert_array_equal(a, b)
+        self.assertIsNone(prep.votes)
+        with self.assertRaisesRegex(RuntimeError, "different_prepared_exposure"):
+            prep.consume(self.raw, zones)
+
     def test_exact_three_way_result_and_cleanup(self):
         trace = {}
         state, reason, _ = original.ac.initialize(

@@ -49,6 +49,21 @@ class Reference(TestCase):
             self.skipTest("packed motion kernel not installed")
         return self.base()
 
+    def test_preparation_is_one_shot_on_original_eyes(self):
+        old = self.native()
+        trial = ref.Prepared(self.pack)
+        # Same endpoint, different earlier frame. Raw identity must still win.
+        swapped = self.pack[1:7] + (self.pack[0], self.pack[-1])
+        with self.assertRaisesRegex(ValueError, "different_light_burst"):
+            ref.select(old, swapped, self.rays, self.shape, self.zones, prepared=trial)
+        a, why = self.choose(old, self.pack)
+        b, why2 = ref.select(old, self.pack, self.rays, self.shape, self.zones, prepared=trial)
+        self.assertEqual(why, why2)
+        np.testing.assert_array_equal(a.packed.baseline, b.packed.baseline)
+        np.testing.assert_array_equal(a.fixed, b.fixed)
+        with self.assertRaisesRegex(ValueError, "different_light_burst"):
+            ref.select(old, self.pack, self.rays, self.shape, self.zones, prepared=trial)
+
     def test_per_eye_exact_sums_and_round_to_even(self):
         left = [0, 2, 4, 6, 7, 99, 5000, 9180]
         right = [9180, 2, 4, 700, 14, 7, 1, 8]

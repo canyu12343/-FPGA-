@@ -46,6 +46,7 @@ class Initial:
     engine: object
     trace: dict
     zones: object = None
+    prepared_light: object = None
 
     def review(self, frames):
         """Equivalent six-plane check sharing the original native observations."""
@@ -434,8 +435,10 @@ def initialize(geom, frames, rays=None, *, trace=None, refinement="seed", uprigh
         if paired_floor and fitted.zones is not None and trace.get("local_certified"):
             from ..v20.reentry import exposure_reference
             started = perf_counter()
+            prepared = getattr(fitted, "prepared_light", None)
+            extra = {} if prepared is None else {"prepared": prepared}
             result.guard, trace["light_reference"] = exposure_reference.select(
-                result.guard, raw, rays, fitted.proposal, fitted.zones)
+                result.guard, raw, rays, fitted.proposal, fitted.zones, **extra)
             trace["light_reference_ms"] = 1000.*(perf_counter()-started)
         result.eye_keys = tuple(keys)
         checkpoint("confirmed")
