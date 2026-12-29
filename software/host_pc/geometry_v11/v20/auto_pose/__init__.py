@@ -10,7 +10,7 @@ from collections import deque
 import numpy as np
 import cv2
 from .. import wire, hd_probe
-from . import coverage
+from . import continuity, coverage
 from ..perimeter.scene import _floor
 from ...panels import need
 
@@ -40,7 +40,7 @@ class Surface:
         self.rays = np.stack([(x - c["cx"]) / c["fx"], (y - c["cy"]) / c["fy"], np.ones_like(x)], -1)
         self.level = None
 
-    def candidates(self, q, conf):
+    def candidates(self, q, conf, *, competing=None):
         raw = q[S]
         d = raw.astype(np.float32) * (1.0 / 64) - self.cam["d_cx"]
         ok = wire.reliable(raw, conf[S]) & (d > 2.0) & (self.u - raw * (1.0 / 64) >= 5.0)
@@ -99,12 +99,14 @@ class Surface:
             return None
         found.sort(key=lambda z: -z[0])
         if len(found) > 1 and found[0][0] < 2 * found[1][0]:
+            if competing is not None and len(found) == 2:
+                competing.extend(found)
             return None
         _, box, member = found[0]
         return box, member, raw.copy()
 
-    def locate(self, q, conf, preview):
-        found = self.candidates(q, conf)
+    def locate(self, q, conf, preview, *, competing=None):
+        found = self.candidates(q, conf, competing=competing)
         if found is None:
             return None
         a, b, raw = found
@@ -240,12 +242,15 @@ class Selector:
         self.requests = []
         self.lastseq = None
         self.recent = deque(maxlen=WAIT)
+        self.open_generation = False
+        self.split_verified = 0
 
     def cut(self, why):
         self.failure = self.failure or str(why)
         self.previous = self.sample = self.locked = self.witness = None
         self.settled = 0
         self.recent.clear()
+        self.open_generation = False
 
     def observe(self, frame, *, available=True):
         try:
@@ -275,6 +280,11 @@ class Selector:
             raise
 
     def _step(self, seq, preview, q, conf, crc, available):
+        decision = self._select(seq, preview, q, conf, crc, available)
+        self.open_generation = decision.pulse or (self.open_generation and decision.active)
+        return decision
+
+    def _select(self, seq, preview, q, conf, crc, available):
         need(not self.failure and type(available) is bool, "cut_or_invalid_command_channel")
         need(
             type(seq) is int
@@ -294,8 +304,12 @@ class Selector:
         need(cv2.countNonZero(cv2.bitwise_and(conf, 255 - wire.CONF_LIVE)) == 0, "not_masked")
         if self.previous is None:
             need(cv2.countNonZero(cv2.LUT(preview, LEGAL)) == 0, "not_live_preview")
+        competing = []
         try:
-            obj = self.plane.locate(q, conf, preview)
+            if self.open_generation and type(self.plane) is Surface:
+                obj = self.plane.locate(q, conf, preview, competing=competing)
+            else:
+                obj = self.plane.locate(q, conf, preview)
         except (ValueError, np.linalg.LinAlgError) as e:
             if self.plane.level is not None:
                 raise ValueError("support_lost") from e
@@ -305,6 +319,12 @@ class Selector:
         if obj is None:
             self.sample = None
             self.settled = 0
+            if competing:
+                shift = continuity.maintain(self.plane, self.locked, self.witness,
+                                            competing, preview, q, conf)
+                if shift is not None:
+                    self.split_verified += 1
+                    return Decision(seq, "held", 0, False, True, shift)
             return Decision(seq, "no_target")
         # Once requested, check against the frozen pose. No cumulative drift by
         # taking a slowly displaced predecessor as the reference.
