@@ -28,6 +28,7 @@ ensure((LAG, CLOSE) == (4, 90), "changed_request_protocol")
 PERIOD = contract.PERIOD / 27e6
 REFERENCE = "reference_live_roundtrip_v1"
 PACKED = "audited_native_projection_v1"
+PIPELINE = "one_ahead_native_projection_v1"
 
 
 @dataclass(frozen=True)
@@ -144,26 +145,36 @@ def frames(item, data, history, start, q, flags, trusted, preview):
     live = wire.Frame(walk.PROFILE, item.seq, round(item.seq*contract.PERIOD),
                       0, 865, 865, item.live_crc, invalid, excluded, 647333,
                       start, perf_counter(), 0, q, flags, trusted, preview, None)
-    full = None
-    if history:
-        q, flags, trusted, left, pixels = wire.unpack(data, True)
-        full = replace(live, crc=item.native_crc, q=q, conf=flags, trusted=trusted,
-                       preview=left, pixels=pixels)
-    return live, full
+    return live, still(live, item, data) if history else None
 
 
-def playback_time(decisions, times, stop):
+def still(live, item, data):
+    """Decode a requested exposure from the same immutable bytes as its LIVE."""
+    ensure(item.seq == live.seq and item.live_crc == live.crc, "wrong_history_source")
+    q, flags, trusted, left, pixels = wire.unpack(data, True)
+    return replace(live, crc=item.native_crc, q=q, conf=flags, trusted=trusted,
+                   preview=left, pixels=pixels)
+
+
+def playback_time(decisions, times, stop, *, first_due=None):
     """Wall time in this diagnostic process. Never a sensor or display rate."""
     ensure(len(times) == len(decisions) > 0, "incomplete_clock")
     ticks = np.asarray(times, dtype=float)
     ensure(ticks.shape == (len(decisions), 3) and np.isfinite(ticks).all()
-           and np.isfinite(stop) and (np.diff(ticks.ravel()) >= 0.).all()
-           and stop >= ticks[-1, -1], "nonmonotonic_clock")
+           and np.isfinite(stop) and stop >= ticks[-1, -1], "nonmonotonic_clock")
     begin, arrival, decided = ticks.T
-    # Relative to the first actual decoded arrival. Input preparation time
-    # for that frame is still visible in decode_ms and total_s. A slow input
-    # never extends a nominal deadline, even if it leaves time for a solver.
-    deadline = arrival[0] + np.arange(1, len(times)+1)*PERIOD
+    if first_due is None:
+        ensure((np.diff(ticks.ravel()) >= 0.).all(), "nonmonotonic_clock")
+        deadline = arrival[0] + np.arange(1, len(times)+1)*PERIOD
+    else:
+        # Only the next read may overlap a decision. The source does not
+        # amend its deadlines when a read or the consumer falls behind.
+        due = first_due + np.arange(len(times))*PERIOD
+        ensure(np.isfinite(first_due) and (begin <= arrival).all() and (arrival >= due).all()
+               and (arrival <= decided).all() and (np.diff(arrival) > 0.).all()
+               and (arrival[:-1] <= begin[1:]).all() and (np.diff(decided) >= 0.).all(),
+               "nonmonotonic_clock")
+        deadline = due + PERIOD
     gap = np.diff(arrival)
     lag = (arrival - (deadline - PERIOD))*1000.
     late = decided > deadline
@@ -186,10 +197,11 @@ def playback_time(decisions, times, stop):
 
 class Bridge:
     """One session across all shard boundaries. No manual request interface."""
-    def __init__(self, prefix, decoder=decode):
+    def __init__(self, prefix, decoder=decode, *, pipeline=None):
         self.prefix = prefix
         self.decoder = decoder
-        self.history = walk.History()
+        self.pipeline = pipeline
+        self.history = walk.History(offload=pipeline is not None)
         self.session = Session(walk.PROFILE, dict(prefix.camera),
                                source=contract.digest(prefix.binding()), grid_sha=prefix.grid_sha,
                                mode="extent", confirmed=True, same_support=True, fixed=False,
@@ -201,8 +213,7 @@ class Bridge:
     def push(self, start, item, data):
         seq = item.seq
         ensure(seq == len(self.decisions)+1, "live_gap")
-        tx, engine = self.history, self.session
-        offset = tx.offset(seq)
+        offset = self.history.offset(seq)
         live, full = self.decoder(item, data, 0 <= offset < 8, start)
         if self.last is not None:
             delay = self.last+PERIOD-perf_counter()
@@ -210,6 +221,12 @@ class Bridge:
                 sleep(delay)
         self.last = perf_counter()
         live = replace(live, complete_s=self.last)
+        self.observe(start, offset, live, full)
+
+    def observe(self, start, offset, live, full):
+        """The session thread alone can stage, decide, release and report."""
+        seq = live.seq
+        tx, engine = self.history, self.session
         arm = tx.stage(engine, live, full)
         ok, joint, prior, reason = engine.live(live, arm)
         ensure(not engine.failure, engine.failure)
@@ -217,7 +234,7 @@ class Bridge:
         current = engine.log[-1][2]
         ensure(not permitted or (current and current == engine.audit[-1]["visit"]),
                "retired_overlay")
-        self.times.append((start, self.last, perf_counter()))
+        self.times.append((start, live.complete_s, perf_counter()))
         self.decisions.append((seq, permitted, bool(permitted and joint), reason))
         if permitted and (not self.samples or self.samples[-1]["visit"] != current):
             # Historical diagnostic only. Never publish a number just because
@@ -237,9 +254,12 @@ class Bridge:
     def replay(self):
         engine, prefix = self.session, self.prefix
         try:
-            for start, item, data in stream(prefix):
-                self.push(start, item, data)
-                del data
+            if self.pipeline is not None:
+                self.pipeline.drive(self)
+            else:
+                for start, item, data in stream(prefix):
+                    self.push(start, item, data)
+                    del data
             ensure(len(self.decisions) == len(prefix.exposures) > 0, "incomplete_replay")
             stop = perf_counter()
         except BaseException:
@@ -261,10 +281,14 @@ class Bridge:
         ensure(joined == [p[0] for p in engine.track.permits], "unwitnessed_joint")
         report = engine.report or {}
         ensure(not info["authorized"] and not report.get("metric_authorized"), "authorization")
+        due = None if self.pipeline is None else self.pipeline.first_due
+        playback = playback_time(self.decisions, self.times, stop, first_due=due)
+        if self.pipeline is not None:
+            playback["pipeline"] = self.pipeline.report(self.times)
         return dict(binding=prefix.binding(), synthetic=True, diagnostic_only=True, physical=False,
                     rtl_continuous=False, metric_authorized=False, accuracy_verified=False,
                     blind=False, identity_verified=False, transport="memory", nominal_hz=1./PERIOD,
-                    playback=playback_time(self.decisions, self.times, stop),
+                    playback=playback,
                     first_permitted_samples=self.samples,
                     decisions=self.decisions, delivered=self.delivered, audit=engine.audit,
                     timeline=[list(row[:3]) for row in engine.log], hands_free=info,
@@ -272,8 +296,10 @@ class Bridge:
                     joint_reason=report.get("reason"), joint_accepted=report.get("accepted"))
 
 
-def versions(packed=False):
-    extra = [HERE/"packed_replay.py"] if packed else []
+def versions(packed=False, pipeline=False):
+    extra = [HERE/"packed_replay.py"] if packed or pipeline else []
+    if pipeline:
+        extra.append(HERE/"pipeline.py")
     return ledger.versions(Path(__file__), Path(walk.__file__), Path(mr.codec.__file__),
                            VERIFY/"analytic_walk/motion_rig.py", VERIFY/"turn_witness/laboratory.py",
                            *extra)
@@ -286,9 +312,11 @@ def _previous(previous, suite, initial, shards, mode, files):
     ensure(type(prior) is dict and prior.get("decoder") == mode, "previous_decoder")
     old_files = prior.get("versions")
     accelerator = (HERE/"packed_replay.py").relative_to(ledger.ROOT).as_posix()
+    producer = (HERE/"pipeline.py").relative_to(ledger.ROOT).as_posix()
     # Include every current dependency. Extra modules loaded lazily by a
     # previous session must still exist with precisely the recorded bytes.
-    ensure(type(old_files) is dict and (accelerator in old_files) == (mode == PACKED)
+    ensure(type(old_files) is dict and (accelerator in old_files) == (mode != REFERENCE)
+           and (producer in old_files) == (mode == PIPELINE)
            and all(old_files.get(key) == value for key, value in files.items()),
            "previous_versions")
     ledger.unchanged(old_files)
@@ -314,21 +342,31 @@ def _packed_decoder(prefix):
     return packed_replay.Decoder(sys.modules[__name__], prefix)
 
 
-def replay(suite, initial, shards, ready=None, previous=None, *, packed=False):
+def _pipeline():
+    if __package__:
+        from . import pipeline
+    else:
+        import pipeline
+    ensure(Path(pipeline.__file__).resolve() == HERE/"pipeline.py", "unexpected_producer")
+    return pipeline.Pipeline(sys.modules[__name__])
+
+
+def replay(suite, initial, shards, ready=None, previous=None, *, packed=False, pipeline=False):
     """Shared read-only driver. Only run() below creates an output receipt."""
-    ensure(type(packed) is bool, "invalid_decoder_mode")
+    ensure(type(packed) is bool and type(pipeline) is bool and not (packed and pipeline),
+           "invalid_decoder_mode")
     shards = tuple(shards)
-    mode = PACKED if packed else REFERENCE
-    files = versions(packed)
+    mode = PIPELINE if pipeline else PACKED if packed else REFERENCE
+    files = versions(packed, pipeline)
     prior = (_previous(previous, suite, initial, shards, mode, files)
              if previous is not None else None)
     prefix = preflight(suite, initial, shards, ready)
     if prior:
         ensure(prior["binding"].get("grid_sha") == prefix.grid_sha and
                len(prior["timeline"]) < len(prefix.exposures), "unrelated_prefix")
-    decoder = _packed_decoder(prefix) if packed else decode
-    result = Bridge(prefix, decoder=decoder).replay()
-    if packed:
+    decoder = _packed_decoder(prefix) if packed or pipeline else decode
+    result = Bridge(prefix, decoder=decoder, pipeline=_pipeline() if pipeline else None).replay()
+    if packed or pipeline:
         result.update(decoder.summary())
     if prior:
         ensure(prior["timeline"] == result["timeline"][:len(prior["timeline"])],
@@ -340,12 +378,12 @@ def replay(suite, initial, shards, ready=None, previous=None, *, packed=False):
     if ready is not None:
         ensure(mr.digest(mr.scope(folder, None)[0]) == ready, "ready_changed")
     ledger.unchanged(files)
-    result.update(versions=versions(packed), decoder=mode, previous=previous)
+    result.update(versions=versions(packed, pipeline), decoder=mode, previous=previous)
     return result
 
 
-def run(suite, initial, name, shards, ready=None, previous=None, *, packed=False):
-    result = replay(suite, initial, shards, ready, previous, packed=packed)
+def run(suite, initial, name, shards, ready=None, previous=None, *, packed=False, pipeline=False):
+    result = replay(suite, initial, shards, ready, previous, packed=packed, pipeline=pipeline)
     seal = ledger.save(ledger.output(name, create=True), "live.json", result)
     print("FULL" if ready else "PREFIX", result["binding"]["frame_count"],
           "releases", len(result["delivered"]),
@@ -360,8 +398,11 @@ def main(argv=None):
     parser.add_argument("shards", nargs="+")
     parser.add_argument("--ready", help="optional full 605-exposure READY SHA-256")
     parser.add_argument("--previous", nargs=2, metavar=("NAME", "SHA256"))
-    parser.add_argument("--packed", action="store_true",
-                        help="audit LIVE round trips up front, then project each SHA-checked frame")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--packed", action="store_true",
+                       help="audit LIVE round trips up front, then project each SHA-checked frame")
+    modes.add_argument("--pipeline", action="store_true",
+                       help="audited projection with a one-frame producer and absolute clock")
     run(**vars(parser.parse_args(argv)))
 
 
