@@ -22,6 +22,7 @@ from geometry_v11.quality import cloud_input as cloud
 from geometry_v11.v19 import compact, osr3_live
 from inject_recovery import marker
 import first_release
+import recovery_timeline
 
 MASK = (1 << 32) - 1
 SIZES = (1, 2, 3, 5)
@@ -169,6 +170,7 @@ class Campaign:
     def __init__(self, command, sizes, spacing, *, require_origin=False, full_only=False):
         self.full_only = full_only
         self.provenance = first_release.FirstRelease() if require_origin else None
+        self.timeline = None
         require(1 <= len(sizes) <= MAX_TRIALS and all(n in SIZES for n in sizes), "bad sizes")
         require(4 <= spacing <= 80, "spacing")
         self.command, self.sizes, self.spacing = command, tuple(sizes), spacing
@@ -193,6 +195,9 @@ class Campaign:
         if self.provenance is not None:
             self.provenance.observe(int(gen),frame,meta["solid"])
         self.record(int(gen), int(frame["frame_id"]), state, now)
+        if self.timeline is not None:
+            self.timeline.observe(self.provenance.auto, int(gen), int(frame["frame_id"]),
+                                  len(ring), now, meta["solid"])
 
     def record(self, gen, i, state, when):
         require(i not in self.decisions, "reused analysis")
@@ -339,9 +344,12 @@ class Campaign:
                                  recovered=len(times), within_500ms=sum(x <= 500. for x in times),
                                  p50_p95_max_ms=np.round(np.percentile(times,[50,95,100]),3).tolist()
                                  if times else None)
-        return dict(plan=self.sizes, spacing=self.spacing, completed=self.done.is_set(),
-                    receipts=len(self.frames), decisions=len(self.decisions), states=dict(self.states),
-                    trials=rows, summary=summary)
+        result = dict(plan=self.sizes, spacing=self.spacing, completed=self.done.is_set(),
+                      receipts=len(self.frames), decisions=len(self.decisions), states=dict(self.states),
+                      trials=rows, summary=summary)
+        if self.timeline is not None:
+            result["initialization_timeline"] = self.timeline.annotate(rows, self.frames, self.decisions)
+        return result
 
 
 def recovery_times(origin, frames, decisions, start, last):
@@ -389,7 +397,7 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     selection = selected_enhanced(proof, binding, geom) if enhanced else None
     def sources():
         return version(Path(__file__),Path(inject_recovery.__file__),Path(first_release.__file__),
-                       Path(station_cores.__file__))
+                       Path(station_cores.__file__),Path(recovery_timeline.__file__))
     fast_burst = burst_fast.connect()
     start = sources()
     ctx = get_context("spawn")
@@ -408,6 +416,7 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
             service.auto.auto_scope = True
             service.auto.discovery = discovery
         campaign.provenance.auto = service.auto
+        campaign.timeline = recovery_timeline.Timeline(cadence.CLOCK)
         with service:
             until = time.perf_counter()+limit
             while not campaign.done.wait(.04) and time.perf_counter() < until:
@@ -426,6 +435,7 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     result = campaign.score(info["omitted_here"])
     print(mode,"receive-only omission",result["summary"],"complete",result["completed"])
     print("status",dict(Counter(r["status"] for r in result["trials"])))
+    print("initialization", result["initialization_timeline"])
     fast = cold_extra.connect()
     save("impaired_wire",dict(type="intentional_preassembly_omission", proof=proof, transport=mode,
          receiver=binding["receive_proof"], sources=start, ordinal=ORDINAL, numeric_only=True,

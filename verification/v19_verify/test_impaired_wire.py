@@ -185,6 +185,38 @@ class Cases(unittest.TestCase):
             self.assertAlmostEqual(r["previous_rx_to_decision_ms"], 1000.*(10+n)*PERIOD+11., places=3)
             self.assertNotIn("live", score["summary"])
 
+    def test_timeline_is_additive_and_does_not_supply_a_release(self):
+        c, log = self.replay()
+        original = c.score(log)
+        auto = SimpleNamespace(stats=experiment.Counter(), stages={}, pending=None, job=None,
+                               live=None, preview=None, hold_search=False, retry=0.)
+        c.timeline = experiment.recovery_timeline.Timeline(27_000_000)
+        for i, (gen, when, state) in c.decisions.items():
+            c.timeline.observe(auto, gen, i, 8, when, dict(state=state))
+        observed = c.score(log)
+        header = observed.pop("initialization_timeline")
+        detail = observed["trials"][0].pop("initialization")
+        self.assertEqual(original, observed)
+        self.assertEqual(header["coverage"], {"no_verified_origin":1})
+        self.assertEqual(detail["attempts"], [])
+        self.assertEqual(detail["total_ms"], original["trials"][0]["first_rx_to_decision_ms"])
+        self.assertNotIn("before_seed", detail)
+
+    def test_observer_reads_panel_without_touching_command_or_frame(self):
+        c = experiment.Campaign(SimpleNamespace(value=0), (1,), 4)
+        auto = SimpleNamespace(stats=experiment.Counter(), stages={}, pending=None, job=None,
+                               live=None, preview=None, hold_search=False, retry=0.)
+        c.provenance = SimpleNamespace(auto=auto, observe=lambda *args: None)
+        c.timeline = experiment.recovery_timeline.Timeline(27_000_000)
+        frame = dict(frame_id=7)
+        meta = dict(live=True, origin="hardware", rx_generation=8, solid=dict(state="waiting"))
+        c.observe(8, [frame], meta)
+        self.assertEqual(c.timeline.samples[8, 7].at, c.decisions[7][1])
+        self.assertEqual(c.timeline.samples[8, 7].gate, "short_ring")
+        self.assertEqual(frame, dict(frame_id=7))
+        self.assertEqual(c.command.value, 0)
+        self.assertEqual(auto.stats, {})
+
     def test_failed_trials_remain_in_total(self):
         for interrupted, stopped, reason in ((True,False,"interrupted_during_acquisition"),
                                              (False,True,"interrupted_at_end")):
