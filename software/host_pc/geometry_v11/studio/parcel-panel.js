@@ -32,11 +32,11 @@ window.OmniDispatchPanel=(()=>{
     const x=el('button',cls,t);
     x.type='button';x.addEventListener('click',fn);return x;
   }
-  function download(){
-    if(!ledger.list().length)return;
-    const a=el('a'), blob=new Blob([ledger.csv()],{type:'text/csv;charset=utf-8'});
+  function download(revision=false){
+    if(!ledger.list().length||revision&&!ledger.list().some(r=>r.revision))return;
+    const a=el('a'), blob=new Blob([revision?ledger.revisions():ledger.csv()],{type:'text/csv;charset=utf-8'});
     a.href=URL.createObjectURL(blob);
-    a.download='PG200-receiving-'+new Date().toISOString().replace(/[^\d]/g,'').slice(0,14)+'.csv';
+    a.download=(revision?'PG200-recheck-':'PG200-receiving-')+new Date().toISOString().replace(/[^\d]/g,'').slice(0,14)+'.csv';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   }
   function metric(title,value,sub){
@@ -103,8 +103,9 @@ window.OmniDispatchPanel=(()=>{
         config=next;refresh();
         table();
       }catch(e){message.textContent='未登记，请检查条件和观测来源。'}
-    },'go'), exportBtn=button('导出 CSV',download);
-    actions.append(save,message,exportBtn);
+    },'go'), exportBtn=button('导出 CSV',()=>download()),
+      auditBtn=button('导出复测对照',()=>download(true));
+    actions.append(save,message,exportBtn,auditBtn);
     const div=setting('除数 cm³/kg',[config.divisor],100,100000),
       pad=setting('每侧余隙 mm',[config.clearance],0,100),
       margin=setting('边长浮动 %',[config.margin],0,25),
@@ -133,7 +134,8 @@ window.OmniDispatchPanel=(()=>{
     upright.addEventListener('change',refresh);
     fields.addEventListener('input',refresh);
     const fit=el('div','pd-diagram');
-    root.append(head,metrics,lanes,orientation,fit,note,editor,actions,list,
+    const link=el('section','pd-link');
+    root.append(head,metrics,link,lanes,orientation,fit,note,editor,actions,list,
       el('div','pd-small','仅作分拣建议。体积重按外尺寸换算，未接电子秤，不计费。登记仅保留在本页内存，刷新前请导出。'));
     root.canReview=()=>item?.source==='pair'&&!ledger.check(item)&&authorize();
     // Pass only the names of the sides. The solver cannot see gate sizes,
@@ -151,6 +153,7 @@ window.OmniDispatchPanel=(()=>{
         '未能核对当前箱体，已撤销登记资格。报告保留，请结束本组后重新测量。';
     };
     function refresh(){
+      link.replaceChildren();
       metrics.replaceChildren();lanes.replaceChildren();fit.replaceChildren();save.disabled=true;
       if(root.reviewButton)root.reviewButton.disabled=true;
       message.textContent='';root.dataset.route='hold';root.dataset.valid='no';
@@ -174,6 +177,14 @@ window.OmniDispatchPanel=(()=>{
         return;
       }
       root.dataset.route=p.kind;
+      const match=ticket?ticket.rec.revision:desk.revision(item,active);
+      if(match){
+        const direction=match.delta.map((v,i)=>'长宽高'[i]+' '+(v>=.05?'+':'')+fmt(Math.abs(v)<.05?0:v,1)).join('　');
+        const status=match.decided?'复量后可分道':p.kind==='review'?'仍需复量':'同条件核对';
+        link.append(el('b','',status+'　'+desk.labels[match.prior]+' → '+desk.labels[p.kind]),
+          el('span','',direction+' mm'),
+          el('small','','按同一条件复算。三停中位数与第二次找箱的差值，40 帧只登记一件。'));
+      }
       if(p.kind==='review'||p.kind.length===1)fit.append(fitView(p));
       const ok=p.kind.length===1,eligible=ledger.check(item);
       let sub=p.kind==='review'?'上下界建议不同':ok?'外尺寸可通过':'暂不分道';
@@ -203,9 +214,14 @@ window.OmniDispatchPanel=(()=>{
       list.replaceChildren();
       const rows=ledger.list();
       exportBtn.disabled=!rows.length;
+      const followed=rows.filter(r=>r.revision);
+      auditBtn.hidden=!followed.length;
+      auditBtn.disabled=!followed.length;
       if(!rows.length)return;
       const warnings=rows.filter(r=>r.kind.length!==1).length;
       list.append(el('b','','本页 '+rows.length+' 件 · '+fmt(sum(rows,'litres'))+' L · 需复核 '+warnings+' 件'));
+      if(followed.length)list.append(el('small','','其中找箱后转面 '+followed.length+' 件，临界转可分道 '+
+        followed.filter(r=>r.revision.decided).length+' 件。用序号关联复测对照与登记 CSV。'));
       for(const r of rows.slice(-4).reverse()){
         const v=el('div');
         v.append(el('span','','#'+r.id+'  '+r.label),el('span','',fmt(r.kg,3)+' kg'),el('b','',desk.labels[r.kind]));

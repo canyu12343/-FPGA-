@@ -1588,7 +1588,7 @@
    back();
    const notice=document.createElement('p');
    notice.textContent='保持原箱和箱位，等待双目重新看清完整箱体，最多 15 秒。找箱的两组曝光不计入三停。';
-   reviewRequest={end,witnessed,crc,notice,focus,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
+   reviewRequest={end,witnessed,crc,notice,focus,item,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
    dialog('找箱完成 · 等待新画面',[notice],[['取消复核',()=>cancelReview()]]);
  }
  function checkParcelTime(){
@@ -1631,6 +1631,7 @@
      startTurns(compare);
      if(turning){
        turning.excluded={frame:r.witnessed,crc:r.crc};
+       turning.searchProof=r.item;
        turning.parcelFocus=r.focus;
      }
    },r.notice);
@@ -2364,6 +2365,7 @@
      const proofs=[...(s.proofs||[]),typeof parcelProof==='function'?parcelProof(m):null];
      s.proofs=proofs;
      repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare,proofs,parcelFocus:s.parcelFocus,
+       searchProof:s.searchProof,
        parcelOwner:generation,parcelEnd:{frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
        box:{dims:m.box.dims,xyz:m.box.xyz},pose:p}};
      if(s.lostWhileReading){
@@ -2673,6 +2675,11 @@
    }
    if(memo.parcelInterrupted)advice.push('静置提交期间丢失过原箱，保留测量报告。本组不能登记，请重新找箱。');
    const parcel=!memo.parcelInterrupted&&(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
+    if(parcel&&memo.searchProof){
+      advice.push('找箱 16 帧与三停 24 帧已分开核对。本次尺寸只取三停中位数，登记按一件计。');
+    }else if(!parcel&&memo.searchProof&&!memo.parcelInterrupted){
+      advice.push('本组无法登记。请核对是否同一件、两次找箱和三停是否用了不同的曝光，以及五组三边的变化是否超过 8%。');
+    }
    const actions=[['结束本组',dropRepeat]];
    if(parcel)actions.unshift(['按复测值分拣',()=>{if(repeatState===memo)dispatchPanel(parcel)}]);
    dialog('同箱复测 · '+(summary.ok?(check&&!check.compatible?'建议复核':'跨度通过'):'未通过'),[

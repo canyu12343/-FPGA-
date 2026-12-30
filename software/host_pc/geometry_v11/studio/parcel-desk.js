@@ -11,8 +11,8 @@
     typeof f.tick==='string' && /^(0|[1-9]\d{0,19})$/.test(f.tick) && BigInt(f.tick)<(1n<<64n);
   const frameKey = f => [f.epoch,f.cal,f.generation,f.id,f.tick,f.crc].join('/');
   const trusted = new WeakSet();
-  function make(source, label, dims, keys, spans=[dims],printed=false){
-    const item=Object.freeze({source,label,printed,dims:Object.freeze([...dims]),
+  function make(source, label, dims, keys, spans=[dims],printed=false,search=null){
+    const item=Object.freeze({source,label,printed,search,dims:Object.freeze([...dims]),
       keys:Object.freeze([...keys]),spans:Object.freeze(spans.map(d=>Object.freeze([...d])))});
     trusted.add(item);
     return item;
@@ -116,8 +116,20 @@
     }
     if(!Number.isFinite(s.median_volume_cm3)||
        Math.abs(s.median_volume_cm3-s.median_mm.reduce((a,b)=>a*b,1)/1000)>.001)return null;
+    const search=memo.searchProof;
+    if(search!==undefined){
+      if(!trusted.has(search)||search.source!=='pair'||search.keys.length!==16||
+         !independent([...search.keys,...keys]))return null;
+      // A wrong item selected after a turn must not inherit the original
+      // confirmation. Reuse the existing max/min continuity limit for all
+      // five observations, without adding a vote to the three-stop result.
+      for(let i=0;i<3;i++){
+        const values=[...search.spans,...memo.mm].map(v=>v[i]);
+        if(Math.max(...values)/Math.min(...values)-1>.08+1e-10)return null;
+      }
+    }
     return make('series','三视角复测 · #'+memo.frames.join(' / #'),s.median_mm,keys,memo.mm,
-      memo.compareRequested===true);
+      memo.compareRequested===true,search);
   }
   const defaults=()=>({divisor:6000,clearance:5,margin:3,upright:false,limits:[600,450,400],
     bins:[{id:'A',inner:[300,210,160]},{id:'B',inner:[450,340,300]},{id:'C',inner:[600,450,400]}]});
@@ -218,23 +230,38 @@
     return Object.freeze([item.spans.length,basis,...groups,...p.low,...p.high,
       labels[lower],labels[lane(p.nom)],labels[upper],reason,...trial]);
   }
+  // Compare both measurements under ONE rule set. Only the later three
+  // inspections decide the lane. No bin rule is sent to any solver.
+  function revision(item,config){
+    if(!trusted.has(item)||!item.search)return null;
+    const before=plan(item.search,config),after=plan(item,config);
+    const delta=item.dims.map((n,i)=>n-item.search.dims[i]);
+    return Object.freeze({
+      prior:before.kind,final:after.kind,delta:Object.freeze(delta),
+      stage:item.search.spans,keys:item.search.keys,
+      decided:before.kind==='review'&&after.kind.length===1,
+      oldFocus:before.kind==='review'?focus(item.search,config).names:''
+    });
+  }
   function ledger(){
     const rows=[],seen=new Map();
     const eligible=item=>trusted.has(item)&&['static','series','pair'].includes(item.source);
     // A reopened report may rebuild an immutable item from the same evidence.
     // A subset, changed reading or different method must not inherit a route.
+    const evidence=i=>i.search?[...i.search.keys,...i.keys]:i.keys;
+    const exact=(a,b)=>a.source===b.source&&a.printed===b.printed&&a.keys.length===b.keys.length&&
+      a.keys.every((k,i)=>k===b.keys[i])&&a.dims.every((n,i)=>n===b.dims[i])&&
+      a.spans.length===b.spans.length&&
+      a.spans.every((d,j)=>d.every((n,i)=>n===b.spans[j][i]));
     function receipt(item){
       if(!eligible(item))return null;
       const hit=seen.get(item.keys[0]);
       if(!hit)return null;
       const a=hit.item;
-      if(a.source!==item.source||a.printed!==item.printed||a.keys.length!==item.keys.length||
-         !a.keys.every((k,i)=>k===item.keys[i])||!a.dims.every((n,i)=>n===item.dims[i])||
-         a.spans.length!==item.spans.length||
-         !a.spans.every((d,j)=>d.every((n,i)=>n===item.spans[j][i])))return null;
+      if(!exact(a,item)||!!a.search!==!!item.search||a.search&&!exact(a.search,item.search))return null;
       return hit;
     }
-    const overlaps=item=>eligible(item)&&item.keys.some(k=>seen.has(k));
+    const overlaps=item=>eligible(item)&&evidence(item).some(k=>seen.has(k));
     function check(item){
       if(!eligible(item))return '完成静置精测、两次一致的自动找箱或三视角复测后可登记';
       if(overlaps(item))return '同一批曝光已经登记';
@@ -249,14 +276,15 @@
         dims:item.dims,litres:p.nom.volumeL,kg:p.nom.volumeKg,kind:p.kind,divisor:p.divisor,
         clearance:p.cc,margin:p.margin,limits:p.limits.join('x'),bins:p.bins.map(v=>v.join('x')).join('|'),
         upright:p.upright?'保持直立':'允许翻转',vertical:['长','宽','高'][p.vertical]||'待复核',
-        kgMin:p.lo.volumeKg,kgMax:p.hi.volumeKg,frames:item.keys.join('|'),audit:audit(item,p)});
+        kgMin:p.lo.volumeKg,kgMax:p.hi.volumeKg,frames:item.keys.join('|'),audit:audit(item,p),
+        revision:revision(item,config)});
       const snapshot=Object.freeze({item,rec,settings:Object.freeze({
         divisor:p.divisor,clearance:p.cc,margin:p.margin,upright:p.upright,
         limits:Object.freeze([...config.limits]),
         bins:Object.freeze(p.bins.map((v,i)=>Object.freeze({id:'ABC'[i],inner:Object.freeze([...v])})))
       })});
       rows.push(rec);
-      item.keys.forEach(k=>seen.set(k,snapshot));
+      evidence(item).forEach(k=>seen.set(k,snapshot));
       return rec;
     }
     const fields=['序号','登记时间 UTC','来源','长 mm','宽 mm','高 mm','体积 L','体积重 kg','复核下界 kg',
@@ -273,9 +301,20 @@
         r.divisor,r.clearance,r.margin,r.limits,r.bins,r.upright,r.vertical,r.frames,...r.audit]);
       return '\ufeff'+[fields,...data].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
     }
-    return Object.freeze({add,check,receipt,overlaps,csv,list:()=>rows.slice()});
+    function revisions(){
+      const header=['序号','登记时间 UTC','按登记条件复算找箱','登记时建议','原需复量',
+        ...sides('找箱1'),...sides('找箱2'),...sides('三停中位数'),
+        ...sides('三停中位数减找箱2'),'找箱16帧','复测24帧'];
+      const data=rows.filter(r=>r.revision).map(r=>{
+        const a=r.revision;
+        return [r.id,r.at,labels[a.prior],labels[a.final],a.oldFocus,
+          ...a.stage.flat(),...r.dims,...a.delta,a.keys.join('|'),r.frames];
+      });
+      return '\ufeff'+[header,...data].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
+    }
+    return Object.freeze({add,check,receipt,overlaps,csv,revisions,list:()=>rows.slice()});
   }
-  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,focus,defaults,ledger,labels:Object.freeze(labels)});
+  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,focus,defaults,ledger,revision,labels:Object.freeze(labels)});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.OmniDispatch=api;
 })(globalThis);

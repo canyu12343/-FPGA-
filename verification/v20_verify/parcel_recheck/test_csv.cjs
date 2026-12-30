@@ -29,7 +29,7 @@ function proof(dims,target=false,api=desk){
   return item;
 }
 function pair(a,b){return desk.fromPair(proof(a,true),proof(b,true))}
-function series(printed){
+function series(printed,searchProof){
   const mm=[[246,154,90],[250,151,94],[244,156,92]],median=[246,154,92];
   const v=mm.map(d=>proof(d));
   const memo={phase:'recorded',total:3,guided:true,feedback:true,repeat_only:true,
@@ -37,7 +37,7 @@ function series(printed){
     compareRequested:printed,turn_comparison:printed?{kind:'compared'}:undefined,
     summary:{ok:true,show_model:true,median_mm:median,median_volume_cm3:volume(median)/1000,
       projection:{compatible:true,movement_px:[1,2,3]}}};
-  return desk.fromSeries(memo,v);
+  return desk.fromSeries({...memo,searchProof},v);
 }
 
 // RFC-style quoted fields, with embedded CRLF and doubled quotes. Reject
@@ -191,3 +191,54 @@ for(const t of ['ABC, "D"\r\nE','=1+1',' +3','-2','@SUM(A1)','\t7','\r0','\nTest
   assert.equal(row['登记时间 UTC'],t.startsWith('ABC')?t:"'"+t);
 }
 console.log('PASS quoted comma, quotes, CRLF, and formula/control-prefix protection');
+
+// Same rule, forty fresh exposures. No prior size can vote for the final
+// median. This item would be in review at the first two stops alone.
+{
+  const policy=desk.defaults();
+  policy.bins[0].inner[0]=270;
+  const search=pair([257,154,92],[258,154,92]),linked=series(false,search);
+  assert.ok(linked&&Object.isFrozen(linked.search));
+  assert.deepEqual(linked.dims,[246,154,92]);
+  assert.equal(linked.keys.length,24);
+  assert.equal(linked.spans.length,3);
+  const before=desk.revision(linked,policy);
+  assert.ok(before.decided);
+  assert.equal(before.prior,'review');
+  assert.equal(before.final,'A');
+  assert.deepEqual(before.delta,[-12,0,0]);
+  const ledger=desk.ledger(),event=ledger.add(linked,policy);
+  assert.ok(Object.isFrozen(event.revision)&&Object.isFrozen(event.revision.delta));
+  assert.equal(ledger.list().length,1);
+  assert.ok(ledger.receipt(linked));
+  assert.equal(ledger.receipt(search),null);
+  assert.ok(ledger.overlaps(search));
+  assert.throws(()=>ledger.add(search,policy),/已经登记/);
+  assert.throws(()=>ledger.add(series(false,search),policy),/已经登记/);
+  const other=desk.ledger();other.add(search,policy);
+  assert.throws(()=>other.add(linked,policy),/已经登记/);
+  assert.equal(other.revisions().split('\r\n').filter(Boolean).length,1);
+  policy.bins[0].inner[0]=200;
+  assert.equal(event.revision.final,'A');
+  assert.equal(desk.revision(linked,policy).final,'B');
+  const text=ledger.revisions(),main=parse(ledger.csv());
+  assert.equal(main.length,1);
+  const fields=text.split('\r\n')[1].slice(1,-1).split('","');
+  assert.equal(fields.length,19);
+  assert.equal(fields[0],main[0]['序号']);
+  assert.deepEqual(fields.slice(2,5),[desk.labels.review,'A 道','长']);
+  assert.deepEqual(fields.slice(5,17).map(Number),[257,154,92,258,154,92,246,154,92,-12,0,0]);
+  assert.equal(fields[18],main[0]['曝光序列']);
+  assert.equal(new Set((fields[17]+'|'+fields[18]).split('|')).size,40);
+  assert.ok(!text.includes('SHOULD_NOT_EXPORT'));
+  assert.equal(series(false,null),null);
+  assert.equal(series(false,{...search}),null);
+  assert.equal(series(true,linked),null);
+  assert.equal(series(false,pair([266,154,92],[266,154,92])),null); // outside 8% span
+  assert.ok(series(true,search));
+  const n=first;
+  first=Number(search.keys.at(-1).split('/')[3])-2;
+  assert.equal(series(false,search),null); // overlap the earlier 16
+  first=n;
+  console.log('PASS held to A, 40 unique exposures / 1 receipt, rollover of user settings, wrong parcel withheld');
+}

@@ -71,6 +71,10 @@ async function run(before,mode='unattended'){
   assert.deepEqual(p.faults,[]);
   if(s.repeatState?.total===3&&action('按复测值分拣')){
     press('按复测值分拣');
+    const link=p.currentPanel().querySelector('.pd-link');
+    assert.equal(link.children.length,3);
+    assert.match(link.children[0].textContent,/B 道 → B 道/);
+    assert.match(link.children[2].textContent,/40 帧/);
     const button=p.currentPanel().querySelector('.go');
     if(!button.disabled)button.click();
   }
@@ -80,6 +84,9 @@ async function run(before,mode='unattended'){
   if(before===null||['renew','brief','continue'].includes(mode)){
     assert.equal(stops,3);assert.equal(rows.length,1);
     assert.equal(rows[0].frames.split('|').length,24);
+    assert.equal(rows[0].revision.keys.length,16);
+    assert.equal(rows[0].kind,rows[0].revision.final);
+    assert.equal(book.revisions().split('\r\n').filter(Boolean).length,2);
   }else{
     assert.equal(stops,before);
     if(rows.length)risks.push(name);

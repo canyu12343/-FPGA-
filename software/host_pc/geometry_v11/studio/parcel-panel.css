@@ -46,6 +46,14 @@ body.cloud #dispatch{display:none}
 .pd-basic .pd-setting{display:grid;gap:4px;font-size:12px}
 .pd-basic input{width:100%}
 .pd-actions button:last-child{margin-left:auto}
+.pd-actions button[hidden]{display:none}
+.pd-link:empty{display:none}
+.pd-link{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap;border-left:3px solid var(--cyan);padding:4px 11px}
+.pd-link b{color:var(--cyan);font-size:14px}
+.parcelDesk[data-route="review"] .pd-link{border-color:var(--gold)}
+.parcelDesk[data-route="review"] .pd-link b{color:var(--gold)}
+.pd-link span{margin-left:auto;font:14px var(--num)}
+.pd-link small{flex-basis:100%;font-size:12px;line-height:1.5}
 .pd-list{display:grid;gap:7px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px}
 .pd-list>div{flex-wrap:wrap}
 .pd-list>div span:nth-child(2){margin-left:auto;font:13px var(--num)}
