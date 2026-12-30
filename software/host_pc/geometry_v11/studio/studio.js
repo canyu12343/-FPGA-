@@ -1636,6 +1636,13 @@
      }
    },r.notice);
  }
+ function seriesNextButton(owner){
+   return ['结束本组，准备下一件',()=>{
+     if(repeatState!==owner)return;
+     dropRepeat();
+     write('本组三视角已结束。换上下一件后，重新找箱或开始三视角。');
+   },'seriesNext'];
+ }
  function dispatchPanel(item,hint){
    const buttons=[];
    const bound=shown?.m,series=repeatState,proof=resumeDesk(item,bound);
@@ -1655,11 +1662,7 @@
      buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound,panel.reviewFocus()),'pairReview']);
    if(item?.source==='series'&&repeatState?.total===3){
      const owner=repeatState;
-     buttons.push(['结束本组，准备下一件',()=>{
-       if(repeatState!==owner)return;
-       dropRepeat();
-       write('本组三视角已结束。换上下一件后，重新找箱或开始三视角。');
-     },'seriesNext']);
+     buttons.push(['查看复测报告',()=>{if(repeatState===owner)showRepeat(owner)}],seriesNextButton(owner));
    }
    if(!archive&&!cloud&&!busy&&!trial&&!turning&&client?.physical){
      if(proof)buttons.push(['返回实时取景',()=>{if(deskProof===proof)deskProof=null}]);
@@ -1667,7 +1670,8 @@
      else if(client.target_available&&targetSearch&&!repeatState&&!front&&canRotate())
        buttons.push(['自动找箱并分拣',receiveParcel,'autoParcel']);
    }
-   dialog('物流分拣 · 收货复核',[panel],buttons);
+   const history=item?.source==='series'&&(expiredTickets.has(series)||series?.parcelOwner!==generation);
+   dialog(history?'物流分拣 · 历史报告，当前箱未核对':'物流分拣 · 收货复核',[panel],buttons);
    if(panel.reviewButton)panel.reviewButton.disabled=!panel.canReview();
  }
  async function receiveParcel(){
@@ -1686,6 +1690,12 @@
  $('dispatch').onclick=()=>{
    if(tour)exitTour();
    if(turning||busy||trial||document.hidden)return;
+   // The last live cuboid is a witness for the completed group. Its single
+   // fit may suggest a different lane, or it may have disappeared altogether.
+   if(!archive&&!cloud&&!trialView&&repeatState?.total===3&&repeatState.guided===true){
+     showRepeat(repeatState,true);
+     return;
+   }
    const item=OmniDispatch.fromFrame(shown,{
      archive,fit:selected,owner:generation,physical:client?.physical===true,
      blocked:frozen||trialView||cloud||$('pack').disabled,
@@ -2648,26 +2658,29 @@
    const lift=cue.lift_mm?'将整副双摄抬高约 '+cue.lift_mm/10+' 厘米，':'保持原高度，';
    return '下组试拍 · '+risk+'。建议'+lift+'重新对准箱心并复量距离，从第一面开始。仅为取景预估。';
  }
- function showRepeat(memo){
+ function showRepeat(memo,openParcel=false){
+   let parcel;
    try{
      const s=memo.summary, vec=(a,min)=>Array.isArray(a)&&a.length===3&&
        [0,1,2].every(i=>Number.isFinite(a[i])&&a[i]>=min);
      if(typeof s?.ok!=='boolean'||!vec(s.span_pct,0)||!Array.isArray(memo.mm)||
         memo.mm.length!==3||![0,1,2].every(i=>vec(memo.mm[i],Number.MIN_VALUE))||
         (s.ok&&!vec(s.median_mm,Number.MIN_VALUE)))throw Error('incomplete_series');
-     renderRepeat(memo);
-     return true;
+     const secondary=comparisonLine(memo);
+     parcel=!memo.parcelInterrupted&&(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
+     if(!openParcel||!parcel)renderRepeat(memo,secondary,parcel,openParcel);
    }catch{
      endTurns('复测报告不完整，已释放本组。请重新开始三视角。');
      return false;
    }
+   if(openParcel&&parcel&&repeatState===memo)dispatchPanel(parcel);
+   return true;
  }
- function renderRepeat(memo){
+ function renderRepeat(memo,secondary,parcel,openParcel){
    const summary=memo.summary;
    const body=[['静置末帧','长 mm','宽 mm','高 mm']];
    for(const [i,a] of memo.mm.entries())body.push(['#'+memo.frames[i],...a.map(v=>fmt(v))]);
    if(summary.ok)body.push(['复测中位值',...summary.median_mm.map(v=>fmt(v))]);
-   const secondary=comparisonLine(memo);
    if(secondary?.mm)body[body.length-1][0]='中位数 · 已复核';
    body.push(['相对跨度',...summary.span_pct.map(v=>nicePercent(v,2))]);
    const desc=summary.ok?'三边中位数 '+summary.median_mm.map(v=>fmt(v)).join(' × ')+' mm，三边中位数相乘为 '+fmt(summary.median_volume_cm3/1000.,3)+' L。':
@@ -2707,13 +2720,12 @@
      advice.push('仅用八角坐标核对中位尺寸，固定两眼都看见的面，未重读照片。');
    }
    if(memo.parcelInterrupted)advice.push('静置提交期间丢失过原箱，保留测量报告。本组不能登记，请重新找箱。');
-   const parcel=!memo.parcelInterrupted&&(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
     if(parcel&&memo.searchProof){
       advice.push('找箱 16 帧与三停 24 帧已分开核对。本次尺寸只取三停中位数，登记按一件计。');
     }else if(!parcel&&memo.searchProof&&!memo.parcelInterrupted){
       advice.push('本组无法登记。请核对是否同一件、两次找箱和三停是否用了不同的曝光，以及五组三边的变化是否超过 8%。');
     }
-   const actions=[['结束本组',dropRepeat]];
+   const actions=[openParcel?seriesNextButton(memo):['结束本组',dropRepeat]];
    if(parcel)actions.unshift(['按复测值分拣',()=>{if(repeatState===memo)dispatchPanel(parcel)}]);
    dialog('同箱复测 · '+(summary.ok?(check&&!check.compatible?'建议复核':'跨度通过'):'未通过'),[
      desc,...extra,table(body),volumeSpan,...advice,'视线方向最大相差 '+fmt(summary.angle_deg)+'°，最远距离为最近的 '+fmt(summary.ratio,2)+' 倍。',
