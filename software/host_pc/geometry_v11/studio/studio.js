@@ -2816,9 +2816,42 @@
      throw Error('末帧校验或采集时序不符，请重新测量');
    return {packet,request:id};
  }
+ // A placement cue is only a reason to leave room for a manual turn.
+ // Neither the hint nor this live tracking seed is measurement evidence.
+ function targetPlacement(tail,rx,previous){
+   const m=shown?.m,f=m?.frame;
+   if(!tail||!f||!canRotate()||shown.owner!==generation||shown.poorLight||
+      m.glare||!m.loc_ok||m.loc_error||!Number.isFinite(m.dt)||Math.abs(m.dt)>1||
+      !Array.isArray(m.luma)||m.luma.length!==2||poorLight(m))return null;
+   if(f.cal!==tail.cal||f.generation!==tail.generation||m.rx_generation!==rx)return {changed:true};
+   const step=(f.id-tail.id)>>>0;
+   if(f.id!==(f.id>>>0)||f.crc!==(f.crc>>>0)||typeof f.tick!=='string'||
+      !/^(0|[1-9]\d{0,19})$/.test(f.tick)||BigInt(f.tick)>=(1n<<64n)||
+      !step||step>=0x80000000)return null;
+   const elapsed=BigInt.asUintN(64,BigInt(f.tick)-BigInt(tail.tick));
+   if(elapsed<=630450n*BigInt(step)||elapsed>=654750n*BigInt(step))return null;
+   if(shown.spatialKind==='facets'&&shown.facet){
+     return {guide:true,cue:facetAdvice(shown.facet,m.cam)};
+   }
+   if(shown.spatialKind==='cuboid'){
+     const a=turnSample(m,shown.box),initial=turnTrack(m,a);
+     if(!a||initial===null)return null;
+     const still=turnStill(previous?.initial===initial?previous:null,a,when());
+     if(!still)return null;
+     still.initial=initial;
+     const ready=still.n>=8&&still.ms>=250;
+     return {still,ready,cue:'已看到完整箱体，请松手静置。',
+       stamp:ready?{id:f.id,tick:f.tick,cal:f.cal,generation:f.generation,rx,
+                    recent:still.recent.slice()}:null};
+   }
+   const hint=m.tracking?.view||m.face?.view;
+   if(!shown.plane||m.solid?.state==='live'||!['left','right'].includes(hint?.away)||
+      !Number.isFinite(hint.angle_deg)||hint.angle_deg<=0||hint.angle_deg>60)return null;
+   return {guide:true,cue:guideText(m)};
+ }
  const targetSearch=window.TargetSearch?.create({
    once:$('targetOnce'),auto:$('targetAuto'),log:$('targetLog'),take,lock,proof:m=>parcelProof(m),why,write,
-   accept:parcelMatches,
+   accept:parcelMatches,placement:targetPlacement,
    show:(packet,prior)=>{if(prior)targetPairs.set(packet.m,prior);inspectDisplay(packet)},
    available:()=>!cloud&&client?.physical===true&&client.target_available===true,
    allowed:()=>currentLive()&&!trial&&!turning&&!repeatState&&!front,

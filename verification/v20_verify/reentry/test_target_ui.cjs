@@ -45,7 +45,8 @@ function setup(...replies){
     once,auto,log,available:()=>ui.available,allowed:()=>ui.allowed,busy:()=>ui.busy,fresh:()=>ui.fresh,
     lock:value=>{ui.locks.push(value);ui.busy=value;ui.target.refresh()},
     proof:m=>({key:m.request}),show:(p,first)=>{ui.first=first;ui.shown.push(p);ui.target.stop('newContext')},
-    why:k=>k,write:text=>{ui.note=text},
+    why:k=>k,write:text=>{ui.note=text;(ui.notes??=[]).push(text)},
+    placement:(...args)=>ui.guide?.(now,...args),
     take:async(mode,valid)=>{
       assert.equal(mode,'target');
       assert.ok(valid()&&ui.busy&&ui.once.disabled&&!ui.auto.disabled);
@@ -59,6 +60,141 @@ function setup(...replies){
   return ui;
 }
 
+function guideScenario(ui,options={}){
+  // Exercise the actual extraction, orientation, clocks and stationarity.
+  // The corner projection itself is verified by the separate turn tests.
+  const src=readFileSync(resolve(studio,'studio.js'),'utf8');
+  const body=name=>{
+    const i=src.indexOf(' function '+name+'('),j=src.indexOf('\n }',i);
+    assert.ok(i>0&&j>i,name);
+    return src.slice(i,j+3);
+  };
+  const scene={
+    generation:1,when:()=>scene.now,canRotate:()=>true,
+    facetAdvice:()=>'请露出窄面',guideText:()=>'右端往远处转',turnSight:()=>'',
+    dot3:(a,b)=>a.reduce((v,n,i)=>v+n*b[i],0),sub3:(a,b)=>a.map((v,i)=>v-b[i])
+  };
+  const sample=runInNewContext(['poorLight','turnTrack','turned','turnStable','turnSample',
+    'turnStill','targetPlacement'].map(body).join('\n')+'\ntargetPlacement',scene);
+  const closed=[300,137,166];
+  ui.guide=(now,tail,rx,previous)=>{
+    scene.now=now;
+    const id=tail.id+1+Math.floor((options.clock?options.clock(now):now)/23.8);
+    const stamp=shot(31,{start:id-7}).packet.m.frame;
+    const m={live:true,frame:stamp,rx_generation:rx,cam:{baseline_mm:30.4},
+      dt:0,loc_ok:true,luma:[123,126],solid:{state:'facets'}};
+    const view=scene.shown={m,owner:1,spatialKind:'facets',facet:{}};
+    if(options.flat){
+      view.facet=null;view.spatialKind=null;view.plane={};
+      m.solid={state:'waiting'};m.tracking={view:{away:'right',angle_deg:30}};
+    }
+    if(now>=(options.turnAt??224)){
+      view.spatialKind='cuboid';view.facet=null;view.plane=null;
+      view.box={dims:closed,fresh:true,corners:Array.from({length:8},(_,i)=>[
+        (i&2?150:-150)+15.2,83-(i&1)*166,900+(i&4?137:0)])};
+      m.solid={state:'live',box:view.box,initial:1,frame:id,crc:stamp.crc};
+    }
+    options.modify?.(now,ui,m,view);
+    const x=sample(tail,rx,previous);
+    if(x?.ready)ui.readyAt=now;
+    return x;
+  };
+  return ui;
+}
+const narrow=n=>shot(n,{reason:'unresolved_uprights'});
+test('adjust before the next solve, new cuboid never votes as a measurement',async()=>{
+  for(const flat of [true,false]){
+    const x=shot(9),y=shot(10);
+    const ui=guideScenario(setup(narrow(1),narrow(2),x,y),{flat});
+    assert.equal(await ui.target.start(true),y.packet.m.request);
+    assert.equal(ui.count,4);
+    assert.equal(ui.first.key,x.packet.m.request);
+    assert.deepEqual(ui.shown,[y.packet]);
+    assert.ok(ui.notes.some(l=>l.includes(flat?'右端':'窄面')));
+    assert.ok(ui.readyAt>=224+250&&ui.readyAt<=600);
+  }
+});
+test('slow exposure cadence, repeated pose and a changed tracker restart the hold',async()=>{
+  for(const options of [
+    {clock:now=>now<590?Math.min(now,300):now},
+    {modify:(now,ui,m)=>{if(now>400)m.solid.initial=2}},
+    {modify:(now,ui,m,v)=>{if(now>400&&now<490)v.poorLight=true}}
+  ]){
+    const x=shot(11),y=shot(12);
+    const ui=guideScenario(setup(narrow(1),narrow(2),x,y),options);
+    assert.equal(await ui.target.start(true),y.packet.m.request);
+    assert.ok(ui.readyAt>=660,ui.readyAt);
+  }
+});
+test('moving to a better pose cuts an earlier successful target vote',async()=>{
+  const x=shot(10),y=shot(11);
+  const ui=guideScenario(setup(shot(1),narrow(2),narrow(3),x,y));
+  assert.equal(await ui.target.start(true),y.packet.m.request);
+  assert.equal(ui.first.key,x.packet.m.request);
+});
+test('auto guide rejects stale exposure, duplicate CRC, source change, cancellation and expiry',async()=>{
+  for(const action of ['stale','replay','profile','exit','deadline','reconnect']){
+    const x=shot(action==='stale'?3:10);
+    if(action==='replay')x.packet.m.frames[0].crc=shot(0,{start:143}).packet.m.frame.crc;
+    if(action==='reconnect')x.packet.m.rx_generation++;
+    const ui=guideScenario(setup(narrow(1),narrow(2),x,shot(11)),{
+      modify(now,u,m){
+        if(now<128)return;
+        if(action==='profile')m.frame.cal++;
+        if(action==='exit')u.target.stop();
+        if(action==='deadline')u.advance(25001);
+      }
+    });
+    assert.equal(await ui.target.start(true),undefined,action);
+    assert.equal(ui.shown.length,0);
+    assert.equal(ui.count,['stale','replay','reconnect'].includes(action)?3:2,action);
+    assert.equal(ui.timers.size,0);
+    assert.match(ui.note,/已停止|已到|改变|连续/);
+  }
+});
+test('a motionless partial view has one bounded opportunity, no extra attempts',async()=>{
+  const ui=guideScenario(setup(...Array.from({length:8},(_,i)=>
+    shot(i+1,{start:(i<2?100:400)+i*20,reason:'missing_views'}))),{turnAt:Infinity});
+  assert.equal(await ui.target.start(true),undefined);
+  assert.equal(ui.count,8);
+  assert.equal(ui.notes.filter(l=>l.includes('先调整取景')).length,1);
+  assert.equal(ui.shown.length,0);
+});
+test('no waiting for empty scene, stale pose, low light, moving object or isolated trouble',async()=>{
+  for(const action of ['empty','stale','dark','blocked','bad_sync','motion','once','network']){
+    const first=narrow(1);
+    if(action==='motion')first.packet.m.acquisition.motion_restarts=1;
+    if(action==='network')first.packet.m.evidence.combined='missing_frames';
+    const ui=guideScenario(setup(first,narrow(2),shot(9),shot(10)),{
+      modify(now,u,m,v){
+        if(action==='empty'){v.spatialKind=null;v.facet=null}
+        if(action==='stale')m.frame.id=131;
+        if(action==='dark')m.luma=[4,6];
+        if(action==='blocked')m.loc_error=1;
+        if(action==='bad_sync')m.dt=2;
+      }
+    });
+    await ui.target.start(action!=='once');
+    assert.equal(ui.count,action==='once'?1:4,action);
+    assert.equal(ui.notes.some(l=>l.includes('先调整取景')),false,action);
+  }
+});
+test('stop while waiting must not start a fresh target request or reuse its display',async()=>{
+  for(const action of ['hidden','missing','renew']){
+    const ui=guideScenario(setup(narrow(1),narrow(2)),{
+      modify(now,u,m){
+        if(now<128)return;
+        if(action==='hidden')u.allowed=false;
+        if(action==='missing')u.fresh=false;
+        if(action==='renew')m.rx_generation++;
+      }
+    });
+    await ui.target.start(true);
+    assert.equal(ui.count,2,action);
+    assert.equal(ui.target.running,false);
+    assert.equal(ui.shown.length,0);
+  }
+});
 test('receiving hands off exactly one verified matching request, never across reconnects',async()=>{
   const a=shot(1),b=shot(2);
   const pair=setup(a,b);

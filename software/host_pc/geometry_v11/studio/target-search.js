@@ -29,6 +29,11 @@ window.TargetSearch=(()=>{
     'unresolved_silhouette','unresolved_outer_edge','missing_wall_range','two_walls_required',
     'unresolved_uprights','local_support_required','sparse_confirmed_floor','no_ground_direction',
     'weak_floor_consensus','insufficient_views','too_few_floor_returns','too_few_optical_lines']);
+  // Only an optical refusal can suggest a turn. A network gap, a moving
+  // hand or a dark camera never supplies evidence for a placement decision.
+  const difficult=new Set(['missing_views','two_walls_required','missing_wall_range',
+    'unresolved_uprights','local_support_required','unobserved_support','unresolved_outer_edge',
+    'unresolved_silhouette','unobserved_background','too_few_optical_lines','insufficient_views']);
   const uint=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff;
   const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
   const identity=['id','crc','tick','cal','epoch','generation','capture_class'];
@@ -84,7 +89,8 @@ window.TargetSearch=(()=>{
       Math.hypot(...a.xyz.map((x,i)=>x-b.xyz[i]))<=20;
   }
 
-  function create({once,auto,log,take,lock,show,why,write,available,allowed,busy,fresh=()=>true,proof=()=>null,accept=()=>true}){
+  function create({once,auto,log,take,lock,show,why,write,available,allowed,busy,fresh=()=>true,
+                   proof=()=>null,accept=()=>true,placement=null}){
     const summary=log.querySelector('summary'), list=log.querySelector('ol');
     const label=auto.textContent;
     let current=null;
@@ -146,7 +152,30 @@ window.TargetSearch=(()=>{
       lock(true);
       refresh();
       r.timer=setInterval(valid,100);
-      let prior=null;
+      let prior=null,misses=0,assisted=false;
+      async function adjust(first){
+        // One bounded intervention only. Keep the original 25 s deadline,
+        // reserve time for a new acquisition, and discard any preceding pair.
+        const until=Math.min(performance.now()+6000,r.until-3000);
+        let view=first,last='',echo=-Infinity;
+        while(valid()&&performance.now()<until){
+          if(view?.ready){
+            r.barrier=view.stamp;
+            write('新角度已稳定，开始采集新的 8 帧。');
+            return;
+          }
+          const msg=view?.cue||'等待双目重新看清箱子。';
+          if(msg!==last&&(performance.now()-echo>=250||!view?.guide)){
+            last=msg;echo=performance.now();
+            progress(r,'正在调整取景');
+            write('先调整取景 · '+msg+' 稳定后自动继续，最多等 6 秒。');
+          }
+          await new Promise(resolve=>setTimeout(resolve,32));
+          if(!valid())return;
+          view=r.missingSince===null?placement(r.tail,r.rx,view?.still):null;
+          if(view?.changed){stop('相机或采集代次改变，请重新找箱。');return}
+        }
+      }
       try{
         while(valid()){
           if(r.missingSince!==null){
@@ -156,9 +185,9 @@ window.TargetSearch=(()=>{
           r.count++;
           r.pending=true;
           progress(r,'正在核验新 8 帧');
-          const result=await Promise.race([take('target',valid),cancelled]);
+          let result=await Promise.race([take('target',valid),cancelled]);
           if(!valid())return;
-          const packet=result?.packet, m=packet?.m;
+          let packet=result?.packet, m=packet?.m;
           const id=m?.request??result?.request;
           let reason;
           if((packet&&!id)||(id&&(typeof id!=='string'||r.requests.has(id)))||
@@ -166,8 +195,18 @@ window.TargetSearch=(()=>{
           else{
             if(id)r.requests.add(id);
             reason=packet?check(r,packet):result?.reason||'invalid_target';
+            if(packet&&r.barrier&&!fatal.has(reason)){
+              const f=m?.frames?.[0];
+              if(!f||m.rx_generation!==r.barrier.rx||f.cal!==r.barrier.cal||
+                 f.generation!==r.barrier.generation)reason='different_profile';
+              else if(!consecutive(r.barrier,f,false)||m.frames.some(v=>r.barrier.recent.includes(v.crc)))
+                reason='target_overlap';
+              r.barrier=null;
+            }
           }
           const moved=(m?.acquisition?.motion_restarts??result?.motion_restarts??0)>0;
+          const optical=difficult.has(reason)&&!moved&&packet&&m?.outcome==='rejected'&&!m.box;
+          misses=optical?misses+1:0;
           if(moved)prior=null;
           const prefix=moved?'检测到移动，已重新计数。':'';
           if(reason){
@@ -179,6 +218,17 @@ window.TargetSearch=(()=>{
             if(fatal.has(reason)||r.count===r.max){
               finish(r,'末组未通过 · '+note);
               return;
+            }
+            if(repeat&&!assisted&&placement&&misses>=2&&r.missingSince===null&&
+                r.until-performance.now()>=4000){
+              const first=placement(r.tail,r.rx,null);
+              if(first?.changed){stop('相机或采集代次改变，请重新找箱。');return}
+              if(first?.guide){
+                prior=null;assisted=true;
+                // Drop the failed response, including its stereo image, before waiting.
+                result=packet=m=null;
+                await adjust(first);
+              }
             }
           }else{
             const b=m.box, match=prior&&similar(prior,b);
