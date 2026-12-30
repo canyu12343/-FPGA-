@@ -79,7 +79,7 @@ def public(item, raw, receipt, fn):
 
 
 class Channel:
-    def __init__(self, prefix, stream):
+    def __init__(self, prefix, stream, *, vector_live=False):
         ensure(
             prefix.suite == "movie_a"
             and len(prefix.exposures) == mr.COUNT
@@ -93,6 +93,12 @@ class Channel:
         self.opened = []
         self.z = zstd.ZstdDecompressor(max_window_size=8192)
         self.fn = native.connect().osh4_restore
+        self.live8 = None
+        if vector_live:
+            from geometry_v11.v20 import live_decode
+            self.live8 = live_decode.identity()
+            self.fn = live_decode.connect()
+            ensure(self.live8 == live_decode.identity(), "replaced_live8")
         self._audit()
         self.storage.seek(0)
         self.folder = mr.root(prefix.suite)
@@ -232,6 +238,12 @@ class Channel:
             seq + bridge.LAG + i for _, seq in self.history.commands for i in range(8)
         ]
         ensure(expected == [o[0] for o in self.opened], "orphaned_still")
+        receiver = native.digest(native.names()[0])
+        if self.live8 is not None:
+            from geometry_v11.v20 import live_decode
+            ensure(live_decode.identity() == self.live8
+                   and self.fn is live_decode.connect(), "changed_live8")
+            receiver = self.live8[1]
         return dict(
             reference_roundtrips=self.index,
             reference_roundtrip_s=self.seconds,
@@ -244,7 +256,7 @@ class Channel:
                 still=self.opened,
                 still_bytes=N * len(self.opened),
                 compression=zstd.__version__,
-                receiver=native.digest(native.names()[0]),
+                receiver=receiver,
             ),
         )
 

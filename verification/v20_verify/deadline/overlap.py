@@ -313,9 +313,10 @@ class Flow(a.Flow):
 
 
 def run(initial, ready, name, prediction, seal, compact=False, foreground=False, isolate=False,
-        split_cores=False):
+        split_cores=False, vector_live=False):
     ensure(sys.dont_write_bytecode and "movie_stage" not in sys.modules, "isolation")
     ensure(not split_cores or isolate, "split_cores_requires_isolate")
+    ensure(not vector_live or compact, "live8_requires_compact_source")
     import cv2, gc, psutil
 
     split = None
@@ -357,6 +358,11 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
     if split:
         files.update(bridge.ledger.versions(split_source))
         split.audit["module_sha256"] = files[split_source.relative_to(bridge.ledger.ROOT).as_posix()]
+    if vector_live:
+        from geometry_v11.v20 import live_decode
+        files.update(bridge.ledger.versions(Path(live_decode.__file__), live_decode.SRC))
+        vector_id = live_decode.identity()
+        live_decode.connect()
     prefix = bridge.preflight(suite, initial, shards, ready)
     from contextlib import ExitStack
 
@@ -374,7 +380,7 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
                     mode="w+b", dir=channel.path_for_spool(), buffering=0
                 )
             )
-            transport = channel.Channel(prefix, scratch)
+            transport = channel.Channel(prefix, scratch, vector_live=vector_live)
             driver = transport.attach(Flow(prefix, channel=transport))
         else:
             driver = Flow(prefix)
@@ -440,9 +446,10 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
                 ensure(book["process"]["begin"] == proxy.ready, "changed_geometry_binding")
         result.update(driver.decoder.summary())
         if compact:
-            ensure(
-                result["compact"]["receiver"] == native_digest, "changed_OSH4_receiver"
-            )
+            expected = vector_id[1] if vector_live else native_digest
+            ensure(result["compact"]["receiver"] == expected
+                   and digest(channel.native.names()[0]) == native_digest,
+                   "changed_OSH4_receiver")
             for field in result["compact"]["still"]:
                 number, offset, start, end = field
                 limit = number + bridge.CLOSE - offset
@@ -467,6 +474,9 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
         ordered_foreground=True,
         interpreter_ms=1.0,
     )
+    if vector_live:
+        ensure(live_decode.identity() == vector_id, "changed_live8_identity")
+        result["acceleration"].update(live8=vector_id[1], scalar_osh4=native_digest)
     result["comparison"] = a.compare(result, prediction, seal)
     ensure(result["comparison"]["identical"], "nonidentical_plan_or_review")
     elapsed = completions.audit(result)
@@ -514,6 +524,8 @@ if __name__ == "__main__":
     parser.add_argument("--split-cores", action="store_true",
                         help="Reserve two separate physical cores for --isolate (Win64)")
     parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--vector-live", action="store_true",
+                        help="Decode only compact LIVE with the prebuilt SSSE3 library")
     parser.add_argument(
         "--foreground",
         action="store_true",
@@ -524,4 +536,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.split_cores and not args.isolate:
         parser.error("--split-cores requires --isolate")
+    if args.vector_live and not args.compact:
+        parser.error("--vector-live requires --compact")
     run(**vars(args))
