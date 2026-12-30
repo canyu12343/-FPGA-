@@ -1,5 +1,7 @@
 # 连续 720p 转箱怎样考核自动建模
 
+**完整 605 帧结果**　[第三停恢复、顶面约束与交接计时](V20_ROOF_RECOVERY.md)记录原选择器漏掉第三停、改进后独立复核通过及体积仍超出内部目标的情况。下文中的早期分段时间仅对应各自前缀。
+
 [自动选帧](V20_AUTO_POSE.md) · [转动跟踪](V20_TURN_WITNESS.md) · [连续光学开发序列](V20_MOVIE.md) · [三视角联合求解](V20_CONSTRAINED.md) · [工作站代码](../software/host_pc/geometry_v11/v20/auto_pose/timeline.py)
 
 ## 要回答的问题
