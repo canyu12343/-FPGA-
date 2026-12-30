@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/"aimed"))
@@ -28,12 +29,16 @@ def frame(angle, index=1):
                            initial=106, box=dict(box,fresh=True)))
 
 
-def post(meta, proof=True, origin="http://localhost", size="0"):
+def post(meta, proof=True, origin="http://localhost", size="0", walls=(), placement=()):
     hdr = Message()
     hdr["Origin"] = origin
     hdr["Content-Length"] = size
     if proof:
         hdr["X-Upright"] = "confirmed"
+    for wall in walls:
+        hdr["X-Printed"] = wall
+    for move in placement:
+        hdr["X-Placement"] = move
     stub = SimpleNamespace(head=lambda *,timeout:(meta, b"never returned"))
     service = SimpleNamespace(desk=object(), stream=stub, origin="http://localhost", trial=None)
     handler = SimpleNamespace(server=service, path="/first-view", headers=hdr, authorized=lambda:True,
@@ -65,6 +70,54 @@ def records(a):
 
 
 class FirstView(unittest.TestCase):
+    def test_placement_is_only_an_unmeasured_fallback(self):
+        from geometry_v11.v20.first_view import approach, printed
+        m = frame(30.)
+        headers = dict(walls=("same-walls",), placement=("floor",))
+        self.assertEqual(post(m, placement=("floor",)), 400)
+        for values in (("floor", "floor"), ("estimate",)):
+            self.assertEqual(post(m, walls=("same-walls",), placement=values), 400)
+        with patch.object(approach, "after_absent") as propose, \
+                patch.object(live.time, "perf_counter", side_effect=[10., 10.04]):
+            incoming = post(m, **headers)
+            self.assertNotIn("placement", incoming)
+            self.assertAlmostEqual(incoming["planning_ms"], 40.)
+            self.assertAlmostEqual(incoming["age_ms"], 43.)
+            propose.assert_not_called()
+        for eligible in (False, True):
+            with patch.object(printed, "start", return_value=("absent", None)), \
+                    patch.object(approach, "after_absent", return_value={"move_mm": 100}) as propose, \
+                    patch.object(live.time, "perf_counter", side_effect=[10., 10.04]):
+                res = post(m, walls=("same-walls",), placement=("floor",) if eligible else ())
+                self.assertEqual(propose.called, eligible)
+                self.assertEqual("placement" in res, eligible)
+                self.assertFalse(res["metric_authorized"])
+                self.assertIsNone(res["setup"])
+                self.assertEqual(res["total"], 0)
+
+    def test_printed_preflight(self):
+        walls = ("same-walls",)
+        self.assertEqual(post(frame(30.), walls=walls*2), 400)
+        self.assertEqual(post(frame(30.), walls=("turn",)), 400)
+        self.assertEqual(post(frame(30.), proof=False, walls=walls), 400)
+        self.assertEqual(post(dict(frame(30.), age_ms=205), walls=walls), dict(phase="unavailable"))
+        with patch.object(live.time, "perf_counter", side_effect=[10., 10.21]):
+            self.assertEqual(post(frame(30.), walls=walls), dict(phase="unavailable"))
+        rows = []
+        for angle, mode in ((30., "direct"), (40., "setup"), (0., "setup")):
+            m = frame(angle)
+            # Latency is checked separately above, not by OS time slicing.
+            with patch.object(live.time, "perf_counter", side_effect=[10., 10.04]):
+                response = post(m, walls=walls)
+            self.assertEqual(response["printed_start"], mode)
+            self.assertEqual(response["setup"] is None, mode=="direct")
+            self.assertEqual(response["total"], 0)
+            self.assertFalse(response["metric_authorized"])
+            self.assertFalse(set(response) & {"next", "token", "mm", "summary", "box"})
+            rows.append(dict(start=m, rotation=response))
+        subprocess.run(["node", str(HERE/"printed_handoff.cjs")],
+                       input=json.dumps(rows, allow_nan=False).encode(), check=True)
+
     def test_each_start_landing_replans(self):
         for a in (0., 40., -40.):
             p = pose(a, x=15.)

@@ -12,7 +12,8 @@ from ...studio.tracking import allowed
 from . import suggest
 
 
-def current(stream):
+def current(stream, *, same_walls=False, placement=False):
+    need(not placement or same_walls, "placement_requires_printed")
     started = time.perf_counter()
     meta, payload = stream.head(timeout=0.)
     del payload
@@ -34,13 +35,35 @@ def current(stream):
          and meta["key"] == f'{t["id"]:08x}-{int(t["tick"]):016x}-{t["crc"]:08x}',
          "stale_live_cube")
     shape = Measurement.read(box, cam)
-    cue = suggest(box["corners"], cam, shape)
-    need(cue is not None, "no_starting_angle")
-    age = meta["age_ms"]+1000.*(time.perf_counter()-started)
+    extra = {}
+    if same_walls:
+        from . import printed
+        route, cue = printed.start(box["corners"], cam, shape)
+        extra["printed_start"] = route
+        if placement and route == "absent":
+            # Try a bounded search in this request only. A projected pose is
+            # never returned as an opening angle, observation or measurement.
+            from . import approach
+            # Keep the work inside both the original 200 ms age limit and
+            # the six-frame agreement window at 42 Hz. Slow calls abstain.
+            until = started + max(0., min(130., 190. - meta["age_ms"]) / 1000.)
+            hint = approach.after_absent(box["corners"], cam, shape,
+                                         expired=lambda: time.perf_counter() >= until)
+            if hint is not None:
+                extra["placement"] = hint
+    else:
+        cue = suggest(box["corners"], cam, shape)
+        need(cue is not None, "no_starting_angle")
+    work = 1000.*(time.perf_counter()-started)
+    age = meta["age_ms"]+work
     need(math.isfinite(age) and age < 200., "expired_advice")
+    if placement:
+        # The browser clocks the whole POST, including this interval.
+        # It may deduct ONLY this overlap, never the on-wire delay.
+        extra["planning_ms"] = work
     # Browser must match the same tracked seed, camera and current pose.
     # Send neither a frame payload nor a reusable measurement/session token.
     return dict(phase="position", setup=cue, total=0, frame=t, initial=solid["initial"],
                 age_ms=age, rx_generation=meta["rx_generation"], capture_class=42,
                 diagnostic_only=True, metric_authorized=False, accuracy_verified=False,
-                anchor=dict(dims=box["dims"], corners=box["corners"]))
+                anchor=dict(dims=box["dims"], corners=box["corners"]), **extra)

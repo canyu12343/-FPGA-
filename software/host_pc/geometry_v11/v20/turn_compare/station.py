@@ -82,12 +82,13 @@ class CompareTrigger(exposure_trigger.Trigger):
         report = result[0]
         with self.guard:
             context = self._context
+            issued = self.series.target if self.series else None
         if context and report["outcome"] == "solid" and not self.abort.is_set():
             if context.refused:
                 check = Review((), notice(context.refused, context.count+1))
             else:
                 check = evaluate(context.prior, frames, report, self.stream.geom, gen,
-                                 handoff=handoff)
+                                 handoff=handoff, issued=issued)
             with self.guard:
                 if self._context is context and not self.closed and not self.abort.is_set():
                     self._pending = request, context, check

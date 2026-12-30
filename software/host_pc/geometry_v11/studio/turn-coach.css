@@ -1,0 +1,44 @@
+/* The turn diagram is outside the calibrated image and its hit-test area. */
+#turnCoach:not([hidden]){
+  --tc-accent:var(--blue);
+  flex:none;display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;
+  gap:14px;padding:8px 16px;border-top:1px solid var(--edge);
+  background:linear-gradient(100deg,#101f2c,#0c151f 72%);
+  font-size:12px;color:#adc5d7;font-variant-numeric:tabular-nums;
+}
+#turnCoach:is([data-phase="turn"],[data-phase="adjust"],[data-phase="hold"]){--tc-accent:var(--cyan)}
+#turnCoach:is([data-phase="pause"],[data-phase="wait"]){--tc-accent:var(--gold)}
+#turnCoach .tc-plan{width:100%;height:auto;display:block}
+#turnCoach .tc-orbit{stroke:#3b5668;stroke-dasharray:2 5;stroke-width:1.3}
+#turnCoach .tc-box{fill:#795539;stroke:#f3bf82}
+#turnCoach .tc-tape{fill:#b68b56;stroke:none}
+#turnCoach .tc-fold{stroke:#533d2b;stroke-width:1.3}
+#turnCoach .tc-pivot{fill:#0e2229;stroke:#92f9ea;stroke-width:2.5}
+#turnCoach .tc-camera{stroke:#a7ccee;fill:#1b394f}
+#turnCoach .tc-plan text{fill:#c3daee;stroke:none;font-size:14px}
+#turnCoach .tc-arrow{stroke:var(--tc-accent);stroke-width:4}
+#turnCoach .tc-body{min-width:0;display:grid;gap:2px;line-height:1.4}
+#turnCoach .tc-head,#turnCoach .tc-meter{display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap}
+#turnCoach .tc-count{color:var(--ink)}
+#turnCoach .tc-proof{margin-left:auto;color:#b6cfe1}
+#turnCoach .tc-action{font-size:18px;color:var(--tc-accent);font-weight:650}
+#turnCoach .tc-detail{font-size:13px;color:#c1d5e5}
+#turnCoach .tc-progress{
+  appearance:none;border:none;overflow:hidden;height:5px;border-radius:3px;
+  flex:1 1 40px;min-width:0;background:#273b4c;accent-color:var(--tc-accent);
+}
+#turnCoach .tc-progress::-webkit-progress-bar{background:#273b4c}
+#turnCoach .tc-progress::-webkit-progress-value{background:var(--tc-accent)}
+#turnCoach .tc-progress::-moz-progress-bar{background:var(--tc-accent)}
+#turnCoach .tc-readout{white-space:nowrap}
+@container observation (max-width:540px){
+  #turnCoach:not([hidden]){grid-template-columns:88px minmax(0,1fr);gap:8px;padding:8px 10px}
+  #turnCoach .tc-head,#turnCoach .tc-meter{column-gap:8px}
+  #turnCoach .tc-action{font-size:16px}
+  #turnCoach .tc-detail{font-size:12px}
+}
+@container observation (max-width:414px){
+  #turnCoach:not([hidden]){grid-template-columns:76px minmax(0,1fr);padding-inline:7px}
+  #turnCoach .tc-proof{margin-left:0;flex-basis:100%}
+  #turnCoach .tc-action{font-size:15px}
+}

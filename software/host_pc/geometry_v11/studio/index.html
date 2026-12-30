@@ -6,11 +6,20 @@
 <title>OmniStereo · 双目三维测量</title>
 <link rel="stylesheet" href="/studio.css">
 <link rel="stylesheet" href="/ruler.css">
+<link rel="stylesheet" href="/turn-coach.css">
+<link rel="stylesheet" href="/parcel-panel.css">
 <script src="/space.js" defer></script>
 <script src="/location-proof.js" defer></script>
 <script src="/xyz.js" defer></script>
 <script src="/frame-packet.js" defer></script>
+<script src="/browser-fast.js" defer></script>
+<script src="/draw-relay.js" defer></script>
 <script src="/packing.js" defer></script>
+<script src="/parcel-rules.js" defer></script>
+<script src="/parcel-desk.js" defer></script>
+<script src="/parcel-panel.js" defer></script>
+<script src="/turn-recovery.js" defer></script>
+<script src="/turn-coach.js" defer></script>
 <script src="/gauge.js" defer></script>
 <script src="/ruler.js" defer></script>
 <script src="/q6-heat.js" defer></script>
@@ -101,6 +110,8 @@
         <button id="clearProbe" hidden>清除</button>
         <span id="uv">—</span>
       </div>
+      <section id="turnCoach" class="liveOnly" aria-label="自动三视角引导" hidden></section>
+      <ol id="parcelWalk" class="reviewOnly" aria-label="开发回放 · 分拣流程预览，不能登记" hidden></ol>
     </section>
     <div class="column">
       <section class="card spatial">
@@ -134,6 +145,7 @@
           <span id="state" class="badge wait">等待观测</span>
           <span id="units">mm</span>
           <button id="pack" title="按当前三边比较箱规、缓冲与摆放方向">装箱试算</button>
+          <button id="dispatch" title="按当前外尺寸估算体积重，核对通道，查看本页收货记录">物流分拣</button>
         </div>
         <div id="numbers">
           <div><label id="la">长 L</label><strong id="va">—</strong><small id="ea"></small></div>

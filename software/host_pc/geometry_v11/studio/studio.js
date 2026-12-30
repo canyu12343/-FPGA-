@@ -115,6 +115,7 @@
        if(reader&&m?.live===false)transport.resets++;
        return {m};
      }
+     const pooled=slabs?.negotiate(r,reader);
      const hint=reader?.lead?r.headers.get('X-OmniStereo-Frame'):null;
      if(hint!==null){
        if(!/^[0-9a-f]{8}-[0-9a-f]{16}-[0-9a-f]{8}$/.test(hint)){
@@ -124,26 +125,33 @@
        // This header never updates last, timing, pose, measurements or pixels.
        advance({live:true,key:hint},true);
      }
-     const bytes=await bound(r.arrayBuffer()), ready=when();
-     if(reader){
+     let bytes,ready;
+     const bodyReady=()=>{
+       ready=when();
+       if(!reader)return;
        if(abort.signal.aborted)throw abortError();
        phase='verify';
        transport.bodies++;
        transport.maxBodyMs=Math.max(transport.maxBodyMs,ready-head);
-     }
+     };
+     if(!pooled){bytes=await bound(r.arrayBuffer());bodyReady()}
      try{
-       const packet=FramePacket.decode(bytes,advance);
+       const packet=pooled?await bound(slabs.receive(r,reader,abort.signal,bodyReady)):
+         FramePacket.decode(bytes,advance);
        if(hint!==null&&(packet.m.key!==hint||packet.m.frame.epoch!==99||
            packet.m.frame.id!==parseInt(hint.slice(0,8),16)||
            packet.m.frame.crc!==parseInt(hint.slice(-8),16)))throw Error('预读标识与校验帧不符');
        if(packet.m.live)packet.perf=[head,ready,when()];
        return packet;
      }catch(error){
-       if(path.startsWith('/live?'))verifyFailures++;
+       if(path.startsWith('/live?')&&phase==='verify')verifyFailures++;
        throw error;
      }
    }catch(error){
-     if(reader&&phase!=='verify'&&!abort.signal.aborted)transport.failed++;
+     if(reader&&phase!=='verify'&&!abort.signal.aborted){
+       if(error.name==='SlabValidationError')verifyFailures++;
+       transport.failed++;
+     }
      throw error;
    }finally{
      clearTimeout(id);ctrl.delete(abort);
@@ -999,12 +1007,15 @@
    }
    set('invalid',nicePercent(m.invalid,2));set('trusted',nicePercent(m.trusted,2));
    stats(m);geometry(m,box,plane,pose,facet);draw();Space.show(shown);
+   slabs?.keep(shown.raw);
    applyFirstView();
+   if(archive&&typeof replayParcel==='function')replayParcel();
    rendered++;document.body.dataset.source=m.origin;
    document.body.dataset.frame=m.frame?.id??m.sample?.ref??'';
  }
  function clear(msg,retain=false){
    clearTimeout(gapMessage);
+   if(turning)coachFrame(null,'hidden');
    frameTools(false);
    // The brightness aid belongs to one exposure. A retained background
    // must not show transformed pixels after their caption has disappeared.
@@ -1014,6 +1025,7 @@
    darkView=false;$('darkView').hidden=true;
    heightView=false;above=null;heatLock=null;$('heatBar').hidden=true;
    shown=null;facetInk=null;pin=null;clearProbe();$('groundProof').hidden=true;
+   if(archive&&typeof replayParcel==='function')replayParcel();
    if(exhibit){frameBox();set('methodNote','')}
    // Withdraw every observation immediately. Delay only the visual dimming
    // and the central message, so a short break doesn't flash the preview.
@@ -1030,6 +1042,7 @@
    }
    set('exposure',retain?'上一帧 · 读数已撤下':'—');set('stamp','—');set('invalid','—');set('trusted','—');
    geometry(null);Space.show(null);stats(null);
+   slabs?.keep(null);
    document.body.dataset.source='';document.body.dataset.frame='';
  }
  function offline(gap=false,cutPending=false){
@@ -1047,7 +1060,10 @@
  const threaded=config.get('verify')==='worker'&&typeof Worker==='function';
  const prefetch=!threaded&&config.get('pipeline')==='1';
  const lead=prefetch&&config.get('lead')==='1';
+ const slabs=lead&&config.get('slab')==='1'&&typeof BrowserFastBody==='object'?
+   BrowserFastBody.live(FramePacket.decode):null;
  let headerReads=0;
+ let drawRelay=null;
  // A header-led successor can finish decoding while the previous body
  // is still in flight. Do not replace the first canvas in the same
  // rendering opportunity. This fence is never evidence of presentation.
@@ -1120,7 +1136,10 @@
    });
  }
  function newContext(){
+   if(typeof dropTicket==='function')dropTicket();
+   drawRelay?.reset();
    if(turning)endTurns('页面状态已变化，自动三视角已结束。');
+   slabs?.retire();
    endTurn(paintTurn);
    stopReader();
    clearTimeout(expiryTimer);observedAt=null;lastFrameTimes=null;
@@ -1163,24 +1182,26 @@
    const start=when(),owner=generation;
    // At most one successor. Never arm it until this response is accepted.
    if(threaded)return {after,start,owner,answer:offThread(after)};
-   const read={after,start,owner,armed,lead};
+   const read={after,start,owner,armed,lead,slab:!!slabs?.enabled};
    // At most one speculative GET. No speculative packet is painted or
    // used by a tool until its complete CRC and XYZ checks have finished.
    const advance=prefetch?(m,fromHeader=false)=>{
+     if(fromHeader&&!read.armed&&drawRelay)drawRelay.remember(read,m.key,()=>advance(m,true));
      if(read.armed&&!read.next&&m.live&&m.key!==after&&m.key.length<=80&&currentLive()&&
          owner===generation&&after===last){
        if(fromHeader)headerReads++;
        read.next=readOne(m.key,false);
      }
    }:undefined;
-   read.answer=request('/live?after='+encodeURIComponent(after)+(lead?'&lead=1':''),{},liveReadLimit,advance,read)
+   read.answer=request('/live?after='+encodeURIComponent(after)+(lead?'&lead=1':'')+
+     (read.slab?'&slab=1':''),{},liveReadLimit,advance,read)
      .then(packet=>{
        // A header-triggered successor can observe the reset before the
        // preceding image body arrives. Retire that body even on first load.
        if(!read.armed&&!read.abandoned&&packet?.m.live===false&&
           owner===generation&&currentLive())offline(true,true);
        return {packet};
-     },error=>({error}));
+     },error=>{drawRelay?.drop(read);return {error}});
    return read;
  }
  function expire(){
@@ -1198,6 +1219,10 @@
      const {packet,error,start=read.start}=await read.answer;
      if(read.owner!==generation||read.after!==last||!currentLive())return setTimeout(tick,5);
      if(error)throw error;
+     if(drawRelay&&!drawRelay.forward(read,packet,shown)){
+       verifyFailures++;offline(true,true);
+       return setTimeout(tick,0);
+     }
      let entered=when();
      const held=packet?.m.held_ms??0;
      const origin=start+Math.min(held,entered-start)-packet?.m.age_ms;
@@ -1224,16 +1249,20 @@
        read.next=null;
        next.armed=true;
        try{
+         slabs?.admit(read,packet);
+         drawRelay?.promote(next,generation,last,withdrawAt);
          show(packet);seen++;accepted+=Number(packet.m.tracking.stable);
+         if(typeof parcelFrame==='function')parcelFrame();
          if(turning)onTurnFrame();
          else if(!repeatState&&canRotate())set('repeatView','自动三视角');
          lastFrameTimes=packet.perf?[packet.m.age_ms,packet.perf[1]-packet.perf[0],
            packet.perf[2]-packet.perf[1],entered-packet.perf[2],when()-entered]:null;
+         drawRelay?.painted(read,packet,next,entered);
          if(lead)markTurn();
          clearTimeout(expiryTimer);expire();
        }catch(e){
          verifyFailures++;
-         newContext();offline();throw e;
+         newContext();offline();slabs?.keep(shown?.raw);throw e;
        }
        // The next fetch is already issued. No queue of older frames.
        if(prefetch)void tick(next);else setTimeout(tick,0,next);
@@ -1249,11 +1278,14 @@
    finally{
      // A successor of a bad, expired or invalidated frame must never be
      // promoted into a subsequent request chain.
+     slabs?.drop(read);slabs?.drop(read?.next);
+     drawRelay?.drop(read);drawRelay?.drop(read?.next);
      if(read?.next){read.next.abandoned=true;read.next.armed=false;read.next.cancel?.()}
    }
    setTimeout(tick,interval);
  }
  setInterval(()=>{
+   if(typeof checkParcelTime==='function')checkParcelTime();
    if($('ruler').open)return;
    if(!archive&&!frozen&&!snapshot&&lastOK&&age()>=maxAge)offline(true);
    else if(!archive&&!frozen&&!snapshot&&!lastOK&&when()-lastOpen>1500&&canvas.classList.contains('past'))clear('等待完整双目帧');
@@ -1270,6 +1302,7 @@
    }
  });
  function dialog(title,parts,buttons=[]){
+   if(turning)coachFrame(null,'hidden');
    set('sheetTitle',title);
    const area=$('sheetText');area.replaceChildren();
    for(const part of parts){
@@ -1278,9 +1311,16 @@
      el.textContent=part.replace(/^#/,'');area.append(el);
    }
    $('dialogActions').replaceChildren();
-   for(const [text,fn] of buttons){
+   for(const [text,fn,id] of buttons){
      const b=document.createElement('button');b.className='go';b.textContent=text;
-     b.onclick=()=>{$('sheet').close();fn()};$('dialogActions').append(b);
+     if(id==='seriesNext'||id==='pairReview')b.id=id;
+     if(id==='pairReview')parts[0].reviewButton=b;
+     b.onclick=()=>{
+       if(!$('sheet').open||!Array.from($('dialogActions').children).includes(b))return;
+       if((id==='autoParcel'||id==='pairReview')&&!parts[0]?.confirmSettings?.())return;
+       if(id==='pairReview'&&!parts[0].canReview())return;
+       $('sheet').close();fn();
+     };$('dialogActions').append(b);
    }
    $('sheet').showModal();
  }
@@ -1393,6 +1433,192 @@
    const sample=PackBench.panel(data);
    dialog('装箱试算 · 单次读数',[sample]);
  };
+ // Bind only previously validated scalars. A receipt cannot authorize a box
+ // in the stereo or tracking code and never retains a hardware image.
+ const targetPairs=new WeakMap();
+ const expiredTickets=new WeakSet();
+ let ticketEpoch=0,reviewRequest=null;
+ function replayParcel(){
+   const walk=$('parcelWalk');
+   if(!walk)return;
+   walk.hidden=true;walk.replaceChildren();
+   if(!archive||selected!=='v19'||shown?.owner!==generation||shown.m?.origin!=='development'||
+      !globalThis.OmniDispatchPanel?.replay)return;
+   const sample=OmniDispatch.fromFrame(shown,{archive:true,fit:selected,owner:generation},PackBench.read);
+   OmniDispatchPanel.replay(walk,sample);
+ }
+ function recheckPanel(){
+   if($('sheet').open)$('sheetText').querySelector('.parcelDesk')?.recheck?.();
+ }
+ function cancelReview(note){
+   if(!reviewRequest)return;
+   const current=$('sheetText').children[0]===reviewRequest.notice;
+   reviewRequest=null;
+   if(current&&$('sheet').open)$('sheet').close();
+   if(note)write(note);
+ }
+ function dropTicket(){
+   ticketEpoch++;
+   cancelReview('取景已中断。请先重新找箱，再转面复核。');
+   if(shown?.m)expiredTickets.add(shown.m);
+   if(repeatState)expiredTickets.add(repeatState);
+   recheckPanel();
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)dropTicket()});
+ window.addEventListener('pagehide',dropTicket);
+ // Only a newer observation can veto a pose. A preview of the previous box
+ // before eight fresh exposures is not evidence against a new acquisition.
+ function parcelMatches(m){
+   const now=shown?.m;
+   if(!currentLive()||!lastOK||age()>=withdrawAt||!now?.live||!m?.frame||
+      now.origin!=='hardware'||!now.frame||cameraKey(now)!==cameraKey(m))return false;
+   const gap=(now.frame.id-m.frame.id)>>>0;
+   if(!gap)return now.frame.crc===m.frame.crc;
+   if(gap>=0x80000000)return true;
+   const a=now.solid?.box,b=m.box;
+   if(!a?.fresh||now.solid.state!=='live'||!b)return true;
+   if(![a.dims,a.xyz,b.dims,b.xyz].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)))return false;
+   return a.dims.every((v,i)=>Math.abs(v-b.dims[i])<=Math.max(20,.15*Math.max(v,b.dims[i])))&&
+     Math.hypot(...a.xyz.map((v,i)=>v-b.xyz[i]))<=Math.max(40,.08*b.xyz[2]);
+ }
+ function parcelProof(m){
+   return globalThis.OmniDispatch?.fromFrame({m,box:m.box,owner:generation},
+     {owner:generation,stationary:true,physical:client?.physical===true},PackBench.read);
+ }
+ // The receiver can lag the last measured pose. Once caught up, the frame
+ // number and sensor clock must both advance (including unsigned rollover).
+ function parcelAfter(frame,previous){
+   if(![frame,previous].every(f=>Number.isInteger(f?.id)&&f.id>=0&&f.id<=0xffffffff&&
+      typeof f.tick==='string'&&/^\d{1,20}$/.test(f.tick)&&BigInt(f.tick)<(1n<<64n)))return false;
+   const df=(frame.id-previous.id)>>>0,dt=BigInt.asUintN(64,BigInt(frame.tick)-BigInt(previous.tick));
+   return df>0&&df<0x80000000&&dt>0n&&dt<(1n<<63n);
+ }
+ function parcelScene(end){
+   const m=shown?.m;
+   if(!end?.pose||!canRotate()||shown.owner!==generation||cameraKey(m)!==cameraKey(end))return 'lost';
+   const gap=(m.frame.id-end.frame.id)>>>0;
+   if(gap>=0x80000000&&parcelAfter(end.frame,m.frame))return 'waiting';
+   if(gap?!parcelAfter(m.frame,end.frame):m.frame.tick!==end.frame.tick)return 'lost';
+   const solid=m.solid;
+   if(shown.poorLight||shown.spatialKind!=='cuboid'||solid?.state!=='live'||
+      solid.frame!==m.frame.id||solid.crc!==m.frame.crc||solid.box!==shown.box||
+      solid.box?.fresh!==true||!parcelMatches(end)||!turnStable(end.pose,turnSample(m,shown.box)))return 'lost';
+   return 'current';
+ }
+ function seriesCurrent(series){
+   if(!series||series!==repeatState||series.total!==3||expiredTickets.has(series)||
+      series.parcelOwner!==generation)return false;
+   const state=parcelScene(series.parcelEnd);
+   // While the live receiver catches up, withhold the button. Once the
+   // subject is lost, a similar carton returning cannot restore this ticket.
+   if(state==='lost'||state==='waiting'&&series.parcelCurrent)expiredTickets.add(series);
+   series.parcelCurrent=state==='current';
+   return series.parcelCurrent;
+ }
+ function reviewPair(item,m){
+   const pose=turnSample(m,m.box);
+   if(!pose||repeatState||front||turning)return;
+   const end={frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
+     box:{dims:m.box.dims,xyz:m.box.xyz},pose};
+   const crc=new Set(item.keys.map(k=>Number(k.split('/')[5])));
+   back();
+   const notice=document.createElement('p');
+   notice.textContent='保持原箱和箱位，等待双目重新看清完整箱体，最多 15 秒。找箱的两组曝光不计入三停。';
+   reviewRequest={end,crc,notice,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
+   dialog('找箱完成 · 等待新画面',[notice],[['取消复核',()=>cancelReview()]]);
+ }
+ function checkParcelTime(){
+   if(reviewRequest&&when()>reviewRequest.expires)
+     cancelReview(reviewRequest.ready?'同箱确认超时，请重新找箱。':'等待新画面超过 15 秒，请重新找箱。');
+ }
+ function reviewCurrent(r){
+   if(reviewRequest!==r||r.stamp!==ticketEpoch||r.owner!==generation||document.hidden||
+      busy||trial||turning||repeatState||front||!canRotate()||when()>r.expires||
+      cameraKey(shown.m)!==cameraKey(r.end))return 'lost';
+   const f=shown.m.frame,delta=(f.id-r.end.frame.id)>>>0;
+   if(!delta||delta>=0x80000000||r.crc.has(f.crc))return 'waiting';
+   if(shown.spatialKind!=='cuboid')return 'waiting';
+   return parcelScene(r.end);
+ }
+ function parcelFrame(){
+   const series=repeatState;
+   if(series?.total===3&&series.parcelEnd&&!expiredTickets.has(series)){
+     const before=series.parcelCurrent;
+     if(seriesCurrent(series)!==before||expiredTickets.has(series))recheckPanel();
+   }
+   const r=reviewRequest;
+   if(!r)return;
+   if(!$('sheet').open||$('sheetText').children[0]!==r.notice){reviewRequest=null;return}
+   const state=reviewCurrent(r);
+   if(state==='lost'||r.ready&&state!=='current'){
+     cancelReview('原箱或取景已变化，请重新找箱后再转面。');return;
+   }
+   if(r.ready||state!=='current')return;
+   r.ready=true;r.expires=when()+180000;
+   r.notice.textContent='新画面与找箱结果相符。请再次核对原箱，找箱的两组曝光均不计入三停。';
+   confirmTurns(compare=>{
+     if(reviewRequest!==r)return;
+     if(reviewCurrent(r)!=='current'){cancelReview('现场无法核对，请重新找箱。');return}
+     reviewRequest=null;
+     startTurns(compare);
+     if(turning)turning.excluded={frame:r.end.frame,crc:r.crc};
+   },r.notice);
+ }
+ function dispatchPanel(item,hint){
+   const buttons=[];
+   const stamp=ticketEpoch,ownerId=generation,bound=shown?.m,series=repeatState;
+   const authorize=()=>{
+     if(stamp!==ticketEpoch||ownerId!==generation||document.hidden||busy||trial||
+        archive||turning||cloud||!item||client?.physical!==true)return false;
+     if(item.source==='series'){
+       return seriesCurrent(series);
+     }
+     return !!bound&&snapshot&&shown?.m===bound&&shown.owner===generation&&!expiredTickets.has(bound);
+   };
+   const panel=OmniDispatchPanel.panel(item,hint,authorize,()=>series?.parcelCurrent===false&&
+     !expiredTickets.has(series)&&series===repeatState&&series.parcelOwner===generation);
+   if(panel.canReview()&&!repeatState&&!front&&turnSample(bound,bound.box))
+     buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound),'pairReview']);
+   if(item?.source==='series'&&repeatState?.total===3){
+     const owner=repeatState;
+     buttons.push(['结束本组，准备下一件',()=>{
+       if(repeatState!==owner)return;
+       dropRepeat();
+       write('本组三视角已结束。换上下一件后，重新找箱或开始三视角。');
+     },'seriesNext']);
+   }
+   if(!archive&&!cloud&&!busy&&!trial&&!turning&&client?.physical){
+     if(snapshot||frozen)buttons.push(['返回实时取景',back]);
+     else if(client.target_available&&targetSearch&&!repeatState&&!front&&canRotate())
+       buttons.push(['自动找箱并分拣',receiveParcel,'autoParcel']);
+   }
+   dialog('物流分拣 · 收货复核',[panel],buttons);
+ }
+ async function receiveParcel(){
+   if(!canRotate()||busy||turning||trial||repeatState||front)return;
+   const id=await targetSearch.start(true);
+   // InspectDisplay owns the switch to a new stationary context. A later
+   // frame, cancellation, hidden page or single fit must never open a lane.
+   if(!id||!snapshot||document.hidden||busy||$('sheet').open||trial||archive||
+      !shown||shown.m?.request!==id||shown.owner!==generation)return;
+   const item=OmniDispatch.fromFrame(shown,{owner:generation,physical:client?.physical===true,
+     stationary:true,blocked:trialView||cloud||$('pack').disabled},PackBench.read);
+   const pair=item&&OmniDispatch.fromPair(targetPairs.get(shown.m),item);
+   if(pair)dispatchPanel(pair);
+   else write('自动找箱完成，但两次观测未通过分拣核对。请返回实时取景重新测量。');
+ }
+ $('dispatch').onclick=()=>{
+   if(tour)exitTour();
+   if(turning||busy||trial||document.hidden)return;
+   const item=OmniDispatch.fromFrame(shown,{
+     archive,fit:selected,owner:generation,physical:client?.physical===true,
+     blocked:frozen||trialView||cloud||$('pack').disabled,
+     current:!!(currentLive()&&lastOK&&age()<withdrawAt),
+     stationary:snapshot&&!trialView
+   },PackBench.read);
+   const paired=item?.source==='target'&&OmniDispatch.fromPair(targetPairs.get(shown.m),item);
+   dispatchPanel(paired||item,archive?'请选择有完整三边的 V19 自动建模开发样本。开发组只供演示，不能登记入库。':null);
+ };
  $('groundProof').onclick=()=>{
    if(tour)exitTour();
    if(busy||!shown?.m.ground||shown.m.live)return;
@@ -1413,8 +1639,12 @@
    }catch(e){dialog('核对未通过',['这一帧的数据不完整或校验不一致。请用下一帧复核。'])}
  };
  $('sheet').addEventListener('close',()=>{
-   const p=$('sheetText').querySelector('.locationProof, .packing');
-   if(p&&!$('sheet').open)p.remove();
+   if(!$('sheet').open&&typeof cancelReview==='function')cancelReview();
+   const p=$('sheetText').querySelector('.locationProof, .packing, .parcelDesk');
+   if(p&&!$('sheet').open){
+     p.remove();
+     if(archive&&typeof replayParcel==='function')replayParcel();
+   }
  });
  $('alignment').onclick=()=>{
    const m=shown?.m;
@@ -1465,6 +1695,7 @@
  $('window').onclick=()=>window.open(secondaryURL(),'_blank','noopener');
  function lock(t){
    busy=t;
+   $('dispatch').disabled=!!(t||turning||trial);
    for(const id of ['measure','pose','background','archive','repeatView','checkContact','return'])$(id).disabled=t;
    if(targetSearch?.running||!t)$('archive').disabled=!client?.catalog;
    targetSearch?.refresh();
@@ -1569,14 +1800,32 @@
  function openingCue(s){
    return !s.prior.length&&s.setup&&isOpening(s.setup.cue)?s.setup:null;
  }
+ function validPlacement(h){
+   return h?.first_unrecorded===true&&h.recheck_required===true&&h.simulated===true&&
+     h.diagnostic_only===true&&h.metric_authorized===false&&h.accuracy_verified===false&&
+     h.check_clear_path===true&&['nearer','farther'].includes(h.direction)&&
+     [100,200,300,400,500,600,800,1000].includes(h.move_mm);
+ }
  function matchOpening(s,from,proof,now,elapsed){
    const m=shown?.m,c=proof?.setup,t=proof?.frame;
+   const kind=proof?.printed_start;
+   // The HTTP round-trip and the reported age both include server work.
+   // Preserve the age limit and count that common interval only once.
+   const work=proof?.planning_ms===undefined?0:proof.planning_ms;
+   if(!Number.isFinite(work)||work<0||work>proof?.age_ms||
+      proof?.planning_ms!==undefined&&(!s.printPlan||s.relocated))return null;
+   if(proof?.placement!==undefined&&(!s.printPlan||s.relocated||kind!=='absent'||
+      !validPlacement(proof.placement)))return null;
+   if(s.printPlan){
+     if(!(kind==='setup'?isOpening(c):(kind==='direct'||kind==='absent')&&c===null))return null;
+   }else if(kind!==undefined||!isOpening(c))return null;
    if(!m||turning!==s||s.prior.length||s.setup||s.generation!==generation||
       s.profile!==cameraKey(m)||!canRotate()||shown.spatialKind!=='cuboid'||$('sheet').open||
-      document.hidden||now-s.started>180000||elapsed<0||elapsed>=200||
+      document.hidden||now-s.started>180000||!Number.isFinite(elapsed)||elapsed<0||elapsed>=200||
       proof?.phase!=='position'||proof.total!==0||proof.next||proof.metric_authorized!==false||
-      proof.diagnostic_only!==true||proof.accuracy_verified!==false||!isOpening(c)||!t||
-      !Number.isFinite(proof.age_ms)||proof.age_ms<0||proof.age_ms+elapsed>=215||
+      proof.diagnostic_only!==true||proof.accuracy_verified!==false||!t||
+      !Number.isFinite(proof.age_ms)||proof.age_ms<0||proof.age_ms>=200||
+      proof.age_ms+Math.max(0,elapsed-work)>=215||
       cameraKey(proof)!==s.profile||!Number.isInteger(proof.initial)||
       proof.initial!==m.solid?.initial||!Number.isInteger(t.id)||!Number.isInteger(t.crc)||
       t.id<0||t.id>0xffffffff||t.crc<0||t.crc>0xffffffff||
@@ -1586,18 +1835,42 @@
    // advisory and currently displayed cubes, including heading and centre.
    const p=turnSample({frame:t,cam:m.cam},proof.anchor),a=turnSample(m,shown.box);
    if(!turnStable(from,p)||!turnStable(p,a)||!turnStable(from,a))return null;
-   return {from:p,cue:c};
+   return {from:p,cue:c,kind,placement:proof.placement};
  }
  async function preposition(s,a){
    if(s.probing||s.setup||s.prior.length||!Number.isInteger(shown?.m?.solid?.initial))return false;
    const start=when(),initial=shown.m.solid.initial;
    s.probing=a;s.probeLost=false;
    try{
-     const res=await request('/first-view',{method:'POST',headers:{'X-Upright':'confirmed'}});
+     const headers={'X-Upright':'confirmed'};
+     if(s.printPlan)headers['X-Printed']='same-walls';
+     if(s.printPlan&&!s.relocated)headers['X-Placement']='floor';
+     const res=await request('/first-view',{method:'POST',headers});
      if(s.probeLost||initial!==res?.m?.initial)return false;
      const landed=matchOpening(s,a,res.m,when(),when()-start);
      if(!landed)return false;
-     s.setup=landed;s.anchor=s.last=null;s.count=0;
+     if(landed.kind==='absent'){
+       if(landed.placement){
+         const h=landed.placement;
+         s.relocated=true;
+         s.move={from:landed.from,h,at:when()};
+         s.waitingView=s.anchor=s.last=null;s.count=0;
+         write('试摆 0 / 3。先确认同一平面有足够空间。保持朝向，将箱子'+
+           (h.direction==='nearer'?'移近':'移远')+'约 '+h.move_mm/10+' 厘米，松手后自动重新判断。');
+         return false;
+       }
+       endTurns('当前摆位找不到连续看清同一对箱面的路线。请让箱子居中，换个朝向或选普通三视角。');
+       return false;
+     }
+     s.anchor=s.last=null;s.count=0;s.waitingView=null;
+     if(landed.kind==='direct'){
+       // Only the same stable track may use this position to start a
+       // fresh burst. It cannot count as a visit or grant a measurement.
+       s.direct={from:landed.from,initial};
+       write('三个停点均可取景。先保持静止，正在确认第一次取景。');
+       return true;
+     }
+     s.setup=landed;
      s.message='rotate';s.cueAt=when();s.cueText=null;
      const c=landed.cue;
      write('试摆 · 0 / 3。底心不动，把画面'+(c.away==='right'?'右':'左')+
@@ -1609,7 +1882,8 @@
  function tryOpening(s,a,now){
    // Request geometric advice only after the same complete live box
    // persists. Never request the eight-frame measurement of a thin view.
-   if(!a||s.setup||s.prior.length||!['short','long'].includes(a.sight)||
+   if(!a||s.setup||s.prior.length||s.direct||
+      !(s.printPlan&&a.sight===''||['short','long'].includes(a.sight))||
       !Number.isInteger(shown.m.solid?.initial)){s.waitingView=null;return}
    const old=s.waitingView;
    if(!old||now-old.at>180||((a.id-old.last.id)>>>0)>6||!turnStable(old.first,a)||
@@ -1618,6 +1892,10 @@
    }
    if(a.id===old.last.id||a.crc===old.last.crc)return;
    old.last=a;old.n++;old.at=now;
+   if(s.printPlan&&old.tries===2&&now-old.sent>=750){
+     endTurns('未取得当前箱子的有效路线。请保持双目取景清晰后重试。');
+     return;
+   }
    if(old.n>=8&&now-old.since>=250&&old.tries!==2&&(!old.tries||now-old.sent>=750)){
      old.tries=(old.tries||0)+1;old.sent=now;
      void preposition(s,a);
@@ -1725,6 +2003,12 @@
  }
  // END guided-turn
  let turning=null;
+ function coachFrame(sample,state){
+   if(!globalThis.OmniTurnCoach)return null;
+   const active=turning&&state!=='hidden'&&!document.hidden&&!$('sheet').open&&canRotate();
+   return OmniTurnCoach.render($('turnCoach'),active?
+     {session:turning,sample,state,now:when(),turned,isTurnTarget,isOpening}:null);
+ }
  function cameraKey(m){
    return [m.frame.cal,m.frame.epoch,m.frame.generation,m.rx_generation,m.capture_class].join('/');
  }
@@ -1738,7 +2022,9 @@
  }
  function startTurns(compare=false){
    if(!canRotate()||busy||repeatState){write('等待双摄实时画面，确认没有正在进行的测量。');return}
-   turning={profile:cameraKey(shown.m),generation,prior:[],started:when(),lastSeen:when(),waitUntil:0,compare:compare===true};
+   const printPlan=compare===true&&typeof client!=='undefined'&&client?.printed_entry===true;
+   turning={profile:cameraKey(shown.m),generation,prior:[],started:when(),lastSeen:when(),waitUntil:0,
+     compare:compare===true,printPlan};
    refreshRepeat();
    write('自动三视角 0 / 3 · 两眼都需看清宽面和窄面。松手后静置，再点自动按钮可停止。');
  }
@@ -1754,7 +2040,7 @@
    if(now-s.lastSeen>15000){
      endTurns('超过 15 秒没有完整模型。本组结束，重新确认实物再测。');return;
    }
-   if($('sheet').open){s.anchor=null;return}
+   if($('sheet').open){s.anchor=null;coachFrame(null,'hidden');return}
    const m=shown.m;
    const a=shown.spatialKind==='cuboid'?turnSample(m,shown.box):null;
    if(a&&(!s.seen||a.id!==s.seen.id&&a.crc!==s.seen.crc)){
@@ -1773,9 +2059,48 @@
      }
    }
    if(s.probing&&!turnStable(s.probing,a))s.probeLost=true;
-   if(s.reading||busy||s.probing||now<s.waitUntil)return;
+   if(s.reading||busy||s.probing||now<s.waitUntil){coachFrame(a,'pending');return}
+   if(s.move){
+     const {from,h,at}=s.move;
+     if(!s.printPlan||s.prior.length||s.setup||s.direct||!validPlacement(h)||now-at>30000){
+       endTurns('距离试摆结束。请重新找箱，确认同一只纸箱后再开始。');return;
+     }
+     // The displacement is only a wake-up condition for fresh planning.
+     // No angle, observation or trigger is accepted from the predicted pose.
+     const u=from.up,ground=from.center.map((x,i)=>x-u[i]*dot3(u,from.center));
+     const step=a&&a===s.seen?(h.direction==='nearer'?-1:1)*
+       dot3(ground,sub3(a.center,from.center))/Math.hypot(...ground):NaN;
+     if(!a||!turnStable(from,a)){
+       if(!s.move.shifted)write('松手后等待重新找箱。试摆仅提示一次，请勿按原距离重复移动。');
+       s.move.shifted=true;
+     }
+     if(!Number.isFinite(step)||step<.55*h.move_mm||a.id===from.id||a.crc===from.crc){
+       coachFrame(a,'placement');return;
+     }
+     s.move=null;s.waitingView=null;
+     write('已观察到移动。松手静置，重新规划三个停点。');
+   }
+   if(s.direct&&(!a||s.direct.initial!==m.solid?.initial||!turnStable(s.direct.from,a))){
+     s.direct=s.waitingView=s.anchor=s.last=null;s.count=0;
+   }
    tryOpening(s,a,now);
-   const state=turnStep(s,a,now);
+   if(turning!==s)return;
+   if(s.probing||s.printPlan&&!s.prior.length&&!s.setup&&!s.direct){
+     coachFrame(a,'preflight');
+     return;
+   }
+   // Withhold suspect sightings. Only the original step may authorize a capture.
+   const pause=globalThis.OmniTurnRecovery?.observe({session:s,sample:a,now,turned,turnStable,isTurnTarget,isOpening});
+   const state=turnStep(s,pause?null:a,now);
+   const coach=coachFrame(a,state);
+   if(coach&&state!=='take'){
+     // Never leave an obsolete angle on the second status line.
+     const note='已记 '+s.prior.length+' / 3。'+surfaceNote(repeatState)+
+        (coach.phase==='hold'?'正在核对连续新帧。':'请跟随取景下方的引导。');
+     if(note!==s.cueText){write(note);s.cueText=note}
+     s.message=state;
+     return;
+   }
    if(state==='wait')return;
    if(state!=='settle'&&state!=='take'){
      const note=turnHelp(s,a,state);
@@ -1817,6 +2142,26 @@
         m.mode!=='measure'||m.outcome!=='solid'||m.evidence?.solver!=='v19_refine'||
         m.evidence?.used_reference!==false||m.evidence?.visibility!=='checked'||
         cameraKey(m)!==s.profile||!p)throw Error('未获得本次静置主解。确认没有加载空场，露出两面重试。');
+     // An earlier burst of a stationary carton can agree on every corner.
+     // Bind an eight-frame hardware observation to this stop, including
+     // across uint32 wrap. No receipt may be posted from an old burst.
+     if(typeof client!=='undefined'&&client?.physical===true&&
+         (m.acquisition?.post_trigger!==true||LocatorProof.checksum(r.raw)!==m.frame.crc))
+       throw Error('本次静置报告与末帧校验不符，请重新采集。');
+     if(m.frames!==undefined||m.acquisition?.post_trigger===false||
+        (typeof client!=='undefined'&&client?.physical===true)){
+       const first=m.frames?.[0]?.id, gap=(first-a.id)>>>0;
+       if(!Array.isArray(m.frames)||m.frames.length!==8||m.frames[7]?.id!==p.id||
+          !Number.isInteger(first)||first<0||first>0xffffffff||!Number.isInteger(a.id)||
+          !gap||gap>=0x80000000||m.acquisition?.post_trigger===false||
+          !m.frames.every((f,i)=>Number.isInteger(f?.id)&&f.id===((first+i)>>>0)))
+         throw Error('新取景后未得到完整的八帧，已停止本组。请重新开始。');
+       if(s.excluded){
+         if(!parcelAfter(m.frames[0],s.excluded.frame)||
+            m.frames.some(f=>!Number.isInteger(f.crc)||s.excluded.crc.has(f.crc)))
+           throw Error('复核必须重新曝光，找箱帧不能记入三停。请重新开始。');
+       }
+     }
      // /repeat can finish after the last live cuboid changed or vanished.
      // Read the view afresh on both sides of the asynchronous write.
      const liveSample=()=>shown.spatialKind==='cuboid'?turnSample(shown.m,shown.box):null;
@@ -1843,7 +2188,7 @@
      const receipt=(await request('/repeat',{method:'POST',headers})).m;
      if(!valid()||!sameView(liveSample()))throw Error('取景已改变，本组结果已丢弃。请等记录完成后再转动。');
      if(receipt.phase!=='recorded'){
-       if(index===0&&receipt.phase==='rejected'&&['aim_no_route','aim_two_walls','aim_support'].includes(receipt.reason)&&
+       if(index===0&&!s.direct&&receipt.phase==='rejected'&&['aim_no_route','aim_two_walls','aim_support'].includes(receipt.reason)&&
           await preposition(s,a)){
          s.reading=null;s.conflict=null;s.waitUntil=when()+350;
          return;
@@ -1864,12 +2209,17 @@
        throw Error('自动复测回执不匹配');
      const roofViews=[...(s.roofViews||[]),surfaceIssue(receipt,p,index)];
      s.roofViews=roofViews;
-     repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare};
-     s.setup=s.waitingView=s.adjust=null;
+     const proofs=[...(s.proofs||[]),typeof parcelProof==='function'?parcelProof(m):null];
+     s.proofs=proofs;
+     repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare,proofs,
+       parcelOwner:generation,parcelEnd:{frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
+       box:{dims:m.box.dims,xyz:m.box.xyz},pose:p}};
+     s.setup=s.waitingView=s.adjust=s.direct=null;
      s.prior.push(p);s.anchor=s.last=null;s.message='rotate';s.target=receipt.next_view;
      s.cueAt=when();s.cueText=null;
      if(receipt.summary){
-       turning=null;refreshRepeat();write('三视角完成 · 实时画面仍显示当前帧。');showRepeat(repeatState);
+       if(!showRepeat(repeatState))return;
+       turning=null;refreshRepeat();write('三视角完成 · 实时画面仍显示当前帧。');
      }else{
        s.reading=null;s.conflict=null;s.waitUntil=when()+350;
        refreshRepeat();
@@ -1884,6 +2234,10 @@
    if(document.hidden&&turning)endTurns('页面转到后台，已停止自动三视角。');
  });
  function refreshRepeat(){
+   if(globalThis.OmniTurnCoach){
+     coachFrame(null,turning?.prior.length?'pending':'start');
+     $('dispatch').disabled=!!(busy||turning||trial);
+   }
    const n=repeatState?.total||0;
    set('repeatView',turning?'停止自动 '+n+' / 3':n===3?'复测报告':n?'复测 '+n+' / 3':'三次复测');
    $('repeatView').classList.toggle('recorded',n>0);
@@ -1974,6 +2328,15 @@
    if(brief)return faceNote(memo)+turn+'，松手后静置测量。';
    return '从已记的第 '+memo.total+' 次姿态出发，'+turn+'。若已经转过，请勿重复转动。预计两眼都能看见两个立面，较窄处约 '+cue.min_face_px+' 像素以上。仅为几何建议，仍须核对遮挡和真实视差。';
  }
+ function confirmTurns(begin,notice){
+   dialog('三视角自动建模',[
+     ...(notice?[notice]:[]),
+     '只转同一个箱子，保持同一底面。请勿换箱、离开或移动相机。外观相同的箱子无法仅靠画面区分。',
+     '先斜放，宽面窄面都看清。看到“已记”再转，按剩余角度微调后松手。三次各测全新 8 帧，限时 3 分钟。',
+     '两种模式都取三次中位数。有清晰印刷的纸箱可加做复核，核对三对图案和第三次的原始视差。',
+     '只在内存保留读数和对照特征，不保存照片。选择任一项即确认三次使用同一只箱。'],
+     [['确认同一只箱，开始自动三视角',()=>begin(false)],['印刷纸箱 · 复核中位数',()=>begin(true)]]);
+ }
  function guideRepeat(){
    if(turning){endTurns('自动三视角已停止，本组记录已释放。');return}
    if(busy||archive)return;
@@ -1991,12 +2354,7 @@
           '点“静置测量”，能量出三边后点“三次复测”。单面、转面拼合和空场辅助结果不能加入。';
      const plan=repeatTurn(memo);
      if(!memo&&canRotate()){
-       dialog('三视角自动建模',[
-         '只转同一个箱子，保持同一底面。请勿换箱、离开或移动相机。外观相同的箱子无法仅靠画面区分。',
-         '先斜放，宽面窄面都看清。看到“已记”再转，按剩余角度微调后松手。三次各测全新 8 帧，限时 3 分钟。',
-         '两种模式都取三次中位数。有清晰印刷的纸箱可加做复核，核对三对图案和第三次的原始视差。',
-         '只在内存保留读数和对照特征，不保存照片。选择任一项即确认三次使用同一只箱。'],
-         [['确认同一只箱，开始自动三视角',startTurns],['印刷纸箱 · 复核中位数',()=>startTurns(true)]]);
+       confirmTurns(startTurns);
        return;
      }
      dialog(title,[...(plan?[plan]:[]),note,...rules],[...(memo?[reset]:[]),...(snapshot&&!trialView?[['返回实时',back]]:[])]);
@@ -2050,6 +2408,8 @@
      unverified:'至少一次缺少可核对的地面或原始曝光。',
      weak_print:'箱面图案不足。下一组尽量让同一处印刷在三个角度都清晰可见。',
      weak_depth:'有一面缺少足够的可信视差。',
+     changed_wall:'转动后没有同时看清原来的两个印刷面，仅保留普通复测。',
+     no_wall_route:'实测角度下无法连续看到同一对印刷面，仅保留普通复测。',
      no_cycle:'三个视角中只有 '+c.links+' / 3 对图案能互相确认。',
      depth_conflict:'候选尺寸未通过第三次静置的原生视差或几何复核。',
      different_projection:'换回其他角度后，候选尺寸对不上原来的箱角。',
@@ -2096,6 +2456,20 @@
    return '下组试拍 · '+risk+'。建议'+lift+'重新对准箱心并复量距离，从第一面开始。仅为取景预估。';
  }
  function showRepeat(memo){
+   try{
+     const s=memo.summary, vec=(a,min)=>Array.isArray(a)&&a.length===3&&
+       [0,1,2].every(i=>Number.isFinite(a[i])&&a[i]>=min);
+     if(typeof s?.ok!=='boolean'||!vec(s.span_pct,0)||!Array.isArray(memo.mm)||
+        memo.mm.length!==3||![0,1,2].every(i=>vec(memo.mm[i],Number.MIN_VALUE))||
+        (s.ok&&!vec(s.median_mm,Number.MIN_VALUE)))throw Error('incomplete_series');
+     renderRepeat(memo);
+     return true;
+   }catch{
+     endTurns('复测报告不完整，已释放本组。请重新开始三视角。');
+     return false;
+   }
+ }
+ function renderRepeat(memo){
    const summary=memo.summary;
    const body=[['静置末帧','长 mm','宽 mm','高 mm']];
    for(const [i,a] of memo.mm.entries())body.push(['#'+memo.frames[i],...a.map(v=>fmt(v))]);
@@ -2131,10 +2505,13 @@
      else advice.push('第 '+n+' 次姿态无法完整投影中位尺寸。请检查两眼中有没有贴边或看不清的棱。');
      advice.push('仅用八角坐标核对中位尺寸，固定两眼都看见的面，未重读照片。');
    }
+   const parcel=(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
+   const actions=[['结束本组',dropRepeat]];
+   if(parcel)actions.unshift(['按复测值分拣',()=>{if(repeatState===memo)dispatchPanel(parcel)}]);
    dialog('同箱复测 · '+(summary.ok?(check&&!check.compatible?'建议复核':'跨度通过'):'未通过'),[
      desc,...extra,table(body),volumeSpan,...advice,'视线方向最大相差 '+fmt(summary.angle_deg)+'°，最远距离为最近的 '+fmt(summary.ratio,2)+' 倍。',
      '仅检验重复性。复测后的汇总不对应单张图，画面中仍显示当次观测和当次距离。'],
-     [['结束本组',dropRepeat]]);
+     actions);
  }
  async function keepVisit(id,token){
    if(busy||!readyVisit()||shown.m.request!==id)return;
@@ -2151,7 +2528,7 @@
      if(!m.repeat_only||m.accuracy_verified!==false||m.total!==t||m.frames?.[t-1]!==shown.m.frame.id||
          m.mm?.length!==t||Boolean(m.summary)!==(t===3))throw Error('复测回执不匹配');
      repeatState={...m,saved:id};refreshRepeat();
-     if(m.summary)showRepeat(m);
+     if(m.summary)showRepeat(repeatState);
      else{
        back();
        write('已记 '+m.total+' / 3。'+(repeatTurn(m,true)||'同一箱子换个角度，静置测量后点“复测”。'));
@@ -2214,10 +2591,15 @@
    const m=packet?.m;
    if(m?.request!==id||m.mode!==mode||m.live!==false||m.origin!=='inspection'||!packet.raw)
      throw Error('报告已过期，请重新静置');
+   if(mode==='measure'&&m.frame?.epoch===99&&
+      (m.acquisition?.post_trigger!==true||LocatorProof.checksum(packet.raw)!==m.frame.crc))
+     throw Error('末帧校验或采集时序不符，请重新测量');
    return {packet,request:id};
  }
  const targetSearch=window.TargetSearch?.create({
-   once:$('targetOnce'),auto:$('targetAuto'),log:$('targetLog'),take,lock,show:inspectDisplay,why,write,
+   once:$('targetOnce'),auto:$('targetAuto'),log:$('targetLog'),take,lock,proof:m=>parcelProof(m),why,write,
+   accept:parcelMatches,
+   show:(packet,prior)=>{if(prior)targetPairs.set(packet.m,prior);inspectDisplay(packet)},
    available:()=>!cloud&&client?.physical===true&&client.target_available===true,
    allowed:()=>currentLive()&&!trial&&!turning&&!repeatState&&!front,
    busy:()=>busy,fresh:()=>Boolean(canRotate())
@@ -2233,12 +2615,15 @@
  }
  window.addEventListener('pagehide',()=>targetSearch?.stop());
  async function submit(mode){
-   if(busy||archive)return;
+   if(busy||archive||document.hidden)return;
    if(turning||mode!=='measure')dropRepeat();
    if(snapshot||frozen)back();
+   const owner=generation,stamp=ticketEpoch;
+   const valid=()=>owner===generation&&stamp===ticketEpoch&&!document.hidden&&!archive;
    lock(true);write('正在核验 8 对完整观测，实时流继续更新…');
    try{
-     const t=await take(mode);
+     const t=await take(mode,valid);
+     if(!valid()||!t)return;
      if(t.phase==='rejected'){
        write(why(t.reason)+(t.reason==='capture_timeout'?' · 最多连续收到 '+t.peak+' 帧':''));
        if(t.reason==='expired_front'){front=null;set('pose','分两次测')}
@@ -2247,9 +2632,12 @@
      if(mode==='clear'){
        front=null;set('pose','分两次测');write('已清除本机参照与转面记录');return;
      }
+     if(mode==='measure'&&t.packet.m.frame?.epoch===99&&!parcelMatches(t.packet.m)){
+       write('等待期间接收状态或箱体已变化，旧报告已撤回。请重新测量。');return;
+     }
      inspectDisplay(t.packet);
      if(mode==='reference'){back();write('已记录空场。请放回箱子，保持相机不动。')}
-   }catch(e){write('无法完成本组 · '+e.message)}
+   }catch(e){if(valid())write('无法完成本组 · '+e.message)}
    finally{lock(false)}
  }
  $('measure').onclick=()=>submit('measure');
@@ -2276,11 +2664,14 @@
    const note=good?['同一帧的原图与校正图','由原生 Q6 还原可信点','虚线为推断边，误差见下方','只投影实拍可见纹理']:
         ['同一帧的原图与校正图','检查原生 Q6 覆盖','没有足够证据生成箱体',
          shown.m.ruler?'本组拒测，计入分母':'空场对照，无三边输出'];
-   set('chapter',String(t.position+1).padStart(2,'0')+' / '+t.queue.length+'   '+names[phase]);
    if(good&&phase===2&&selected==='review'){
      note[phase]=shown.m.boundary?.applied?'六面复核，虚线表示推断边':'支持不足，保留初始测量';
    }
    if(good&&phase===2&&selected==='v19')note[phase]='V19 自动建模 · 虚线为推断边';
+   if(phase===3&&selected==='v19'&&good){
+     names[phase]='贴图与通道预览';note[phase]='按回放三边试算 · 未采集转面，不能登记';
+   }
+   set('chapter',String(t.position+1).padStart(2,'0')+' / '+t.queue.length+'   '+names[phase]);
    set('tourNote',note[phase]);
    const viewName=['raw','disp','left','left'][phase];
    const spaceName=good?['full','focus','shape','photo'][phase]:'full';
@@ -2399,6 +2790,7 @@
  async function loadCase(i){
    if(!archive||!subset.length)return;
    newContext();const my=generation;
+   replayParcel();
    cursor=(i+subset.length)%subset.length;
    $('caseList').value=String(cursor);
    const chosen=subset[cursor];heightView=false;above=null;heatLock=null;clearProbe();
@@ -2501,6 +2893,8 @@
    const elapsed=age();
    return {archive,snapshot,frozen,seen,accepted,rendered,lastFPS,mode:Space.mode(),
    threaded,verifyFailures,prefetch,lead,headerReads,lastFrameTimes,transport:{...transport},
+   slab:slabs?.stats(),
+   drawRelay:drawRelay?.stats(shown?.m.key),
    id:shown?.m.frame?.id,crc:shown?.m.frame?.crc,epoch:shown?.m.frame?.epoch,
    cal:shown?.m.frame?.cal,generation:shown?.m.frame?.generation,rxGeneration:shown?.m.rx_generation,
    spatialInk:Space.ink3D(shown),
@@ -2524,6 +2918,8 @@
    try{
      client=(await request('/about')).m;
      if(client.name!=='OmniStereo-Studio')throw Error('绑定错误');
+     if(lead&&stationXYZ&&client.physical&&client.draw_relay&&client.draw_relay!=='0')
+       drawRelay=DrawRelay.create(client.draw_relay,when);
      targetSearch?.refresh();
      $('startMotion').hidden=!client.physical||!client.motion||cloud;
      if(stationXYZ&&!client.physical){

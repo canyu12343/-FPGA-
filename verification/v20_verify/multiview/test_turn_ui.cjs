@@ -21,6 +21,9 @@ const {legacy,turns:records,controls}=JSON.parse(fs.readFileSync(0,'utf8'));
 const noop=()=>{},dom={open:false,classList:{toggle:noop}};
 const canvas={style:{},setAttribute:noop,getContext:()=>new Proxy({},{get:()=>noop})};
 let pending=null,saving=null,comparing=false,stopped=null;
+// Each new HTTP capture gets eight *new* transport stamps. Keep the
+// independent Python pose, turn instruction, exposure count and verdict.
+const observed=[];
 let posts=0, start=0, now=1, message='', result='', s, race=false, move=false;
 const frame=(r,id)=>{
  const m=structuredClone(r.m);
@@ -35,12 +38,21 @@ const sx={
   repeatState:null,lock:v=>{s.busy=v},write:m=>{message=m},why:m=>m,wait:async()=>{},
   when:()=>now,table:t=>t,fmt:n=>String(n),nicePercent:n=>String(n),dialog:t=>{result=t},
   request:async (url,o)=>{
-    const r=records[posts];
+    let r=observed[posts]??records[posts];
     if(url==='/do/compare-stop'){
       stopped=o.headers['X-Front'];
       return {m:{stopped:true}};
     }
     if(url==='/do/measure'||url==='/do/compare'){
+      if(!posts)observed.length=0;
+      r=structuredClone(records[posts]);
+      r.m.frames=r.m.frames.map(f=>{
+        const k=id++;return {...f,id:k,tick:String(k*642512),crc:k+23};
+      });
+      r.m.frame=r.m.frames.at(-1);
+      r.m.acquisition={post_trigger:true};
+      observed[posts]=r;
+      r.receipt.frames=observed.map(row=>row.m.frame.id);
       assert.equal(url, comparing?'/do/compare':'/do/measure');
       if(comparing)assert.equal(o.headers['X-Front'],posts?records[posts-1].receipt.next:'aimed');
       start++;

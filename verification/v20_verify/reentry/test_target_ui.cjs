@@ -44,7 +44,7 @@ function setup(...replies){
   ui.target=browser.TargetSearch.create({
     once,auto,log,available:()=>ui.available,allowed:()=>ui.allowed,busy:()=>ui.busy,fresh:()=>ui.fresh,
     lock:value=>{ui.locks.push(value);ui.busy=value;ui.target.refresh()},
-    show:p=>{ui.shown.push(p);ui.target.stop('newContext')},
+    proof:m=>({key:m.request}),show:(p,first)=>{ui.first=first;ui.shown.push(p);ui.target.stop('newContext')},
     why:k=>k,write:text=>{ui.note=text},
     take:async(mode,valid)=>{
       assert.equal(mode,'target');
@@ -58,6 +58,19 @@ function setup(...replies){
   ui.target.refresh();
   return ui;
 }
+
+test('receiving hands off exactly one verified matching request, never across reconnects',async()=>{
+  const a=shot(1),b=shot(2);
+  const pair=setup(a,b);
+  assert.equal(await pair.target.start(true),b.packet.m.request);
+  assert.equal(pair.first.key,a.packet.m.request);
+  const reset=setup(shot(1),shot(2,{gen:8}));
+  assert.equal(await reset.target.start(true),undefined);
+  assert.equal(reset.first,null);
+  const single=setup(shot(1));
+  assert.equal(await single.target.start(false),undefined);
+  assert.equal(single.first,null);
+});
 
 test('global stillness allows a supported roof, never an unsupported single face',async()=>{
   function clean(n){
@@ -231,7 +244,10 @@ function station(...replies){
   const $=id=>buttons[id]??={textContent:id,addEventListener(name,fn){this[name]=fn}};
   $('targetLog').querySelector=k=>k==='summary'?summary:{
     append:li=>rows.push(li.textContent),replaceChildren:()=>{rows.length=0}};
-  const site={document:{createElement:()=>({})},addEventListener(){},$,performance:{now:()=>0},
+  const site={document:{createElement:()=>({}),addEventListener(){},hidden:false},addEventListener(){},$,performance:{now:()=>0},
+    generation:1,lastOK:1,age:()=>10,withdrawAt:215,
+    shown:{owner:1,m:{origin:'hardware',live:true,capture_class:42,rx_generation:10,
+      frame:{epoch:99,cal:8,generation:7,id:100}}},
     setInterval,clearInterval,client:{physical:true,catalog:true,target_available:true},
     archive:false,snapshot:false,frozen:false,busy:false,cloud:false,trial:null,
     front:null,turning:null,repeatState:null,currentLive:()=>!site.archive,canRotate:()=>true,
@@ -245,7 +261,9 @@ function station(...replies){
     }};
   site.window=site;
   code.forEach(js=>runInNewContext(js,site));
-  runInNewContext(excerpt(' function lock(t){',' function confirmPose(){')+
+  runInNewContext(excerpt(' function cameraKey(m){',' function canRotate(){')+
+    excerpt(' const targetPairs=', ' function dispatchPanel(')+
+    excerpt(' function lock(t){',' function confirmPose(){')+
     excerpt(' async function take(mode,', " $('measure').onclick=")+
     '\nwindow.actions={submit,take,targetSearch}',site);
   site.actions.targetSearch.refresh();

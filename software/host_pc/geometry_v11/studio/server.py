@@ -1,6 +1,7 @@
 """Local-only viewer. An ordinal is the only offline selector. No pixel upload API."""
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+import os
 import re
 import socket
 import struct
@@ -15,11 +16,20 @@ HERE = Path(__file__).resolve().parent
 ASSETS = {"": ("index.html", "text/html"), "studio.css": ("studio.css", "text/css"),
           "q6-heat.js": ("q6-heat.js", "text/javascript"),
           "xyz.js": ("xyz.js", "text/javascript"),
+          "browser-fast.js": ("browser-fast.js", "text/javascript"),
+          "draw-relay.js": ("draw-relay.js", "text/javascript"),
           "frame-packet.js": ("frame-packet.js", "text/javascript"),
           "live-reader.js": ("live-reader.js", "text/javascript"),
           "gauge.js": ("gauge.js", "text/javascript"),
           "ruler.js": ("ruler.js", "text/javascript"), "ruler.css": ("ruler.css", "text/css"),
           "packing.js": ("packing.js", "text/javascript"),
+          "turn-recovery.js": ("turn-recovery.js", "text/javascript"),
+          "turn-coach.js": ("turn-coach.js", "text/javascript"),
+          "turn-coach.css": ("turn-coach.css", "text/css"),
+          "parcel-rules.js": ("parcel-rules.js", "text/javascript"),
+          "parcel-desk.js": ("parcel-desk.js", "text/javascript"),
+          "parcel-panel.js": ("parcel-panel.js", "text/javascript"),
+          "parcel-panel.css": ("parcel-panel.css", "text/css"),
           "location-proof.js": ("location-proof.js", "text/javascript"),
           "target-search.js": ("target-search.js", "text/javascript"),
           "studio.js": ("studio.js", "text/javascript"), "space.js": ("space.js", "text/javascript")}
@@ -44,7 +54,7 @@ class Web(Base):
             return self.reply(200, "application/json", blob)
         self.reply(200, "application/octet-stream", struct.pack("<I", len(blob))+blob, raw)
 
-    def send_split(self, meta, pair):
+    def send_split(self, meta, pair, *, slab=False):
         """Expose a scheduling hint, never a replacement for body verification."""
         key = meta.get("key", "")
         raw, xyz = pair
@@ -53,6 +63,13 @@ class Web(Base):
                 or len(raw) != 640*480*7 or len(xyz) != 1599*64):
             return self.reply(500, "text/plain")
         blob = encode(meta)
+        if slab:
+            # Only the opt-in E99 envelope is padded. JSON accepts trailing spaces.
+            size = next((n for n in (8192, 16384, 32768, 65536, 128000) if len(blob) <= n), None)
+            if size is None:
+                self.reply(413, "text/plain")
+                return False
+            blob = blob.ljust(size, b" ")
         header = struct.pack("<I", len(blob))+blob
         self.send_response(200)
         if self.close_connection:
@@ -65,6 +82,8 @@ class Web(Base):
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header("X-OmniStereo-Frame", key)
+        if slab:
+            self.send_header("X-OmniStereo-Slab", "fixed-v1")
         self.end_headers()
         self.wfile.write(header)
         self.wfile.write(raw)
@@ -87,15 +106,20 @@ class Web(Base):
         if path.path == "/about":
             supports = getattr(desk, "supports_target", None)
             return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
+                                  draw_relay=self.server.draw_relay,
+                                  printed_entry=stream is not None and "compare" in getattr(desk, "modes", ()),
                                   target_available=stream is not None and callable(supports) and supports() is True,
                                   catalog=history is not None, motion=self.server.trial is not None))
         if path.path == "/bench-clock" and stream and getattr(stream, "profiler", None) is not None:
             return self.send(dict(qpc=time.perf_counter(), session=stream.profiler.begin))
         if path.path == "/live" and stream:
             split = params.get("lead") == ["1"]
+            slab = params.get("slab") == ["1"]
+            if "slab" in params and not (split and slab):
+                return self.reply(400, "text/plain")
             meta, raw = stream.head(params.get("after", [""])[0], with_points="split" if split else True)
             if split and isinstance(raw, tuple):
-                if not self.send_split(meta, raw):
+                if not self.send_split(meta, raw, slab=slab):
                     return
             else:
                 self.send(meta, raw)
@@ -160,11 +184,15 @@ class Web(Base):
                 report = dict(phase="rejected",reason=code)
             return self.send(report)
         if self.path == "/first-view" and desk and self.server.stream:
-            if h.get_all("X-Upright") != ["confirmed"]:
+            walls = h.get_all("X-Printed")
+            move = h.get_all("X-Placement")
+            if (h.get_all("X-Upright") != ["confirmed"] or
+                    (walls is not None and walls != ["same-walls"]) or
+                    (move is not None and (not walls or move != ["floor"]))):
                 return self.reply(400, "text/plain")
             from ..v20.first_view import live
             try:
-                suggestion = live.current(self.server.stream)
+                suggestion = live.current(self.server.stream, same_walls=bool(walls), placement=bool(move))
             except measure.NUMERIC + (KeyError, TypeError, OverflowError):
                 suggestion = dict(phase="unavailable")
             return self.send(suggestion)
@@ -193,6 +221,9 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, stream, desk, history, port=18615, *, trial=None):
+        self.draw_relay = os.environ.get("PG200_DRAW_RELAY", "0")
+        if self.draw_relay not in ("0", "watch", "1"):
+            raise ValueError("invalid_PG200_DRAW_RELAY")
         self.trial = trial if stream is not None else None
         self.stream = stream
         self.ruler = guide_session.Session(stream,history)

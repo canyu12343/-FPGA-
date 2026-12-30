@@ -84,7 +84,7 @@ window.TargetSearch=(()=>{
       Math.hypot(...a.xyz.map((x,i)=>x-b.xyz[i]))<=20;
   }
 
-  function create({once,auto,log,take,lock,show,why,write,available,allowed,busy,fresh=()=>true}){
+  function create({once,auto,log,take,lock,show,why,write,available,allowed,busy,fresh=()=>true,proof=()=>null,accept=()=>true}){
     const summary=log.querySelector('summary'), list=log.querySelector('ol');
     const label=auto.textContent;
     let current=null;
@@ -105,7 +105,7 @@ window.TargetSearch=(()=>{
       list.append(li);
       current.pending=false;
     }
-    function finish(r,note,packet){
+    function finish(r,note,packet,prior=null){
       if(current!==r)return;
       current=null;
       clearInterval(r.timer);
@@ -113,7 +113,7 @@ window.TargetSearch=(()=>{
       progress(r,note);
       lock(false);
       refresh();
-      if(packet)show(packet);
+      if(packet)show(packet,prior);
       write(note+' · '+r.count+' 组，拒绝 '+r.rejected+' 组'+
             (packet?'。显示末组原读数，未核验精度。':'。'));
     }
@@ -190,11 +190,25 @@ window.TargetSearch=(()=>{
               // switch to a still image while the camera is disappearing.
               while(valid()&&r.missingSince!==null)
                 await new Promise(resolve=>setTimeout(resolve,60));
-              if(valid())finish(r,note,packet);
+              // An ordinary comparison can still be displayed after an RX
+              // reset. Do not issue a paired receipt across that boundary.
+              const paired=match&&prior.rx===m.rx_generation&&prior.generation===m.frame.generation;
+              if(valid()){
+                if(!accept(m)){
+                  finish(r,'当前相机或箱体已变化，原读数已撤回。请重新找箱');
+                  return;
+                }
+                const receipt=paired?prior.receipt:null;
+                finish(r,note,packet,receipt);
+                // Return only the exact request identity to an explicit
+                // caller. No packet, frame or pixel survives in the caller.
+                if(receipt)return m.request;
+              }
               return;
             }
             // Never cherry-pick an older match after a disagreement.
-            prior={dims:b.dims.slice(),xyz:b.xyz.slice()};
+            prior={dims:b.dims.slice(),xyz:b.xyz.slice(),receipt:proof(m),
+              rx:m.rx_generation,generation:m.frame.generation};
           }
         }
       }catch(error){

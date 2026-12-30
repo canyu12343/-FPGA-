@@ -100,7 +100,7 @@ def estimate(prior, current, raw, cam, *, anchor=None):
                   shift_px=float(shift), view_shift_px=list(values))
 
 
-def evaluate(prior, frames, report, geom, gen, *, handoff):
+def evaluate(prior, frames, report, geom, gen, *, handoff, issued=None):
     """Called only on the bounded stationary worker, never by the UDP reader."""
     start = perf_counter()
     n = len(prior)+1
@@ -115,6 +115,14 @@ def evaluate(prior, frames, report, geom, gen, *, handoff):
         need(all(cam[k] == report["cam"][k] for k in cam), "different_camera")
         for other in prior:
             visit.after(other.visit)
+        if prior:
+            # An ordinary folded bearing can match while showing the other
+            # end of the carton. Check the *issued* step at both landings.
+            from ..first_view import printed
+            reason = "changed_wall"
+            printed.check_arrival(prior[-1].visit.corners, visit.corners, cam,
+                                  [p.visit.shape for p in prior], visit.shape, issued)
+            reason = "unverified"
         raw = pixels(frames, report, geom)
         from . import identity, fit
         model = report["box"]
@@ -143,9 +151,13 @@ def evaluate(prior, frames, report, geom, gen, *, handoff):
     target = None
     if retained:
         try:
-            target = same_panels(retained, cam)
+            from ..first_view import printed
+            target = printed.plan(visit.corners, cam, [p.visit.shape for p in retained])
         except SAFE_ERRORS:
-            # The established planner remains available to the base series.
             pass
+        if target is None:
+            # Keep the base measurements usable, but never imply the next
+            # ordinary instruction is certified to retain the two panels.
+            retained, decision = (), notice("no_wall_route", n)
     decision["work_ms"] = round((perf_counter()-start)*1000, 2)
     return Review(retained, decision, target)

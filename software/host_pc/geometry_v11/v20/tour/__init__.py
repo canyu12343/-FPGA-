@@ -86,6 +86,11 @@ class Arc:
         need((cam["width"],cam["height"]) in ((640,480),(1280,720)), "unsupported_size")
         # Use the original view and rig checks, including pose consistency.
         safe0, sign0, span0, _, _ = q.sweep(corners, cam, previous)
+        # The preview planner needs these two properties of the unrotated
+        # pose. Retain the exact sweep values. self.direct also checks a
+        # turn direction and is necessarily false at a zero-degree move.
+        self.home_visible = bool(safe0[q.LIMIT])
+        self.home_span = float(span0[q.LIMIT])
         pose = Pose.read(corners, cam)
         mv.novelty(previous[:-1], previous[-1])
         self.count = len(previous)

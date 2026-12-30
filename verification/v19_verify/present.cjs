@@ -194,6 +194,7 @@ function describe(trace) {
         let first=window.studioStatus(), last=first.id, current=first;
         const out={view,duration,raf:0,ids:[],models:[],poses:[],times:[],keys:[],stale:0,mismatched:0,
           thread:first.threaded,pipeline:first.prefetch,lead:first.lead,client:[],start:t,before};
+        if(first.drawRelay)out.drawRelay={begin:first.drawRelay,samples:[]};
         const observesFacets=Object.hasOwn(first,'facetsFrame');
         if(observesFacets)out.facets=[];
         const inspect3D=view==='depth-xyz'&&Object.hasOwn(first,'spatialInk');
@@ -266,6 +267,14 @@ function describe(trace) {
           }
           lastHealthy=t;
           if(!current.threaded)out.client.push(current.lastFrameTimes);
+          if(out.drawRelay){
+            const relay=current.drawRelay;
+            if(!relay||relay.mode!==out.drawRelay.begin.mode)throw Error('changed relay mode');
+            if(relay.sample){
+              if(relay.sample[0]!==current.id)throw Error('different relay exposure');
+              out.drawRelay.samples.push([out.ids.length,...relay.sample]);
+            }
+          }
           if(ink)out.spatial.push([ink.id,ink.kind,ink.crc,ink.xyzCRC,ink.cal,ink.generation,
                                   ink.rxGeneration,ink.corners,ink.strokes,ink.points,ink.onObject]);
           if(facet)out.facets.push(current.id);
@@ -278,10 +287,14 @@ function describe(trace) {
           out.times.push(t-start); out.ids.push(current.id); out.keys.push(current.keys);last=current.id;
         }
         out.elapsed=t-start;
+        if(out.drawRelay)out.drawRelay.end=current.drawRelay;
         out.decoded=current.seen-first.seen;
         out.draws=current.rendered-first.rendered;
         out.headerReads=current.headerReads-first.headerReads;
         out.errors=current.verifyFailures-first.verifyFailures;
+        // Independent from votes, FPS, XYZ and delivery checks. These values
+        // only describe the browser's actual buffer usage during this run.
+        if(first.slab&&current.slab)out.slab={begin:first.slab,end:current.slab};
         // Diagnostic-only snapshots. Never manufacture exposures from HTTP
         // requests, speculative headers, timeouts, or a retired response.
         if(first.transport&&current.transport){
