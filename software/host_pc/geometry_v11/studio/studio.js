@@ -1843,7 +1843,7 @@
    const x=dot3(major.u,center),y=dot3(minor.u,center);
    const angle=Math.atan2(Math.abs(x),Math.abs(y))*180/Math.PI;
    if(!Number.isFinite(angle)||Math.hypot(x,y)<=.25*len)return null;
-   return {angle,dims:b.dims.slice(),center,len,id:m.frame.id,crc:m.frame.crc,
+   return {angle,dims:b.dims.slice(),center,len,id:m.frame.id,crc:m.frame.crc,tick:m.frame.tick,
            up,axis:major.u,sight:turnSight(m.cam,p,axes)};
  }
  function turned(a,b){
@@ -1955,24 +1955,44 @@
    }catch(_){return false}
    finally{s.probing=false}
  }
+ // The page can receive buffered frames more slowly than the sensor took
+ // them. A full bar needs a quarter second on BOTH clocks, including when
+ // deciding to request a first-view plan. OSR3 tick is a decimal uint64.
+ function turnStill(w,a,now){
+   if(!a||typeof a.tick!=='string'||!/^(0|[1-9]\d{0,19})$/.test(a.tick)||
+      BigInt(a.tick)>=(1n<<64n)||a.id!==(a.id>>>0)||a.crc!==(a.crc>>>0))return null;
+   function begin(){
+     return {first:a,last:a,since:now,at:now,ms:0,n:1,recent:[a.crc]};
+   }
+   if(!w||now-w.at>180||now<w.at||!turnStable(w.first,a))return begin();
+   const delta=(a.id-w.last.id)>>>0;
+   if(!delta)return a.tick===w.last.tick&&a.crc===w.last.crc?w:null;
+   if(delta>6)return begin();
+   const elapsed=base=>BigInt.asUintN(64,BigInt(a.tick)-BigInt(base.tick));
+   const dt=elapsed(w.last),d=BigInt(delta);
+   // Same 42 Hz cadence limits as the independent receiver check.
+   if(dt<=630450n*d||dt>=654750n*d||w.recent.includes(a.crc))return null;
+   if(w.recent.length===8)w.recent.shift();
+   w.recent.push(a.crc);
+   w.last=a;w.at=now;w.n++;
+   w.ms=Math.min(now-w.since,Number(elapsed(w.first))/27000);
+   return w;
+ }
  function tryOpening(s,a,now){
    // Request geometric advice only after the same complete live box
    // persists. Never request the eight-frame measurement of a thin view.
    if(!a||s.setup||s.prior.length||s.direct||
       !(s.printPlan&&a.sight===''||['short','long'].includes(a.sight))||
       !Number.isInteger(shown.m.solid?.initial)){s.waitingView=null;return}
-   const old=s.waitingView;
-   if(!old||now-old.at>180||((a.id-old.last.id)>>>0)>6||!turnStable(old.first,a)||
-      old.initial!==shown.m.solid.initial){
-     s.waitingView={first:a,last:a,at:now,since:now,n:1,initial:shown.m.solid.initial};return;
-   }
-   if(a.id===old.last.id||a.crc===old.last.crc)return;
-   old.last=a;old.n++;old.at=now;
+   const initial=shown.m.solid.initial;
+   const old=s.waitingView=turnStill(s.waitingView?.initial===initial?s.waitingView:null,a,now);
+   if(!old||old.last!==a)return;
+   old.initial=initial;
    if(s.printPlan&&old.tries===2&&now-old.sent>=750){
      endTurns('未取得当前箱子的有效路线。请保持双目取景清晰后重试。');
      return;
    }
-   if(old.n>=8&&now-old.since>=250&&old.tries!==2&&(!old.tries||now-old.sent>=750)){
+   if(old.n>=8&&old.ms>=250&&old.tries!==2&&(!old.tries||now-old.sent>=750)){
      old.tries=(old.tries||0)+1;old.sent=now;
      void preposition(s,a);
    }
@@ -2062,20 +2082,14 @@
      if(!gap||gap>=0x80000000||a.crc===from.crc||!(delta>=min-1e-7&&delta<=max+1e-7))
        help='adjust';
    }
-   if(help){
-     s.anchor=null;s.last=null;s.count=0;
-     return help;
+   const w=s.still=help?null:turnStill(s.anchor?s.still:null,a,now);
+   if(!w){
+     s.anchor=s.last=null;s.count=0;
+     return help||'wait';
    }
-   if(s.last){
-     const delta=(a.id-s.last.id)>>>0;
-     if(!delta||a.crc===s.last.crc)return 'wait';
-     if(delta>6||now-s.lastAt>180)s.anchor=null;
-   }
-   s.last=a;s.lastAt=now;
-   if(!turnStable(s.anchor,a)){
-     s.anchor=a;s.since=now;s.count=1;
-   }else s.count++;
-   return s.count>=8&&now-s.since>=250?'take':'settle';
+   if(w.last!==a)return 'wait';
+   s.anchor=w.first;s.last=a;s.lastAt=now;s.since=w.since;s.count=w.n;
+   return w.n>=8&&w.ms>=250?'take':'settle';
  }
  // END guided-turn
  let turning=null;

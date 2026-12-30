@@ -45,7 +45,7 @@ function live(deg,{dims=[260,160,150],x=0,y=0,z=0,roll=0,id=(++seq)>>>0,crc=(id+
     return [15+r*Math.cos(b)-h*Math.sin(b),r*Math.sin(b)+h*Math.cos(b),
       900+z+u*Math.sin(a)+v*Math.cos(a)];
   });
-  return {m:{cam,frame:{id,crc,epoch:99,cal:31,generation:7},origin:'hardware',capture_class:42,
+  return {m:{cam,frame:{id,crc,tick:String(642512*seq),epoch:99,cal:31,generation:7},origin:'hardware',capture_class:42,
     live:true,rx_generation:5,accuracy_verified:false},box:{corners,dims},spatialKind:deg==null?null:'cuboid'};
 }
 function sample(f){return s.turnSample(f.m,f.box)}
@@ -79,7 +79,7 @@ function stopped(g){
   assert.deepEqual(calls,[]);
 }
 function requestOnce(g){
-  assert.equal(g.count,11);
+  assert.equal(g.count,12);
   assert.equal(card.dataset.phase,'read');
   assert.deepEqual(calls,['/do/measure']);
   assert.equal(g.prior.length,1);
@@ -98,7 +98,8 @@ for(const sign of [1,-1]){
   assert.match(text('detail'),/转过目标/);
   assert.match(text('action'),/4°/);
   assert.equal(card.dataset.away,sign===1?'left':'right');
-  feed(65*sign,11);
+  feed(65*sign,11);assert.equal(calls.length,0);
+  feed(65*sign);
   requestOnce(g);
 }
 // Folded bearing increases even though the physical command is negative.
@@ -124,7 +125,7 @@ feed(50,3);assert.equal(card.dataset.phase,'adjust');assert.equal(card.dataset.a
 assert.doesNotMatch(text('detail'),/反侧|转过目标/);
 feed(null);feed(47,5);stopped(retry);
 assert.match(text('stage'),/重测第 3 次/);
-feed(47,11);
+feed(47,11);assert.equal(calls.length,0);feed(47);
 assert.deepEqual(calls,['/do/measure']);
 assert.equal(retry.prior.length,2);
 assert.equal(retry.adjust.sign,1);
@@ -143,7 +144,8 @@ for(const [delta,label] of [[{x:60},/偏右/],[{x:-60},/偏左/],[{z:60},/偏远
   feed(65,10,{z:20,roll:14});stopped(g); // Inside entry threshold only.
   feed(65,5,{z:5,roll:14});stopped(g);
   feed(65,1,{z:5,roll:14});assert.equal(g.count,1);
-  feed(65,10,{z:5,roll:14});requestOnce(g);
+  feed(65,10,{z:5,roll:14});assert.equal(calls.length,0);
+  feed(65,1,{z:5,roll:14});requestOnce(g);
 }
 const bad=start();
 feed(65,18,{y:38});stopped(bad);assert.match(text('evidence'),/底面/);
@@ -164,7 +166,7 @@ feed(65,1,{crc:first.crc});stopped(lost);
 feed(65,1,{id:first.id-1,crc:42});stopped(lost);
 feed(65,5);stopped(lost);feed(65);
 assert.equal(lost.count,1);
-feed(65,9);assert.deepEqual(calls,[]);
+feed(65,10);assert.deepEqual(calls,[]);
 feed(65);requestOnce(lost);
 const reset=start();
 feed(65,6);feed(65,1,{dt:181});stopped(reset);
@@ -173,7 +175,7 @@ feed(null);now+=15000;feed(65);
 assert.equal(session(),null);assert.equal(card.hidden,true);
 assert.match(last,/15 秒/);assert.deepEqual(calls,[]);
 seq=0xfffffff9;
-const wrapped=start();feed(65,11);requestOnce(wrapped);
+const wrapped=start();feed(65,12);requestOnce(wrapped);
 console.log('PASS recovery rechecks, replay, nonconsecutive frames, expired session and uint32 rollover');
 
 // A visible branch change cannot be repaired by an endpoint that only
@@ -186,7 +188,7 @@ assert.match(text('action'),/停止本组/);
 feed(null);feed(65,20);stopped(uncertain);
 s.guideRepeat();
 assert.equal(session(),null);
-const fresh=start();feed(65,11);requestOnce(fresh);
+const fresh=start();feed(65,12);requestOnce(fresh);
 const nearSquare=[260,250,150],square=start(46,66,{dims:nearSquare});
 feed(90,1,{dims:nearSquare});feed(93,1,{dims:nearSquare});
 feed(66,16,{dims:nearSquare});stopped(square);

@@ -12,7 +12,7 @@ async function probe(row,kind){
   let now=5,id=150,fired=0,asked=0,release,notes=[];
   function frame(item=row){
     const m=structuredClone(item.start);
-    m.frame.id=++id;m.frame.crc=500+id;
+    m.frame.id=++id;m.frame.crc=500+id;m.frame.tick=String(642512*id);
     return {m,spatialKind:'cuboid',box:m.solid.box};
   }
   const s=vm.createContext({
@@ -27,7 +27,7 @@ async function probe(row,kind){
       assert.equal(url,'/first-view');asked++;
       assert.equal(options.headers['X-Printed'],'same-walls');
       const m=structuredClone(row.rotation);
-      m.frame.id=id;m.frame.crc=id+500;
+      m.frame.id=id;m.frame.crc=id+500;m.frame.tick=String(642512*id);
       if(kind==='overlap'||kind==='expired'){
         m.age_ms=135;m.planning_ms=110;now+=kind==='overlap'?120:195;
       }

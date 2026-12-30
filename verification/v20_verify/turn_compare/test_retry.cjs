@@ -14,7 +14,7 @@ function sample(angle,id,x=15){
     return [x+c*u-s*v,i&1?-75:75,900+s*u+c*v];
   });
   return {cam,box:{dims,corners},origin:'inspection',live:false,mode:'measure',outcome:'solid',
-    frame:{id,crc:10000+id,cal:1,epoch:99,generation:2},rx_generation:4,capture_class:42,
+    frame:{id,crc:10000+id,tick:String(id*642512),cal:1,epoch:99,generation:2},rx_generation:4,capture_class:42,
     request:'shot'+id,accuracy_verified:false,
     evidence:{solver:'v19_refine',visibility:'checked',used_reference:false}};
 }

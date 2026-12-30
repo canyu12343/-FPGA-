@@ -16,7 +16,7 @@ async function exercise(item,mode='ok'){
  function packet(source){
    const m=structuredClone(source);
    m.origin='hardware';m.live=true;m.accuracy_verified=false;
-   m.frame.id=++id;m.frame.crc=500+id;m.solid??={initial:id-12};
+   m.frame.id=++id;m.frame.crc=500+id;m.frame.tick=String(642512*id);m.solid??={initial:id-12};
    return {m,spatialKind:'cuboid',box:m.box??m.solid.box};
  }
  const sx={

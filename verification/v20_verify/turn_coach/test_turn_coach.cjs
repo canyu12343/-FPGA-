@@ -16,7 +16,7 @@ function sample(deg,dims=[260,160,150]){
     const x=(i&2 ? .5 : -.5)*dims[0],z=(i&4 ? .5 : -.5)*dims[1];
     return [15+c*x-s*z,(i&1 ? -.5 : .5)*dims[2],900+s*x+c*z];
   });
-  return turnSample({cam,frame:{id:++serial,crc:9000+serial}},{corners,dims});
+  return turnSample({cam,frame:{id:++serial,crc:9000+serial,tick:String(642512*serial)}},{corners,dims});
 }
 function cue(before,after){
   return {away:after>before?'right':'left',angle_deg:Math.abs(after-before),
@@ -123,7 +123,7 @@ still(show(step(repeated,{...sample(51),crc:previous.crc},1020)));
 still(show(step(repeated,{...sample(52),id:previous.id},1040)));
 const narrow=step(initial(),sample(0));
 assert.match(show(narrow).action,/窄面/);
-narrow.session.waitingView={n:5,since:800,at:1000,last:narrow.sample};
+narrow.session.waitingView={n:5,since:800,at:1000,ms:190,last:narrow.sample};
 const probe=show(narrow);still(probe);assert.equal(probe.phase,'probe');assert.equal(probe.progress,5/8);
 narrow.session.waitingView.tries=2;
 assert.equal(show(narrow).phase,'check');
@@ -138,13 +138,14 @@ let input;
 for(let i=0;i<8;i++)input=step(session,sample(27),100+25*i);
 const stable=show(input);
 assert.equal(stable.phase,'hold');assert.equal(stable.frames,8);
-assert.equal(stable.ms,175);assert.equal(stable.progress,.7);
+assert.equal(stable.ms,166);assert.equal(stable.progress,166/250);
 const duplicate=show(step(session,{...input.sample},301));
-assert.equal(duplicate.phase,'wait');assert.equal(duplicate.progress,.7);
-const take=show(step(session,sample(27),350));
+assert.equal(duplicate.phase,'wait');assert.equal(duplicate.progress,166/250);
+for(let i=0;i<3;i++)assert.equal(show(step(session,sample(27),350+i*24)).phase,'hold');
+const take=show(step(session,sample(27),422));
 assert.equal(take.phase,'read');assert.equal(take.progress,1);still(take);
 const slower=initial();
-for(let i=0;i<6;i++)input=step(slower,sample(27),100+50*i);
+for(let i=0;i<6;i++){serial++;input=step(slower,sample(27),100+50*i)}
 assert.equal(show(input).progress,.75);
 assert.equal(show(step(slower,sample(27),540)).frames,1);
 assert.equal(show(step(slower,null,560)).progress,0);

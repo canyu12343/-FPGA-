@@ -28,7 +28,7 @@ let posts=0, start=0, now=1, message='', result='', s, race=false, move=false;
 const frame=(r,id)=>{
  const m=structuredClone(r.m);
  m.origin='hardware';m.live=true;m.accuracy_verified=false;
- m.frame.id=id;m.frame.crc=500+id;
+ m.frame.id=id;m.frame.crc=500+id;m.frame.tick=String(642512*id);
  return {m,spatialKind:'cuboid',box:m.box};
 };
 const sx={

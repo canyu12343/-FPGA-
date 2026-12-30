@@ -60,12 +60,14 @@
     function show(phase,action,detail,evidence){
       return {...view,phase,action,detail,evidence};
     }
-    function progress(n,since,at){
-      if(!Number.isInteger(n)||n<1||![since,at].every(Number.isFinite)||
+    function progress(windowState){
+      if(!windowState)return;
+      const {n,since,at,ms}=windowState;
+      if(!Number.isInteger(n)||n<1||![since,at,ms].every(Number.isFinite)||ms<0||
          since<s.started||since>at||at>now)return;
       // Use the last counted exposure, never wall time between callbacks.
       view.frames=Math.min(n,8);
-      view.ms=Math.min(Math.floor(at-since),250);
+      view.ms=Math.floor(Math.min(ms,at-since,250));
       view.progress=Math.min(view.frames/8,view.ms/250);
     }
     // onTurnFrame stores the new object in s.seen only for a new id AND
@@ -77,7 +79,7 @@
     const pause=()=>show('pause','先停下，核对原底面','转向不明确，请勿按上次角度继续转',evidence);
     if(s.probing)return show('probe',s.printPlan?'正在预演三个停点':'保持不动，正在核对试摆','只检查当前姿态，这一步不计次',evidence);
     if(s.reading||state==='take'){
-      if(live&&!s.conflict)progress(s.count,s.since,s.lastAt);
+      if(live&&!s.conflict)progress(s.still);
       return show('read','保持不动，等本次记入','精测另取 8 对新图，确认前不要转箱',
         s.conflict?'姿态有变化':evidence);
     }
@@ -93,7 +95,7 @@
     if(a.sight==='edge')return show('pause','让箱体在双目画面内留边','保持机位，核对箱底中心的位置','箱体靠近画面边缘');
     if(a.sight==='pose')return show('pause','停止本组并检查相机','核对标定和纸箱底面后重新开始','姿态信息不足');
     if(!live||state==='wait'){
-      if(state==='wait'&&s.last&&now-s.lastAt<=180)progress(s.count,s.since,s.lastAt);
+      if(state==='wait'&&s.last&&now-s.lastAt<=180)progress(s.still);
       return show('wait','先保持不动，等待新帧','收到新的完整观测后再调整','本帧未计入静稳检查');
     }
     if(s.conflict||state==='pending'||now<s.waitUntil)
@@ -101,17 +103,17 @@
     if(state==='plan')return show('pause','停止本组，重新确认实物','未取得可信的下一步转向',evidence);
     if(state==='preflight'){
       const w=s.waitingView;
-      if(w&&frame(a,w.last))progress(w.n,w.since,w.at);
+      if(w&&frame(a,w.last))progress(w);
       return show('probe','先静置，准备规划三个停点','先确认三个方向都能看见同一对印刷面',evidence);
     }
     if(state==='settle'&&!a.sight&&frame(a,s.last)){
-      progress(s.count,s.since,s.lastAt);
+      progress(s.still);
       return show('hold','取景到位，松手静置','达到两项要求后自动精测，等记入再动',evidence);
     }
     if(thin&&!total&&!s.setup){
       const w=s.waitingView;
       if(w&&frame(a,w.last)&&w.tries!==2){
-        progress(w.n,w.since,w.at);
+        progress(w);
         return show('probe','先静置，等试摆建议','正在检查初始取景，这一步不计次',evidence);
       }
       return show('check','斜放纸箱，多露出'+thin,'两眼都需看清相邻两面，勿遮挡箱角',evidence);
