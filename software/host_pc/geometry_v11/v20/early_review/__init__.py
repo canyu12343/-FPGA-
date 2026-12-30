@@ -32,7 +32,8 @@ class EarlyBook(CaptureBook):
         *,
         engine,
         packed=False,
-        parallel_identity=False
+        parallel_identity=False,
+        fast_review=False,
     ):
         need(
             callable(getattr(engine, "prepare", None))
@@ -40,6 +41,9 @@ class EarlyBook(CaptureBook):
             "invalid_engine",
         )
         need(type(parallel_identity) is bool, "invalid_identity_mode")
+        need(type(fast_review) is bool, "invalid_review_mode")
+        self._fast_review = fast_review
+        self._reviewer_name = "fast_seal" if fast_review else "review_once"
         # CaptureBook validates the profile, camera and binding and connects
         # to the prebuilt checked reader only when explicitly requested.
         super().__init__(profile, cam, source=source, grid_sha=grid_sha, packed=packed)
@@ -57,7 +61,7 @@ class EarlyBook(CaptureBook):
                     packed=self.packed,
                     binding_sha=self.header["binding_sha"],
                     parallel_identity=self.parallel_identity,
-                    reviewer="review_once",
+                    reviewer=self._reviewer_name,
                     visits=self._stops,
                     joint=self._joint,
                     abort=self.abort,
@@ -221,7 +225,14 @@ class EarlyBook(CaptureBook):
         plan, held, originals, stamps, diagnostic = self._seal(timing)
         retired = perf_counter()
         self._checkpoint()
-        result = review_once.review(plan, held, independent=True, originals=originals)
+        if self._fast_review:
+            from .. import fast_seal
+
+            stats = {}
+            result = fast_seal.review(plan, held, independent=True, originals=originals, stats=stats)
+            timing["review_counts"] = stats
+        else:
+            result = review_once.review(plan, held, independent=True, originals=originals)
         reviewed = perf_counter()
         del originals, held
         self._checkpoint()
@@ -238,7 +249,7 @@ class EarlyBook(CaptureBook):
             parallel_identity=self.parallel_identity,
             batched_difference=getattr(self.engine, "batched", False) is True,
             ordered_seed_rows=getattr(self.engine, "ordered", False) is True,
-            reviewer="review_once",
+            reviewer=self._reviewer_name,
             hypothesis_only=True,
         )
         timing.update(
