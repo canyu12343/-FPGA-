@@ -2130,11 +2130,19 @@
  }
  // END guided-turn
  let turning=null;
+ const coachSawBox=new WeakSet();
  function coachFrame(sample,state){
    if(!globalThis.OmniTurnCoach)return null;
    const active=turning&&state!=='hidden'&&!document.hidden&&!$('sheet').open&&canRotate();
+   // Expose only the current decoded observation. A trial suggestion never
+   // enters turnSample, the still window or the same-carton controller.
+   if(turning&&shown?.spatialKind==='cuboid')coachSawBox.add(turning);
+   const opening=active&&!sample&&!turning.seen&&!turning.prior.length&&!coachSawBox.has(turning)&&
+     turning.generation===generation&&shown.owner===generation&&turning.profile===cameraKey(shown.m)&&
+     !shown.box&&!shown.pose&&!shown.facet&&!shown.spatialKind&&shown.m.key&&age()>=0&&age()<=180?
+     {m:shown.m,plane:shown.plane,xyz:shown.xyz,low:shown.poorLight,blocked:blocked(shown.m)}:null;
    return OmniTurnCoach.render($('turnCoach'),active?
-     {session:turning,sample,state,now:when(),turned,isTurnTarget,isOpening}:null);
+     {session:turning,sample,state,now:when(),turned,isTurnTarget,isOpening,opening}:null);
  }
  function cameraKey(m){
    return [m.frame.cal,m.frame.epoch,m.frame.generation,m.rx_generation,m.capture_class].join('/');

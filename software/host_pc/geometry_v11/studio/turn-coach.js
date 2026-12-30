@@ -15,6 +15,61 @@
     vector(a.dims)&&a.dims.every(n=>n>0)&&a.dims[0]>=a.dims[1]&&
     Number.isFinite(a.angle)&&a.angle>=0&&a.angle<=90&&stamp(a.id)&&stamp(a.crc);
 
+  // Display-only history. Do not advance s.lastSeen, establish a tracking
+  // identity or give a single-face observation any of the eight still votes.
+  const openingClocks=new WeakMap();
+  function firstSight({session:s,state,opening,now}){
+    if(!opening||s.seen||s.track!=null||s.trackGap||s.searchProof||s.reidentify||
+       s.setup||s.direct||s.move||s.adjust||s.conflict||s.identityGate||now<s.waitUntil||
+       !['start','wait','preflight'].includes(state))return null;
+    const {m,xyz,plane,low,blocked}=opening,f=m?.frame,v=m?.solid,t=m?.tracking;
+    if(m?.live!==true||m.origin!=='hardware'||m.accuracy_verified!==false||
+       m.capture_class!==42||f?.epoch!==99||!m.loc_ok||m.loc_error||
+       !Number.isFinite(m.dt)||Math.abs(m.dt)>1||m.confidence_layout!=='axes_r4_q6_v11'||
+       ![f.id,f.crc,f.cal,f.generation,m.rx_generation,xyz?.crc].every(stamp)||
+       m.xyz8?.frame!==f.id||m.xyz8.raw_crc!==f.crc||xyz.frame!==f.id||xyz.crc!==m.xyz8.crc||
+       !v||v.state==='live'||v.box||v.pose||v.facet||m.box||t?.volume!==false||
+       (v.frame!=null&&v.frame!==f.id)||(v.crc!=null&&v.crc!==f.crc)||
+       typeof f.tick!=='string'||!/^(0|[1-9]\d{0,19})$/.test(f.tick))return null;
+    const tick=BigInt(f.tick);
+    if(tick>=(1n<<64n)||m.key!==[f.id.toString(16).padStart(8,'0'),tick.toString(16).padStart(16,'0'),
+       f.crc.toString(16).padStart(8,'0')].join('-'))return null;
+    const last=openingClocks.get(s),recent=last?.recent||[];
+    const gap=last?(f.id-last.id)>>>0:0;
+    if(last){
+      const dt=BigInt.asUintN(64,tick-last.tick),n=BigInt(gap);
+      if(!gap||gap>=0x80000000||recent.includes(f.crc)||now<=last.at||
+         dt<=630450n*n||dt>=654750n*n)return null;
+    }
+    if(recent.length===8)recent.shift();
+    recent.push(f.crc);
+    openingClocks.set(s,{id:f.id,tick,at:now,recent});
+    if(!last||state==='start'||gap>6||now-last.at>180)return null;
+    if(!Array.isArray(m.luma)||m.luma.length!==2||
+       !m.luma.every(y=>Number.isFinite(y)&&y>=0&&y<=255))return null;
+    const weak=(m.luma[0]<33?1:0)+(m.luma[1]<33?2:0);
+    if(weak!==m.weak_eye||low!==!!(weak||m.dark||m.dim))return null;
+    if(low)return weak===1?'dark-left':weak===2?'dark-right':'dark';
+    if(m.glare===true)return 'glare';
+    if(m.glare!==false)return null;
+    if(blocked)return 'center';
+    const h=t.view,p=plane?.corners,b=m.cam?.baseline_mm;
+    if(!t.stable||!h?.angle_deg)return ['discovering','checking'].includes(v.state)?'collect':'center';
+    if(t.stable!==true||!Number.isInteger(t.votes)||t.votes<3||t.votes>5||
+       !plane||plane!==t.plane||plane.thickness_observed!==false||
+       !Array.isArray(p)||p.length!==4||!p.every(q=>vector(q)&&q[2]>0)||
+       !Number.isFinite(b)||b<=0||b>=500||!['left','right'].includes(h?.away)||
+       !Number.isInteger(h.angle_deg)||h.angle_deg<5||h.angle_deg>55||h.angle_deg%5)return null;
+    // Corroborate the given end against observability.view's signed
+    // projection and dead band. Never invent a direction from the plane.
+    const a=p[0].map((x,i)=>(p[1][i]+p[2][i]-x-p[3][i])/2);
+    const c=p[0].map((x,i)=>(x+p[1][i]+p[2][i]+p[3][i])/4);
+    const width=Math.hypot(...a),projection=(c[0]-b/2)*a[0]+c[1]*a[1]+c[2]*a[2];
+    if(!(a[0]>0&&width>=2&&Math.abs(a[1])<=.25*width&&Number.isFinite(projection))||
+       h.away!==(projection<-.03*width*width?'left':'right'))return null;
+    return h.away;
+  }
+
   // Use signed turns only. The folded camera bearing can increase or
   // decrease for the same physical turn, and cannot identify an endpoint.
   function movement({session:s,sample:a,turned,isTurnTarget,isOpening}){
@@ -82,6 +137,24 @@
       if(live&&!s.conflict)progress(s.still);
       return show('read','保持不动，等本次记入','精测另取 8 对新图，确认前不要转箱',
         s.conflict?'姿态有变化':evidence);
+    }
+    if(!a&&!total){
+      const cue=firstSight(input);
+      if(cue){
+        const time='约 '+Math.max(1,Math.ceil((15000-now+s.lastSeen)/1000))+' 秒后停止';
+        if(cue==='dark')return show('wait','先给箱面和桌面补光','两眼都能看清后再摆箱',time);
+        if(cue.startsWith('dark-'))return show('wait','检查'+(cue==='dark-left'?'左':'右')+'镜头是否被挡',
+          '单眼偏暗，先不要转箱',time);
+        if(cue==='glare')return show('wait','避开直射镜头的强光','让箱面和桌面都能看清',time);
+        if(cue==='collect')return show('wait','松手，等双目找第二面','先保持箱子静止，还没开始计次',time);
+        if(cue==='center')return show('wait','把箱子放在两眼画面中央','露出箱底四周的桌面，手离开箱角',time);
+        view.away=cue;
+        return show('probe','试摆 · 画面'+(cue==='right'?'右':'左')+'端慢慢往远处转',
+          '绕箱底中心转，露出相邻面就先停','已定位正面 · '+time);
+      }
+      if(!s.seen&&!s.trackGap&&s.track==null&&!s.searchProof&&!s.move&&!s.setup&&
+         (state==='wait'||state==='preflight'))
+        return show('wait','先保持不动，等待新画面','暂时无法确认摆放方向',evidence);
     }
     if(state==='start')return show('start','让两眼都看清宽面和窄面','同一只箱，保持原底面和机位',evidence);
     if(state==='placement'&&s.move&&!total&&s.printPlan){
