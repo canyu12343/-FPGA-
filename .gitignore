@@ -35,6 +35,7 @@ Thumbs.db
 .idea/
 
 # Keep measurements and local capture audits out of Git.
+/verification/v20_verify/*/_runs/
 /datasets_external/
 /verification/teammate_field_kit/captures/
 /verification/teammate_field_kit/live_watch/
