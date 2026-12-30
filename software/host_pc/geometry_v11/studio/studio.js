@@ -1577,7 +1577,7 @@
    checkDesk(deskProof);
    if(old!==deskProof.state)recheckPanel();
  }
- function reviewPair(item,m){
+ function reviewPair(item,m,focus=''){
    const pose=turnSample(m,m.box);
    if(!pose||repeatState||front||turning||!checkDesk(deskProof))return;
    const witnessed=deskProof.lastSeen;
@@ -1588,7 +1588,7 @@
    back();
    const notice=document.createElement('p');
    notice.textContent='保持原箱和箱位，等待双目重新看清完整箱体，最多 15 秒。找箱的两组曝光不计入三停。';
-   reviewRequest={end,witnessed,crc,notice,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
+   reviewRequest={end,witnessed,crc,notice,focus,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
    dialog('找箱完成 · 等待新画面',[notice],[['取消复核',()=>cancelReview()]]);
  }
  function checkParcelTime(){
@@ -1622,13 +1622,17 @@
    }
    if(r.ready||state!=='current')return;
    r.ready=true;r.expires=when()+180000;
-   r.notice.textContent='新画面与找箱结果相符。请再次核对原箱，找箱的两组曝光均不计入三停。';
+   r.notice.textContent='新画面与找箱结果相符。请再次核对原箱，找箱的两组曝光均不计入三停。'+
+     (r.focus?'分道临界，重点复量'+r.focus+'。保持箱底不变，让两眼看全箱角与底边。':'');
    confirmTurns(compare=>{
      if(reviewRequest!==r)return;
      if(reviewCurrent(r)!=='current'){cancelReview('现场无法核对，请重新找箱。');return}
      reviewRequest=null;
      startTurns(compare);
-     if(turning)turning.excluded={frame:r.witnessed,crc:r.crc};
+     if(turning){
+       turning.excluded={frame:r.witnessed,crc:r.crc};
+       turning.parcelFocus=r.focus;
+     }
    },r.notice);
  }
  function dispatchPanel(item,hint){
@@ -1647,7 +1651,7 @@
      !expiredTickets.has(series)&&series===repeatState&&series.parcelOwner===generation;
    const panel=OmniDispatchPanel.panel(item,hint,authorize,pending);
    if(item?.source==='pair'&&(pending()||panel.canReview())&&!repeatState&&!front&&turnSample(bound,bound.box))
-     buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound),'pairReview']);
+     buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound,panel.reviewFocus()),'pairReview']);
    if(item?.source==='series'&&repeatState?.total===3){
      const owner=repeatState;
      buttons.push(['结束本组，准备下一件',()=>{
@@ -2288,7 +2292,7 @@
      s.roofViews=roofViews;
      const proofs=[...(s.proofs||[]),typeof parcelProof==='function'?parcelProof(m):null];
      s.proofs=proofs;
-     repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare,proofs,
+     repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare,proofs,parcelFocus:s.parcelFocus,
        parcelOwner:generation,parcelEnd:{frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
        box:{dims:m.box.dims,xyz:m.box.xyz},pose:p}};
      if(s.lostWhileReading){
@@ -2572,6 +2576,14 @@
    const volumeSpan='三次分别计算的体积范围为 '+fmt(Math.min(...volumes),3)+'～'+fmt(Math.max(...volumes),3)+' L。';
    const check=summary.ok&&summary.projection;
    const advice=[];
+   if(memo.parcelFocus){
+     const parts=['长','宽','高'].flatMap((name,i)=>{
+       if(!memo.parcelFocus.includes(name))return [];
+       const a=memo.mm.map(d=>d[i]);
+       return [name+' '+fmt(Math.min(...a),1)+'～'+fmt(Math.max(...a),1)+' mm'];
+     });
+     advice.push('上次分道需要复量的边，本次三停测得'+parts.join('，')+'。这些是观测范围。请再按复测值核对通道。');
+   }
    if(secondary)advice.push(secondary.note);
    const roof=surfaceNote(memo,true);
    if(roof)advice.push(roof);

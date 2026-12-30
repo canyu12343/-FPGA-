@@ -191,7 +191,8 @@
       ui.arrow.setAttribute('transform',v.away==='left'?'translate(120 0) scale(-1 1)':'');
     }
     set(ui.count,'已记 '+v.total+' / 3');
-    set(ui.stage,v.stage);
+    const focus=input?.session?.parcelFocus;
+    set(ui.stage,focus?v.stage+' · 复量'+focus:v.stage);
     set(ui.proof,v.evidence);
     set(ui.action,v.action);
     set(ui.detail,v.detail);

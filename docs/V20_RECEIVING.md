@@ -23,6 +23,18 @@
 
 [换箱审计](../verification/v20_verify/parcel_audit/README.md)列出历史风险和测试边界。未间断地换上外观、姿态和尺寸极相似的实物，系统无法凭两眼画面保证身份。交件核对仍需操作员负责。
 
+## 临界件先复量哪一边
+
+物件可能走不同通道时，「临界 · 请复量」下方会显示外形下界和上界的去向，并指出优先核对的边。例子用 289 × 180 × 120 mm，默认每侧空 5 mm，边长浮动 3%。A 道长向可用 290 mm，下界能通过，上界只能走 B。若其余两边仍保留原浮动，长度围绕 289 mm 收窄到 ±1 mm 内，两端才都能通过 A。此时**仍显示临界**。±1 mm 是分道对读数的要求，不能当成相机的实际精度，也不要通过减小浮动来代替复测。
+
+1. 在「同一箱，转面复核」之前检查关键边两端的棱。核对高度时保留接地边与箱顶，核对底边时两眼都要看清宽窄面交线。不要改变朝上的箱面。
+2. 同箱确认和转面提示保留关键边名称。三停报告显示这些边实际观测的最小值和最大值。首次自动找箱的数值、通道上限和模拟范围都不送进求解器。
+3. 返回分拣会使用三停实测范围重新计算。新读数可能改变中心和最小通道。仍临界时转人工，不缩小范围强行分道。
+
+计算先逐一检查长、宽、高，再检查两边组合，最后检查三边。只收窄当前组合，其余边保留所有观测及浮动。按 0.1 mm 的步长找出维持同一判定的最大对称范围。优先选择边数最少的组合，同数量时选择允许范围较大的组合。通道优先顺序固定，尺寸增大只能减少可用通道。上下界选择同一通道时，中间尺寸不会多出比它优先的可用通道。
+
+[独立八角复算](../verification/v20_verify/flow_check/test_focus.cjs)使用已封存的 19 次建模结果，通道从 70% 到 100% 共 31 档。允许翻转的 89 次临界试算中，优先核一边 74 次、两边 15 次。保持直立的 57 次临界试算中分别为 51 和 6 次。重复改变通道用于检查逻辑。还没有测量操作者实际节省的时间。
+
 ## 登记前移走箱子会怎样
 
 - 手动静置测量后，请在报告出现的 15 秒内进入分拣。系统再给 15 秒等待同源新框。点击前会重新核对当前画面。已经恢复实时的静置和双次找箱最多保留 3 分钟操作时间，后续新帧不会续期。
@@ -69,12 +81,14 @@
 
 **实跑范围**　已在独立无头 Edge 中打开 E97 本机只读回放，依次检查包裹展示、空场拒测、摆放方向、不合法设置、页面布局和回退。另用[三停交接测试](../verification/v20_verify/logistics/TURN.md)检查连续处理。回放只提供分拣预览，不能据此宣称现场已称重、已计费或已执行分拣。
 
-从仓库根目录执行。前三条只需 Node，第四条要求本机已封存的开发预测，第五条运行小型合成求解。最后一条需要本机授权的开发回放、Edge 及可用的 Playwright 模块，使用临时只读端口和独立无头浏览器，不触碰当前浏览器。
+从仓库根目录执行。带 `--e97` 的命令要求本机已封存的开发预测，去掉这个参数即可只跑合成用例。第一条 Python 命令运行小型合成求解。最后一条需要本机授权的开发回放、Edge 及可用的 Playwright 模块，使用临时只读端口和独立无头浏览器，不触碰当前浏览器。
 
 ```powershell
 node verification/v20_verify/logistics/test_rules.cjs
 node verification/v20_verify/logistics/test_desk.cjs
 node verification/v20_verify/flow_check/test_series_progress.cjs
+node verification/v20_verify/flow_check/test_focus.cjs --e97
+node verification/v20_verify/flow_check/test_focus_flow.cjs
 node verification/v20_verify/logistics/test_desk.cjs --e97
 python -s -B -X utf8 verification/v20_verify/logistics/test_handoff.py
 python -s -B -X utf8 verification/v20_verify/logistics/test_edge.py --run

@@ -151,6 +151,45 @@
   // Append scalar evidence after the original 19 columns. Each observation
   // corresponds to the next eight exposure keys, in acquisition order.
   const axes=['长','宽','高'];
+  // Smallest set of physical sides that could settle a review. Keep
+  // unselected sides' full intervals, including every observed position.
+  // Intersect selected sides with a band about the reported values. Larger
+  // dimensions can only lose gates or exceed limits, never regain a gate.
+  // Hence endpoint agreement suffices for a fixed gate order (also upright).
+  // Sensitivity only. Never replace plan(), a measurement or a bin.
+  function focus(item,config){
+    const p=plan(item,config);
+    if(p.kind!=='review')return null;
+    const cfg={...config,limits:p.limits,rankedLimits:true};
+    const stable=(mask,tenths)=>{
+      const radius=tenths/10;
+      const endpoint=(a,sign)=>lane(rules.evaluate(a.map((num,i)=>{
+        if(!(mask&(1<<i)))return num;
+        return sign<0?Math.max(num,item.dims[i]-radius):Math.min(num,item.dims[i]+radius);
+      }),cfg));
+      return endpoint(p.low,-1)===endpoint(p.high,1);
+    };
+    const all=[0,1,2];
+    for(const family of [[1,2,4],[3,5,6],[7]]){
+      let best=null;
+      for(const mask of family){
+        if(!stable(mask,0))continue;
+        let lo=0,hi=1+Math.ceil(10*Math.max(...all.map(i=>
+          Math.max(item.dims[i]-p.low[i],p.high[i]-item.dims[i]))));
+        while(hi-lo>1){
+          const mid=(lo+hi)>>>1;
+          if(stable(mask,mid))lo=mid;
+          else hi=mid;
+        }
+        if(!best||lo>best.tenths)best={mask,tenths:lo};
+      }
+      if(best){
+        const names=all.filter(i=>best.mask&(1<<i)).map(i=>axes[i]).join('、');
+        return Object.freeze({...best,names,lower:labels[lane(p.lo)],upper:labels[lane(p.hi)]});
+      }
+    }
+    throw Error('尺寸中心与观测区间不一致');
+  }
   const sides=(prefix,suffix='')=>axes.map(axis=>prefix+axis+suffix+' mm');
   const auditFields=['观测组数','取值依据',
     ...[1,2,3].flatMap(i=>['第'+i+'组末帧号',...sides('第'+i+'组')]),
@@ -236,7 +275,7 @@
     }
     return Object.freeze({add,check,receipt,overlaps,csv,list:()=>rows.slice()});
   }
-  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,defaults,ledger,labels:Object.freeze(labels)});
+  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,focus,defaults,ledger,labels:Object.freeze(labels)});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.OmniDispatch=api;
 })(globalThis);

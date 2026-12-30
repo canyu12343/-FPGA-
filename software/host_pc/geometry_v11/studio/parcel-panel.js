@@ -136,6 +136,9 @@ window.OmniDispatchPanel=(()=>{
     root.append(head,metrics,lanes,orientation,fit,note,editor,actions,list,
       el('div','pd-small','仅作分拣建议。体积重按外尺寸换算，未接电子秤，不计费。登记仅保留在本页内存，刷新前请导出。'));
     root.canReview=()=>item?.source==='pair'&&!ledger.check(item)&&authorize();
+    // Pass only the names of the sides. The solver cannot see gate sizes,
+    // suggested ranges or earlier estimates.
+    root.reviewFocus=()=>root.canReview()?desk.focus(item,read())?.names||'':'';
     root.recheck=()=>{
       if(!item||ledger.check(item)||root.dataset.valid!=='yes')return;
       save.disabled=!authorize();
@@ -157,9 +160,10 @@ window.OmniDispatchPanel=(()=>{
         note.textContent='部分曝光与已登记记录重合，不能再分道。请核对原收据或换件重新测量。';
         message.textContent=ledger.check(item);return;
       }
-      let p,active;
+      let p,active,focus;
       try{
         active=ticket?.settings||read();p=item?desk.plan(item,active):null;
+        if(p?.kind==='review')focus=desk.focus(item,active);
         if(ticket){
           populate(active,true);caption.textContent='登记时条件 · 只读';
         }else config=active;
@@ -186,7 +190,9 @@ window.OmniDispatchPanel=(()=>{
       const kg=fmt(p.lo.volumeKg,3)+'～'+fmt(p.hi.volumeKg,3)+' kg';
       const pose=p.vertical===2?'保持箱底朝下':p.vertical===0?'将箱底长边竖起':'将箱底短边竖起';
       const detail=ok?pose+'。计入浮动后，最紧一轴仍余 '+fmt(Math.min(...p.hi.best.slack),1)+' mm。':
-        p.kind==='review'?'可能跨通道或超限，请换角度复量。':
+        focus?'下界为'+focus.lower+'，上界为'+focus.upper+'。优先复量'+focus.names+'。'+
+          (focus.tenths?'按当前读数试算，这些边各收窄至 ±'+fmt(focus.tenths/10,1)+' mm 内即可消除分歧。':
+          '按当前读数试算，±0.1 mm 仍有分歧，请人工核对。')+' 实际分道仍需重新测量。':
         p.kind==='oversize'?'外形超过三边上限，请转人工。':'三条通道均缺少余隙，请转人工。';
       note.textContent=detail+' 边长按 ±'+p.margin+'% 复核，体积重范围 '+kg+'。';
       if(ticket)message.textContent='已登记第 '+ticket.rec.id+' 件 · '+desk.labels[ticket.rec.kind]+' · 条件已锁定';
