@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>OmniStereo · 智能分拣演示台</title>
+<link rel="stylesheet" href="demo.css">
+<script defer src="../host_pc/geometry_v11/studio/parcel-rules.js"></script>
+<script defer src="../host_pc/geometry_v11/studio/parcel-desk.js"></script>
+<script defer src="demo.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap topline">
+    <div class="brand"><svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true">
+      <path d="M1 8 15 1 29 8 15 15Z" fill="#65dfbe"/><path d="M1 10 14 17V31L1 24Z" fill="#18a989"/>
+      <path d="M16 17 29 10V24L16 31Z" fill="#b7f6e4"/></svg>OmniStereo</div>
+    <span class="family">PG200 &nbsp; / &nbsp; 智能物流</span>
+    <span class="mode">离线演示</span>
+    <button id="print" class="ghost">打印分区牌</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="headline">
+    <div><h1>包裹分拣台</h1><p>用三边尺寸选择最小可用通道。切换摆放限制，观察同一件包裹的去向。</p></div>
+    <button class="queue" id="queue"><span aria-hidden="true">▶</span> 连播 5 件</button>
+  </div>
+  <div class="columns">
+    <section class="board card">
+      <div class="machineHead"><h2>分拣动线</h2><span id="stageText">等待试分</span></div>
+      <div class="floor" id="floor">
+        <svg id="diagram" viewBox="0 0 890 456" role="img" aria-label="左侧入口进入分流台，右侧从上到下为 A、B、C 三条通道。待复量或超限件留在人工复核区。">
+          <defs>
+            <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#aebcc2" opacity=".45"/></pattern>
+            <linearGradient id="roller" x2="1" y2="0"><stop stop-color="#8595a2"/><stop offset=".25" stop-color="#d7dfe5"/><stop offset=".55" stop-color="#f0f4f6"/><stop offset="1" stop-color="#9aaab5"/></linearGradient>
+            <linearGradient id="flap" x2="0" y2="1"><stop stop-color="#f4c688"/><stop offset="1" stop-color="#d5974e"/></linearGradient>
+            <pattern id="steel" width="17" height="200" patternUnits="userSpaceOnUse"><rect width="17" height="200" fill="#667887"/><rect x="1" width="15" height="200" fill="url(#roller)"/></pattern>
+            <pattern id="stripe" width="19" height="19" patternTransform="rotate(40)" patternUnits="userSpaceOnUse"><rect width="19" height="19" fill="#374b5a"/><rect width="9.5" height="19" fill="#f1c25f"/></pattern>
+            <pattern id="barcode" width="8" height="20" patternUnits="userSpaceOnUse"><path d="M1 0V20M4 0V20M6 0V20" stroke="#3d4650"/><path d="M2 0V20" stroke="#3d4650"/></pattern>
+            <filter id="shade" x="-40%" y="-40%" width="200%" height="210%"><feDropShadow dx="1" dy="5" stdDeviation="4" flood-opacity=".17" flood-color="#1c3242"/></filter>
+          </defs>
+          <rect width="890" height="456" fill="url(#dots)"/>
+          <g id="plant"></g>
+          <g id="lift"></g>
+          <g id="parcel"></g>
+        </svg>
+      </div>
+      <div class="counts" id="counts"></div>
+      <div class="boardNote"><span>仅模拟分流动作 · 未连接相机和执行器 · 不入账</span><button id="reset" class="link">重置演示</button></div>
+    </section>
+    <section class="card controls">
+      <div class="controlTitle"><h2>包裹尺寸</h2><span>单位 mm</span></div>
+      <div id="presets" class="presets" role="group" aria-label="演示样件"></div>
+      <div class="dims">
+        <label>底长 L<input id="length" type="number" min="1" max="10000" step="0.1" inputmode="decimal" required></label>
+        <label>底宽 W<input id="width" type="number" min="1" max="10000" step="0.1" inputmode="decimal" required></label>
+        <label>竖高 H<input id="height" type="number" min="1" max="10000" step="0.1" inputmode="decimal" required></label>
+      </div>
+      <div class="orientation" role="group" aria-label="摆放限制">
+        <button id="flip" aria-pressed="true">允许翻转</button>
+        <button id="upright" aria-pressed="false">保持直立</button>
+      </div>
+      <div class="decision" id="decision" aria-live="polite">
+        <div class="decisionHead"><b id="lane"></b><span id="volume"></span></div>
+        <p id="reason"></p><div id="detail"></div>
+      </div>
+      <button id="run" class="primary">试分这一件 <span>→</span></button>
+    </section>
+  </div>
+  <div class="foot"><span>当前规则　尺寸浮动 ±3%　·　每侧预留 5 mm　·　通道按内尺寸比较</span>
+    <span>样件尺寸可编辑，动画速度不计入设备性能</span></div>
+  <noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
+</main>
+<section id="printpage" aria-label="四张可裁切的演示牌"></section>
+</body>
+</html>

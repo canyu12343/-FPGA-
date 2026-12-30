@@ -138,6 +138,15 @@
   const lane=t=>t.oversize?'oversize':t.best?.id||'unfit';
   function plan(item,config){
     if(!trusted.has(item))throw Error('没有有效观测');
+    return evaluateBounds(item,config);
+  }
+  // Read-only calculator for a tabletop demo. It cannot mint an observation,
+  // a receipt or an exposure key. The station still enters through plan().
+  function preview(dims,config){
+    if(!vec(dims))throw Error('请填写三个有效的正数尺寸');
+    return evaluateBounds({dims,spans:[dims]},config);
+  }
+  function evaluateBounds(item,config){
     if(!Number.isFinite(config?.margin)||config.margin<0||config.margin>25||
        !vec(config.limits)||!Array.isArray(config.bins)||config.bins.length!==3||
        ![0,1,2].every(i=>config.bins[i]?.id==='ABC'[i]&&vec(config.bins[i].inner))||
@@ -348,7 +357,7 @@
     }
     return Object.freeze({add,check,receipt,overlaps,station,csv,revisions,list:()=>rows.slice()});
   }
-  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,focus,defaults,ledger,revision,labels:Object.freeze(labels)});
+  const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,preview,focus,defaults,ledger,revision,labels:Object.freeze(labels)});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.OmniDispatch=api;
 })(globalThis);

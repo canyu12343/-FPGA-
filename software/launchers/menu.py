@@ -14,6 +14,7 @@ MENU = {
     "model":   ("箱体模型，需要先启动 metric", "Open_Parcel_View.cmd"),
     "bench":   ("实板链路测速 60 秒，须先退出接收程序", "verification/v19_verify/station.ps1"),
     "confirm": ("仅复核当前板卡与接收程序，须先退出接收程序", "verification/v19_verify/station.ps1"),
+    "sort":    ("离线分拣演示，可打印 A4 分区牌", "software/sorting_demo/index.html"),
     "restore": ("恢复本机已核验的板上 SRAM，另需确认", "Restore_PG200_SRAM.cmd"),
 }
 
@@ -33,6 +34,9 @@ def commands(key):
     if target.endswith(".cmd"):
         script = Path("software", "launchers", target)
         command = ["cmd.exe", "/d", "/c", str(script)]
+    elif target.endswith(".html"):
+        script = Path(target)
+        command = [sys.executable, "-s", "-B", "-m", "webbrowser", "-t", (ROOT / script).as_uri()]
     elif target.endswith(".ps1"):
         script = Path(target)
         command = ["pwsh.exe", "-NoProfile", "-NonInteractive", "-File", str(script),
@@ -61,12 +65,12 @@ def main(argv):
     if interactive:
         show()
         try:
-            key = input("输入编号 1–9 或名称，回车退出 > ").strip().lower()
+            key = input(f"输入编号 1–{len(MENU)-1} 或名称，回车退出 > ").strip().lower()
         except EOFError:
             return 0
         if not key:
             return 0
-        if key in tuple("123456789"):
+        if key in {str(i) for i in range(1, len(MENU))}:
             key = list(MENU)[int(key)-1]
     else:
         key = argv[0].lower()
