@@ -1,5 +1,7 @@
 # 两件包裹交接时的分拣核查
 
+**12 月 30 日新增复量核查**　按当前流程，在最后一次静置精测后注入一张帧号和时间戳都更新的同箱画面。健康对照必须成功登记。两次自动找箱确实都走完，操作者没有确认换件时只能新增一条记录。再运行 `node --max-old-space-size=32 --max-semi-space-size=1 verification/v20_verify/receipt_interlock/test_interlock.cjs`，验证临界件直接登记后跨模式三停、换件前后拼接和旧按钮晚到。`--strict` 无未决项目，跨模式三组通过，未测试真实传送带。
+
 **修复后**　运行 `--strict` 时，已发现的 12 条错误登记路径全部被拦截。临界尺寸恰好适配 A 道的例子也回到 A 道。三停后增加当前完整框、曝光时间和姿态核对。新旧帧之间缺框、移箱、切到后台或超时会使旧资格失效。[完整操作](../../../docs/V20_RECEIVING.md)和[合成交接](../logistics/test_turn_dispatch.cjs)分别覆盖人工动作与状态变化。
 
 在仓库根目录运行 `node --max-old-space-size=48 verification/v20_verify/parcel_audit/test_parcel_audit.cjs`。默认逐例报告，追加 `--strict` 时存在风险项即报错。共用 [三停交接测试](../logistics/test_turn_dispatch.cjs) 中的最小 DOM、模拟时钟、合成角点、假请求和页内登记簿，再加载实际页面的静置提交、标签页切换与掉线处理。每个情景独立开一份内存页面，前后两件在同一页面测试。

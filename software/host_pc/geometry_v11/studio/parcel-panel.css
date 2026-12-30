@@ -47,6 +47,8 @@ body.cloud #dispatch{display:none}
 .pd-basic input{width:100%}
 .pd-actions button:last-child{margin-left:auto}
 .pd-actions button[hidden]{display:none}
+#dialogActions:has(#seriesNext,#parcelNext){flex-wrap:wrap}
+#dialogActions :is(#seriesNext,#parcelNext){white-space:normal}
 .pd-link:empty{display:none}
 .pd-link{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap;border-left:3px solid var(--cyan);padding:4px 11px}
 .pd-link b{color:var(--cyan);font-size:14px}

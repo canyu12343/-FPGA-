@@ -28,6 +28,7 @@ function page(){
     return f;
   };
   p.show();
+  p.witness=()=>{p.show();s.parcelFrame()};
   p.open=()=>{$('dispatch').click();return p.currentPanel()};
   p.save=()=>{
     if(!$('sheet').open)p.open();
@@ -87,6 +88,10 @@ async function pending(mode,change){
     if(!p.s.snapshot)p.show(mode==='measure');
   }
   assert.equal(p.s.busy,false);
+  const early=p.save();
+  if(early)return early;
+  // A missing fresh witness alone must not mask the invalid request.
+  if(!p.s.snapshot){p.show(mode==='target');p.s.parcelFrame()}
   return p.save();
 }
 async function similar(gap){
@@ -111,7 +116,7 @@ async function similar(gap){
     return reply;
   };
   await p.start();
-  console.log('INFO similar items',gap,'requests',asks,'registration',p.save());
+  assert.equal(p.save(),null,'a similar item still needs a new matching frame');
   if(gap==='motion')assert.equal(asks,3);
 }
 async function settings(){
@@ -122,11 +127,13 @@ async function settings(){
   assert.equal(panel.dataset.route,'hold');
   assert.equal(panel.querySelector('.go').disabled,true);
   await p.start();
+  p.witness();
   audit('invalid margin during automatic receiving',p.save());
 }
 async function decimalBoundary(){
   const p=page();
   await p.start();
+  p.witness();
   const panel=p.currentPanel(),fields=panel.querySelector('.pd-fields');
   for(const [label,value] of [['边长浮动 %',0],['每侧余隙 mm',.1],['A 道内径 mm 第一边',236.2]]){
     panel.all().find(x=>x['aria-label']===label).value=value;
@@ -142,21 +149,27 @@ async function freshRemeasurement(){
   const p=page();
   for(let i=0;i<2;i++){
     p.show();
+    const n=p.packets.length;
     await p.start();
+    assert.equal(p.packets.length,n+2,'both searches must really run');
+    p.witness();
     const lane=p.save();
     if(!lane)break;
     p.action('返回实时取景').click();await p.tick();
   }
-  console.log('INFO same dimensions and pose, fresh exposures, accepted manual clicks',p.book.list().length);
+  assert.equal(p.book.list().length,1,'a second click did not confirm parcel removal');
 }
 async function healthy(){
   const p=page();
   await p.start();
+  assert.equal(p.save(),null,'the last inspection alone cannot authorize a receipt');
+  p.witness();
   assert.equal(p.save(),'A');
   assert.equal(p.save(),null);
   p.$('sheet').close();await p.tick();
   assert.equal(p.save(),null);
-  p.action('返回实时取景').click();await p.tick();
+  assert.ok(p.s.OmniDispatchPanel.handoff.waiting());
+  p.$('sheet').close();await p.tick();
   p.show(false);
   p.s.lastOK=0;p.s.shown=null;
   const empty=p.open();

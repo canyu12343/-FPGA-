@@ -311,7 +311,7 @@ async function pair(name,count){
     register(count,'A');
     assert.equal(review.disabled,true,'registered pair offered a second route');
     assert.equal(action('结束本组'),undefined);
-    press('返回实时取景');
+    press('确认上一件已移开');
   }
   await tick();
   assert.equal(s.snapshot,false);

@@ -1313,10 +1313,11 @@
    $('dialogActions').replaceChildren();
    for(const [text,fn,id] of buttons){
      const b=document.createElement('button');b.className='go';b.textContent=text;
-     if(id==='seriesNext'||id==='pairReview')b.id=id;
+     if(id==='seriesNext'||id==='parcelNext'||id==='pairReview')b.id=id;
      if(id==='pairReview')parts[0].reviewButton=b;
      b.onclick=()=>{
        if(!$('sheet').open||!Array.from($('dialogActions').children).includes(b))return;
+       if((id==='seriesNext'||id==='parcelNext')&&(b.hidden||b.disabled||document.hidden||busy||turning||trial))return;
        if((id==='autoParcel'||id==='pairReview')&&!parts[0]?.confirmSettings?.())return;
        if(id==='pairReview'&&!parts[0].canReview())return;
        $('sheet').close();fn();
@@ -1486,6 +1487,7 @@
      Math.hypot(...a.xyz.map((v,i)=>v-b.xyz[i]))<=Math.max(40,.08*b.xyz[2]);
  }
  function parcelProof(m){
+   globalThis.OmniDispatchPanel?.handoff?.observe(m.frame);
    return globalThis.OmniDispatch?.fromFrame({m,box:m.box,owner:generation},
      {owner:generation,stationary:true,physical:client?.physical===true},PackBench.read);
  }
@@ -1636,16 +1638,38 @@
      }
    },r.notice);
  }
+ function nextParcelLabel(series,receipt){
+   if(!series)return '确认上一件已移开，准备下一件';
+   return '结束本组，准备下一件'+(receipt?'（确认上一件已移开）':'');
+ }
+ function nextParcel(owner,receipt){
+   const handoff=OmniDispatchPanel.handoff;
+   if(repeatState!==owner||handoff.waiting()!==receipt)return;
+   if(receipt){
+     if(archive||cloud||!client?.physical||!handoff.confirmRemoved(receipt,shown?.m?.frame))return;
+     // Invalidate all current dialogs and still reports before measuring again.
+     dropTicket();
+   }
+   if(owner)dropRepeat();
+   if(snapshot||frozen)back();
+   write(receipt?'已确认上一件移开。请放好下一件，重新找箱或测量。':
+     '本组三视角已结束。换上下一件后，重新找箱或开始三视角。');
+ }
  function seriesNextButton(owner){
-   return ['结束本组，准备下一件',()=>{
-     if(repeatState!==owner)return;
-     dropRepeat();
-     write('本组三视角已结束。换上下一件后，重新找箱或开始三视角。');
-   },'seriesNext'];
+   const receipt=OmniDispatchPanel.handoff.waiting();
+   return [nextParcelLabel(true,receipt),()=>nextParcel(owner,receipt),'seriesNext'];
  }
  function dispatchPanel(item,hint){
    const buttons=[];
    const bound=shown?.m,series=repeatState,proof=resumeDesk(item,bound);
+   const group=item?.source==='series'&&series?.total===3;
+   let receipt=OmniDispatchPanel.handoff.waiting(),nextButton;
+   function updateNext(rec){
+     receipt=rec;
+     if(!nextButton)return;
+     nextButton.textContent=nextParcelLabel(group,receipt);
+     nextButton.hidden=nextButton.disabled=!group&&!receipt;
+   }
    const stamp=ticketEpoch,ownerId=generation;
    const authorize=()=>{
      if(stamp!==ticketEpoch||ownerId!==generation||document.hidden||busy||trial||
@@ -1657,21 +1681,23 @@
    };
    const pending=()=>proof?proof===deskProof&&proof.state==='waiting':series?.parcelCurrent===false&&
      !expiredTickets.has(series)&&series===repeatState&&series.parcelOwner===generation;
-   const panel=OmniDispatchPanel.panel(item,hint,authorize,pending);
+   const panel=OmniDispatchPanel.panel(item,hint,authorize,pending,updateNext);
    if(item?.source==='pair'&&(pending()||panel.canReview())&&!repeatState&&!front&&turnSample(bound,bound.box))
      buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound,panel.reviewFocus()),'pairReview']);
-   if(item?.source==='series'&&repeatState?.total===3){
-     const owner=repeatState;
-     buttons.push(['查看复测报告',()=>{if(repeatState===owner)showRepeat(owner)}],seriesNextButton(owner));
-   }
+   if(group)buttons.push(['查看复测报告',()=>{if(repeatState===series)showRepeat(series)}]);
+   const nextId=group?'seriesNext':'parcelNext';
+   if(group||(!archive&&!cloud&&client?.physical&&(receipt||['pair','static'].includes(item?.source))))
+     buttons.push([nextParcelLabel(group,receipt),()=>nextParcel(series,receipt),nextId]);
    if(!archive&&!cloud&&!busy&&!trial&&!turning&&client?.physical){
      if(proof)buttons.push(['返回实时取景',()=>{if(deskProof===proof)deskProof=null}]);
      else if(snapshot||frozen)buttons.push(['返回实时取景',back]);
      else if(client.target_available&&targetSearch&&!repeatState&&!front&&canRotate())
-       buttons.push(['自动找箱并分拣',receiveParcel,'autoParcel']);
+       buttons.push([receipt?'自动找箱并分拣（仅复核）':'自动找箱并分拣',receiveParcel,'autoParcel']);
    }
    const history=item?.source==='series'&&(expiredTickets.has(series)||series?.parcelOwner!==generation);
    dialog(history?'物流分拣 · 历史报告，当前箱未核对':'物流分拣 · 收货复核',[panel],buttons);
+   nextButton=$('dialogActions').querySelector('#'+nextId);
+   updateNext(receipt);
    if(panel.reviewButton)panel.reviewButton.disabled=!panel.canReview();
  }
  async function receiveParcel(){
@@ -2764,6 +2790,7 @@
  };
  function inspectDisplay(packet){
    trialView=false;
+   globalThis.OmniDispatchPanel?.handoff?.observe(packet.m.frame);
    if(typeof reportTime!=='undefined')reportTime.set(packet.m,when());
    newContext();heightView=false;above=null;heatLock=null;clearProbe();snapshot=true;frozen=false;
    document.body.classList.remove('paused');document.body.classList.add('inspection');

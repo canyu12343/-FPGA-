@@ -10,6 +10,11 @@
   const goodFrame = f => !!f && [f.id,f.crc,f.epoch,f.cal,f.generation].every(u32) &&
     typeof f.tick==='string' && /^(0|[1-9]\d{0,19})$/.test(f.tick) && BigInt(f.tick)<(1n<<64n);
   const frameKey = f => [f.epoch,f.cal,f.generation,f.id,f.tick,f.crc].join('/');
+  const later=(b,a)=>{
+    const df=(Number(b[3])-Number(a[3]))>>>0;
+    const dt=BigInt.asUintN(64,BigInt(b[4])-BigInt(a[4]));
+    return df>0&&df<0x80000000&&dt>0n&&dt<(1n<<63n);
+  };
   const trusted = new WeakSet();
   function make(source, label, dims, keys, spans=[dims],printed=false,search=null){
     const item=Object.freeze({source,label,printed,search,dims:Object.freeze([...dims]),
@@ -76,11 +81,7 @@
        new Set(frames.map(k=>k[5])).size!==frames.length)return false;
     // Eight-frame constituents are already checked by contiguous(). Gaps
     // between stops can be long but neither sequence may reverse or overlap.
-    for(let i=8;i<frames.length;i+=8){
-      const a=frames[i-1],b=frames[i],df=(Number(b[3])-Number(a[3]))>>>0;
-      const dt=BigInt.asUintN(64,BigInt(b[4])-BigInt(a[4]));
-      if(!df||df>=0x80000000||!dt||dt>=(1n<<63n))return false;
-    }
+    for(let i=8;i<frames.length;i+=8)if(!later(frames[i],frames[i-1]))return false;
     return true;
   }
   function fromPair(a,b){
@@ -246,6 +247,30 @@
   function ledger(){
     const rows=[],seen=new Map();
     const eligible=item=>trusted.has(item)&&['static','series','pair'].includes(item.source);
+    // A physical station has one occupied place. Offline batch calculations
+    // do not have an operator, live frames or a physical handoff.
+    let staffed=false,waiting=null;
+    const latest=new Map(),cutoff=new Map();
+    const stream=k=>k.slice(0,3).join('/');
+    function remember(key){
+      const frame=key.split('/'),id=stream(frame),last=latest.get(id);
+      if(!last||later(frame,last))latest.set(id,frame);
+    }
+    function observe(f){
+      if(goodFrame(f)&&f.epoch===99)remember(frameKey(f));
+    }
+    function confirmRemoved(expected,frame){
+      if(!waiting||waiting!==expected)return false;
+      observe(frame);
+      // Include every inspection made while locked, even those never saved.
+      for(const [id,f] of latest)cutoff.set(id,f);
+      waiting=null;
+      return true;
+    }
+    function station(){
+      staffed=true;
+      return Object.freeze({observe,waiting:()=>waiting,confirmRemoved});
+    }
     // A reopened report may rebuild an immutable item from the same evidence.
     // A subset, changed reading or different method must not inherit a route.
     const evidence=i=>i.search?[...i.search.keys,...i.keys]:i.keys;
@@ -262,10 +287,15 @@
       return hit;
     }
     const overlaps=item=>eligible(item)&&evidence(item).some(k=>seen.has(k));
-    function check(item){
+    function check(item,forReview=false){
       if(!eligible(item))return '完成静置精测、两次一致的自动找箱或三视角复测后可登记';
       if(overlaps(item))return '同一批曝光已经登记';
       if(rows.length>=100)return '本页已满 100 条，请先导出并另开一页';
+      if(staffed){
+        const first=(item.search||item).keys[0].split('/'),previous=cutoff.get(stream(first));
+        if(previous&&!later(first,previous))return '这是换件前的观测，仅供查看。请重新找箱或测量。';
+        if(waiting&&!forReview)return '已登记第 '+waiting.id+' 件。当前测量仅供复核，移走上一件后请确认换件并重新测量。';
+      }
       return '';
     }
     function add(item,config){
@@ -285,6 +315,10 @@
       })});
       rows.push(rec);
       evidence(item).forEach(k=>seen.set(k,snapshot));
+      if(staffed){
+        remember(item.keys.at(-1));
+        waiting=rec;
+      }
       return rec;
     }
     const fields=['序号','登记时间 UTC','来源','长 mm','宽 mm','高 mm','体积 L','体积重 kg','复核下界 kg',
@@ -312,7 +346,7 @@
       });
       return '\ufeff'+[header,...data].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
     }
-    return Object.freeze({add,check,receipt,overlaps,csv,revisions,list:()=>rows.slice()});
+    return Object.freeze({add,check,receipt,overlaps,station,csv,revisions,list:()=>rows.slice()});
   }
   const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,focus,defaults,ledger,revision,labels:Object.freeze(labels)});
   if(typeof module==='object'&&module.exports)module.exports=api;
