@@ -1437,6 +1437,8 @@
  // in the stereo or tracking code and never retains a hardware image.
  const targetPairs=new WeakMap();
  const expiredTickets=new WeakSet();
+ // Per request, not per panel. Reopening the report must not reset progress.
+ const lastParcelFrame=new WeakMap();
  const reportTime=new WeakMap();
  let ticketEpoch=0,reviewRequest=null,deskProof=null;
  function replayParcel(){
@@ -1495,6 +1497,16 @@
    const df=(frame.id-previous.id)>>>0,dt=BigInt.asUintN(64,BigInt(frame.tick)-BigInt(previous.tick));
    return df>0&&df<0x80000000&&dt>0n&&dt<(1n<<63n);
  }
+ // Keep three scalars. The renderer can recycle an observation object.
+ // A button and a repaint may recheck the exact same exposure.
+ function parcelProgress(ticket,f){
+   if(!Number.isInteger(f?.crc)||f.crc<0||f.crc>0xffffffff)return false;
+   const last=lastParcelFrame.get(ticket);
+   if(last&&last.id===f.id)return last.tick===f.tick&&last.crc===f.crc;
+   if(last&&!parcelAfter(f,last))return false;
+   lastParcelFrame.set(ticket,{id:f.id,tick:f.tick,crc:f.crc});
+   return true;
+ }
  function parcelScene(end){
    const m=shown?.m;
    if(!end?.pose||!canRotate()||shown.owner!==generation||cameraKey(m)!==cameraKey(end))return 'lost';
@@ -1510,7 +1522,8 @@
  function seriesCurrent(series){
    if(!series||series!==repeatState||series.total!==3||expiredTickets.has(series)||
       series.parcelOwner!==generation)return false;
-   const state=parcelScene(series.parcelEnd);
+   let state=parcelScene(series.parcelEnd);
+   if(state==='current'&&!parcelProgress(series,shown.m.frame))state='lost';
    // While the live receiver catches up, withhold the button. Once the
    // subject is lost, a similar carton returning cannot restore this ticket.
    if(state==='lost'||state==='waiting'&&series.parcelCurrent)expiredTickets.add(series);
@@ -1555,7 +1568,7 @@
    if(proof.crc.has(f.crc)||parcelScene(proof.end)!=='current')return lose();
    // Do not extend this period on every arriving frame.
    if(!last)proof.expires=when()+180000;
-   proof.lastSeen=f;proof.state='current';
+   proof.lastSeen={id:f.id,tick:f.tick,crc:f.crc};proof.state='current';
    return true;
  }
  function updateDesk(){
@@ -1590,7 +1603,8 @@
    const f=shown.m.frame,delta=(f.id-r.end.frame.id)>>>0;
    if(!delta||delta>=0x80000000||r.crc.has(f.crc)||!parcelAfter(f,r.witnessed))return 'waiting';
    if(shown.spatialKind!=='cuboid')return 'waiting';
-   return parcelScene(r.end);
+   const state=parcelScene(r.end);
+   return state==='current'&&!parcelProgress(r,f)?'lost':state;
  }
  function parcelFrame(){
    if(deskProof)updateDesk();

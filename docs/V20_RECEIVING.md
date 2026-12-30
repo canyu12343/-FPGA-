@@ -27,6 +27,7 @@
 
 - 手动静置测量后，请在报告出现的 15 秒内进入分拣。系统再给 15 秒等待同源新框。点击前会重新核对当前画面。已经恢复实时的静置和双次找箱最多保留 3 分钟操作时间，后续新帧不会续期。
 - 若原箱消失、低光、采集时钟倒退、切到后台或断线，建议仍可查看，不能登记。把相似箱子放回来不会重新解锁。重新找箱才能建立新记录。三停提交中途如果失去完整模型，保留能核对的数值报告，撤销收货资格。
+- 如果第三次停稳结束于第 1121 帧，接收画面已从 1122 走到 1123，随后又回到 1122，旧报告立即失去登记资格。再次打开报告也不恢复。复核时会同时比较最近一张有效画面的帧号、采集时钟和校验值。同一帧可以在屏幕刷新和点击时反复检查，换到新帧时帧号与时钟必须都向前，允许各自回绕。双次找箱转入同箱确认也检查这条规则。见[转面与登记回退测试](../verification/v20_verify/flow_check/test_series_progress.cjs)。
 - 前两次找箱共 16 张，三停共 24 张。核对用的额外实时帧不参与这些尺寸的计算。外观、位置与尺寸完全相同的替换无法仅靠视觉排除，仍需现场确认。
 
 ## 一件货的处理过程
@@ -68,11 +69,12 @@
 
 **实跑范围**　已在独立无头 Edge 中打开 E97 本机只读回放，依次检查包裹展示、空场拒测、摆放方向、不合法设置、页面布局和回退。另用[三停交接测试](../verification/v20_verify/logistics/TURN.md)检查连续处理。回放只提供分拣预览，不能据此宣称现场已称重、已计费或已执行分拣。
 
-从仓库根目录执行。前两条只需 Node，第三条要求本机已封存的开发预测，第四条运行小型合成求解。最后一条需要本机授权的开发回放、Edge 及可用的 Playwright 模块，使用临时只读端口和独立无头浏览器，不触碰当前浏览器。
+从仓库根目录执行。前三条只需 Node，第四条要求本机已封存的开发预测，第五条运行小型合成求解。最后一条需要本机授权的开发回放、Edge 及可用的 Playwright 模块，使用临时只读端口和独立无头浏览器，不触碰当前浏览器。
 
 ```powershell
 node verification/v20_verify/logistics/test_rules.cjs
 node verification/v20_verify/logistics/test_desk.cjs
+node verification/v20_verify/flow_check/test_series_progress.cjs
 node verification/v20_verify/logistics/test_desk.cjs --e97
 python -s -B -X utf8 verification/v20_verify/logistics/test_handoff.py
 python -s -B -X utf8 verification/v20_verify/logistics/test_edge.py --run
