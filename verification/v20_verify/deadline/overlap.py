@@ -217,7 +217,7 @@ class Flow(a.Flow):
         s.rebin = True
         self.times_wire = []
 
-    def attach_lane(self, prefix, cleanup, foreground):
+    def attach_lane(self, prefix, cleanup, foreground, *, cores=None):
         from geometry_v11.v20.geometry_lane import GeometryLane
         import psutil
 
@@ -226,11 +226,12 @@ class Flow(a.Flow):
                "lane_joined_late")
         binding = dict(profile=bridge.walk.PROFILE, cam=dict(prefix.camera),
                        source=bridge.contract.digest(prefix.binding()), grid_sha=prefix.grid_sha)
-        proxy = GeometryLane(Scheduled, self.engine, binding,
-                             cores=psutil.Process().cpu_affinity(), foreground=foreground)
+        proxy = GeometryLane(Scheduled, self.engine, binding, foreground=foreground,
+                             cores=psutil.Process().cpu_affinity() if cores is None else cores)
         cleanup.callback(proxy.close)
         self.book.cut("replaced_before_start")
         self.book = s.actor = proxy
+        return proxy
 
     def observe(self, start, offset, live, full):
         self.clock.latest = live.seq
@@ -311,9 +312,19 @@ class Flow(a.Flow):
         return doc
 
 
-def run(initial, ready, name, prediction, seal, compact=False, foreground=False, isolate=False):
+def run(initial, ready, name, prediction, seal, compact=False, foreground=False, isolate=False,
+        split_cores=False):
     ensure(sys.dont_write_bytecode and "movie_stage" not in sys.modules, "isolation")
+    ensure(not split_cores or isolate, "split_cores_requires_isolate")
     import cv2, gc, psutil
+
+    split = None
+    if split_cores:
+        import core_split
+        split_source = HERE / "core_split.py"
+        ensure(Path(core_split.__file__) == split_source, "wrong_split_module")
+        split = core_split.Binding(psutil.Process(), core_split.partition(*core_split.topology()),
+                                   foreground)
 
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
@@ -343,6 +354,9 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
             Path(completions.__file__),
         )
     )
+    if split:
+        files.update(bridge.ledger.versions(split_source))
+        split.audit["module_sha256"] = files[split_source.relative_to(bridge.ledger.ROOT).as_posix()]
     prefix = bridge.preflight(suite, initial, shards, ready)
     from contextlib import ExitStack
 
@@ -365,7 +379,14 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
         else:
             driver = Flow(prefix)
         if isolate:
-            driver.attach_lane(prefix, cleanup, foreground)
+            # ExitStack closes the lane first, then restores the parent on
+            # every exit, including an exception during binding or replay.
+            if split:
+                cleanup.callback(split.restore)
+            proxy = driver.attach_lane(prefix, cleanup, foreground,
+                                       cores=split.spawn_cpus() if split else None)
+            if split:
+                split.bind(psutil.Process(proxy.child.pid), proxy.ready)
         # Release preflight allocations and avoid oversubscription by OpenCV.
         # Only the private replay may use normal desktop priority, never high.
         gc.collect()
@@ -381,6 +402,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
             seq.room()
         worker = psutil.Process()
         prior = worker.nice()
+        if split:
+            ensure(int(prior) == split.prior, "changed_split_priority")
         old = sys.getswitchinterval()
         state = dict(
             core_ids=worker.cpu_affinity(),
@@ -395,9 +418,14 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
             if foreground:
                 worker.nice(psutil.NORMAL_PRIORITY_CLASS)
             state["priority"] = int(worker.nice())
+            if split:
+                split.audit["before"] = split.verify()
+                state["split_cores"] = split.audit
             # Local to this process. Restrict long interpreter holds during fitting.
             sys.setswitchinterval(0.001)
             result = driver.replay()
+            if split:
+                split.audit["after"] = split.verify()
         finally:
             sys.setswitchinterval(old)
             if foreground:
@@ -408,6 +436,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
             ensure(book["reviewer"] == "fast_seal" and "process" in book
                    and book["process"]["peaks_sum_includes_shared_twice_mib"] < 680,
                    "lost_or_large_worker")
+            if split:
+                ensure(book["process"]["begin"] == proxy.ready, "changed_geometry_binding")
         result.update(driver.decoder.summary())
         if compact:
             ensure(
@@ -421,6 +451,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
                     and end <= driver.pipeline.rows[limit - 1].posted,
                     "early_or_late_read",
                 )
+    if split:
+        ensure(split.audit.get("restored") == split.audit["initial"], "split_not_restored")
     result["window"] = timed.window(result)
     result["posted"] = a.posted(result)
     result["acceleration"] = dict(
@@ -479,6 +511,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False,
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--isolate", action="store_true")
+    parser.add_argument("--split-cores", action="store_true",
+                        help="Reserve two separate physical cores for --isolate (Win64)")
     parser.add_argument("--compact", action="store_true")
     parser.add_argument(
         "--foreground",
@@ -487,4 +521,7 @@ if __name__ == "__main__":
     )
     for key in ("initial", "ready", "name", "prediction", "seal"):
         parser.add_argument(key)
-    run(**vars(parser.parse_args()))
+    args = parser.parse_args()
+    if args.split_cores and not args.isolate:
+        parser.error("--split-cores requires --isolate")
+    run(**vars(args))
