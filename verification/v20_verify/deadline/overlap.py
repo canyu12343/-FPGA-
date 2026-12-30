@@ -188,6 +188,18 @@ class Engine(a.Engine):
         return view
 
 
+class Scheduled(Engine):
+    """Isolated diagnostic only. No change to the reference fitter."""
+
+    def freeze(self, visits, *, confirmed, same_support):
+        from geometry_v11.v20.geometry_lane import fit
+
+        plan = fit.freeze(visits, confirmed=confirmed, same_support=same_support,
+                          stats=self.fit_log, checkpoint=self.check)
+        self.freeze_sha = plan.digest
+        return plan
+
+
 class Flow(a.Flow):
     def __init__(self, prefix, *, channel=None):
         super().__init__(
@@ -204,6 +216,21 @@ class Flow(a.Flow):
         s.track = self.lane
         s.rebin = True
         self.times_wire = []
+
+    def attach_lane(self, prefix, cleanup, foreground):
+        from geometry_v11.v20.geometry_lane import GeometryLane
+        import psutil
+
+        s = self.session
+        ensure(s.actor is self.book and not self.session.log and not s.audit,
+               "lane_joined_late")
+        binding = dict(profile=bridge.walk.PROFILE, cam=dict(prefix.camera),
+                       source=bridge.contract.digest(prefix.binding()), grid_sha=prefix.grid_sha)
+        proxy = GeometryLane(Scheduled, self.engine, binding,
+                             cores=psutil.Process().cpu_affinity(), foreground=foreground)
+        cleanup.callback(proxy.close)
+        self.book.cut("replaced_before_start")
+        self.book = s.actor = proxy
 
     def observe(self, start, offset, live, full):
         self.clock.latest = live.seq
@@ -284,7 +311,7 @@ class Flow(a.Flow):
         return doc
 
 
-def run(initial, ready, name, prediction, seal, compact=False, foreground=False):
+def run(initial, ready, name, prediction, seal, compact=False, foreground=False, isolate=False):
     ensure(sys.dont_write_bytecode and "movie_stage" not in sys.modules, "isolation")
     import cv2, gc, psutil
 
@@ -297,6 +324,13 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
     reader.connect()
     library = digest(reader.names()[0])
     folder = mr.root(suite)
+    if isolate:
+        # Import all kernels before capturing file identities. The child
+        # receives only factory, binding and the released observation group.
+        from geometry_v11.v20.geometry_lane import fit
+        from geometry_v11.v20 import fast_seal
+
+        ensure(compact and fit and fast_seal, "isolation_requires_compact_source")
     shards = tuple(digest(mr.scope(folder, i)[0]) for i in range(len(mr.SHARDS)))
     files = dict(bridge.versions(False, True), **trial.versions())
     files.update(
@@ -330,9 +364,21 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
             driver = transport.attach(Flow(prefix, channel=transport))
         else:
             driver = Flow(prefix)
+        if isolate:
+            driver.attach_lane(prefix, cleanup, foreground)
         # Release preflight allocations and avoid oversubscription by OpenCV.
         # Only the private replay may use normal desktop priority, never high.
         gc.collect()
+        wait = perf_counter()
+        if isolate:
+            from time import sleep
+
+            # Warm-up, interpreter start and file cache spikes are outside
+            # timed acquisition. Never suspend the session once begun.
+            while (psutil.virtual_memory().available < 2620 * 2**20
+                   and perf_counter() - wait < 150):
+                sleep(2.)
+            seq.room()
         worker = psutil.Process()
         prior = worker.nice()
         old = sys.getswitchinterval()
@@ -340,6 +386,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
             core_ids=worker.cpu_affinity(),
             opencv_threads=cv2.getNumThreads(),
             foreground=foreground,
+            isolated=isolate,
+            capacity_wait_s=round(perf_counter() - wait, 3),
             free_mib=int(psutil.virtual_memory().available / 2**20),
         )
         print("READY", state, flush=True)
@@ -355,6 +403,11 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
             if foreground:
                 worker.nice(prior)
         result["host"] = state
+        if isolate:
+            book = result["journal"]["book"]
+            ensure(book["reviewer"] == "fast_seal" and "process" in book
+                   and book["process"]["peaks_sum_includes_shared_twice_mib"] < 680,
+                   "lost_or_large_worker")
         result.update(driver.decoder.summary())
         if compact:
             ensure(
@@ -374,7 +427,9 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
         prebuilt_read7=library,
         live_projection=slot_digest,
         identity_parallel=True,
-        review_once=True,
+        review_once=not isolate,
+        fast_seal=isolate,
+        fast_freeze=isolate,
         batched=True,
         early_push=True,
         ordered_foreground=True,
@@ -413,7 +468,8 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
     result.update(
         versions=files,
         decoder="compact_live_still_by_request" if compact else bridge.PIPELINE,
-        experiment="compact_overlap" if compact else "bounded_overlap",
+        experiment=("isolated_geometry" if isolate else
+                    "compact_overlap" if compact else "bounded_overlap"),
         peak_mib=a.room(),
     )
     receipt = save(output(name, create=True), "live.json", result)
@@ -422,6 +478,7 @@ def run(initial, ready, name, prediction, seal, compact=False, foreground=False)
 
 if __name__ == "__main__":
     parser = ArgumentParser()
+    parser.add_argument("--isolate", action="store_true")
     parser.add_argument("--compact", action="store_true")
     parser.add_argument(
         "--foreground",
