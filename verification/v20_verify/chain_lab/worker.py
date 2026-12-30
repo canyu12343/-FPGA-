@@ -112,8 +112,8 @@ def pump(source, pipe, client, seconds):
 
 def trial(opts):
     from generated import Source
-    from exercise_chain import Stream, Profile, require
-    from chain_score import report
+    from exercise_chain import Stream, Profile, TICK, require
+    from chain_score import report, transport
 
     class LabStream(Stream):
         def head(self, *args, **kwargs):
@@ -125,7 +125,7 @@ def trial(opts):
                 self.chosen.append((time.perf_counter(), meta["frame"]["id"]))
             return dict(meta, origin="generated"), body
 
-    source = Source()
+    source = Source(opts["eyes"])
     engine = source.engine
     prof = Profile()
     prof.begin = time.perf_counter()
@@ -136,16 +136,18 @@ def trial(opts):
     with pipe, serve(pipe) as srv:
         config = dict(port=srv.server_port, nonce=srv.test_key, probes=source.probes,
                       relay=opts["relay"], slab=opts["slab"], seconds=opts["seconds"])
-        client = subprocess.Popen(["node", str(HERE/"edge.cjs")], cwd=HERE, stdin=subprocess.PIPE,
+        cmd = (["node","--max-old-space-size=48","--max-semi-space-size=1",str(HERE/"transport.cjs")]
+               if opts["verify_only"] else ["node", str(HERE/"edge.cjs")])
+        client = subprocess.Popen(cmd, cwd=HERE, stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             client.stdin.write(json.dumps(config).encode("ascii")+b"\n")
             client.stdin.flush()
-            require(client.stdout.readline().strip() == b"READY", "isolated Edge failed to start")
+            require(client.stdout.readline().strip() == b"READY", "isolated client failed to start")
             start, end, labels = pump(source, pipe, client, opts["seconds"])
             srv.source_done.set()
             body, _ = client.communicate(b"DONE\n", timeout=20)
-            require(client.returncode == 0, "isolated Edge failed")
+            require(client.returncode == 0, "isolated client failed")
             page = json.loads(body)
         finally:
             if client.poll() is None:
@@ -157,6 +159,8 @@ def trial(opts):
     prof.end = time.perf_counter()
     require(engine.view.dec.validated == len(labels) == len(prof.rx)
             and engine.rx.delivery.relay_loss == 0, "input validation or delivery loss")
+    if opts["verify_only"]:
+        return transport(start, end, labels, prof, pipe, page, opts, tick=TICK)
     return report(start, end, labels, prof, pipe, page, opts)
 
 

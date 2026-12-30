@@ -31,6 +31,10 @@ def supervise(options):
     # These numbers are not the thresholds used for the real camera.
     start, reserve = (2432, 1536) if options.bounded else (2560, 1740.8)
     min_commit = 8192 if options.bounded else 7168
+    if options.verify_only:
+        # No renderer or browser profile. A smaller aggregate job limit leaves
+        # 1 GiB plus 128 MiB for fluctuations even at maximum private commit.
+        start, reserve = 1472, 1024
     low = [ram, commit]
     if ram <= start*MIB or commit <= min_commit*MIB:
         raise SystemExit(f"postponed: need {start} MiB physical and {min_commit} MiB commit headroom")
@@ -49,7 +53,7 @@ def supervise(options):
             limits[2] = 0x2000
             if options.bounded:
                 limits[2] |= 0x200                  # JOB_OBJECT_LIMIT_JOB_MEMORY
-                limits[15] = 1152 * MIB            # JobMemoryLimit
+                limits[15] = (320 if options.verify_only else 1152) * MIB
             if not win.SetInformationJobObject(handle, 9, c.byref(limits), c.sizeof(limits)):
                 raise c.WinError(c.get_last_error())
             env = dict(os.environ, TEMP=scratch, TMP=scratch, TMPDIR=scratch,
@@ -117,13 +121,21 @@ def supervise(options):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true", required=True,
-                        help="explicitly start one temporary headless Edge")
+                        help="explicitly start a temporary generated stream")
     parser.add_argument("--relay", choices=["0", "watch", "1"], default="0")
     parser.add_argument("--seconds", type=int, default=15)
     parser.add_argument("--slab", action="store_true")
+    parser.add_argument("--eyes", choices=["frozen","noisy"], default="frozen",
+                        help="repeat the stereo pair as a negative control, or redraw both analytic eyes")
     parser.add_argument("--bounded", action="store_true",
                         help="short diagnostic only, cap entire job commit to 1152 MiB")
+    parser.add_argument("--verify-only", action="store_true",
+                        help="use one local HTTP reader, no browser or drawing")
     args = parser.parse_args()
+    if args.verify_only:
+        if args.slab or args.relay!='0':
+            parser.error('verification client is serial and does not use a slab')
+        args.bounded=True
     if not 10 <= args.seconds <= 120:
         parser.error("use a full observation interval of 10..120 seconds")
     if args.bounded and args.seconds > 15:

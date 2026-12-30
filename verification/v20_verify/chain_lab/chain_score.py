@@ -6,10 +6,14 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 import math
 
-from exercise_chain import TICK, PERIOD, require
 from geometry_v11.v19.throughput import window
 
 NS = 1_000_000_000
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
 
 
 def stats(values):
@@ -48,6 +52,7 @@ def floor(events, start, end):
 
 
 def report(start, end, labels, prof, pipe, page, opts):
+    from exercise_chain import TICK, PERIOD
     clock, calibration = clocks(page, prof.begin)
     require(clock(page["raf"][0]) < start and clock(page["raf"][-1]) >= end,
             "incomplete rAF coverage")
@@ -142,6 +147,7 @@ def report(start, end, labels, prof, pipe, page, opts):
     intervals = ("hint_to_arm", "arm_to_previous_paint", "arm_to_next_request",
                  "verified_minus_next_request", "verified_to_enter")
     relay_us = {name:stats(r[i] for r in relay) for i, name in enumerate(intervals, 1)}
+    require(opts["eyes"]!="frozen" or not prof.cube,"model on frozen eyes")
     return dict(source="generated", board=False, measured_screen=False, images=False,
                 protocol="OSR3/E99", viewport=[1536,900], xyz_raster=page["sizes"],
                 fast_track=pipe.auto.kernels is not None, split_surface=pipe.side is not None,
@@ -155,3 +161,74 @@ def report(start, end, labels, prof, pipe, page, opts):
                 missing_raf=dict(missing), transport_whole_run=page["transport"],
                 header_reads=page["headerReads"], relay=page.get("relay"),
                 relay_samples=len(relay), relay_us=relay_us, slab=page.get("slab"))
+
+
+def transport(start,end,labels,prof,pipe,client,opts,*,tick):
+    """Through the final JS validator. Explicitly no rendering stages."""
+    require(type(tick) is int and tick>0 and abs(end-start-opts['seconds'])<1.e-6 and
+            10<=opts['seconds']<=15,'invalid observation interval')
+    clock,cal=clocks(client,prof.begin)
+    require(clock(client['before'][-1][1])<start and clock(client['after'][0][0])>=end,
+            'short transport window')
+    stages={}
+    def add(name,rows):
+        stamped={}
+        for t,i in rows:
+            require(i not in stamped and i in labels,'unknown or duplicated exposure '+name)
+            stamped[i]=t
+        stages[name]=stamped
+        return stamped
+
+    add('generated',[(v[0],i) for i,v in labels.items()])
+    require(add('receiver',prof.rx).keys()==labels.keys(),'unmatched receipt')
+    for (_,i),(stamp,crc,*_) in zip(prof.rx,prof.identity,strict=True):
+        require((stamp,crc)==(i*tick,labels[i][3]),'source integrity')
+    published=add('published',prof.pc)
+    host_model=add('host_model',prof.cube)
+    require(host_model.items()<=published.items() and
+            (opts['eyes']!='frozen' or not host_model),'unexpected host model')
+    selected=add('selected',pipe.chosen)
+    written=add('written',pipe.written)
+    xyz={i:(gen,rx,epoch,cam,crc,n) for i,gen,rx,epoch,cam,crc,n in prof.xyz_identity}
+    require(xyz.keys()==published.keys() and len(xyz)==len(prof.xyz_identity)
+            and selected.keys()==written.keys() and selected.keys()<=published.keys()
+            and all(t<=written[i] for i,t in selected.items()),
+            'incomplete sender log')
+    decoded,full,fresh=[],[],[]
+    times=[]
+    for i,crc,key,points,cam,gen,rx,n,low,high,head,ready,done,model,age in client['rows']:
+        require(key=='%08x-%016x-%08x'%(i,i*tick,crc) and i in written and
+                labels[i][3:]==(crc,points,low,high) and
+                xyz[i]==(gen,rx,99,cam,points,n) and head<=ready<=done,'frame identity')
+        t=clock(done)
+        lag=(t-labels[i][0])*1000
+        require(type(model) is bool and model==(i in host_model),'model proof mismatch')
+        require(math.isfinite(age) and age>=0
+                and math.isfinite(lag) and lag>=-cal['half_rtt_ms']-.8,'invalid latency')
+        decoded.append((t,i))
+        if start<=t<end:
+            times.append((lag,ready-head,done-ready,1000*(published[i]-labels[i][0]),
+                          1000*(selected[i]-published[i]),1000*(written[i]-selected[i])))
+        # Use both clocks. Never salvage an old result by calling it new.
+        if lag<250 and age+done-head<250:
+            fresh.append((t,i))
+            if model:
+                full.append((t,i))
+    require(add('verified',decoded).keys()==written.keys() and times,'incomplete reads')
+    add('fresh',fresh)
+    add('current_model',full)
+    cuts={}
+    for name,values in stages.items():
+        cuts[name]=floor(values,start,end)
+    fields=('receiver_to_check','body','verify','publish','waiting','write')
+    period=tick/27e6
+    planned=math.ceil((1.5+opts['seconds'])/period)-math.ceil(1.5/period)
+    issued=[r for r in labels.values() if start<=r[1]<end]
+    return dict(source='generated_static_e99',hardware=False,viewport=False,eyes=opts['eyes'],
+                planned=planned,skipped_slots=planned-len(issued),
+                generator_ms=stats(r[2] for r in issued),
+                scheduler_ms=stats(1000*(r[0]-r[1]) for r in issued),
+                fast_track=pipe.auto.kernels is not None,split_surface=pipe.side is not None,
+                seconds=opts['seconds'],stages=cuts,client_kib=client['peak_kib'],
+                total_204=client['empty'],offline_polls=client.get('offline',0),calibration=cal,
+                ms={k:stats(v) for k,v in zip(fields,zip(*times),strict=True)})

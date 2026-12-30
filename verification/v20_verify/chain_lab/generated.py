@@ -48,10 +48,12 @@ def choose(raw, xyz, peak):
 
 
 class Source:
-    def __init__(self):
+    def __init__(self, eyes='frozen'):
         # The preflight decoder is discarded. Neither calibration exposure
         # can be published or counted by the fresh, timed Stream.
+        require(eyes in ('frozen','noisy'), 'unexpected fixture')
         still = Still()
+        self.lighting = None
         pre = Fixture(still, "OSR3")
         self.block = pre.make(1, "place")
         pre.send(self.block)
@@ -90,6 +92,42 @@ class Source:
                 and check["xyz8"] == other, "synthetic encoder disagrees with OSR3")
         del pre
         self.engine = Fixture(still, "OSR3")
+        if eyes=='noisy':
+            # The reference scene has a 1-pixel integer shift per eye. The
+            # timed synthetic encoder must reproduce the fixture's exact
+            # raw + rectified border convention and OSR3 byte alignment.
+            require(fmt.PIXELS%2==0 and fmt.LENGTH-fmt.BODY==fmt.PIXELS//2*9,'stride')
+            self.lighting = still.pose[:2]
+            self.symbols = self.wire[:,fmt.BODY:].reshape(fmt.COUNT,-1,9)
+            require(np.shares_memory(self.symbols,self.wire),'payload copy')
+
+    def illuminate(self, seq):
+        # Two independent draws, just as in rays.sample. No sensor samples,
+        # old images, host edits of a received frame or fake model events.
+        rng=np.random.default_rng(seq+314159)
+        for name,base in zip(('left','right'),self.lighting,strict=True):
+            noisy=np.clip(base+rng.integers(-3,4,base.shape,dtype='i1'),0.,255.)
+            raw,rect=self.raw['raw_'+name],self.raw[name]
+            rect[:]=noisy
+            if name=='left':
+                raw[:,1:]=rect[:,:-1]
+                raw[:,0]=0
+                rect[:,-2:]=0
+            else:
+                raw[:,:-1]=rect[:,1:]
+                raw[:,-1]=0
+                rect[:,:1]=0
+            rect[-1,:]=0
+        eyes=self.raw.view('u1').reshape(-1,14)
+        end=fmt.LAST*fmt.PIXELS//2
+        for word,p in ((self.symbols[:-1],eyes[:end].reshape(fmt.LAST,-1,14)),
+                       (self.symbols[-1,:fmt.LAST_PIXELS//2],eyes[end:])):
+            # Preserve the two disparity/confidence fragments and all
+            # padding in the last datagram. Refresh all four luma bytes.
+            word[...,:2]=p[...,:2]
+            word[...,4]=(word[...,4]&15)|(p[...,7]<<4)
+            word[...,5]=(p[...,7]>>4)|(p[...,8]<<4)
+            word[...,6]=(word[...,6]&240)|(p[...,8]>>4)
 
     def prepare(self, seq, bits=None):
         # Same intended slot, same noise even if another run skipped a slot.
@@ -99,6 +137,8 @@ class Source:
         self.xyz[self.slot] = self.points[select, self.columns]
         self.wire[self.image_at] = self.images[select, self.columns]
         self.wire[self.xyz_at] = self.xyz[self.slot]
+        if self.lighting is not None:
+            self.illuminate(seq)
         self.sequence[:] = seq
         crc = zlib.crc32(self.raw)
         struct.pack_into(">I", self.wire[-1], 24, crc)

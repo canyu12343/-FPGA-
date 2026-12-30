@@ -1,6 +1,22 @@
 # E99 合成流的页面交接对照
 
-本工具只用于定位主机和浏览器的传输、绘制停顿。它不读取设备或文件中的图像，不生成硬件验收成绩。生成源、掩码和滑窗已通过本机单测。首轮浏览器因内存保护退出，尚无完整帧率成绩。
+本工具只用于定位主机和浏览器的传输、绘制停顿。所有画面按公式生成，不访问设备或样本相册。完整浏览器首轮因内存保护退出。下面的 15 秒记录只到客户端校验，屏幕实测以[实板日志](../../../docs/V20_LIVE_BOARD.md)为准。
+
+## 12 月 30 日 · 先把接收到校验和屏幕绘制分开
+
+使用 [单路 HTTP 校验端](transport.cjs)复用页面的包校验与当前模型检查。每次只运行一行。两次都没有生成时隙跳过。
+
+~~~powershell
+python -s -B -X utf8 verification/v20_verify/chain_lab/lab.py --run --verify-only --seconds 15 --eyes noisy
+python -s -B -X utf8 verification/v20_verify/chain_lab/lab.py --run --verify-only --seconds 15 --eyes frozen
+~~~
+
+| 双眼输入 | 主机发布时有模型 | 客户端新曝光 | 客户端当前模型 | 最少十秒当前模型 | 从接收到校验 P50 / P95 | 进程组峰值 |
+|---|---:|---:|---:|---:|---:|---:|
+| 每眼独立加微弱噪声 | 630 | 632 | 632 | 419 | 18.786 / 37.473 ms | 257 MiB |
+| 重复同一对灰度图 | 0 | 630 | 0 | 0 | 15.684 / 33.680 ms | 221 MiB |
+
+每个阶段都按该阶段的事件时刻独立截取 15 秒。首尾有预热和收尾，跨界事件会使后级多计或少计，不能将 632 减 630 当成重复帧。冻结组保留变化的帧号、时标、Q6 探针和校验值，验证只收到新包不能证明有当前模型。两项都没有相机、物理网卡、浏览器画布或显示器，不能据此宣称全链路通过。校验脚本配套 [计数测试](test_meter.py) 和 [输入测试](test_local.py)。
 
 ## 启动
 
@@ -21,7 +37,7 @@ python -s -B -X utf8 verification/v20_verify/chain_lab/lab.py --run --seconds 15
 
 ## 覆盖范围
 
-* [generated.py](generated.py) 用 [exercise_chain.Fixture](../../v19_verify/exercise_chain.py) 生成静止立方体场景。一个基准包和一个全偏移样本先经独立 OSR3 接收器校验，正式测量换用新接收器。每个时隙根据序号重新选择 64 个探针各自的 0 或 4 个 Q6 单位扰动，更新真实打包的视差、对应 XYZ、序号、tick 和 CRC。探针相距超过 8 像素，轴向支持邻域互不相交。仅选择不改变证书峰值、有效计数和支持位的探针。逐帧核对实际送入的噪声模式互异。无长序列缓存。该固定物体的姿态、灰度和大部分深度保持不变。
+* [generated.py](generated.py) 用 [exercise_chain.Fixture](../../v19_verify/exercise_chain.py) 生成静止立方体场景。一个基准包和一个全偏移样本先经独立 OSR3 接收器校验，正式测量换用新接收器。每个时隙根据序号重新选择 64 个探针各自的 0 或 4 个 Q6 单位扰动，更新真实打包的视差、对应 XYZ、序号、tick 和 CRC。探针相距超过 8 像素，轴向支持邻域互不相交。仅选择不改变证书峰值、有效计数和支持位的探针。逐帧核对实际送入的噪声模式互异。无长序列缓存。物体姿态和大部分深度保持不变。默认 frozen 将灰度固定，noisy 按各帧序号独立生成双眼 ±3 灰度级扰动，同时按原布局打包原图与校正图。
 * [worker.py](worker.py) 走原 OSR3 解码、XYZ 绑定、Stream、注册跟踪、split_surface、Handoff 及 HTTP 分段写入。复用 [SimWeb](../../v19_verify/exercise_motion.py) 限本机、一次性随机令牌、禁用写操作。封装层只对外提供 `physical=false,simulated=true` 和 `origin=generated`，生产模块按原样运行。只在临时服务内存里适配来源判断并插入标量观测点，原文件不变，插入位置变更时立即失败。
 * [edge.cjs](edge.cjs) 固定 1536×900、DPR 1，打开 `/?pipeline=1&lead=1&view=depth-xyz`。沿用 FramePacket、XYZSlots 两项完整 CRC 和槽位校验。实际调用 640×480 深度图的 putImageData 后核对 64 点 Q6 和 LUT 颜色。每次 rAF 核对来源、当前曝光、深度及点云投影标识，非空点数和年龄。只有首次观察到的有效曝光计数，断流后要求撤下。XYZ 画布实际像素尺寸在 `xyz_raster`，每行是页面时刻与宽高。期间只传递和保留标量。
 * 接收泵使用内存批次，沿用 Fixture 的 15 ms 包内时间分布。没有真实 UDP、IOCP、网卡负载、收帧子进程 IPC 或物理相机。rAF 证明页面当时可观察到绘制标识，不能证明显示器已扫描像素。探针检查和标量记录也有运行开销。
