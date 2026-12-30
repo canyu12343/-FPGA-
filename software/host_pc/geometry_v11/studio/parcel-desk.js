@@ -180,11 +180,25 @@
       labels[lower],labels[lane(p.nom)],labels[upper],reason,...trial]);
   }
   function ledger(){
-    const rows=[],seen=new Set();
+    const rows=[],seen=new Map();
     const eligible=item=>trusted.has(item)&&['static','series','pair'].includes(item.source);
+    // A reopened report may rebuild an immutable item from the same evidence.
+    // A subset, changed reading or different method must not inherit a route.
+    function receipt(item){
+      if(!eligible(item))return null;
+      const hit=seen.get(item.keys[0]);
+      if(!hit)return null;
+      const a=hit.item;
+      if(a.source!==item.source||a.printed!==item.printed||a.keys.length!==item.keys.length||
+         !a.keys.every((k,i)=>k===item.keys[i])||!a.dims.every((n,i)=>n===item.dims[i])||
+         a.spans.length!==item.spans.length||
+         !a.spans.every((d,j)=>d.every((n,i)=>n===item.spans[j][i])))return null;
+      return hit;
+    }
+    const overlaps=item=>eligible(item)&&item.keys.some(k=>seen.has(k));
     function check(item){
       if(!eligible(item))return '完成静置精测、两次一致的自动找箱或三视角复测后可登记';
-      if(item.keys.some(k=>seen.has(k)))return '同一批曝光已经登记';
+      if(overlaps(item))return '同一批曝光已经登记';
       if(rows.length>=100)return '本页已满 100 条，请先导出并另开一页';
       return '';
     }
@@ -197,8 +211,13 @@
         clearance:p.cc,margin:p.margin,limits:p.limits.join('x'),bins:p.bins.map(v=>v.join('x')).join('|'),
         upright:p.upright?'保持直立':'允许翻转',vertical:['长','宽','高'][p.vertical]||'待复核',
         kgMin:p.lo.volumeKg,kgMax:p.hi.volumeKg,frames:item.keys.join('|'),audit:audit(item,p)});
+      const snapshot=Object.freeze({item,rec,settings:Object.freeze({
+        divisor:p.divisor,clearance:p.cc,margin:p.margin,upright:p.upright,
+        limits:Object.freeze([...config.limits]),
+        bins:Object.freeze(p.bins.map((v,i)=>Object.freeze({id:'ABC'[i],inner:Object.freeze([...v])})))
+      })});
       rows.push(rec);
-      item.keys.forEach(k=>seen.add(k));
+      item.keys.forEach(k=>seen.set(k,snapshot));
       return rec;
     }
     const fields=['序号','登记时间 UTC','来源','长 mm','宽 mm','高 mm','体积 L','体积重 kg','复核下界 kg',
@@ -215,7 +234,7 @@
         r.divisor,r.clearance,r.margin,r.limits,r.bins,r.upright,r.vertical,r.frames,...r.audit]);
       return '\ufeff'+[fields,...data].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
     }
-    return Object.freeze({add,check,csv,list:()=>rows.slice()});
+    return Object.freeze({add,check,receipt,overlaps,csv,list:()=>rows.slice()});
   }
   const api=Object.freeze({fromFrame,fromPair,fromSeries,plan,defaults,ledger,labels:Object.freeze(labels)});
   if(typeof module==='object'&&module.exports)module.exports=api;

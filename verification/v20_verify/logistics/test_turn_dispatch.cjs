@@ -270,7 +270,9 @@ async function series(name,print,count){
   press('按复测值分拣');
   const p=currentPanel();
   assert.equal(p.querySelector('.go').disabled,true,'reopened report offered duplicate');
-  assert.match(p.querySelector('.pd-receipt').textContent,/已经登记/);
+  assert.equal(p.querySelector('.pd-receipt').textContent,
+    '已登记第 '+row.id+' 件 · '+desk.labels[row.kind]+' · 条件已锁定');
+  assert.equal(p.querySelector('.pd-upright').querySelector('input').disabled,true);
   const next=action('结束本组');
   assert.equal(next?.id,'seriesNext');
   next.click();await tick();

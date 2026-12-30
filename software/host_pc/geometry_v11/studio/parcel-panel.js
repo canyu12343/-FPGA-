@@ -78,7 +78,7 @@ window.OmniDispatchPanel=(()=>{
       x.setAttribute('aria-label',title+(nums.length===3?' '+place[i]:''));
       field.append(x);return x;
     });
-    return {field,set:a=>inputs.forEach((x,i)=>{x.value=a[i]}),
+    return {field,set:(a,locked=false)=>inputs.forEach((x,i)=>{x.value=a[i];x.disabled=locked}),
       read:()=>inputs.map(x=>{if(!x.validity.valid)throw Error('输入超出范围');return x.valueAsNumber})};
   }
   function panel(item,hint='',authorize=()=>false,waiting=()=>false){
@@ -98,8 +98,9 @@ window.OmniDispatchPanel=(()=>{
         if(!authorize()){
           root.recheck();return;
         }
-        const r=ledger.add(item,read());
-        refresh();message.textContent='已登记第 '+r.id+' 件 · '+desk.labels[r.kind];
+        const next=read();
+        ledger.add(item,next);
+        config=next;refresh();
         table();
       }catch(e){message.textContent='未登记，请检查条件和观测来源。'}
     },'go'), exportBtn=button('导出 CSV',download);
@@ -116,12 +117,18 @@ window.OmniDispatchPanel=(()=>{
     }
     const basics=el('div','pd-basic');
     basics.append(div.field,pad.field,margin.field);
+    function populate(c,locked){
+      div.set([c.divisor],locked);pad.set([c.clearance],locked);margin.set([c.margin],locked);
+      upright.checked=c.upright;upright.disabled=locked;limit.set(c.limits,locked);
+      gates.forEach((g,i)=>g.set(c.bins[i].inner,locked));reset.disabled=locked;
+    }
     const reset=button('恢复示例条件',()=>{
-      const c=desk.defaults();div.set([c.divisor]);pad.set([c.clearance]);margin.set([c.margin]);
-      upright.checked=c.upright;limit.set(c.limits);gates.forEach((g,i)=>g.set(c.bins[i].inner));refresh();
+      if(!ledger.overlaps(item))populate(desk.defaults(),false);
+      refresh();
     });
     fields.append(basics,limit.field,...gates.map(g=>g.field));
-    editor.append(el('summary','','分拣条件 · 本页生效'),fields,
+    const caption=el('summary','','分拣条件 · 本页生效');
+    editor.append(caption,fields,
       el('p','','通道按长、宽、高填。三边上限按从大到小核对，通道两侧各留余隙。浮动是分拣试算条件，不能代替精度验证。'),reset);
     upright.addEventListener('change',refresh);
     fields.addEventListener('input',refresh);
@@ -144,9 +151,19 @@ window.OmniDispatchPanel=(()=>{
       metrics.replaceChildren();lanes.replaceChildren();fit.replaceChildren();save.disabled=true;
       if(root.reviewButton)root.reviewButton.disabled=true;
       message.textContent='';root.dataset.route='hold';root.dataset.valid='no';
-      let p;
+      const ticket=ledger.receipt(item);
+      if(!ticket&&ledger.overlaps(item)){
+        populate(config,true);caption.textContent='条件已锁定';
+        note.textContent='部分曝光与已登记记录重合，不能再分道。请核对原收据或换件重新测量。';
+        message.textContent=ledger.check(item);return;
+      }
+      let p,active;
       try{
-        const next=read();p=item?desk.plan(item,next):null;config=next;root.dataset.valid='yes';
+        active=ticket?.settings||read();p=item?desk.plan(item,active):null;
+        if(ticket){
+          populate(active,true);caption.textContent='登记时条件 · 只读';
+        }else config=active;
+        root.dataset.valid='yes';
       }catch(e){note.textContent='请检查分拣条件。内径和除数须为正数，边长浮动限 0～25%，每侧余隙限 0～100 mm。';return}
       if(!item){
         note.textContent=hint||'需要完整箱体和当前测量凭据。请先让两眼看清相邻的两个面，再做一次静置测量。';
@@ -156,10 +173,10 @@ window.OmniDispatchPanel=(()=>{
       if(p.kind==='review'||p.kind.length===1)fit.append(fitView(p));
       const ok=p.kind.length===1,eligible=ledger.check(item);
       let sub=p.kind==='review'?'上下界建议不同':ok?'外尺寸可通过':'暂不分道';
-      metrics.append(metric(eligible&&['replay','preview','target'].includes(item.source)?'预览建议':'分拣建议',desk.labels[p.kind],sub),
+      metrics.append(metric(ticket?'已登记通道':eligible&&['replay','preview','target'].includes(item.source)?'预览建议':'分拣建议',desk.labels[p.kind],sub),
         metric('外接体积',fmt(p.nom.volumeL,3)+' L',item.spans.length>1?'含 '+item.spans.length+' 组边长复核':'单次尺寸换算'),
         metric('体积重',fmt(p.nom.volumeKg,3)+' kg','除数 '+p.divisor+' cm³/kg'));
-      for(const b of config.bins){
+      for(const b of active.bins){
         const inside=t=>t.choices.some(v=>v.id===b.id);
         const row=el('div',ok&&p.kind===b.id?'pd-pass':'');
         const marker=inside(p.hi)?'余隙足够':inside(p.lo)?'临界':'不适配';
@@ -172,7 +189,8 @@ window.OmniDispatchPanel=(()=>{
         p.kind==='review'?'可能跨通道或超限，请换角度复量。':
         p.kind==='oversize'?'外形超过三边上限，请转人工。':'三条通道均缺少余隙，请转人工。';
       note.textContent=detail+' 边长按 ±'+p.margin+'% 复核，体积重范围 '+kg+'。';
-      if(eligible)message.textContent=eligible;
+      if(ticket)message.textContent='已登记第 '+ticket.rec.id+' 件 · '+desk.labels[ticket.rec.kind]+' · 条件已锁定';
+      else if(eligible)message.textContent=eligible;
       else root.recheck();
     }
     function table(){
