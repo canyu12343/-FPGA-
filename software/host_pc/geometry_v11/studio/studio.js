@@ -2110,11 +2110,47 @@
  function endTurns(msg){
    dropRepeat();write(msg);
  }
+ // A solver can renew its initial frame while following the same carton.
+ // Only an unobserved interval followed by a new track breaks the link.
+ function turnTrack(m,a){
+   const v=m?.solid,k=v?.initial;
+   return a&&!shown.poorLight&&v?.state==='live'&&v.box===shown.box&&
+     shown.box?.fresh===true&&v.frame===m.frame.id&&v.crc===m.frame.crc&&
+     Number.isInteger(k)&&k>=0&&k<=0xffffffff?k:null;
+ }
+ function reidentify(s,a,initial){
+   s.anchor=s.last=s.still=null;s.count=0;
+   const note=document.createElement('p');
+   note.textContent='箱子曾离开有效取景，系统已重新定位。请核对实物和箱底朝向。换过箱子或不确定时，请结束本组。';
+   const gate=s.identityGate={a,initial,note,at:when()};
+   dialog('第 '+(s.prior.length+1)+' 停 · 核对原箱',[note],[
+     ['结束本组，重新找箱',()=>{
+       if(turning===s)endTurns('已撤销本组。请重新找箱后再测。');
+     }],
+     ['确认原箱仍在，重新静置',()=>{
+       if(turning!==s||s.identityGate!==gate)return;
+       const b=shown?.spatialKind==='cuboid'?turnSample(shown.m,shown.box):null;
+       if(!sameReacquired(s,b)){
+         endTurns('核对期间取景发生变化，请重新找箱。');return;
+       }
+       s.identityGate=null;s.reidentify=false;s.trackGap=false;
+       s.seen=b;s.lastSeen=when();s.message='';s.cueText=null;
+       write('已确认原箱。请保持不动，重新等待本停的新画面。');
+     }]
+   ]);
+ }
+ function sameReacquired(s,b){
+   const g=s.identityGate;
+   return b&&!document.hidden&&canRotate()&&generation===s.generation&&
+     s.profile===cameraKey(shown.m)&&when()-g.at<15000&&when()-s.started<=180000&&
+     turnTrack(shown.m,b)===g.initial&&turnStable(g.a,b)&&!turnArrival(s,b);
+ }
  function startTurns(compare=false){
    if(!canRotate()||busy||repeatState){write('等待双摄实时画面，确认没有正在进行的测量。');return}
    const printPlan=compare===true&&typeof client!=='undefined'&&client?.printed_entry===true;
    turning={profile:cameraKey(shown.m),generation,prior:[],started:when(),lastSeen:when(),waitUntil:0,
-     compare:compare===true,printPlan};
+     compare:compare===true,printPlan,track:turnTrack(shown.m,shown.spatialKind==='cuboid'?
+       turnSample(shown.m,shown.box):null)};
    refreshRepeat();
    write('自动三视角 0 / 3 · 两眼都需看清宽面和窄面。松手后静置，再点自动按钮可停止。');
  }
@@ -2130,9 +2166,26 @@
    if(now-s.lastSeen>15000){
      endTurns('超过 15 秒没有完整模型。本组结束，重新确认实物再测。');return;
    }
-   if($('sheet').open){s.anchor=null;coachFrame(null,'hidden');return}
    const m=shown.m;
    const a=shown.spatialKind==='cuboid'?turnSample(m,shown.box):null;
+   if(s.identityGate){
+     if(!$('sheet').open||$('sheetText').children[0]!==s.identityGate.note||
+        !sameReacquired(s,a))endTurns('原箱核对已中止，请重新找箱。');
+     return;
+   }
+   const track=turnTrack(m,a);
+   if(track===null){
+     if(s.track!=null)s.trackGap=true;
+   }else{
+     if(s.trackGap&&track!==s.track){
+       if(s.reading){
+         endTurns('精测中丢失原箱并重新定位，请重新找箱。');return;
+       }
+       s.reidentify=true;
+     }
+     s.track=track;s.trackGap=false;
+   }
+   if($('sheet').open){s.anchor=null;coachFrame(null,'hidden');return}
    // A late /repeat can be numerically valid even if the carton was
    // removed and returned meanwhile. Preserve the report, never its ticket.
    if(s.reading&&(!a||shown.poorLight||m.solid?.state!=='live'||m.solid?.box!==shown.box||
@@ -2208,6 +2261,10 @@
    }
    s.message=state;
    if(state==='take'){
+     if(s.reidentify){
+       if(track!==null)reidentify(s,a,track);
+       return;
+     }
      s.reading=a;s.conflict=null;
      void recordTurn(s,a);
    }
@@ -2343,6 +2400,8 @@
  }
  function dropRepeat(){
    const stop=turning?.compare&&repeatState?.next;
+   const gate=turning?.identityGate;
+   if(gate&&$('sheet').open&&$('sheetText').children[0]===gate.note)$('sheet').close();
    turning=null;repeatState=null;refreshRepeat();
    if(stop)void request('/do/compare-stop',{method:'POST',headers:{'X-Front':stop}}).catch(()=>{});
  }
