@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -17,6 +18,23 @@ class Frozen(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         self.src, self.dst = self.root/"src", self.root/"dst"
+
+    def test_only_pinned_imports_for_the_child(self):
+        body = b"# import\n"
+        name = "verification/fixture.py"
+        f.put(self.src/name, body)
+        with patch.object(f, "IMPORTS", {name: sha256(body).hexdigest()}):
+            with self.assertRaisesRegex(RuntimeError, "child failure"):
+                with f.import_files(self.src, self.dst):
+                    self.assertEqual((self.dst/name).read_bytes(), body)
+                    self.assertFalse((self.dst/name).samefile(self.src/name))
+                    raise RuntimeError("child failure")
+            self.assertFalse((self.dst/name).exists())
+            f.put(self.dst/name, b"preexisting")
+            with self.assertRaises(FileExistsError):
+                with f.import_files(self.src, self.dst):
+                    self.fail("must not overwrite another file")
+            self.assertEqual((self.dst/name).read_bytes(), b"preexisting")
 
     def test_no_path_escape_or_redirect(self):
         for name in ("/a", "../escape", "x/../a", "D:/a", "x\\y", "a:b", "x//y"):

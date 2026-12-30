@@ -47,6 +47,24 @@ GRADE_FILES = [V+"/"+n+".py" for n in (
         "cascade", "continuous", "envelope", "joint_turns", "link", "turns", "wire_native")]
 GRADE_DIGEST = "b9846e4ddc5a72119e8aee6b3a47471d9b5035731ccf64360e0e6c94ef7806e9"
 
+# constrained.predict.sources records Python under software/host_pc and a
+# short verifier allowlist. Imports also touch three protocol modules outside
+# that tree and hash eight C++ sources when naming optional DLLs. Pin the
+# original Git blobs separately; do not expand the predictor's search path.
+IMPORTS = {
+    "verification/teammate_field_kit/verify_dataset_integrity.py": "30d0123bb58a4e2e4c83787d37dbcf221b29c1c9605231c3f0572712be8a14ff",
+    "verification/sim_python/calib_and_lut.py": "227116c47dec64fb818e21cfb70449b4f46d2a5a36da7bcc333ceb404a1f8a8e",
+    "verification/sim_python/udp_loopback_sim.py": "00b3822e8745bdf3b47d276e7bcd6f013a6a336911b0eb10e8d9012c4df9065e",
+    "software/host_pc/geometry_v10/q6_regions.cpp": "aaab7eaa9939f84b077896cddb790c430009b2570dd29b7e8be1c397e3485a39",
+    "software/host_pc/geometry_v10/box_native_v10.cpp": "192ed85e28c53ab7faf7a2432644367faa6264e70b45aae63c0d60ff687c34ef",
+    "software/host_pc/geometry_v11/calibrated_grid.cpp": "696bf6c99b6ccc30ec373de029c66d142613b16e8a102e25e6b012e329fbeda7",
+    "software/host_pc/geometry_v11/parcel_kernel.cpp": "edba5c19a776e1f1367c23af8f72bc032cb91ec04ff292e3e8eb3473a44414ff",
+    "software/host_pc/geometry_v11/optics/rays.cpp": "319eb305ffd19265feb8e08fc11eee146e2cdaf344cb365b687d0118f5d63392",
+    "software/host_pc/geometry_v11/optical_table.cpp": "8aa035b199e3dd5f2a70408123ff3b48384f0cd247be3bbd033d640e9d421d7c",
+    "software/host_pc/geometry_v11/v19/burst_fast.cpp": "c6b32b51549581abdb3398ec4fb42b7f475f262d51a248416cf905f0ca2e402f",
+    "software/host_pc/geometry_v11/v19/tracked_kernel.cpp": "b8c06c27723b6ae0af5097fa5bffa730c45d4bd5a393ffa811bd4135f11ee878",
+}
+
 
 def require(ok, msg):
     if not ok:
@@ -288,6 +306,30 @@ def grade(origin, root, code, seal):
     print("verified score", digest(direct(root, folder(code)+"/score.json")))
 
 
+@contextmanager
+def import_files(origin, root):
+    """Supply only the missing imports for one isolated process."""
+    created = []
+    try:
+        for name, expected in IMPORTS.items():
+            data = source(origin, name, expected, historical=True)
+            path = direct(root, name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as f:
+                created.append((path, expected))
+                f.write(data)
+            require(digest(path) == expected, "altered import")
+        yield
+    finally:
+        altered = []
+        for path, expected in reversed(created):
+            if path.is_symlink() or path.resolve() != path or not path.is_file() or digest(path) != expected:
+                altered.append(path.name)
+            else:
+                path.unlink()
+        require(not altered, "isolated import changed: "+str(altered))
+
+
 def child(root, script, code, seal):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     for key in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"):
@@ -295,8 +337,9 @@ def child(root, script, code, seal):
     for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         env[key] = "1"
     path = direct(root, V+"/paired_lift/"+script)
-    subprocess.run([sys.executable, "-B", "-X", "utf8", path, code, seal],
-                   cwd=root, env=env, check=True)
+    with import_files(ROOT, root):
+        subprocess.run([sys.executable, "-B", "-X", "utf8", path, code, seal],
+                       cwd=root, env=env, check=True)
 
 
 def main():
@@ -313,8 +356,10 @@ def main():
     root = direct(ROOT, OUT+"/frozen_solver/"+code)
     if args.check:
         files = sources(ROOT, historical=True)
+        for name, expected in IMPORTS.items():
+            source(ROOT, name, expected, historical=True)
         print("verified 229 signed estimator files, total sources", len(files),
-              "grade-only helpers", len(grade_files(ROOT)))
+              "grade-only helpers", len(grade_files(ROOT)), "import-only dependencies", len(IMPORTS))
     elif args.prepare:
         prepare(ROOT, root)
         print("verified isolated root", root)

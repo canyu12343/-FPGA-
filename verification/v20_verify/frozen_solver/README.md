@@ -2,6 +2,8 @@
 
 仅用于 `paired_lift` 的三组合成开发输入。A 的 `prediction_constrained01/manifest.json` 固定到 `2477b134…a45bd7`，逐字节核验全部 229 份源码。工作树有差异时只从指定的本地 Git 提交取出原 blob，仍须与 A 的 SHA-256 相同。保留原始 `target`、`trial.verify`、`predict_height`、`score_height` 的校验和资源限制。
 
+原始 229 份清单没有涵盖三份协议或校验模块，以及导入时用于计算库名的八份 C++ 源码。旧入口在干净目录中会因缺少 `verify_dataset_integrity` 退出。现在子进程仅在运行期间独占创建这 11 份文件，每份另按 `d79ab20` 的原始 Git blob 校验，退出时核对摘要并移除本次创建的副本。没有从工作树引入数据目录、动态库或扩展 Python 搜索路径。原 229 份清单、A 的算法和判据不变。
+
 在仓库根目录运行。示例中的 `01` 换成实际两位实验编号。B 的 28 个槽和 `catalogue.json` 由原工作树的 `paired_lift/generate.py` 生成。这里不执行生成或编译。
 
 ```powershell
