@@ -9,6 +9,15 @@ from ...studio import cadence, exposure_trigger
 from . import evaluate, notice, Review
 
 
+@dataclass(frozen=True, slots=True)
+class _Miss:
+    """No raw images, patches or dimensions from this view may enter the vote."""
+    last: dict
+    generation: int
+    key: tuple
+    exposures: frozenset
+
+
 @dataclass(frozen=True)
 class Context:
     token: str
@@ -16,6 +25,7 @@ class Context:
     until: float
     count: int = 0
     refused: str = ""
+    missed: object = None
 
 
 class CompareTrigger(exposure_trigger.Trigger):
@@ -70,6 +80,8 @@ class CompareTrigger(exposure_trigger.Trigger):
                          secrets.compare_digest(s.token, token), "expired_series")
                 self._pending = None
             else:
+                if self._context is not None:
+                    self.series = None
                 self._purge()
             return super().start(mode, token)
 
@@ -88,7 +100,7 @@ class CompareTrigger(exposure_trigger.Trigger):
                 check = Review((), notice(context.refused, context.count+1))
             else:
                 check = evaluate(context.prior, frames, report, self.stream.geom, gen,
-                                 handoff=handoff, issued=issued)
+                                 handoff=handoff, issued=issued, missed=context.missed)
             with self.guard:
                 if self._context is context and not self.closed and not self.abort.is_set():
                     self._pending = request, context, check
@@ -98,6 +110,7 @@ class CompareTrigger(exposure_trigger.Trigger):
         with self.guard:
             context, pending = self._context, self._pending
             if context is None or not pending:
+                need(context is None and self.state.get("mode") != "compare", "expired_series")
                 return super().keep(request, token, view_axis=view_axis)
             issued = self.series.target if self.series else None
             if view_axis is not None:
@@ -110,7 +123,37 @@ class CompareTrigger(exposure_trigger.Trigger):
                  context.until > perf_counter(), "expired_series")
             # Do not advance our chain until the original admission, orientation,
             # profile, generation, view novelty and token checks have succeeded.
+            kind = check.decision["kind"]
+            if kind in ("print_retry_replay", "print_conflict"):
+                self._purge()
+                self.series = None
+                raise ValueError(kind)
+            before = self.series
             receipt = super().keep(request, token)
+            if kind == "print_gap":
+                # All admission checks have passed. Keep the original A token
+                # and expiry. Never expose the proposed B or C target.
+                self.series = before
+                self._pending = None
+                if context.missed is not None:
+                    self._purge()
+                    self.series = None
+                    raise ValueError("print_gap_twice")
+                need(context.count == 1 and len(check.observations) == 2 and
+                     len(context.prior) == 1 and before and len(before.visits) == 1 and
+                     check.observations[0] is context.prior[0] and
+                     receipt["total"] == 2 and receipt.get("feedback") is True and
+                     check.decision["count"] == 2, "invalid_print_retry")
+                lost = check.observations[-1]
+                need(lost.visit.last["id"] == receipt["frames"][-1] and
+                     len(lost.descriptor.exposures) == 16, "invalid_print_retry")
+                stamp = _Miss(dict(lost.visit.last), lost.visit.generation, lost.visit.key,
+                              frozenset(lost.descriptor.exposures))
+                self._context = replace(context, missed=stamp)
+                return dict(phase="retake", reason=kind, total=1, request=request,
+                            retained=receipt["frames"][0], discarded=receipt["frames"][-1],
+                            crc=lost.visit.last["crc"], repeat_only=True, metric_authorized=False,
+                            accuracy_verified=False)
             self._purge()
             n = receipt["total"]
             if (receipt.get("feedback") is not True or n != context.count+1 or
@@ -132,7 +175,7 @@ class CompareTrigger(exposure_trigger.Trigger):
                                                     view_axis,printed=True)
                 failure = "" if len(check.observations) == n else decision["kind"]
                 self._context = Context(receipt["next"], check.observations,
-                                        min(context.until, self.series.until), n, failure)
+                                        min(context.until, self.series.until), n, failure, context.missed)
                 self.stream.turn_scope = self.series.visits[-1].generation, self._context.until
             else:
                 summary = receipt["summary"]

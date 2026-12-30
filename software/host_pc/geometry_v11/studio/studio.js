@@ -2119,16 +2119,18 @@
      shown.box?.fresh===true&&v.frame===m.frame.id&&v.crc===m.frame.crc&&
      Number.isInteger(k)&&k>=0&&k<=0xffffffff?k:null;
  }
- function reidentify(s,a,initial){
+ function reidentify(s,a,initial,retake=false){
    s.anchor=s.last=s.still=null;s.count=0;
    const note=document.createElement('p');
-   note.textContent='箱子曾离开有效取景，系统已重新定位。请核对实物和箱底朝向。换过箱子或不确定时，请结束本组。';
+   note.textContent=retake?
+     '已保留第一停。第二停的图案和第一停对不上，这 8 帧不计入结果。请确认仍是原箱、原底面，两眼都能看清同一处印刷。保持当前角度，避开反光后可再拍一次。':
+     '箱子曾离开有效取景，系统已重新定位。请核对实物和箱底朝向。换过箱子或不确定时，请结束本组。';
    const gate=s.identityGate={a,initial,note,at:when()};
-   dialog('第 '+(s.prior.length+1)+' 停 · 核对原箱',[note],[
+   dialog('第 '+(s.prior.length+1)+(retake?' 停 · 图案未匹配':' 停 · 核对原箱'),[note],[
      ['结束本组，重新找箱',()=>{
        if(turning===s)endTurns('已撤销本组。请重新找箱后再测。');
      }],
-     ['确认原箱仍在，重新静置',()=>{
+     [retake?'确认原箱，补拍第二停':'确认原箱仍在，重新静置',()=>{
        if(turning!==s||s.identityGate!==gate)return;
        const b=shown?.spatialKind==='cuboid'?turnSample(shown.m,shown.box):null;
        if(!sameReacquired(s,b)){
@@ -2314,6 +2316,9 @@
             m.frames.some(f=>!Number.isInteger(f.crc)||s.excluded.crc.has(f.crc)))
            throw Error('复核必须重新曝光，找箱帧不能记入三停。请重新开始。');
        }
+       if(s.discard&&(id===s.discard.id||!parcelAfter(m.frames[0],s.discard.frame)||
+          m.frames.some(f=>!Number.isInteger(f.crc)||s.discard.crc.has(f.crc))))
+         throw Error('这批曝光与丢弃的第二停重复，已停止本组。');
      }
      // /repeat can finish after the last live cuboid changed or vanished.
      // Read the view afresh on both sides of the asynchronous write.
@@ -2346,6 +2351,20 @@
      const receipt=(await request('/repeat',{method:'POST',headers})).m;
      if(!valid()||!sameView(liveSample()))throw Error('取景已改变，本组结果已丢弃。请等记录完成后再转动。');
      if(receipt.phase!=='recorded'){
+       if(receipt.phase==='retake'){
+         const current=liveSample(),seed=turnTrack(shown.m,current);
+         if(index!==1||!s.compare||s.discard||s.lostWhileReading||seed===null||
+            receipt.reason!=='print_gap'||receipt.total!==1||receipt.request!==id||
+            receipt.repeat_only!==true||receipt.metric_authorized!==false||receipt.accuracy_verified!==false||
+            receipt.retained!==s.prior[0].id||receipt.discarded!==p.id||receipt.crc!==p.crc||
+            !Array.isArray(m.frames)||m.frames.length!==8||receipt.next!==undefined||
+            receipt.summary!==undefined||repeatState?.total!==1||repeatState.next!==token)
+           throw Error('补拍要求与当前箱子不符，请重新开始。');
+         s.discard={id,frame:{...m.frame},crc:new Set(m.frames.map(f=>f.crc))};
+         s.reading=s.conflict=s.adjust=null;
+         reidentify(s,current,seed,true);
+         return;
+       }
        if(index===0&&!s.direct&&receipt.phase==='rejected'&&['aim_no_route','aim_two_walls','aim_support'].includes(receipt.reason)&&
           await preposition(s,a)){
          s.reading=null;s.conflict=null;s.waitUntil=when()+350;
@@ -2355,6 +2374,9 @@
           aim_turn:'精测转向与建议不符',aim_bearing:'实测视角偏离目标范围。保持箱底中心不动，按提示微调朝向',
           aim_outside:'两眼内都需给箱子四周留边',aim_two_walls:'请让宽窄两面都看得清',
           aim_support:'两眼看清的区域不够，请调整角度',
+          print_gap_twice:'两次都无法确认印刷图案。请改用普通三视角，或让原箱印刷面避开反光后重新开始。',
+          print_conflict:'印刷面与测得的长宽方向冲突。请检查是否换箱或翻面。',
+          print_retry_replay:'补拍与已丢弃的曝光重复，请重新开始。',
           aim_no_route:'当前角度无法安排剩余取景。请换个起始角度，或用手动静置复测'};
        throw Error(hint[receipt.reason]||why(receipt.reason));
      }

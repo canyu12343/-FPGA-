@@ -100,7 +100,7 @@ def estimate(prior, current, raw, cam, *, anchor=None):
                   shift_px=float(shift), view_shift_px=list(values))
 
 
-def evaluate(prior, frames, report, geom, gen, *, handoff, issued=None):
+def evaluate(prior, frames, report, geom, gen, *, handoff, issued=None, missed=None):
     """Called only on the bounded stationary worker, never by the UDP reader."""
     start = perf_counter()
     n = len(prior)+1
@@ -115,6 +115,10 @@ def evaluate(prior, frames, report, geom, gen, *, handoff, issued=None):
         need(all(cam[k] == report["cam"][k] for k in cam), "different_camera")
         for other in prior:
             visit.after(other.visit)
+        if missed is not None:
+            reason = "print_retry_replay"
+            visit.after(missed)
+            reason = "unverified"
         if prior:
             # An ordinary folded bearing can match while showing the other
             # end of the carton. Check the *issued* step at both landings.
@@ -136,10 +140,23 @@ def evaluate(prior, frames, report, geom, gen, *, handoff, issued=None):
              for a, b in zip(captured, raw)), "different_exposure")
         fit.checked_anchor(anchor, model, cam)
         descriptor = identity.extract(raw, model, cam, evidence=anchor.evidence)
+        if missed is not None:
+            reason = "print_retry_replay"
+            need(missed.exposures.isdisjoint(descriptor.exposures), "replayed_raw_eye")
         reason = "weak_depth"
         information = fit.observe(raw, model, cam, evidence=anchor.evidence)
         current = Evidence(visit, model, descriptor, information)
-        if n < 3:
+        if n == 2:
+            # A missing direct edge cannot be repaired by a third view.
+            # Do this on the stationary worker, never under the station lock.
+            reason = "print_conflict"
+            aligned = identity.has_pair((prior[0].descriptor, descriptor),
+                                        (prior[0].model, model), cam)
+            if not aligned:
+                return Review((*prior, current), notice("print_gap", n,
+                              work_ms=round((perf_counter()-start)*1000, 2)))
+            decision = notice("collecting", n, 1)
+        elif n == 1:
             decision = notice("collecting", n)
         else:
             reason = "no_cycle"

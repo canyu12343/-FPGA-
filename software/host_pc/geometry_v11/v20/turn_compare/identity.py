@@ -108,6 +108,46 @@ def extract(raw, model, cam, *, evidence=None):
         raise _refuse(exc, "invalid_print_input") from None
 
 
+def _direct(prints, models, cam, count):
+    need(len(prints) == len(models) == count and all(isinstance(p, _Print) for p in prints),
+         "three_prints_required" if count == 3 else "two_prints_required")
+    marks = set()
+    for p, model in zip(prints, models, strict=True):
+        profile, geometry = _binding(model, cam)
+        need(p.profile == profile, "different_print_camera")
+        need(p.geometry == geometry, "different_print_model")
+        need(len(p.exposures) == 16 and marks.isdisjoint(p.exposures),
+             "missing_or_shared_exposure")
+        marks.update(p.exposures)
+    return faces.links(prints)
+
+
+def _orientation(prints, hits):
+    groups = tuple(faces.groups(hits))
+    need(len(groups) == 1 and groups[0][0] == tuple(range(len(prints))), "print_cycle_conflict")
+    # As in registration.guard, artwork must orient the independently
+    # measured long and short sides consistently across all views.
+    for p, axes in zip(prints, groups[0][1], strict=True):
+        need(tuple(axes[list(prints[0].order)]) == p.order, "print_axis_mismatch")
+
+
+def has_pair(prints, models, cam):
+    """B can disprove a future triangle. Only C can verify one.
+
+    Binding, exposure, sign and mapping conflicts must never look like
+    ordinary missed matches. A retry never replaces the final checks.
+    """
+    try:
+        hits = _direct(prints, models, cam, 2)
+        if not hits:
+            return False
+        need(len(hits) == 1, "print_cycle_conflict")
+        _orientation(prints, hits)
+        return True
+    except _ERRORS as exc:
+        raise _refuse(exc, "invalid_print_link") from None
+
+
 def link(prints, models, cam):
     """Return symmetric direct neighbours and the number of undirected links.
 
@@ -115,30 +155,13 @@ def link(prints, models, cam):
     face_information. Reject inconsistent signed mappings even with three hits.
     """
     try:
-        need(len(prints) == len(models) == 3 and all(isinstance(p, _Print) for p in prints),
-             "three_prints_required")
-        marks = set()
-        for p, model in zip(prints, models, strict=True):
-            profile, geometry = _binding(model, cam)
-            need(p.profile == profile, "different_print_camera")
-            need(p.geometry == geometry, "different_print_model")
-            need(len(p.exposures) == 16 and marks.isdisjoint(p.exposures),
-                 "missing_or_shared_exposure")
-            marks.update(p.exposures)
-        # These are the actual candidate_edges used upstream of leverage.
-        # No geometry-only fallback, nearest neighbour or transitive edge.
-        hits = faces.links(prints)
+        hits = _direct(prints, models, cam, 3)
         graph = {i: set() for i in range(3)}
         for edge in hits:
             graph[edge.i].add(edge.j)
             graph[edge.j].add(edge.i)
         if len(hits) == 3:
-            groups = tuple(faces.groups(hits))
-            need(len(groups) == 1 and groups[0][0] == (0, 1, 2), "print_cycle_conflict")
-            # As in registration.guard, artwork must orient the independently
-            # measured long and short sides consistently across all views.
-            for p, axes in zip(prints, groups[0][1], strict=True):
-                need(tuple(axes[list(prints[0].order)]) == p.order, "print_axis_mismatch")
+            _orientation(prints, hits)
         return graph, len(hits)
     except _ERRORS as exc:
         raise _refuse(exc, "invalid_print_link") from None
