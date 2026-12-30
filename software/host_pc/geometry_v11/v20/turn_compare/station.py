@@ -94,11 +94,15 @@ class CompareTrigger(exposure_trigger.Trigger):
                     self._pending = request, context, check
         return result
 
-    def keep(self, request, token):
+    def keep(self, request, token, *, view_axis=None):
         with self.guard:
             context, pending = self._context, self._pending
             if context is None or not pending:
-                return super().keep(request, token)
+                return super().keep(request, token, view_axis=view_axis)
+            issued = self.series.target if self.series else None
+            if view_axis is not None:
+                need(issued and context.count==1 and len(self.series.visits)==1,
+                     "view_axis_requires_second")
             stored, owner, check = pending
             need(not self.closed and stored == request and owner is context and
                  isinstance(token, str) and token.isascii() and
@@ -119,6 +123,13 @@ class CompareTrigger(exposure_trigger.Trigger):
                     # instruction together, only after a full admission.
                     self.series = replace(self.series, target=check.target)
                     receipt["next_view"] = check.target.receipt()
+                    if view_axis and n==2 and len(check.observations)==2:
+                        from ..aimed.priority import refocus
+                        # Same VGA camera profile already checked by Visit.after.
+                        names=("fx","fy","cx","cy","baseline_mm","d_cx")
+                        cam=dict(zip(names,self.series.visits[-1].key,strict=True))
+                        self.series,receipt=refocus(self.series,receipt,cam,issued,
+                                                    view_axis,printed=True)
                 failure = "" if len(check.observations) == n else decision["kind"]
                 self._context = Context(receipt["next"], check.observations,
                                         min(context.until, self.series.until), n, failure)

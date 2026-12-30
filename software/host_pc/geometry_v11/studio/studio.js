@@ -2338,6 +2338,11 @@
        return;
      }
      const headers={'X-Series':token,'X-Observation':id,'X-Upright':'confirmed'};
+     // Only the approved axis names, no chute threshold, ruler or reading.
+     const axis=index===1&&s.excluded&&typeof client!=='undefined'&&client?.axis_guidance===true?
+       new Map([['长','L'],['宽','W'],['高','H'],['长、宽','LW'],['长、高','LH'],
+                ['宽、高','WH'],['长、宽、高','LWH']]).get(s.parcelFocus):null;
+     if(axis)headers['X-View-Axis']=axis;
      const receipt=(await request('/repeat',{method:'POST',headers})).m;
      if(!valid()||!sameView(liveSample()))throw Error('取景已改变，本组结果已丢弃。请等记录完成后再转动。');
      if(receipt.phase!=='recorded'){
@@ -2360,6 +2365,11 @@
         Math.abs(receipt.bearings?.[index]-p.angle)>.01||
         !Number.isFinite(receipt.bearings?.[index])||index<2&&!receipt.next)
        throw Error('自动复测回执不匹配');
+     const order=receipt.view_priority;
+     if(order!==undefined&&(!axis||order?.axes!==axis||order?.stop!==3||
+          order.forecast!==true||order.metric_authorized!==false))
+       throw Error('取景侧重与本次复查不符');
+     s.priorityView=!!order;
      const roofViews=[...(s.roofViews||[]),surfaceIssue(receipt,p,index)];
      s.roofViews=roofViews;
      const proofs=[...(s.proofs||[]),typeof parcelProof==='function'?parcelProof(m):null];
@@ -2381,7 +2391,8 @@
      }else{
        s.reading=null;s.conflict=null;s.waitUntil=when()+350;
        refreshRepeat();
-       write('已记 '+receipt.total+' / 3。'+surfaceNote(repeatState)+(repeatTurn(receipt,true,p.angle)||
+       write('已记 '+receipt.total+' / 3。'+(order?'第三停优先观察'+s.parcelFocus+'，仍需本次实测。':'')+
+         surfaceNote(repeatState)+(repeatTurn(receipt,true,p.angle)||
          '同一箱子换个角度，保持箱底朝下。与每次视向差至少 15°。'));
      }
    }catch(e){

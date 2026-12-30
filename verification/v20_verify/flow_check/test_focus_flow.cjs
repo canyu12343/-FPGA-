@@ -21,10 +21,11 @@ const create=vm.compileFunction(setup.replace(point,point+`
     log:()=>rpc.slice(),packets:()=>packets};
 `,['require','__dirname','width','expected'],{filename:fixture});
 
-async function walk(width,expected){
+async function walk(width,expected,{configure,refuse=false}={}){
   const {s,$,press,tick,book,faults,reviewStart,turning,feed,log,currentPanel,packets}=
     create(require,path.dirname(fixture),width,expected);
   const old=await reviewStart();
+  if(configure)configure(s);
   const visible=()=>[$('sheetText'),...$('sheetText').all()].map(n=>n.textContent).join(' ');
   assert.equal(visible().includes('重点复量长'),!!expected);
   press('确认同一只箱');
@@ -33,6 +34,12 @@ async function walk(width,expected){
   if(turning()){await feed(0,19);await feed(1,32)}
   if(turning())await feed(2,32);
   assert.equal(turning(),null);
+  if(refuse){
+    assert.ok(!s.repeatState);
+    assert.deepEqual(faults,[]);
+    assert.equal(book.list().length,0);
+    return;
+  }
   assert.equal(s.repeatState.total,3);
   assert.equal(s.repeatState.parcelFocus,expected);
   // The station double formats integral lengths without a decimal.
@@ -45,7 +52,8 @@ async function walk(width,expected){
   assert.deepEqual(faults,[]);
   return {readings,rpc:log()};
 }
-(async()=>{
+module.exports={walk};
+if(require.main===module)(async()=>{
   const ordinary=await walk(450,'');
   const tight=await walk(431,'长');
   assert.deepEqual(ordinary,tight);

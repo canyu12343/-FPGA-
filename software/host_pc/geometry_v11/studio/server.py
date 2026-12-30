@@ -108,6 +108,7 @@ class Web(Base):
             return self.send(dict(name="OmniStereo-Studio", version=1, physical=stream is not None,
                                   draw_relay=self.server.draw_relay,
                                   printed_entry=stream is not None and "compare" in getattr(desk, "modes", ()),
+                                  axis_guidance=stream is not None and getattr(self.server, "axis_guidance", False),
                                   target_available=stream is not None and callable(supports) and supports() is True,
                                   catalog=history is not None, motion=self.server.trial is not None))
         if path.path == "/bench-clock" and stream and getattr(stream, "profiler", None) is not None:
@@ -197,11 +198,17 @@ class Web(Base):
                 suggestion = dict(phase="unavailable")
             return self.send(suggestion)
         if self.path == "/repeat" and desk:
+            focus = h.get_all("X-View-Axis")
+            if focus is not None and (not getattr(self.server, "axis_guidance", False) or
+                    self.server.stream is None or len(focus)!=1 or focus[0] not in
+                    ("L","W","H","LW","LH","WH","LWH")):
+                return self.reply(400, "text/plain")
             if h.get_all("X-Upright") != ["confirmed"] or any(
                     len(h.get_all(k) or []) != 1 for k in ("X-Observation", "X-Series")):
                 return self.reply(400, "text/plain")
             try:
-                receipt = desk.keep(h["X-Observation"], h["X-Series"])
+                extra = {} if focus is None else dict(view_axis=focus[0])
+                receipt = desk.keep(h["X-Observation"], h["X-Series"], **extra)
                 if receipt.get("feedback") is True:
                     from ..v20.stop_advice import notice
                     receipt = notice.attach(receipt, desk, h["X-Observation"])
@@ -222,6 +229,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, stream, desk, history, port=18615, *, trial=None):
         self.draw_relay = os.environ.get("PG200_DRAW_RELAY", "0")
+        self.axis_guidance = os.environ.get("PG200_AXIS_GUIDANCE", "0") == "1"
         if self.draw_relay not in ("0", "watch", "1"):
             raise ValueError("invalid_PG200_DRAW_RELAY")
         self.trial = trial if stream is not None else None

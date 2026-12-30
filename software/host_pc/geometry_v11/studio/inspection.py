@@ -184,7 +184,7 @@ class Inspection:
                 return dict(error="expired_report"), None
             return value
 
-    def keep(self, request, token):
+    def keep(self, request, token, *, view_axis=None):
         # Only use a report made here. Do not accept geometry from the browser.
         from .repeated import Series
         with self.guard:
@@ -199,7 +199,14 @@ class Inspection:
             newest = m.identity(ring[-1])
             need(all(newest[k] == result["frame"][k] for k in ("epoch","cal","generation")) and
                  (newest["id"]-result["frame"]["id"])&0xffffffff < 1<<31, "different_profile")
+            if view_axis is not None:
+                need(self.series and self.series.target and len(self.series.visits)==1
+                     and token==self.series.token, "view_axis_requires_second")
             updated, receipt = Series.add(self.series, token, result, gen, now)
+            if view_axis and self.series and len(updated.visits)==2:
+                from ..v20.aimed.priority import refocus
+                updated,receipt=refocus(updated,receipt,result["cam"],self.series.target,
+                                        view_axis,printed=False)
             d.encode(receipt)
             self.series = updated
             return receipt

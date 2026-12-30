@@ -194,7 +194,7 @@
     }
     set(ui.count,'已记 '+v.total+' / 3');
     const focus=input?.session?.parcelFocus;
-    set(ui.stage,focus?v.stage+' · 复量'+focus:v.stage);
+    set(ui.stage,focus?v.stage+(input.session.priorityView?' · 优先观察':' · 复量')+focus:v.stage);
     set(ui.proof,v.evidence);
     set(ui.action,v.action);
     set(ui.detail,v.detail);
