@@ -137,10 +137,10 @@ def rescale(base,h,cam):
     return measure.geometry(dims*s,np.asarray(base['corners'])*s,cam)
 
 
-def exposures(models,camera):
+def exposures(models,camera,*,budget_check=room):
     seen=set()
     for key,frames,cam in observations.samples():
-        room()
+        budget_check()
         need(ungraded() and key in models and key not in seen and len(frames)==8 and
               cam==camera and d.digest(frames)==key,'different_window')
         seen.add(key)
