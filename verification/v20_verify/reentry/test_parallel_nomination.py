@@ -52,6 +52,19 @@ class SplitSlot(original.SlotTests):
         if cold_kernel.library() is not None:
             for key in ("parallel_rim_ms", "parallel_lid_ms", "parallel_elapsed_ms"):
                 self.assertGreater(trace[key], 0)
+        requested = pn._requested_rim()
+        from geometry_v11.v20.reentry import shared_refit
+        if shared_refit.requested():
+            self.assertIn(trace.get("shared_refit"), ("selected","retained"))
+            self.assertIsInstance(trace.get("shared_refit_attempts"), int)
+        else:
+            self.assertNotIn("shared_refit", trace)
+        self.assertEqual(self.box.rim_identity, requested)
+        self.assertEqual(trace.get("rim_native_sha256"), requested[1] if requested else None)
+        if requested:
+            self.assertEqual(trace["parallel_rim_native_ms"], trace["parallel_rim_ms"])
+        else:
+            self.assertNotIn("parallel_rim_native_ms", trace)
         self.assertFalse(any(memoryview(self.box._helpers.channel.buffer).cast("B")))
 
 

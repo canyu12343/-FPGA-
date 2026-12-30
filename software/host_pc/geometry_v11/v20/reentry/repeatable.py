@@ -77,7 +77,12 @@ def patterned(baseline, eyes, q, valid):
     return chosen
 
 
-def _walls_only(initial, selected, voted):
+def _ordinary(initial, keep):
+    ev = initial.evidence
+    return current.Refit(initial.chart, ev.eyes, ev.observed[0], keep, initial.proposal)
+
+
+def _walls_only(initial, selected, voted, rebuild=_ordinary):
     """Texture on observed walls, without changing the roof denominator.
 
     The original mask includes negative evidence. Removing it on a different
@@ -103,7 +108,7 @@ def _walls_only(initial, selected, voted):
     if not changed or not distributed(p, keep):
         return original
     try:
-        refit = current.Refit(initial.chart, ev.eyes, q, keep, initial.proposal)
+        refit = rebuild(initial, keep)
     except ValueError:
         return original
     after = refit.patch
@@ -120,6 +125,13 @@ def _walls_only(initial, selected, voted):
 
 def prospective(initial):
     """Pick the mask once for this anchor. No second try on a failed frame."""
+    if hasattr(initial, "_shared_refit") or "shared_refit" in initial.trace:
+        from .shared_refit import consume
+        return consume(initial, _choose)
+    return _choose(initial, _ordinary)
+
+
+def _choose(initial, rebuild):
     need(initial.trace.get("local_certified") is True, "uncertified_tracking")
     ev, original = initial.evidence, initial.engine
     voted = shared(ev)
@@ -134,7 +146,7 @@ def prospective(initial):
         if not distributed(original.patch, keep):
             continue
         try:
-            candidate = current.Refit(initial.chart, ev.eyes, ev.observed[0], keep, initial.proposal)
+            candidate = rebuild(initial, keep)
         except ValueError:
             continue
         if candidate.patch.supported == original.patch.supported:
@@ -143,5 +155,5 @@ def prospective(initial):
         if candidate.patch.supported == [0, 1, 2]:
             promoted += 1
     if promoted == 2:
-        return _walls_only(initial, selected, voted)
+        return _walls_only(initial, selected, voted, rebuild)
     return original

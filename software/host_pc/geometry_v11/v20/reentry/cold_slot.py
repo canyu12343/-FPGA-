@@ -124,6 +124,8 @@ def _restore(raw, cam, trace, result, *, prepared=None):
     initial = acquire.Initial(chart, ev, proposal, engine, trace, zones)
     if prepared is not None and zones is not None:
         initial.prepared_light = prepared.light
+    from .shared_refit import arm
+    arm(initial)
     return initial
 
 

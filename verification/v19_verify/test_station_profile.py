@@ -127,6 +127,24 @@ class Profiles(unittest.TestCase):
             self.assertIs(call.kwargs["parallel_cold"], True)
             self.assertIs(call.kwargs["lead"], True)
 
+    @patch.dict(os.environ, {"PG200_SHARED_REFIT": "1"})
+    def test_refit_is_scoped_to_the_verified_osr3_view(self):
+        self.select("osr2_guard42")
+        with self.assertRaises(SystemExit):
+            station.launch(enhanced=True)
+        self.select("osr3_guard42")
+        with self.assertRaises(SystemExit):
+            station.launch(60, enhanced=False)
+        with self.assertRaises(SystemExit):
+            station.launch(60, "full", enhanced=True)
+        self.run.assert_not_called()
+        self.serve.assert_not_called()
+        self.read.return_value = evidence(True, "depth-xyz")
+        station.launch(enhanced=True)
+        station.launch(60, enhanced=True, parallel_cold=True)
+        self.assertNotIn("parallel_cold", self.serve.call_args.kwargs)
+        self.assertTrue(self.run.call_args.kwargs["parallel_cold"])
+
     def test_default_uses_the_verified_direct_entry(self):
         for family in FAMILIES:
             self.select(family)

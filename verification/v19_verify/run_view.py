@@ -321,6 +321,8 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
             require(start["trial19"]==proof and start["registered"] and not start["history"], "trial mismatch")
             require(start.get("split_surface",False)==split_surface, "surface mode")
             require(start.get("parallel_cold", False) is parallel_cold, "discovery mode")
+            require(start.get("shared_refit", False) is (os.environ.get("PG200_SHARED_REFIT", "0") == "1"),
+                    "refit option mismatch")
             if parallel_cold:
                 from geometry_v11.v20.reentry.parallel_nomination import _requested_rim
                 rim_expected = _requested_rim()

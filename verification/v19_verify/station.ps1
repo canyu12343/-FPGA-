@@ -4,7 +4,7 @@ param([switch]$CheckOnly, [switch]$Program, [switch]$IsolatedCable, [switch]$Rec
       [switch]$Bench, [ValidateSet(60,600)][int]$Seconds=60,
       [ValidateSet('depth','depth-xyz','depth-full','xyz','full')][string]$View,
       [switch]$Enhanced, [switch]$Basic, [string]$WorkerCores, [switch]$ParallelCold,
-      [switch]$RimNative)
+      [switch]$RimNative, [switch]$SharedRefit)
 $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 if($PSBoundParameters.ContainsKey('WorkerCores') -and
@@ -13,6 +13,9 @@ if($PSBoundParameters.ContainsKey('WorkerCores') -and
 }
 if($Basic -and $Enhanced){throw 'Select only one display profile.'}
 if($RimNative -and !$ParallelCold){throw 'Use -RimNative only with -ParallelCold.'}
+if($SharedRefit -and ($Basic -or $Program -or $CheckOnly -or $IsolatedCable -or $Recheck)){
+    throw 'Use -SharedRefit on a live OSR3 enhanced station or its -Bench only.'
+}
 if($ParallelCold -and ($Basic -or $Program -or $CheckOnly -or $IsolatedCable -or $Recheck)){
     throw 'Use -ParallelCold only with a live enhanced station or its -Bench.'
 }
@@ -53,6 +56,7 @@ if($Enhanced){$displayArgs+='--enhanced'}
 if($Basic){$displayArgs+='--basic'}
 if($ParallelCold){$displayArgs+='--parallel-cold'}
 if($RimNative){$displayArgs+='--rim-native'}
+if($SharedRefit){$displayArgs+='--shared-refit'}
 if($PSBoundParameters.ContainsKey('WorkerCores')){$displayArgs+=@('--worker-cores',$WorkerCores)}
 if($Bench){
     if(Get-NetUDPEndpoint -LocalPort 52010 -ErrorAction SilentlyContinue){throw 'Close the active receiver first'}

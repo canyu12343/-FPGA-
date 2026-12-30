@@ -181,6 +181,13 @@ def launch(seconds=None, view=None, enhanced=None, *, worker_cores=None, paralle
         # Explicit per-process scope. Never change the existing desktop browser,
         # NIC interrupt routing, system power plan, or the parent shell.
         receipt = dict(proof=entry["proof"], bench_seconds=seconds, completed=False, parallel_cold=parallel_cold)
+        if os.environ.get("PG200_SHARED_REFIT", "0") != "0":
+            from geometry_v11.v20.reentry import shared_refit
+            profile = profile_for(entry, enhanced)
+            require(shared_refit.requested() and entry["transport"] == "OSR3" and profile.enhanced and
+                    (view is None or view == profile.view), "共享重拟合仅用于 OSR3 增强工位及其默认视图")
+            receipt["shared_refit"] = True
+            print("首窗重拟合只复用同一批已核验观测。", flush=True)
         if parallel_cold:
             require(entry["transport"] == "OSR3" and profile_for(entry, enhanced).enhanced,
                     "并行搜索仅用于已登记的 OSR3 增强模式")
@@ -247,10 +254,15 @@ if __name__ == "__main__":
     parser.set_defaults(enhanced=None)
     parser.add_argument("--parallel-cold", action="store_true", help="Use two extra workers for enhanced discovery")
     parser.add_argument("--rim-native", action="store_true", help="Use the separately built E99 supplemental wall kernel")
+    parser.add_argument("--shared-refit", action="store_true", help="Reuse verified local E99 discovery geometry once")
     parser.add_argument("--worker-cores", help="Logical CPUs for this process only, e.g. 1-7")
     args=parser.parse_args()
     if args.parallel_cold and not (args.live or args.bench):
         parser.error("--parallel-cold requires --live or --bench")
+    if args.shared_refit:
+        if not (args.live or args.bench) or args.enhanced is False:
+            parser.error("--shared-refit requires an enhanced --live or --bench")
+        os.environ["PG200_SHARED_REFIT"] = "1"
     if args.rim_native:
         if not args.parallel_cold or args.enhanced is False:
             parser.error("--rim-native requires an enhanced --parallel-cold station")

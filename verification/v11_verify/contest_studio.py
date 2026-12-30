@@ -166,6 +166,14 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             paired_floor = bool(trial19 and split_surface and binding["transport"] == "OSR3"
                                 and (mixed or (lead and binding["run"].startswith("osr3_guard42_"))))
             require(not parallel_cold or paired_floor, "parallel cold search needs OSR3 paired floor")
+            shared = False
+            if os.environ.get("PG200_SHARED_REFIT", "0") != "0":
+                from geometry_v11.v20.reentry import shared_refit
+                shared = shared_refit.requested()
+                require(paired_floor and geom.wire.epoch == 99 and geom.capture_class == 42,
+                        "shared refit needs an E99 OSR3 paired floor")
+            if paired_floor:
+                extra.extend((server.HERE.parent/"v20/reentry/shared_refit").glob("*.py"))
             rim_expected = None
             if parallel_cold:
                 from geometry_v11.v20.reentry.parallel_nomination import _requested_rim
@@ -181,6 +189,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                                                  registered=registered, prefer_reader=prefer_reader,
                                                  parallel_cold=parallel_cold,
                                                  rim_native=rim_expected,
+                                                 shared_refit=shared,
                                                  trial19=trial19, refinement=refinement,
                                                  temporal_guard=bool(registered and refinement == "refine")))
             print(destination.name, flush=True)

@@ -388,16 +388,21 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     import station_cores
     from geometry_v11.studio import cadence, stream
     from geometry_v11.v19 import cold_extra, burst_fast
+    from geometry_v11.v20.reentry import shared_refit
     import inject_recovery
     require(8 <= limit <= 240 and 1 <= repeats <= 8, "trial budget")
     current_trial(data(proof))
     binding, geom, grid = session(proof)
     mode = binding["transport"]
+    shared = shared_refit.requested()
+    require(not shared or (enhanced and mode == "OSR3" and geom.wire.epoch == 99 and cadence.speed(geom)==42),
+            "shared refit needs an enhanced OSR3 E99 trial")
+    shared_files = tuple(sorted(Path(shared_refit.__file__).parent.glob("*.py")))
     require(cadence.speed(geom)==42 and mode in ("OSR2","OSR3"), "unsupported timing")
     selection = selected_enhanced(proof, binding, geom) if enhanced else None
     def sources():
         return version(Path(__file__),Path(inject_recovery.__file__),Path(first_release.__file__),
-                       Path(station_cores.__file__),Path(recovery_timeline.__file__))
+                       Path(station_cores.__file__),Path(recovery_timeline.__file__),*shared_files)
     fast_burst = burst_fast.connect()
     start = sources()
     ctx = get_context("spawn")
@@ -442,7 +447,7 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     save("impaired_wire",dict(type="intentional_preassembly_omission", proof=proof, transport=mode,
          receiver=binding["receive_proof"], sources=start, ordinal=ORDINAL, numeric_only=True,
          enhanced=enhanced, full_only=enhanced, placement=placement, browser=False,
-         parallel_cold=parallel_cold, rim_native=rim_identity,
+         parallel_cold=parallel_cold, rim_native=rim_identity, shared_refit=shared,
          injection_site="host_IOCP_before_assembly", simulated_hardware=False, real_camera=True, natural=False,
          qualifies_rate=False, metric_accuracy=False, release_check="8+2/v1", decoder=dict(view.dec.counts),
          rebinds=info["rebinds"], relay_omitted=info["relay"]["omitted"],
@@ -465,7 +470,13 @@ if __name__ == "__main__":
                    help="join two additional discovery workers before voting")
     p.add_argument("--worker-cores", help="optional local CPU set as in station.ps1")
     p.add_argument("--rim-native", action="store_true", help="use the E99 supplemental wall kernel")
+    p.add_argument("--shared-refit", action="store_true", help="use verified E99 discovery geometry once")
     options = vars(p.parse_args())
+    if options.pop("shared_refit"):
+        if not options["enhanced"]:
+            p.error("--shared-refit requires --enhanced")
+        import os
+        os.environ["PG200_SHARED_REFIT"] = "1"
     if options.pop("rim_native"):
         if not (options["enhanced"] and options["parallel_cold"]):
             p.error("--rim-native requires --parallel-cold --enhanced")
