@@ -2,6 +2,8 @@
 
 [仓库首页](../README.md) · [历史报告与旧文件名对照](reports/README.md) · [中文变更日志](../CHANGELOG.md) · [全部 Git 提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
+**智能物流**　[看五件动图、试分与采购清单](../software/sorting_demo/README.md) · [上板自动找箱和连续收件](V20_RECEIVING.md) · [实拍分道成绩与临界反例](../verification/v20_verify/dispatch_score/README.md)
+
 更新工程时先查[旧目录和启动器对照](REPOSITORY_LAYOUT.md)。模块入口按[硬件](../hardware/README.md)、[软件](../software/README.md)、[验证](../verification/README.md)分组。
 
 **第一次接手先看 [V20 当前进度与接手步骤](V20_PROGRESS.md)。** 再按需要查 [V19 进度与门槛](V19_PROGRESS.md)、[现场链路与速率](V19_CHAIN.md)、[实拍尺量结果](V19_PRECISION.md)和[复验步骤](../verification/v19_verify/README.md)。历史对照见 [V18](V18_STATION_REVIEW.md)。V 编号表示开发阶段，E97、E98、E99 区分数据和固件配置，选择镜像前务必核对本机记录。

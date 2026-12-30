@@ -2,6 +2,8 @@
 
 [项目首页](../README.md)　·　[程序调用关系](host_pc/README.md)　·　[操作手册](../docs/V11_CONTEST_STUDIO.md)　·　[路径对照](../docs/REPOSITORY_LAYOUT.md)
 
+**先试分拣**　下载完整仓库后，双击 `sorting_demo/index.html`，或在根目录执行 `.\OmniStereo.cmd sort`。可连播 5 件、手填三边和打印分区牌。[样例去向和实物准备](sorting_demo/README.md)列出每个尺寸、摆法及复核原因。此模式无须编译，没有相机和收货权限。
+
 Windows 下双击根目录的 [OmniStereo.cmd](../OmniStereo.cmd)，或者在仓库根目录用 PowerShell 执行以下命令。`check` 只校验已公开的文件，`prepare` 会编译本机接收与几何库。
 
 ~~~powershell

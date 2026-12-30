@@ -8,7 +8,15 @@
 
 [**最近改了什么**](CHANGELOG.md)　·　[逐条查提交](docs/history/README.md)　·　[文档导航](docs/README.md)　·　[队友协作](.github/CONTRIBUTING.md)　·　[整机实测](docs/V19_CHAIN.md)　·　[精度对照](docs/V19_PRECISION.md)
 
-两只 OV5640 同步观察桌面或地面的纸箱。盘古 200 在板上校正双目图像、计算视差和可信度。上位机把同一帧里的观测投影到三维空间，估计位置、长宽高与体积。看不清厚度时，可单独核对可见面与像素距离。
+## 当前主线 · 从双目量箱到智能分拣
+
+**实板走 VGA 42 帧档，自动测量选联合几何精测，物流先做人工上件与按建议分道。** 双 OV5640 和盘古 200 输出校正图、原生 Q6 视差、可信度与 XYZ，PC 核对同帧观测后求位置、长宽高与体积。遇到临界尺寸时引导换面复量，无法确认三边就不下发通道建议。720p 与连续三视角的实物精度单独验收。
+
+[**试分五件与采购清单**](software/sorting_demo/README.md)　·　[**真机连续收件**](docs/V20_RECEIVING.md)　·　[**21 次实拍分道核算**](verification/v20_verify/dispatch_score/README.md)　·　[**同箱三视角采集 #2**](https://github.com/canyu12343/-FPGA-/issues/2)
+
+下载完整仓库后双击 `software/sorting_demo/index.html`，或运行 `.\OmniStereo.cmd sort`。点「连播 5 件」看三道分流和两次人工复核。点「打印分区牌」即可用一张 A4 纸搭桌面工位。下图使用示例三边，输送动作是模拟的，不入账。
+
+[![离线分拣演示，用真实规则处理五个示例包裹](software/sorting_demo/sort-five.gif)](software/sorting_demo/README.md)
 
 ## 第一次打开
 
@@ -37,6 +45,7 @@ cd OmniStereo
 
 | 目标 | 在仓库根目录运行 | 运行前确认 |
 |---|---|---|
+| [离线分拣台](software/sorting_demo/README.md) | `.\OmniStereo.cmd sort` | 也可直接打开 HTML，无需板卡、标定或私有样本 |
 | [现场工作站](verification/v19_verify/README.md) | `.\OmniStereo.cmd live` | 已绑定本机网卡、相机和固件。按已选协议独占 UDP 52010，默认网页端口 18615 |
 | [整机测速](docs/V19_CHAIN.md) | `.\OmniStereo.cmd bench` | 先退出工作站和串口工具。约一分钟，核对每个新曝光和最差连续十秒 |
 | [当前固件复核](verification/v19_verify/station.ps1) | `.\OmniStereo.cmd confirm` | 沿用最近一次有效上板记录，重新核对当前接收程序，无需下载 |
@@ -58,13 +67,15 @@ cd OmniStereo
 
 ## 当前能证明什么
 
-| 已有记录 | 结果 | 结论适用范围 |
+| 问题 | 证据 | 尚未解决 |
 |---|---|---|
-| [副屏彩色双目](docs/V16_DIRECT_PANEL.md) | 每眼约 **42.03 FPS**，扫描 60 Hz | 实屏稳定的独立取景版关闭了完整深度和网口输出 |
-| [整机深度接收](docs/V19_CHAIN.md) | OSR2 相机 **42.02 Hz**，深度与板上 XYZ 同屏，网页 60 秒 **41.78 FPS**、600 秒 **37.20 FPS** | 最差十秒分别 **414 / 229 帧**。长测未达标。现场偏暗，无三边速率结论 |
-| [走廊实拍开发组](docs/V19_PRECISION.md) | 有箱 **19/21** 输出模型，空地 **0/6** 误报 | 10 组有完整尺量，三边过线 **2 → 5 组**，再含体积和中心距为 **0 → 2 组**。远距样本少且高度仍待复核 |
-| [运动与静止](docs/V19_TRACK.md) | 双目移动时显示当前帧线框，停稳再给尺寸 | 491 帧合成链路已验证。仍需实物移动、遮挡和静止重测 |
-| [下一轮验收](docs/V19_PROGRESS.md) | 关注自动建模等待、移箱撤销、分距离精度和连续整帧 | 团队目标与实测结果分开，未见集和正式盲测不能用于调参 |
+| [能自动量到几个箱子](docs/V19_REAL_GEOMETRY_SELECTION.md) | VGA 开发组 21 次有箱摆放中 19 次成模，三边同时达线 9 次，再含体积 4 次。6 组空场无误报 | 仅 10 次有尺量中心距，五项同时通过 2 次。继续对照远距尺度和遮挡 |
+| [能否正确推荐通道](verification/v20_verify/dispatch_score/README.md) | 同一开发组，19 份建议都与独立尺量核算的最小可用通道及可通过方向相符。允许翻转时 A/B/C 分别为 10/5/4 件 | 另有 2 次拒测。实物过框、换箱、登记和机械分流分别验收 |
+| [能否稳定超过 40 帧](docs/V20_LIVE_BOARD.md) | E99、OSR3 实板 600 秒平均每秒 41.928 张新画面、39.368 个当前模型，最少十秒分别 391 和 278 个 | 持续超过 40 的目标尚未达成。按不同曝光计数，不能用副屏扫描率替代 |
+| [如何处理窄面和临界件](docs/V20_MULTIVIEW.md) | 工作站可提示转向和停稳，使用新观测复核同一物体。已有 [720p 合成三停](docs/V20_ROOF_RECOVERY.md) | 现场同箱连续三停仍缺合格实拍。原有独立摆放无法替代 |
+| [副屏能显示什么](docs/V16_DIRECT_PANEL.md) | 已验直连彩色双目取景版每眼约 42.03 FPS，扫描 60 Hz | 该版关闭完整深度和网口输出，单列验收 |
+
+历史对照见 [V19 旧版链路](docs/V19_CHAIN.md)、[走廊尺量](docs/V19_PRECISION.md)和[运动试验](docs/V19_TRACK.md)。最新取舍、失败项和下一轮门槛见 [V20 进展](docs/V20_PROGRESS.md)。
 
 ## 参与协作
 

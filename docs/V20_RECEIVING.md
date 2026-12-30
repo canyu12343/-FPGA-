@@ -2,6 +2,8 @@
 
 [进度与实测](V20_PROGRESS.md) · [工作站入口](../software/README.md) · [自动三视角](V20_MULTIVIEW.md) · [测试](../verification/v20_verify/logistics/)
 
+**无设备试讲**　先打开[离线分拣台](../software/sorting_demo/README.md)，或在根目录运行 `.\OmniStereo.cmd sort`。一张 A4 纸可打印三道与复核区标牌。默认内尺寸、朝向选择、浮动和余隙计算与正式工位共用规则。离线输入只用于试算，不能传进下表的登记流程。
+
 ## 用哪一种输入
 
 | 现场条件 | 操作 | 可以做的事 |
