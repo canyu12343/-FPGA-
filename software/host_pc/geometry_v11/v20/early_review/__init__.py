@@ -237,7 +237,7 @@ class EarlyBook(CaptureBook):
             packed=self.packed,
             parallel_identity=self.parallel_identity,
             batched_difference=getattr(self.engine, "batched", False) is True,
-            ordered_seed_rows=False,
+            ordered_seed_rows=getattr(self.engine, "ordered", False) is True,
             reviewer="review_once",
             hypothesis_only=True,
         )

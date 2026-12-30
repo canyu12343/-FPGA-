@@ -62,9 +62,9 @@ class Engine(timed.Engine):
 
 
 class Flow(timed.Timed):
-    def __init__(self, prefix, *, packed):
-        super().__init__(prefix)
-        self.engine = Engine()
+    def __init__(self, prefix, *, packed, decoder=None, engine=None):
+        super().__init__(prefix, decoder=decoder)
+        self.engine = engine if engine is not None else Engine()
         s = self.session
         self.book = EarlyBook(
             bridge.walk.PROFILE,

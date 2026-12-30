@@ -59,8 +59,10 @@ class Engine:
 
 
 class Timed(bridge.Bridge):
-    def __init__(self, prefix):
-        super().__init__(prefix,decoder=bridge._packed_decoder(prefix),pipeline=bridge._pipeline())
+    def __init__(self, prefix, *, decoder=None):
+        if decoder is None:
+            decoder=bridge._packed_decoder(prefix)
+        super().__init__(prefix,decoder=decoder,pipeline=bridge._pipeline())
         # Configure only this never-started session. Do not redirect other
         # readers or mutate the module used by the original control run.
         ensure(not self.session.log and not self.session.actor.windows,"already_started")
