@@ -159,6 +159,7 @@ class Slot:
             if reply[0] != "ready" or reply[2] != BYTES:
                 raise RuntimeError("discovery_start_failed", reply[:3])
             self.signature = reply[1]
+            self.rim_identity = channel.rim_identity if channel is not None else None
         except BaseException:
             remote.close()
             self._abort()

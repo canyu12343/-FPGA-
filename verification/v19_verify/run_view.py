@@ -321,6 +321,14 @@ def run(proof, seconds, views, worker, reader, port, legacy_surface=False, pipel
             require(start["trial19"]==proof and start["registered"] and not start["history"], "trial mismatch")
             require(start.get("split_surface",False)==split_surface, "surface mode")
             require(start.get("parallel_cold", False) is parallel_cold, "discovery mode")
+            if parallel_cold:
+                from geometry_v11.v20.reentry.parallel_nomination import _requested_rim
+                rim_expected = _requested_rim()
+                require(start.get("rim_native") == (list(rim_expected) if rim_expected else None),
+                        "different supplemental wall backend")
+                if rim_expected:
+                    require("PG200_RIM_NATIVE_READY "+" ".join(rim_expected) in body.splitlines(),
+                            "no verified rim worker")
             if station_entry:
                 from station_profile import Profile
                 target = "http://127.0.0.1:"+str(port)+"/"+Profile(True).suffix

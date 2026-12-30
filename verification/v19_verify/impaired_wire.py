@@ -403,11 +403,13 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     ctx = get_context("spawn")
     campaign = Campaign(ctx.Value("Q",0), tuple(sizes)*repeats, spacing, require_origin=True,
                         full_only=enhanced)
+    rim_identity = None
     with ExitStack() as stack:
         placement = stack.enter_context(station_cores.scope(worker_cores))
         if enhanced:
             from geometry_v11.v20.reentry.cold_slot import Slot
             discovery = stack.enter_context(Slot(grid, parallel=parallel_cold))
+            rim_identity = discovery.rim_identity
         view = stack.enter_context(impaired(geom, grid, mode, campaign, ctx))
         service = stream.Stream(view, geom, campaign.observe, automatic=True, chart=True,
                                 registration_grid=grid, refinement="refine", split_surface=True)
@@ -440,7 +442,7 @@ def exercise(proof, sizes, repeats, spacing, limit, enhanced=False, worker_cores
     save("impaired_wire",dict(type="intentional_preassembly_omission", proof=proof, transport=mode,
          receiver=binding["receive_proof"], sources=start, ordinal=ORDINAL, numeric_only=True,
          enhanced=enhanced, full_only=enhanced, placement=placement, browser=False,
-         parallel_cold=parallel_cold,
+         parallel_cold=parallel_cold, rim_native=rim_identity,
          injection_site="host_IOCP_before_assembly", simulated_hardware=False, real_camera=True, natural=False,
          qualifies_rate=False, metric_accuracy=False, release_check="8+2/v1", decoder=dict(view.dec.counts),
          rebinds=info["rebinds"], relay_omitted=info["relay"]["omitted"],
@@ -462,4 +464,11 @@ if __name__ == "__main__":
     p.add_argument("--parallel-cold", action="store_true",
                    help="join two additional discovery workers before voting")
     p.add_argument("--worker-cores", help="optional local CPU set as in station.ps1")
-    exercise(**vars(p.parse_args()))
+    p.add_argument("--rim-native", action="store_true", help="use the E99 supplemental wall kernel")
+    options = vars(p.parse_args())
+    if options.pop("rim_native"):
+        if not (options["enhanced"] and options["parallel_cold"]):
+            p.error("--rim-native requires --parallel-cold --enhanced")
+        import os
+        os.environ["PG200_RIM_NATIVE"] = "1"
+    exercise(**options)

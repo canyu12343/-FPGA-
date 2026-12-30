@@ -7,6 +7,8 @@ No helper can acquire a new frame or publish a box.
 """
 from time import perf_counter
 from types import SimpleNamespace
+import os
+import sys
 import zlib
 
 import cv2
@@ -36,7 +38,9 @@ def _check(buffer, tag):
         raise RuntimeError("nomination_evidence_changed")
 
 
-def _compute(kind, chart, planes, kernels, use_native, check):
+def _compute(kind, chart, planes, kernels, use_native, check, *, rim=None):
+    if rim is not None and (kind != "rim" or not use_native):
+        raise RuntimeError("rim_native_wrong_scope")
     eyes = planes[2:]
     ev = SimpleNamespace(eyes=eyes, observed=planes[:2])
     nominee = cold_seed.prepare(chart, eyes)
@@ -47,25 +51,49 @@ def _compute(kind, chart, planes, kernels, use_native, check):
     if kind == "lid":
         return solve.shot(lambda: bootstrap.lid(nominee, ev, probes=lid))
     q, valid = ev.observed
+    if rim is not None:
+        return rim.nominate(nominee, q, valid, eyes, kernels, check)
     columns = sides.accumulate(nominee, q, valid)
     rows = fast_rim.candidates(nominee, eyes, columns, checkpoint=check)
     return track_seed.fit_rows(nominee, q, valid, eyes, columns, rows, check)
 
 
-def _helper(pipe, kind, buffer, stop):
+def _requested_rim():
+    # Helpers are created only for the E99 parallel slot. Neither serial
+    # discovery nor the active tracker consults this environment variable.
+    flag = os.getenv("PG200_RIM_NATIVE", "0")
+    if flag == "0":
+        return None
+    if flag != "1":
+        raise RuntimeError("invalid_PG200_RIM_NATIVE")
+    from . import rim_native
+    return rim_native.identity()
+
+
+def _helper(pipe, kind, buffer, stop, rim_identity=None):
     def checkpoint(where):
         if stop.is_set():
             raise Retired(where)
 
+    started = False
     try:
         cv2.setNumThreads(1)
         if not native.connect():
             raise RuntimeError("native_unavailable")
         kernels = cold_math.load()
+        rim = None
+        if rim_identity is not None:
+            if kind != "rim":
+                raise RuntimeError("rim_native_wrong_scope")
+            from . import rim_native
+            rim = rim_native.load()
+            if rim.identity != rim_identity:
+                raise RuntimeError("rim_native_start_mismatch")
         planes = _planes(buffer)
         for a in planes:
             a.flags.writeable = False
-        pipe.send(("ready", kind))
+        pipe.send(("ready", kind) if rim is None else ("ready", kind, rim.identity))
+        started = True
         previous = 0
         while True:
             request = pipe.recv()
@@ -79,7 +107,7 @@ def _helper(pipe, kind, buffer, stop):
             start = perf_counter()
             status = "ok"
             try:
-                result = _compute(kind, chart, planes, kernels, tag[2], checkpoint)
+                result = _compute(kind, chart, planes, kernels, tag[2], checkpoint, rim=rim)
             except Retired:
                 status, result = "retired", None
             except measure.NUMERIC as exc:
@@ -89,6 +117,10 @@ def _helper(pipe, kind, buffer, stop):
             del result, chart, request
     except (EOFError, BrokenPipeError):
         pass
+    except Exception as exc:
+        if started or rim_identity is None:
+            raise
+        pipe.send(("failed", kind, str(exc)[:100]))
     finally:
         pipe.close()
 
@@ -108,10 +140,11 @@ def _reply(pipe, kind, tag):
 
 class Channel:
     """Used by one solver. Completion order must never decide the winner."""
-    def __init__(self, pipes, buffer):
+    def __init__(self, pipes, buffer, *, rim_identity=None):
         self.pipes = tuple(pipes)
         self.buffer = buffer
         self.serial = 0
+        self.rim_identity = rim_identity
 
     def close(self):
         for pipe in self.pipes:
@@ -120,6 +153,8 @@ class Channel:
     def search(self, chart, nominee, ev, frames, probes, options, checkpoint, trace):
         if type(chart) is not native.Chart or probes is None or "extra" not in options:
             raise RuntimeError("nomination_wrong_scope")
+        if self.rim_identity is not None and trace.get("nomination_backend") != "native":
+            raise RuntimeError("rim_native_provider_mismatch")
         begin = perf_counter()
         for dst, src in zip(_planes(self.buffer), (*ev.observed, *ev.eyes), strict=True):
             if dst.shape != src.shape or dst.dtype != src.dtype:
@@ -141,6 +176,9 @@ class Channel:
                 pending.remove(kind)
                 replies[kind] = _reply(self.pipes[index], kind, tag)
                 trace["parallel_"+kind+"_ms"] = replies[kind][2]
+                if kind == "rim" and self.rim_identity is not None and replies[kind][0] != "retired":
+                    trace["rim_native_sha256"] = self.rim_identity[1]
+                    trace["parallel_rim_native_ms"] = replies[kind][2]
             return replies[kind]
 
         def combine(primary):
@@ -177,6 +215,7 @@ class Channel:
 class Helpers:
     """Parent-owned siblings, reaped even when the main discovery process fails."""
     def __init__(self, ctx, stop):
+        rim_identity = _requested_rim()
         self.workers = []
         buffer = ctx.RawArray("B", SIZE)
         pipes = []
@@ -184,7 +223,8 @@ class Helpers:
             for kind in KINDS:
                 owner, remote = ctx.Pipe()
                 pipes.append(owner)
-                p = ctx.Process(target=_helper, args=(remote, kind, buffer, stop),
+                signature = rim_identity if kind == "rim" else None
+                p = ctx.Process(target=_helper, args=(remote, kind, buffer, stop, signature),
                                 name="OSR3-"+kind, daemon=True)
                 try:
                     p.start()
@@ -192,13 +232,21 @@ class Helpers:
                 finally:
                     remote.close()
             for kind, pipe in zip(KINDS, pipes, strict=True):
-                if not pipe.poll(10.) or pipe.recv() != ("ready", kind):
+                expected = ("ready", kind)
+                if kind == "rim" and rim_identity is not None:
+                    expected += (rim_identity,)
+                reply = pipe.recv() if pipe.poll(10.) else None
+                if reply != expected:
+                    if kind == "rim" and rim_identity is not None:
+                        raise RuntimeError("rim_native_start_failed", reply)
                     raise RuntimeError("nomination_start_failed")
         except BaseException:
             self.channel = Channel(pipes, buffer)
             self.close()
             raise
-        self.channel = Channel(pipes, buffer)
+        self.channel = Channel(pipes, buffer, rim_identity=rim_identity)
+        if rim_identity is not None and sys.stderr is not None:
+            print("PG200_RIM_NATIVE_READY", *rim_identity, file=sys.stderr, flush=True)
 
     def close(self):
         if self.channel is None:

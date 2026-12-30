@@ -185,6 +185,10 @@ def launch(seconds=None, view=None, enhanced=None, *, worker_cores=None, paralle
             require(entry["transport"] == "OSR3" and profile_for(entry, enhanced).enhanced,
                     "并行搜索仅用于已登记的 OSR3 增强模式")
             print("启用并行找箱。原有交叉复核和撤回条件不变。", flush=True)
+            if os.environ.get("PG200_RIM_NATIVE", "0") != "0":
+                from geometry_v11.v20.reentry.parallel_nomination import _requested_rim
+                receipt["rim_native"] = _requested_rim()
+                print("已核对额外立面库，等待工作进程确认", *receipt["rim_native"], flush=True)
         placement = None
         try:
             with station_cores.scope(worker_cores) as placement:
@@ -242,10 +246,16 @@ if __name__ == "__main__":
                          help="Use the original depth view and single-lane presentation")
     parser.set_defaults(enhanced=None)
     parser.add_argument("--parallel-cold", action="store_true", help="Use two extra workers for enhanced discovery")
+    parser.add_argument("--rim-native", action="store_true", help="Use the separately built E99 supplemental wall kernel")
     parser.add_argument("--worker-cores", help="Logical CPUs for this process only, e.g. 1-7")
     args=parser.parse_args()
     if args.parallel_cold and not (args.live or args.bench):
         parser.error("--parallel-cold requires --live or --bench")
+    if args.rim_native:
+        if not args.parallel_cold or args.enhanced is False:
+            parser.error("--rim-native requires an enhanced --parallel-cold station")
+        # The CLI process owns its environment. Its caller's settings stay intact.
+        os.environ["PG200_RIM_NATIVE"] = "1"
     if args.worker_cores is not None and not (args.live or args.bench):
         parser.error("--worker-cores requires --live or --bench")
     if args.view and not args.bench:

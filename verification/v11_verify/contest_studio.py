@@ -39,7 +39,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
     if trial19:
         require(not review and not history, "A trial requires --live-only")
         sys.path.insert(0, str(ROOT/"verification/v19_verify"))
-        from geometry_v11.v19.throughput import Profile
+        from geometry_v11.v20.reentry.draw_profile import Profile
         profiler = Profile()
         registered = True
     refinement = refinement or ("refine" if trial19 else "seed")
@@ -119,6 +119,8 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             if trial19 and mixed:
                 extra.extend(ROOT/"verification/v19_verify"/k for k in
                              ("camera_policy.py", "qualification_mix42.py", "prove_live.py", "dim_receiver.py"))
+            if trial19:
+                extra.append(server.HERE.parent/"v20/reentry/draw_profile.py")
             if prefer_reader:extra.append(Path(__file__).with_name("reader_budget.py"))
             extra.extend((ROOT/"software/host_pc/geometry_v11/joint").glob("*.py"))
             extra.extend((ROOT/"software/host_pc/geometry_v11/quality").glob("*.py"))
@@ -157,18 +159,28 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
             if registered and refinement == "refine" and geom.wire.epoch == 99 and geom.capture_class == 42:
                 from geometry_v11.v20.turn_compare.station import CompareTrigger
                 trigger = CompareTrigger
-                for component in ("turn_compare", "face_information", "triad", "registration", "reentry"):
+                for component in ("turn_compare", "face_information", "triad", "registration", "reentry",
+                                  "first_view", "aimed", "tour", "multiview"):
                     extra.extend((server.HERE.parent/"v20"/component).glob("*.py"))
             extra += [server.HERE/name for name, _ in server.ASSETS.values()]
             paired_floor = bool(trial19 and split_surface and binding["transport"] == "OSR3"
                                 and (mixed or (lead and binding["run"].startswith("osr3_guard42_"))))
             require(not parallel_cold or paired_floor, "parallel cold search needs OSR3 paired floor")
+            rim_expected = None
+            if parallel_cold:
+                from geometry_v11.v20.reentry.parallel_nomination import _requested_rim
+                rim_expected = _requested_rim()
+                if rim_expected:
+                    kernel = server.HERE.parent/"v20/reentry/rim_native"
+                    extra.extend(kernel.glob("*.py"))
+                    extra.append(kernel/"scan.cpp")
             version = sources()
             version.update({p.relative_to(ROOT).as_posix(): sha(p) for p in extra})
             store(destination/"start.json", dict(binding=binding, files=version, reader=reader,
                                                  seconds=seconds, history=history, chart=chart, split_surface=split_surface,
                                                  registered=registered, prefer_reader=prefer_reader,
                                                  parallel_cold=parallel_cold,
+                                                 rim_native=rim_expected,
                                                  trial19=trial19, refinement=refinement,
                                                  temporal_guard=bool(registered and refinement == "refine")))
             print(destination.name, flush=True)
@@ -180,6 +192,7 @@ def serve(port=18615, seconds=0, review=False, history=True, reader="direct", sh
                 # drains before its anonymous slot is torn down.
                 from geometry_v11.v20.reentry.cold_slot import Slot
                 discovery = stack.enter_context(Slot(grid, parallel=parallel_cold))
+                require(discovery.rim_identity == rim_expected, "rim worker startup mismatch")
             kw = dict(transport=binding["transport"]) if trial19 else {}
             opened = isolated_input.live(geom, grid, reader=reader, **kw)
             if prefer_reader:
