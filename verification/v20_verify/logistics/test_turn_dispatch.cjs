@@ -157,7 +157,7 @@ function receipt(){
   return r;
 }
 
-const delayed=new Set(['expired','hidden','owner','missing','timeout']);
+const delayed=new Set(['expired','hidden','owner','missing','timeout','vanish-return']);
 async function request(url,options={}){
   rpc.push(url);
   const headers=options.headers||{}, t=turning(), token=s.repeatState?.next||'aimed';
@@ -224,6 +224,10 @@ async function triad(name,print=false){
     else if(name==='owner')s.generation++;
     else if(name==='missing')s.shown.spatialKind=null;
     else if(name==='timeout')now+=15001;
+    else if(name==='vanish-return'){
+      s.shown=live(2);s.shown.spatialKind=null;s.onTurnFrame();
+      s.shown=live(2);s.onTurnFrame();
+    }
     release();await tick();
   }
   assert.equal(s.busy,false,name+' stayed busy');
@@ -293,9 +297,15 @@ async function pair(name,count){
     assert.equal(book.list().length,count);
     $('sheet').close();
   }else{
-    assert.equal(s.snapshot,true);
+    assert.equal(s.snapshot,false);
     const review=action('同一箱，转面复核');
-    assert.ok(review&&!review.disabled);
+    assert.ok(review&&review.disabled);
+    assert.ok(currentPanel().querySelector('.go').disabled);
+    s.lastOK=now;s.shown=live(0,true);s.parcelFrame();
+    assert.ok(currentPanel().querySelector('.go').disabled,'last inspected frame authorized');
+    s.shown=live();
+    s.shown.box=s.shown.m.solid.box={...box(0,true),fresh:true};s.parcelFrame();
+    assert.ok(!review.disabled);
     register(count,'A');
     assert.equal(review.disabled,true,'registered pair offered a second route');
     assert.equal(action('结束本组'),undefined);
@@ -307,7 +317,10 @@ async function pair(name,count){
 async function reviewStart(noFrame=false){
   reset('review');
   $('dispatch').click();press('自动找箱并分拣');await tick();
-  assert.equal(packets.length,2);assert.equal(s.snapshot,true);
+  assert.equal(packets.length,2);assert.equal(s.snapshot,false);
+  assert.ok(action('同一箱，转面复核').disabled);
+  s.lastOK=now;s.shown=live();s.parcelFrame();
+  assert.ok(!action('同一箱，转面复核').disabled);
   const panel=currentPanel(),field=panel.all().find(x=>x['aria-label']==='边长浮动 %');
   field.value=26;panel.querySelector('.pd-fields').fire('input');
   assert.equal(action('同一箱，转面复核').disabled,true);
@@ -428,6 +441,57 @@ async function withdrawn(fault){
   assert.equal(book.list().length,4);
   press('结束本组');await tick();
 }
+async function staticDesk(reason){
+  reset(reason);
+  const m=burst(false);
+  s.inspectDisplay({m});
+  assert.ok(s.snapshot);
+  if(reason==='old-snapshot')now+=15001;
+  $('dispatch').click();
+  const panel=currentPanel(),save=panel.querySelector('.go');
+  assert.equal(panel.dataset.route,'B','snapshot advice should remain visible');
+  assert.ok(save.disabled,'snapshot alone is sufficient to save');
+  const observe=f=>{s.lastOK=now; s.shown=f;s.parcelFrame()};
+  if(reason==='old-snapshot'){
+    assert.ok(s.snapshot,'old report should stay on screen');
+    press('返回实时取景');await tick();return;
+  }
+  assert.ok(!s.snapshot&&!s.shown,'inspection failed to release the live camera');
+  if(reason==='no-hardware'){
+    now+=15001;s.checkParcelTime();
+  }else{
+    // Still stuck behind the last measured frame, then its exact final exposure.
+    seq-=2;observe(live());observe(live());
+    assert.ok(save.disabled);
+    if(reason==='new-item'){
+      const other=live();
+      other.box=other.m.solid.box={...box(0,true),fresh:true};observe(other);
+    }else{
+      observe(live());
+      assert.ok(!save.disabled,'matching independent exposure did not unlock entry');
+      const next=live(),h=next.m.frame;
+      if(reason==='return')next.spatialKind=null;
+      if(reason==='CRC')h.crc=next.m.solid.crc=m.frames[2].crc;
+      if(reason==='reset')next.m.rx_generation++;
+      if(reason==='regress')h.tick=m.frame.tick;
+      if(reason==='timeout')now+=180001;
+      if(reason==='dark')next.poorLight=true;
+      if(reason==='late-at-click'){
+        age=216;save.click();age=0;
+      }else if(reason==='detached'){
+        $('sheet').close();await tick();
+        assert.equal(book.list().length,4);return;
+      }else if(reason==='accept'){
+        register(5,'B');press('返回实时取景');await tick();return;
+      }else observe(next);
+    }
+  }
+  assert.ok(save.disabled,'ticket remained active '+reason);
+  observe(live());
+  assert.ok(save.disabled,'similar item revived ticket '+reason);
+  assert.equal(book.list().length,4);
+  press('返回实时取景');await tick();
+}
 async function replayWalk(){
   reset('replay-walk');
   const v19=box(0),sample={ref:'synthetic',index:1};
@@ -454,6 +518,14 @@ async function replayWalk(){
 (async()=>{
   for(const name of [...delayed,'rx','cal','foreign','old','pre-trigger']){
     await triad(name,name==='hidden');
+    if(name==='vanish-return'){
+      assert.ok(s.repeatState?.summary&&s.repeatState.parcelInterrupted);
+      assert.ok($('sheet').open&&!action('按复测值分拣'));
+      $('sheet').close();await tick();$('repeatView').click();
+      assert.ok(!action('按复测值分拣'),'reopened report restored authorization');
+      press('结束本组');await tick();
+      continue;
+    }
     assert.equal(s.repeatState,null,name+' published a late report');
     assert.equal($('sheet').open,false,name+' stale dialog');
     assert.equal(rpc.filter(x=>x==='/repeat').length,delayed.has(name)?3:2,name+' posted a stale observation');
@@ -489,4 +561,9 @@ async function replayWalk(){
   console.log('PASS series loss withdraws registration while keeping report, including click race and lookalike return');
   await replayWalk();
   console.log('PASS development-only route preview, rejected/missing model, no ledger or ruler fallback');
+  s.archive=false;s.selected='v19';
+  for(const failure of ['old-snapshot','no-hardware','new-item','return','CRC','reset','regress',
+    'timeout','dark','late-at-click','detached','accept'])await staticDesk(failure);
+  console.log('PASS new live witness required for inspection, withdrawal, no return after loss, manual save');
+  assert.equal(book.list().length,5);
 })().catch(e=>{console.error(e,lastMessage,faults);process.exitCode=1});

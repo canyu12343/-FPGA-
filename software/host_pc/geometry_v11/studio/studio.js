@@ -1437,7 +1437,8 @@
  // in the stereo or tracking code and never retains a hardware image.
  const targetPairs=new WeakMap();
  const expiredTickets=new WeakSet();
- let ticketEpoch=0,reviewRequest=null;
+ const reportTime=new WeakMap();
+ let ticketEpoch=0,reviewRequest=null,deskProof=null;
  function replayParcel(){
    const walk=$('parcelWalk');
    if(!walk)return;
@@ -1459,6 +1460,7 @@
  }
  function dropTicket(){
    ticketEpoch++;
+   deskProof=null;
    cancelReview('取景已中断。请先重新找箱，再转面复核。');
    if(shown?.m)expiredTickets.add(shown.m);
    if(repeatState)expiredTickets.add(repeatState);
@@ -1515,19 +1517,69 @@
    series.parcelCurrent=state==='current';
    return series.parcelCurrent;
  }
- function reviewPair(item,m){
+ // A report pauses reading. A still photo alone cannot authorize an entry.
+ // Resume the physical stream once, then bind the panel to a fresh observation.
+ function resumeDesk(item,m){
+   if(!snapshot||!['pair','static'].includes(item?.source)||!m||!reportTime.has(m)||
+      expiredTickets.has(m)||shown?.owner!==generation||trialView||busy||front||
+      trial||archive||turning||repeatState||cloud||document.hidden||client?.physical!==true||
+      when()-reportTime.get(m)>15000)return null;
    const pose=turnSample(m,m.box);
-   if(!pose||repeatState||front||turning)return;
+   if(!pose)return null;
    const end={frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
      box:{dims:m.box.dims,xyz:m.box.xyz},pose};
    const crc=new Set(item.keys.map(k=>Number(k.split('/')[5])));
    back();
+   return deskProof={end,crc,owner:generation,stamp:ticketEpoch,expires:when()+15000,
+     lastSeen:null,state:'waiting'};
+ }
+ function checkDesk(proof){
+   if(!proof||proof!==deskProof||proof.state==='lost')return false;
+   const lose=()=>{proof.state='lost';return false};
+   const wait=()=>proof.state==='waiting'?false:lose();
+   if(proof.owner!==generation||proof.stamp!==ticketEpoch||!currentLive()||
+      busy||trial||turning||repeatState||front||cloud||when()>proof.expires)return lose();
+   if(!lastOK||!shown)return wait();
+   const m=shown.m,f=m?.frame;
+   if(!canRotate()||shown.owner!==generation||cameraKey(m)!==cameraKey(proof.end))return lose();
+   const last=proof.lastSeen;
+   if(last&&last.id===f.id){
+     if(last.crc!==f.crc||last.tick!==f.tick)return lose();
+   }else if(last&&!parcelAfter(f,last))return lose();
+   if(!last){
+     if(f.id===proof.end.frame.id)return f.tick===proof.end.frame.tick&&
+       f.crc===proof.end.frame.crc?wait():lose();
+     if(parcelAfter(proof.end.frame,f))return wait();
+     if(!parcelAfter(f,proof.end.frame))return lose();
+   }
+   if(proof.crc.has(f.crc)||parcelScene(proof.end)!=='current')return lose();
+   // Do not extend this period on every arriving frame.
+   if(!last)proof.expires=when()+180000;
+   proof.lastSeen=f;proof.state='current';
+   return true;
+ }
+ function updateDesk(){
+   if(!deskProof||deskProof.state==='lost')return;
+   const old=deskProof.state;
+   checkDesk(deskProof);
+   if(old!==deskProof.state)recheckPanel();
+ }
+ function reviewPair(item,m){
+   const pose=turnSample(m,m.box);
+   if(!pose||repeatState||front||turning||!checkDesk(deskProof))return;
+   const witnessed=deskProof.lastSeen;
+   const end={frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
+     box:{dims:m.box.dims,xyz:m.box.xyz},pose};
+   const crc=new Set(item.keys.map(k=>Number(k.split('/')[5])));
+   crc.add(witnessed.crc);
+   back();
    const notice=document.createElement('p');
    notice.textContent='保持原箱和箱位，等待双目重新看清完整箱体，最多 15 秒。找箱的两组曝光不计入三停。';
-   reviewRequest={end,crc,notice,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
+   reviewRequest={end,witnessed,crc,notice,owner:generation,stamp:ticketEpoch,expires:when()+15000,ready:false};
    dialog('找箱完成 · 等待新画面',[notice],[['取消复核',()=>cancelReview()]]);
  }
  function checkParcelTime(){
+   if(deskProof&&(when()>deskProof.expires||lastOK&&age()>=withdrawAt))updateDesk();
    if(reviewRequest&&when()>reviewRequest.expires)
      cancelReview(reviewRequest.ready?'同箱确认超时，请重新找箱。':'等待新画面超过 15 秒，请重新找箱。');
  }
@@ -1536,11 +1588,12 @@
       busy||trial||turning||repeatState||front||!canRotate()||when()>r.expires||
       cameraKey(shown.m)!==cameraKey(r.end))return 'lost';
    const f=shown.m.frame,delta=(f.id-r.end.frame.id)>>>0;
-   if(!delta||delta>=0x80000000||r.crc.has(f.crc))return 'waiting';
+   if(!delta||delta>=0x80000000||r.crc.has(f.crc)||!parcelAfter(f,r.witnessed))return 'waiting';
    if(shown.spatialKind!=='cuboid')return 'waiting';
    return parcelScene(r.end);
  }
  function parcelFrame(){
+   if(deskProof)updateDesk();
    const series=repeatState;
    if(series?.total===3&&series.parcelEnd&&!expiredTickets.has(series)){
      const before=series.parcelCurrent;
@@ -1561,23 +1614,25 @@
      if(reviewCurrent(r)!=='current'){cancelReview('现场无法核对，请重新找箱。');return}
      reviewRequest=null;
      startTurns(compare);
-     if(turning)turning.excluded={frame:r.end.frame,crc:r.crc};
+     if(turning)turning.excluded={frame:r.witnessed,crc:r.crc};
    },r.notice);
  }
  function dispatchPanel(item,hint){
    const buttons=[];
-   const stamp=ticketEpoch,ownerId=generation,bound=shown?.m,series=repeatState;
+   const bound=shown?.m,series=repeatState,proof=resumeDesk(item,bound);
+   const stamp=ticketEpoch,ownerId=generation;
    const authorize=()=>{
      if(stamp!==ticketEpoch||ownerId!==generation||document.hidden||busy||trial||
         archive||turning||cloud||!item||client?.physical!==true)return false;
      if(item.source==='series'){
        return seriesCurrent(series);
      }
-     return !!bound&&snapshot&&shown?.m===bound&&shown.owner===generation&&!expiredTickets.has(bound);
+     return checkDesk(proof);
    };
-   const panel=OmniDispatchPanel.panel(item,hint,authorize,()=>series?.parcelCurrent===false&&
-     !expiredTickets.has(series)&&series===repeatState&&series.parcelOwner===generation);
-   if(panel.canReview()&&!repeatState&&!front&&turnSample(bound,bound.box))
+   const pending=()=>proof?proof===deskProof&&proof.state==='waiting':series?.parcelCurrent===false&&
+     !expiredTickets.has(series)&&series===repeatState&&series.parcelOwner===generation;
+   const panel=OmniDispatchPanel.panel(item,hint,authorize,pending);
+   if(item?.source==='pair'&&(pending()||panel.canReview())&&!repeatState&&!front&&turnSample(bound,bound.box))
      buttons.push(['同一箱，转面复核',()=>reviewPair(item,bound),'pairReview']);
    if(item?.source==='series'&&repeatState?.total===3){
      const owner=repeatState;
@@ -1588,11 +1643,13 @@
      },'seriesNext']);
    }
    if(!archive&&!cloud&&!busy&&!trial&&!turning&&client?.physical){
-     if(snapshot||frozen)buttons.push(['返回实时取景',back]);
+     if(proof)buttons.push(['返回实时取景',()=>{if(deskProof===proof)deskProof=null}]);
+     else if(snapshot||frozen)buttons.push(['返回实时取景',back]);
      else if(client.target_available&&targetSearch&&!repeatState&&!front&&canRotate())
        buttons.push(['自动找箱并分拣',receiveParcel,'autoParcel']);
    }
    dialog('物流分拣 · 收货复核',[panel],buttons);
+   if(panel.reviewButton)panel.reviewButton.disabled=!panel.canReview();
  }
  async function receiveParcel(){
    if(!canRotate()||busy||turning||trial||repeatState||front)return;
@@ -1639,6 +1696,7 @@
    }catch(e){dialog('核对未通过',['这一帧的数据不完整或校验不一致。请用下一帧复核。'])}
  };
  $('sheet').addEventListener('close',()=>{
+   if(!$('sheet').open&&typeof deskProof!=='undefined')deskProof=null;
    if(!$('sheet').open&&typeof cancelReview==='function')cancelReview();
    const p=$('sheetText').querySelector('.locationProof, .packing, .parcelDesk');
    if(p&&!$('sheet').open){
@@ -2043,6 +2101,11 @@
    if($('sheet').open){s.anchor=null;coachFrame(null,'hidden');return}
    const m=shown.m;
    const a=shown.spatialKind==='cuboid'?turnSample(m,shown.box):null;
+   // A late /repeat can be numerically valid even if the carton was
+   // removed and returned meanwhile. Preserve the report, never its ticket.
+   if(s.reading&&(!a||shown.poorLight||m.solid?.state!=='live'||m.solid?.box!==shown.box||
+      m.solid?.frame!==m.frame.id||m.solid?.crc!==m.frame.crc||shown.box?.fresh!==true))
+     s.lostWhileReading=true;
    if(a&&(!s.seen||a.id!==s.seen.id&&a.crc!==s.seen.crc)){
      s.seen=a;s.lastSeen=now;
      if(s.reading){
@@ -2214,6 +2277,10 @@
      repeatState={...receipt,saved:id,roofViews,compareRequested:s.compare,proofs,
        parcelOwner:generation,parcelEnd:{frame:m.frame,capture_class:m.capture_class,rx_generation:m.rx_generation,
        box:{dims:m.box.dims,xyz:m.box.xyz},pose:p}};
+     if(s.lostWhileReading){
+       repeatState.parcelInterrupted=true;
+       if(typeof expiredTickets!=='undefined')expiredTickets.add(repeatState);
+     }
      s.setup=s.waitingView=s.adjust=s.direct=null;
      s.prior.push(p);s.anchor=s.last=null;s.message='rotate';s.target=receipt.next_view;
      s.cueAt=when();s.cueText=null;
@@ -2505,7 +2572,8 @@
      else advice.push('第 '+n+' 次姿态无法完整投影中位尺寸。请检查两眼中有没有贴边或看不清的棱。');
      advice.push('仅用八角坐标核对中位尺寸，固定两眼都看见的面，未重读照片。');
    }
-   const parcel=(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
+   if(memo.parcelInterrupted)advice.push('静置提交期间丢失过原箱，保留测量报告。本组不能登记，请重新找箱。');
+   const parcel=!memo.parcelInterrupted&&(!memo.compareRequested||secondary?.mm)&&globalThis.OmniDispatch?.fromSeries(memo,memo.proofs);
    const actions=[['结束本组',dropRepeat]];
    if(parcel)actions.unshift(['按复测值分拣',()=>{if(repeatState===memo)dispatchPanel(parcel)}]);
    dialog('同箱复测 · '+(summary.ok?(check&&!check.compatible?'建议复核':'跨度通过'):'未通过'),[
@@ -2545,6 +2613,7 @@
  };
  function inspectDisplay(packet){
    trialView=false;
+   if(typeof reportTime!=='undefined')reportTime.set(packet.m,when());
    newContext();heightView=false;above=null;heatLock=null;clearProbe();snapshot=true;frozen=false;
    document.body.classList.remove('paused');document.body.classList.add('inspection');
    $('return').hidden=false;set('hold','定格');

@@ -135,7 +135,8 @@ window.OmniDispatchPanel=(()=>{
       if(root.reviewButton)root.reviewButton.disabled=save.disabled;
       if(!save.disabled)message.textContent=item.source==='series'?
         '保持最后一停的箱位，确认仍是同一件后登记。':'每件实物只确认一次';
-      else if(item.source!=='series')message.textContent='观测已过期，请重新测量。';
+      else if(item.source!=='series')message.textContent=waiting()?
+        '保持原箱不动，等待新的双目画面核对后可登记。':'原箱或取景无法核对，请重新测量。';
       else message.textContent=waiting()?'等待第 3 停的实时画面，请保持原箱不动。':
         '未能核对当前箱体，已撤销登记资格。报告保留，请结束本组后重新测量。';
     };

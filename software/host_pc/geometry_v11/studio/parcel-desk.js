@@ -11,8 +11,8 @@
     typeof f.tick==='string' && /^(0|[1-9]\d{0,19})$/.test(f.tick) && BigInt(f.tick)<(1n<<64n);
   const frameKey = f => [f.epoch,f.cal,f.generation,f.id,f.tick,f.crc].join('/');
   const trusted = new WeakSet();
-  function make(source, label, dims, keys, spans=[dims]){
-    const item=Object.freeze({source,label,dims:Object.freeze([...dims]),
+  function make(source, label, dims, keys, spans=[dims],printed=false){
+    const item=Object.freeze({source,label,printed,dims:Object.freeze([...dims]),
       keys:Object.freeze([...keys]),spans:Object.freeze(spans.map(d=>Object.freeze([...d])))});
     trusted.add(item);
     return item;
@@ -116,7 +116,8 @@
     }
     if(!Number.isFinite(s.median_volume_cm3)||
        Math.abs(s.median_volume_cm3-s.median_mm.reduce((a,b)=>a*b,1)/1000)>.001)return null;
-    return make('series','三视角复测 · #'+memo.frames.join(' / #'),s.median_mm,keys,memo.mm);
+    return make('series','三视角复测 · #'+memo.frames.join(' / #'),s.median_mm,keys,memo.mm,
+      memo.compareRequested===true);
   }
   const defaults=()=>({divisor:6000,clearance:5,margin:3,upright:false,limits:[600,450,400],
     bins:[{id:'A',inner:[300,210,160]},{id:'B',inner:[450,340,300]},{id:'C',inner:[600,450,400]}]});
@@ -135,18 +136,49 @@
       const group=item.spans.map(a=>a[i]);
       return (sign<0?Math.min(...group):Math.max(...group))*(1+sign*cfg.margin/100);
     });
-    const high=range(1),nom=evalOne(item.dims),lo=evalOne(range(-1)),hi=evalOne(high);
+    const low=range(-1),high=range(1),nom=evalOne(item.dims),lo=evalOne(low),hi=evalOne(high);
     // Larger dimensions can only remove feasible gates. Select a lane only
     // when a single minimum-volume gate wins over the entire tested interval.
     const kind=lane(lo)===lane(hi)?lane(nom):'review';
     // Give a *single* orientation valid for all smaller observations.
     // For equal spans prefer the unturned height if required.
     const vertical=kind.length===1?(cfg.upright?2:high.lastIndexOf(hi.best.oriented[2])):-1;
-    return {kind,nom,lo,hi,upright:cfg.upright===true,vertical,
+    return {kind,nom,lo,hi,low,high,upright:cfg.upright===true,vertical,
       cc:config.clearance,margin:cfg.margin,divisor:cfg.divisor,
       limits:cfg.limits,bins:cfg.bins.map(b=>[...b.inner])};
   }
   const labels={A:'A 道',B:'B 道',C:'C 道',oversize:'超限 · 人工处理',unfit:'无通道可容纳',review:'临界 · 请复量'};
+  // Append scalar evidence after the original 19 columns. Each observation
+  // corresponds to the next eight exposure keys, in acquisition order.
+  const axes=['长','宽','高'];
+  const sides=(prefix,suffix='')=>axes.map(axis=>prefix+axis+suffix+' mm');
+  const auditFields=['观测组数','取值依据',
+    ...[1,2,3].flatMap(i=>['第'+i+'组末帧号',...sides('第'+i+'组')]),
+    ...sides('复核下界'),...sides('复核上界'),
+    '下界判定','名义判定','上界判定','判定依据',
+    '上界试摆原边（通道长宽高）',...sides('上界试摆','向尺寸'),...sides('上界试摆','向余量')];
+  function audit(item,p){
+    const basis=item.source==='static'?'静置单组':item.source==='pair'?'双次找箱取第2组':
+      item.printed?'印刷复核三停逐边中位数':'三停逐边中位数';
+    const groups=[0,1,2].flatMap(i=>i<item.spans.length?
+      [item.keys[8*i+7].split('/')[3],...item.spans[i]]:['','','','']);
+    const lower=lane(p.lo),upper=lane(p.hi);
+    const reason=lower!==upper?'上下界判定不同，需复量':
+      upper==='oversize'?'上下界均超外形上限':upper==='unfit'?'上下界均无适配通道':
+      '上下界同道，选内体积最小的适配通道';
+    // A review may have a valid upper-bound trial but no final assignment.
+    // Oversize always vetoes a bin even when its physical opening is large.
+    let trial=['','','','','','',''];
+    if(upper.length===1){
+      const {oriented,slack}=p.hi.best;
+      // Match plan()'s vertical tie-break. The other indices sum to 3-z.
+      const z=p.upright?2:p.high.lastIndexOf(oriented[2]);
+      const x=p.high.findIndex((v,i)=>i!==z&&v===oriented[0]);
+      trial=[[x,3-x-z,z].map(i=>axes[i]).join('×'),...oriented,...slack];
+    }
+    return Object.freeze([item.spans.length,basis,...groups,...p.low,...p.high,
+      labels[lower],labels[lane(p.nom)],labels[upper],reason,...trial]);
+  }
   function ledger(){
     const rows=[],seen=new Set();
     const eligible=item=>trusted.has(item)&&['static','series','pair'].includes(item.source);
@@ -164,17 +196,23 @@
         dims:item.dims,litres:p.nom.volumeL,kg:p.nom.volumeKg,kind:p.kind,divisor:p.divisor,
         clearance:p.cc,margin:p.margin,limits:p.limits.join('x'),bins:p.bins.map(v=>v.join('x')).join('|'),
         upright:p.upright?'保持直立':'允许翻转',vertical:['长','宽','高'][p.vertical]||'待复核',
-        kgMin:p.lo.volumeKg,kgMax:p.hi.volumeKg,frames:item.keys.join('|')});
+        kgMin:p.lo.volumeKg,kgMax:p.hi.volumeKg,frames:item.keys.join('|'),audit:audit(item,p)});
       rows.push(rec);
       item.keys.forEach(k=>seen.add(k));
       return rec;
     }
     const fields=['序号','登记时间 UTC','来源','长 mm','宽 mm','高 mm','体积 L','体积重 kg','复核下界 kg',
-      '复核上界 kg','建议','体积重除数 cm³/kg','单侧余隙 mm','边长浮动 %','三边上限 mm','通道内径 ABC mm','摆放条件','竖直边','曝光序列'];
-    const quote=v=>'"'+String(v).replaceAll('"','""')+'"';
+      '复核上界 kg','建议','体积重除数 cm³/kg','单侧余隙 mm','边长浮动 %','三边上限 mm','通道内径 ABC mm','摆放条件','竖直边','曝光序列',
+      ...auditFields];
+    function quote(v){
+      let text=String(v);
+      // CSV quoting alone does not stop spreadsheet formula evaluation.
+      if(typeof v==='string'&&/^(?:[\t\r\n]|[\s\x00-\x1f]*[=+@＝＋＠－-])/.test(text))text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    }
     function csv(){
       const data=rows.map(r=>[r.id,r.at,r.label,...r.dims,r.litres,r.kg,r.kgMin,r.kgMax,labels[r.kind],
-        r.divisor,r.clearance,r.margin,r.limits,r.bins,r.upright,r.vertical,r.frames]);
+        r.divisor,r.clearance,r.margin,r.limits,r.bins,r.upright,r.vertical,r.frames,...r.audit]);
       return '\ufeff'+[fields,...data].map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
     }
     return Object.freeze({add,check,csv,list:()=>rows.slice()});
