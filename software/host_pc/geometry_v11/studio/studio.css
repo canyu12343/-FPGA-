@@ -170,6 +170,9 @@ footer #stamp{margin-left:auto;font-size:12px}
 dialog{width:min(780px,94vw);max-height:90vh;background:#111d27;border:1px solid #375164;border-radius:16px;padding:8px 12px 18px;color:var(--ink);box-shadow:0 22px 72px #0009}
 dialog::backdrop{background:#05090dcc;backdrop-filter:blur(4px)}
 dialog .bar{justify-content:space-between;border-bottom:1px solid #2b3b46}
+#sheet>.bar:has(#stopIntake:not([hidden])){height:auto;min-height:46px;flex-wrap:wrap;gap:8px}
+#stopIntake{margin-left:auto}
+#intake[aria-pressed="true"],#stopIntake{color:var(--gold);border-color:#896131}
 #sheetText{padding:8px 16px;line-height:1.75;color:#bdd1e3}
 #sheetText h3{color:var(--cyan);font-size:15px;margin:14px 0 4px}
 #sheetText p{margin:6px 0 14px}

@@ -150,7 +150,9 @@ window.OmniDispatchPanel=(()=>{
       if(root.reviewButton)root.reviewButton.disabled=!current;
       if(handoff.waiting())message.textContent=ledger.check(item);
       else if(!save.disabled)message.textContent=item.source==='series'?
-        '保持最后一停的箱位，确认仍是同一件后登记。':'每件实物只确认一次';
+        '保持最后一停的箱位，确认仍是同一件后登记。':
+        root.reviewButton&&root.dataset.route==='review'?
+        '临界件建议先选下方「同一箱，转面复核」。需转人工时再登记。':'每件实物只确认一次';
       else if(item.source!=='series')message.textContent=waiting()?
         '保持原箱不动，等待新的双目画面核对后可登记。':'原箱或取景无法核对，请重新测量。';
       else message.textContent=waiting()?'等待第 3 停的实时画面，请保持原箱不动。':

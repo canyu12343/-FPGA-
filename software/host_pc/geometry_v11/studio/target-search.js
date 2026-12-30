@@ -127,13 +127,16 @@ window.TargetSearch=(()=>{
       if(current?.pending)row('未完成 · '+note);
       if(current)finish(current,note);
     }
-    async function start(repeat=false){
+    async function start(repeat=false,after=null){
       if(current||busy()||available()!==true)return;
       if(!allowed()){
         write('请返回实时画面，结束转面或复测并清除参照后再找箱。');
         return;
       }
-      const r={max:repeat?limit:1,count:0,rejected:0,crcs:new Set(),requests:new Set(),
+      // Continuous intake supplies the last LIVE stamp, never a candidate
+      // measurement. The first new burst must follow it on the same clock.
+      const r={max:repeat?limit:1,count:0,rejected:0,crcs:new Set(after?.recent),requests:new Set(),
+               tail:after,rx:after?.rx,
                until:performance.now()+budget,missingSince:null};
       current=r;
       const cancelled=new Promise(resolve=>{r.cancel=resolve});
@@ -195,6 +198,8 @@ window.TargetSearch=(()=>{
           else{
             if(id)r.requests.add(id);
             reason=packet?check(r,packet):result?.reason||'invalid_target';
+            if(after&&m&&(m.rx_generation!==after.rx||m.frame?.generation!==after.generation))
+              reason='different_profile';
             if(packet&&r.barrier&&!fatal.has(reason)){
               const f=m?.frames?.[0];
               if(!f||m.rx_generation!==r.barrier.rx||f.cal!==r.barrier.cal||

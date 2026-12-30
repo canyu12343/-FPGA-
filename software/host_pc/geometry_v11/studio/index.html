@@ -162,6 +162,7 @@
     <button id="measure" class="go"><svg><use href="#scan"/></svg><span>静置测量 · 8 帧</span></button>
     <button id="targetOnce" hidden title="用新采集的 8 帧检查静止箱体。请露出两个相邻立面和箱底周围的地面。">单组找箱</button>
     <button id="targetAuto" hidden title="保持箱子和相机不动。每组采集全新 8 帧，最多 8 组或 25 秒。再次点击可停止。">自动找箱</button>
+    <button id="intake" hidden aria-pressed="false" title="等箱体静稳后自动找箱并建议分道。登记和移开上一件须人工确认。再次点击停止。">连续收件</button>
     <button id="pose">分两次测</button>
     <button id="background">空场参照</button>
     <button id="repeatView" title="同箱换角度，各做一次静置测量。仅保留三次测量值。">三次复测</button>
@@ -251,7 +252,7 @@
   </section>
 </dialog>
 <dialog id="sheet">
-  <div class="bar"><h2 id="sheetTitle">操作说明</h2><button id="dismiss" aria-label="关闭">关闭 ×</button></div>
+  <div class="bar"><h2 id="sheetTitle">操作说明</h2><button id="stopIntake" hidden>停止连续收件</button><button id="dismiss" aria-label="关闭">关闭 ×</button></div>
   <div id="sheetText"></div>
   <div id="dialogActions"></div>
 </dialog>
