@@ -4,6 +4,12 @@
 
 ## 2027-01-03 · 多视角与自动建模
 
+### 第 462 次 · 从双目灰度重算五路径视差，保留 720p 负例
+
+- [合成场景](verification/v21_verify/virtual_rig/)覆盖截断、遮挡、窄箱和不同距离。[内存受限的 C++ 立体参考](verification/v21_verify/scanline/)只保留行状态，接到[同图几何对照](verification/v21_verify/pg200/)。不改板端和工作站入口。
+- 渲染器 11 项、计分与数据边界 6 项通过。15 对小图的 7 个输出逐像素对齐旧 Python 黄金参考。扫描线进程峰值 45.8 MiB，VGA、720p 单次匹配分别约 294 ms 和 881 ms，只用于离线分析。
+- [结果与限制](docs/V21_PROGRESS.md)记录 9 个完整场景与 2 个反例。重新匹配后两档各有 5 个模型，三边各过 1 组，遮挡时都曾量到前面的物体。不可把理想深度结果换算成真机精度。
+
 ### 第 461 次 · 分离箱面偏差与摆放位置，保留原单次建模
 
 - [V21 实拍对照](docs/V21_PROGRESS.md)记录 27 组 E97 开发曝光。增加[单次棱线重拟合](software/host_pc/geometry_v11/v21/support_fit/)和[按箱面计算有效信息](software/host_pc/geometry_v11/v21/transfer/)两种实验。原生 Q6、双目像素否决和 6 组空场全部保留。
