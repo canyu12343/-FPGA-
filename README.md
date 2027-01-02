@@ -8,15 +8,24 @@
 
 [**最近改了什么**](CHANGELOG.md)　·　[逐条查提交](docs/history/README.md)　·　[文档导航](docs/README.md)　·　[队友协作](.github/CONTRIBUTING.md)　·　[整机实测](docs/V19_CHAIN.md)　·　[精度对照](docs/V19_PRECISION.md)
 
-## 当前主线 · 从双目量箱到智能分拣
+## 当前主线 · 自动建模、实测精度与整机帧率
 
-**实板走 VGA 42 帧档，自动测量选联合几何精测，物流先做人工上件与按建议分道。** 双 OV5640 和盘古 200 输出校正图、原生 Q6 视差、可信度与 XYZ，PC 核对同帧观测后求位置、长宽高与体积。遇到临界尺寸时引导换面复量，无法确认三边就不下发通道建议。720p 与连续三视角的实物精度单独验收。
+**[V21 开发验证与接手清单](docs/V21_PROGRESS.md)**　21 次实物摆放中，当前单次方法有 19 次成模、9 次三边同时过线。利用已有其他角度且按面分别处理偏差，三边增至 11 次。仅 10 次有实测箱心斜距，五项同时达标仍为 2 次。下一步检验同箱连续转面和远距误差。
+
+**现场仍用 VGA 42 帧档与单次联合几何精测。** 双 OV5640 和盘古 200 输出校正图、原生 Q6 视差、可信度与 XYZ，PC 核对同帧观测后求位置、长宽高与体积。[实板十分钟](docs/V20_LIVE_BOARD.md)平均每秒 41.928 张新画面、39.368 个当前模型。720p 与连续三视角的实物精度需要单独验收。
+
+<details>
+<summary>备选应用 · 智能分拣演示，暂不采购和搭台</summary>
+
+现有离线演示保留作场景比较。占地、成本和创新点还需评估，下面的采购清单只适用于旧方案。
 
 [**试分五件与采购清单**](software/sorting_demo/README.md)　·　[**真机连续收件**](docs/V20_RECEIVING.md)　·　[**21 次实拍分道核算**](verification/v20_verify/dispatch_score/README.md)　·　[**同箱三视角采集 #2**](https://github.com/canyu12343/-FPGA-/issues/2)
 
 下载完整仓库后双击 `software/sorting_demo/index.html`，或运行 `.\OmniStereo.cmd sort`。点「连播 5 件」看三道分流和两次人工复核。点「打印分区牌」即可用一张 A4 纸搭桌面工位。下图使用示例三边，输送动作是模拟的，不入账。
 
 [![离线分拣演示，用真实规则处理五个示例包裹](software/sorting_demo/sort-five.gif)](software/sorting_demo/README.md)
+
+</details>
 
 ## 第一次打开
 

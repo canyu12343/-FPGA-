@@ -2,7 +2,9 @@
 
 [仓库首页](../README.md) · [历史报告与旧文件名对照](reports/README.md) · [中文变更日志](../CHANGELOG.md) · [全部 Git 提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
-**智能物流**　[看五件动图、试分与采购清单](../software/sorting_demo/README.md) · [上板自动找箱和连续收件](V20_RECEIVING.md) · [实拍分道成绩与临界反例](../verification/v20_verify/dispatch_score/README.md)
+**当前工作**　[V21 自动建模与实拍精度对照](V21_PROGRESS.md) · [V20 实板与接手步骤](V20_PROGRESS.md) · [同箱三视角采集 #2](https://github.com/canyu12343/-FPGA-/issues/2)
+
+**备选应用，采购暂停**　[看五件分拣动图](../software/sorting_demo/README.md) · [上板自动找箱和连续收件](V20_RECEIVING.md) · [实拍分道成绩与临界反例](../verification/v20_verify/dispatch_score/README.md)
 
 更新工程时先查[旧目录和启动器对照](REPOSITORY_LAYOUT.md)。模块入口按[硬件](../hardware/README.md)、[软件](../software/README.md)、[验证](../verification/README.md)分组。
 

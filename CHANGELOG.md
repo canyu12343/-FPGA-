@@ -2,6 +2,14 @@
 
 [仓库首页](README.md) · [131 次历史提交逐条查](docs/history/README.md) · [查技术报告](docs/README.md) · [GitHub 最新提交](https://github.com/canyu12343/-FPGA-/commits/main/)
 
+## 2027-01-03 · 多视角与自动建模
+
+### 第 461 次 · 分离箱面偏差与摆放位置，保留原单次建模
+
+- [V21 实拍对照](docs/V21_PROGRESS.md)记录 27 组 E97 开发曝光。增加[单次棱线重拟合](software/host_pc/geometry_v11/v21/support_fit/)和[按箱面计算有效信息](software/host_pc/geometry_v11/v21/transfer/)两种实验。原生 Q6、双目像素否决和 6 组空场全部保留。
+- 单次重拟合使三边通过从 9 降到 6，不启用。多角度 panel 把三边提到 11/21、加体积 5/21，只有 11 组能做印刷闭合。五项仍为 2/10，尚不能代替现场单次入口。新增 14 项数值与拒绝测试，预测、独立评分和复现命令见文档。
+- [地面半窗](verification/v20_verify/floor_overlap/README.md)补记 8 项合成检查与不同密度的耗时。未做新实板计时。首页将物流演示收为待选方案，暂停采购，队友无需重烧、重标或提前补拍。
+
 ## 2026-12-30 · 实板与自动建模
 
 ### 第 460 次 · 更新队内选型、实板成绩和物流演示交接
